@@ -931,6 +931,7 @@ final class FreeLyricsInteraction: NSObject {
     }
 
     @objc private func toggleLock() {
+        AppAnalytics.shared.capture("feature_used", properties: ["feature": "lock_clickthrough"])
         let locking = policy.editing || !policy.locked
         defaults.set(locking, forKey: FreeLyricsPreferences.lockedKey)
         if locking {
@@ -1145,6 +1146,7 @@ final class FreeLyricsInteraction: NSObject {
         popover.behavior = .transient
         popover.contentViewController = vc
         popover.contentSize = NSSize(width: 302, height: 38)
+        AppAnalytics.shared.capture("feature_used", properties: ["feature": "quick_palette"])
         popover.show(relativeTo: colorButton.bounds, of: colorButton, preferredEdge: isToolbarAbove ? .maxY : .minY)
         colorPopover = popover
     }

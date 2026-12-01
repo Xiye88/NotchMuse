@@ -63,6 +63,7 @@ final class MenuBarController: NSObject {
     private let overlay = OverlayLyricsWindow()
     private let lyricsClient = LyricsClient()
     private var player: any MusicPlayerAdapter = SpotifyAdapter()
+    private var lastPlayingSource: PlayerSource?
     private var displayMode = AppPreferences.displayMode
     private var position = AppPreferences.position
     private var notchStyle = AppPreferences.notchStyle
@@ -328,6 +329,10 @@ final class MenuBarController: NSObject {
             let text = LyricClock.moment(at: position, in: currentLines)?.text ?? unpausedFallbackText()
             setDisplay(L10n.format("Paused: %@", text))
         case let .playing(nowPlaying):
+            if lastPlayingSource != nowPlaying.playerSource {
+                lastPlayingSource = nowPlaying.playerSource
+                AppAnalytics.shared.capture("player_active", properties: ["player_name": nowPlaying.playerSource.rawValue])
+            }
             let resumed = isPlaybackPaused
             isPlayerStopped = false
             isPlaybackPaused = false
@@ -389,6 +394,13 @@ final class MenuBarController: NSObject {
         let isNetEase = currentPlayerTrack?.playerSource == .netEaseMusic
         lyricsTask = Task { @MainActor [weak self] in
             guard let self else { return }
+            let started = ProcessInfo.processInfo.systemUptime
+            @MainActor func reportMatch(_ outcome: String, provider: String? = nil) {
+                AppAnalytics.shared.capture("lyrics_match_result", properties: [
+                    "outcome": outcome, "provider": provider ?? "none",
+                    "latency_ms": Int((ProcessInfo.processInfo.systemUptime - started) * 1_000)
+                ])
+            }
             do {
                 let exactSource: LyricsClient.CandidateSource?
                 if isNetEase {
@@ -402,6 +414,11 @@ final class MenuBarController: NSObject {
                                                                 playerSource: sourceName,
                                                                 nativeTrackID: expectedIdentifier, isrc: isrc)
                 guard !Task.isCancelled, currentTrack == track, currentTrackIdentity == identity else { return }
+                if let provider = lyricsClient.instrumentalProvider {
+                    reportMatch("instrumental", provider: provider)
+                } else {
+                    reportMatch(lines.isEmpty ? "miss" : "hit", provider: lyricsClient.selectedProvider)
+                }
                 // Re-read identity before showing a timeline, including switches between polls.
                 let confirmed = await player.snapshot()
                 guard !Task.isCancelled, currentTrack == track, currentTrackIdentity == identity else { return }
@@ -424,10 +441,12 @@ final class MenuBarController: NSObject {
                 updatePlayingDisplay()
             } catch let error as LyricsClientError where error == .timeout {
                 guard !Task.isCancelled, currentTrack == track, currentTrackIdentity == identity else { return }
+                reportMatch("miss")
                 setLyricsFeedback(.timeout)
                 setDisplay(LyricsFeedback.timeout.displayText)
             } catch {
                 guard !Task.isCancelled, currentTrack == track, currentTrackIdentity == identity else { return }
+                reportMatch("miss")
                 setLyricsFeedback(.networkFailure)
                 setDisplay(LyricsFeedback.networkFailure.displayText)
             }
@@ -788,6 +807,9 @@ final class MenuBarController: NSObject {
             handlePlayerStopped(display: L10n.format("Checking %@...", selectedSource.displayName()))
             startPoll(forceLyricsRefresh: true)
         }
+        if displayMode != newDisplayMode {
+            AppAnalytics.shared.capture("display_mode_changed", properties: ["mode": newDisplayMode.rawValue])
+        }
         displayMode = newDisplayMode
         position = AppPreferences.position
         notchStyle = AppPreferences.notchStyle
@@ -818,6 +840,7 @@ final class MenuBarController: NSObject {
 
     @objc private func nudgeTimingOffset(_ sender: NSMenuItem) {
         guard let delta = sender.representedObject as? Double else { return }
+        AppAnalytics.shared.capture("feature_used", properties: ["feature": "lrc_offset"])
         InteractionSoundEngine.shared.play(.dial)
         lyricTimingOffset = ((lyricTimingOffset + delta) * 10).rounded() / 10
         updateTimingOffsetMenuTitle()
@@ -825,6 +848,9 @@ final class MenuBarController: NSObject {
     }
 
     @objc private func resetTimingOffset() {
+        if lyricTimingOffset != 0 {
+            AppAnalytics.shared.capture("feature_used", properties: ["feature": "lrc_offset"])
+        }
         lyricTimingOffset = 0
         updateTimingOffsetMenuTitle()
         updatePlayingDisplay()

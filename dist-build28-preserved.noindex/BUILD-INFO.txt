@@ -1,0 +1,7 @@
+Product: NotchMuse
+Version: 0.8.0
+Build: 28
+Source commit: 22fb8e8fa10a913737727e657f4e67dcb1b4e3a5
+Architecture: arm64
+Signing: ad-hoc
+Notarized: no

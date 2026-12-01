@@ -77,7 +77,7 @@ Play music in Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music
 
 ## Privacy & Security
 
-NotchMuse works without an account, collects no app telemetry, and does not capture or upload audio. It reads playback metadata. Track title, artist, album, and duration may be sent to third-party lyrics providers to find a match. Lyric availability varies by track and provider.
+NotchMuse works without an account. Anonymous usage analytics (opt-out anytime · never collects song titles or audio). To opt out, turn off Anonymous Usage Analytics in Settings → General. NotchMuse does not capture or upload audio. It reads playback metadata. Track title, artist, album, and duration may be sent to third-party lyrics providers to find a match. Lyric availability varies by track and provider.
 
 On macOS, use **System Settings → Privacy & Security → Open Anyway** if the official download is blocked at first launch. See [installation and permissions help](docs/community/SUPPORT.md) and [Apple’s instructions](https://support.apple.com/en-us/102445).
 

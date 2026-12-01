@@ -11,6 +11,57 @@ enum SelfTests {
         }
     }
 
+    @MainActor
+    private static func testAnonymousAnalytics() {
+        let suite = "NotchMuse.AnalyticsTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let analytics = AppAnalytics(defaults: defaults)
+        let idKey = "NotchMuseAnonymousAnalyticsID"
+
+        let distinctID = "mac_00000000-0000-4000-8000-000000000001"
+        let properties: [String: Any] = [
+            "outcome": "hit", "provider": "LRCLIB", "latency_ms": 25,
+            "title": "private", "artist": "private", "album": "private",
+            "file_path": "/private", "audio": [0, 1], "platform": "unexpected"
+        ]
+        let payload = AppAnalytics.buildPayload(event: "lyrics_match_result", properties: properties, distinctID: distinctID)!
+        let json = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any] ?? [:]
+        check(Set(json.keys) == ["api_key", "event", "distinct_id", "properties"], "analytics has the capture schema")
+        check((json["api_key"] as? String)?.hasPrefix("phc_") == true &&
+              json["event"] as? String == "lyrics_match_result" &&
+              json["distinct_id"] as? String == distinctID, "analytics sets the project, event, and anonymous ID")
+        let fields = json["properties"] as? [String: Any] ?? [:]
+        check(Set(fields.keys) == [
+            "platform", "app_version", "build", "os_version", "locale", "is_preview",
+            "$geoip_disable", "$process_person_profile", "outcome", "provider", "latency_ms"
+        ], "analytics includes only allowlisted properties and excludes title, artist, album, path and audio")
+        check(fields["platform"] as? String == "macOS" && fields["app_version"] is String &&
+              fields["build"] is String && fields["os_version"] is String && fields["locale"] is String &&
+              fields["is_preview"] is Bool, "analytics preserves the standard context")
+        check(fields["outcome"] as? String == "hit" && fields["provider"] as? String == "LRCLIB" &&
+              fields["latency_ms"] as? Int == 25, "analytics preserves allowed event properties")
+        check(fields["$geoip_disable"] as? Bool == true &&
+              fields["$process_person_profile"] as? Bool == false, "analytics disables GeoIP and person profiles")
+
+        check(analytics.isEnabled, "anonymous analytics defaults to ON")
+        check(AppAnalytics.isTestMode, "analytics detects the self-test flag")
+        analytics.capture("app_active_heartbeat")
+        check(defaults.string(forKey: idKey) == nil, "self-test captures skip request preparation")
+        analytics.isEnabled = false
+        check(!AppAnalytics(defaults: defaults).isEnabled &&
+              analytics.makeRequest(event: "app_active_heartbeat", properties: [:]) == nil &&
+              defaults.string(forKey: idKey) == nil, "opt-out persists and prevents request and ID creation")
+        analytics.isEnabled = true
+        let request = analytics.makeRequest(event: "app_active_heartbeat", properties: [:])
+        let storedID = defaults.string(forKey: idKey) ?? ""
+        check(UUID(uuidString: storedID) != nil && request?.httpMethod == "POST" &&
+              request?.timeoutInterval == 8, "opt-in prepares an eight-second POST with a local UUID")
+        check(AppAnalytics(defaults: defaults).makeRequest(event: "app_active_heartbeat", properties: [:])?.httpBody ==
+              request?.httpBody, "analytics reuses the persisted UUID across instances")
+        print("Anonymous analytics payload and opt-out tests passed")
+    }
+
     private static func testInteractionSounds() {
         func read<T: FixedWidthInteger>(_ type: T.Type, from data: Data, at offset: Int) -> T {
             data.withUnsafeBytes { T(littleEndian: $0.loadUnaligned(fromByteOffset: offset, as: type)) }
@@ -173,6 +224,7 @@ enum SelfTests {
         testStatusFeedback()
         testLocalization()
         testInteractionSounds()
+        testAnonymousAnalytics()
         testSlimOverlayScroller()
         testImmersiveSeekFeedback()
         SettingsWindowController.testPreviewCardLayout()

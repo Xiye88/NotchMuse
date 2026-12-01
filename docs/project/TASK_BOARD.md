@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## macOS anonymous usage analytics — 2026-12-01
+
+- **Ready for Gemini audit** — Local SDK-free analytics, General opt-out and bilingual privacy wording. Debug build, offline self-tests and 262-key localization parity passed. XCTest and desktop focus verification remain open. [Handoff](PROJECT_HANDOFF.md#macos-anonymous-usage-analytics--2026-12-01)
+
 ## v0.9.0 website and repository preview — 2026-11-28
 
 - **Ready for Gemini review** — Bilingual website and READMEs implemented. Local references, language test, showcase test and four-page browser smoke test passed. Existing sitemap and analytics test conflicts reproduced on the base commit. Public Windows download depends on the v0.9.0 asset.

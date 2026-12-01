@@ -1,5 +1,18 @@
 # NotchMuse Current Handoff
 
+## macOS anonymous usage analytics — 2026-12-01
+
+The analytics candidate is ready for Gemini audit in the local `main` worktree (base `5e67d74`). The checked-in v0.9.0 appcast lists Build 110. This task produced a local Debug executable. The default-on switch under Settings → General persists opt-out, and the capture client uses a local UUID and allowlisted event properties. Both READMEs and homepages describe the opt-out and the separate lyrics lookup.
+
+```text
+Current status: Local implementation ready for Gemini audit.
+Completed: Debug build, full self-test with desktop focus case skipped, localization parity (262 keys), lyric-selection and updater checks.
+Pending confirmation: Gemini audit. XCTest unavailable in Command Line Tools. Live ingestion and the 30-minute timer duration await runtime verification.
+Key files: MenuBarLyrics/Sources/MenuBarLyrics/App/AppAnalytics.swift, MenuBarLyrics/Sources/MenuBarLyrics/SelfTests.swift, website/index.html, website/zh/index.html, README.md, README.zh-CN.md.
+Next step: Review the local diff before any commit or push.
+Do not repeat: Successful offline checks unless the review changes their inputs.
+```
+
 ## v0.9.0 website and repository preview — 2026-11-28
 
 Local v0.9.0 web and README candidate on `feat/website-v09-preview` at `ba089ee`. The bilingual homepages, Windows pages and READMEs use the seven supplied demo sets. The language and showcase tests passed, and all six deliverables passed local reference checks. A Chromium smoke test covered all four pages at 360–1440 px and played every demo. The guide sitemap and pre-consent analytics assertions also fail on the base commit. GitHub Latest serves the v0.8.5 DMG, and the Windows asset URL returns 404 until the portable build is published. Next phase is Gemini visual audit and code review. App build and distribution were outside this review. No commit, push or deployment.

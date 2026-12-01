@@ -387,6 +387,7 @@ final class SettingsWindowController: NSWindowController {
     private let statusBarOffsetValue = NSTextField(string: "")
     private let launchAtLoginSwitch = NSSwitch()
     private let interactionSoundsSwitch = NSSwitch()
+    private let anonymousAnalyticsSwitch = NSSwitch()
     private let showInDockSwitch = NSSwitch()
     private let showMenuBarIconSwitch = NSSwitch()
     private let automaticUpdateSwitch = NSSwitch()
@@ -874,6 +875,8 @@ final class SettingsWindowController: NSWindowController {
         interactionSoundsSwitch.target = self
         interactionSoundsSwitch.action = #selector(interactionSoundsChanged)
         interactionSoundsSwitch.setAccessibilityLabel(L10n.text("Interaction Sounds"))
+        anonymousAnalyticsSwitch.target = self
+        anonymousAnalyticsSwitch.action = #selector(anonymousAnalyticsChanged)
 
         launchAtLoginSwitch.target = self
         launchAtLoginSwitch.action = #selector(launchAtLoginChanged)
@@ -989,6 +992,23 @@ final class SettingsWindowController: NSWindowController {
         }
         let generalGrid = grid(generalRows)
         generalPage.addArrangedSubview(card(content: cardBody(title: "General", subtitle: "Player and system behavior.", grid: generalGrid, trailing: resetButton(for: .general)), showTopDivider: false))
+        let analyticsTitle = L10n.text("Anonymous Usage Analytics")
+        let analyticsDescription = L10n.text("Helps improve NotchMuse. Never collects song titles, artists, or audio.")
+        anonymousAnalyticsSwitch.setAccessibilityLabel(analyticsTitle)
+        anonymousAnalyticsSwitch.setAccessibilityHelp(analyticsDescription)
+        let analyticsRow = NSStackView(views: [label(analyticsTitle), anonymousAnalyticsSwitch])
+        analyticsRow.orientation = .horizontal
+        analyticsRow.alignment = .centerY
+        analyticsRow.spacing = 12
+        let analyticsHelp = NSTextField(wrappingLabelWithString: analyticsDescription)
+        analyticsHelp.font = .systemFont(ofSize: 11.5)
+        analyticsHelp.textColor = .secondaryLabelColor
+        let analyticsSection = NSStackView(views: [analyticsRow, analyticsHelp])
+        analyticsSection.orientation = .vertical
+        analyticsSection.alignment = .leading
+        analyticsSection.spacing = 6
+        generalPage.addArrangedSubview(card(content: analyticsSection, showTopDivider: true))
+
         let updateTitle = L10n.text("Automatic Updates (Recommended)")
         automaticUpdateSwitch.setAccessibilityLabel(updateTitle)
         let updateSwitchRow = NSStackView(views: [label(updateTitle), automaticUpdateSwitch])
@@ -1587,6 +1607,7 @@ final class SettingsWindowController: NSWindowController {
         customWidthValue.stringValue = String(format: "%.0f", customWidthSlider.doubleValue)
         statusBarOffsetValue.stringValue = String(format: "%.0f", statusBarOffsetSlider.doubleValue)
         interactionSoundsSwitch.state = AppPreferences.interactionSoundsEnabled() ? .on : .off
+        anonymousAnalyticsSwitch.state = AppAnalytics.shared.isEnabled ? .on : .off
         launchAtLoginSwitch.state = SMAppService.mainApp.status == .enabled ? .on : .off
         launchAtLoginSwitch.isEnabled = true
         appAppearanceControl.selectedSegment = AppAppearance.allCases.firstIndex(of: AppAppearanceController.selection)!
@@ -1644,6 +1665,7 @@ final class SettingsWindowController: NSWindowController {
     }
 
     @objc private func freeLockChanged() {
+        AppAnalytics.shared.capture("feature_used", properties: ["feature": "lock_clickthrough"])
         let locked = freeLock.state == .on
         UserDefaults.standard.set(locked, forKey: FreeLyricsPreferences.lockedKey)
         if !locked {
@@ -1660,7 +1682,11 @@ final class SettingsWindowController: NSWindowController {
         let lineMode: FreeLyricsLineMode = freeLineModeControl.selectedSegment == 1 ? .double : .single
         UserDefaults.standard.set(lineMode.rawValue, forKey: FreeLyricsPreferences.lineModeKey)
         UserDefaults.standard.set(freeLock.state == .on, forKey: FreeLyricsPreferences.lockedKey)
-        UserDefaults.standard.set(freePassThrough.state == .on, forKey: FreeLyricsPreferences.passThroughKey)
+        let clickThrough = freePassThrough.state == .on
+        if clickThrough != UserDefaults.standard.bool(forKey: FreeLyricsPreferences.passThroughKey) {
+            AppAnalytics.shared.capture("feature_used", properties: ["feature": "lock_clickthrough"])
+        }
+        UserDefaults.standard.set(clickThrough, forKey: FreeLyricsPreferences.passThroughKey)
         onSettingsChange()
         updatePreview()
     }
@@ -1971,6 +1997,10 @@ final class SettingsWindowController: NSWindowController {
         UserDefaults.standard.set(true, forKey: AppPreferences.hiddenControlsNoticeKey)
     }
 
+    @objc private func anonymousAnalyticsChanged() {
+        AppAnalytics.shared.isEnabled = anonymousAnalyticsSwitch.state == .on
+    }
+
     @objc private func interactionSoundsChanged() {
         InteractionSoundEngine.shared.setEnabled(interactionSoundsSwitch.state == .on)
     }
@@ -2095,6 +2125,7 @@ final class SettingsWindowController: NSWindowController {
     }
 
     private func showSupport() {
+        AppAnalytics.shared.capture("support_window_opened")
         if supportWindow == nil { supportWindow = SupportWindowController() }
         supportWindow?.showWindow(nil)
         supportWindow?.window?.makeKeyAndOrderFront(nil)

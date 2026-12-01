@@ -103,6 +103,7 @@ final class UpdateController: NSObject, SPUUpdaterDelegate, SPUStandardUserDrive
     }
 
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
+        AppAnalytics.shared.capture("update_checked")
         policy.finishedCycle(succeeded: error == nil)
         // Sparkle finishes its current session before a prepared update can be resumed in its native UI.
         DispatchQueue.main.async { [weak self, weak updater] in

@@ -778,6 +778,7 @@ final class SweepLyricLineView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         if onSeek != nil {
+            AppAnalytics.shared.capture("feature_used", properties: ["feature": "immersive_seek"])
             wantsLayer = true
             InteractionMotion.rebound(layer, from: 0.94)
             InteractionSoundEngine.shared.play(.step)
@@ -1333,6 +1334,9 @@ private final class InteractiveProgressBarView: NSView {
         scrubProgress = fraction
         // Spotify and Music seek via synchronous Apple Events. Bound the command rate during a drag.
         if sendSeek && (isFirstSeek || fraction != lastSeekFraction) {
+            if isFirstSeek {
+                AppAnalytics.shared.capture("feature_used", properties: ["feature": "immersive_seek"])
+            }
             lastSeekTime = ProcessInfo.processInfo.systemUptime
             lastSeekFraction = fraction
             pendingSeek = ImmersiveSeekFeedback(target: Double(fraction) * duration, issuedAt: lastSeekTime)
@@ -1941,6 +1945,7 @@ final class ImmersiveLyricsView: NSView {
             return
         }
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        AppAnalytics.shared.capture("feature_used", properties: ["feature": "share_card"])
         let vc = LyricSharePopoverController(
             lines: currentLines,
             activeIndex: activeIndex,

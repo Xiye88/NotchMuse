@@ -6,6 +6,11 @@ import AppKit
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Detect a fresh install before startup writes any preferences.
         LoginAtLaunchPolicy.configureIfNeeded()
+        let launchKey = "NotchMuseHasLaunchedBefore"
+        let firstLaunch = !UserDefaults.standard.bool(forKey: launchKey)
+        UserDefaults.standard.set(true, forKey: launchKey)
+        AppAnalytics.shared.capture("app_launched", properties: ["is_first_launch": firstLaunch])
+        AppAnalytics.shared.startHeartbeat()
         AppPreferences.restorePreviewMenuBarIfNeeded(in: .standard,
             isPreview: Bundle.main.object(forInfoDictionaryKey: "NotchMusePreview") as? Bool == true)
         AppAppearanceController.apply()
@@ -52,6 +57,7 @@ import AppKit
 
     func applicationWillTerminate(_ notification: Notification) {
         DistributedNotificationCenter.default().removeObserver(self)
+        AppAnalytics.shared.stopHeartbeat()
         controller?.stop()
         controller = nil
     }

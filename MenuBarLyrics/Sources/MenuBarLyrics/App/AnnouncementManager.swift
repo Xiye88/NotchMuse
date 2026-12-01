@@ -241,6 +241,7 @@ final class AnnouncementManager {
     }
 
     func openActive() {
+        AppAnalytics.shared.capture("announcement_opened")
         markCurrentSeen()
         refreshNow()
         AnnouncementWindowController.shared.show()

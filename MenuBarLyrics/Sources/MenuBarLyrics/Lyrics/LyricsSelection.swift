@@ -369,7 +369,7 @@ enum LyricsSelection {
         return repaired
     }
 
-    private static func confirmsInstrumental(_ candidate: LyricsCandidate, context: LyricsSelectionContext) -> Bool {
+    static func confirmsInstrumental(_ candidate: LyricsCandidate, context: LyricsSelectionContext) -> Bool {
         guard candidate.evidence == .instrumental,
               candidate.sourcePlatform == "netease",
               recordingRejection(candidate, context: context) == nil else { return false }

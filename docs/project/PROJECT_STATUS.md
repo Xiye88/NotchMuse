@@ -1,5 +1,9 @@
 # NotchMuse Project Status
 
+## macOS anonymous usage analytics — 2026-12-01
+
+Implemented locally on `main` for Gemini audit. Debug build, full self-test with desktop focus case skipped, localization parity and standalone lyric-selection and updater checks passed. The Command Line Tools installation lacks XCTest. [Handoff](PROJECT_HANDOFF.md#macos-anonymous-usage-analytics--2026-12-01)
+
 ## Track A/B/C results — 2026-11-12
 
 - Track A Apple Translation PoC: Translation.framework compiles on macOS26.5.2 arm64, but zh-Hans→en model is supported yet not installed/ready and canRequestDownloads=false in the current host. No download or permission was triggered; cold/warm speed, quality, CPU/RSS and offline translation remain untested. Report conclusion C (insufficient evidence to adopt): [APPLE_TRANSLATION_POC_REPORT](../reports/research/APPLE_TRANSLATION_POC_REPORT.md).

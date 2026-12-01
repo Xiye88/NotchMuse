@@ -28,6 +28,7 @@ final class LyricsClient {
     private var candidateCacheExpiry: [String: Double] = [:]
     private var candidateCacheStatuses: [String: [String: String]] = [:]
     private(set) var selectedProvider: String?
+    private(set) var instrumentalProvider: String?
     private(set) var selectedDocument: TimedLyricDocument?
     private(set) var selectedCandidate: LyricsCandidate?
     private(set) var selectionDiagnostics = "Player: unavailable\nTrack title: unavailable\nResolution Status: no selection yet"
@@ -59,6 +60,7 @@ final class LyricsClient {
         diagnosticsRequestID = UUID()
         selectionDiagnostics = Self.sanitizedDiagnostics(reason)
         shadowDiagnostics = ""
+        instrumentalProvider = nil
     }
 
     // Copy only music metadata and resolver decisions, never request/error payloads.
@@ -273,6 +275,9 @@ final class LyricsClient {
         guard diagnosticsRequestID == requestID, !Task.isCancelled else { return [] }
         DebugLog.lyricsDiagnostic("performance.primary_winner request=\(requestID) uptime=\(ProcessInfo.processInfo.systemUptime) provider=\(winner?.provider ?? "none")")
         selectedCandidate = winner; selectedProvider = winner?.provider
+        if decision.reason == "instrumental_recording" {
+            instrumentalProvider = candidates.first { LyricsSelection.confirmsInstrumental($0, context: context) }?.provider
+        }
         if let winner {
             // Preserve real source identity and offset; never substitute the player's ID/ISRC.
             let metadata = LyricsMetadata(provider: winner.provider, platformTrackID: winner.sourceTrackID,

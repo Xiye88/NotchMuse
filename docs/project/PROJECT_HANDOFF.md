@@ -1,5 +1,18 @@
 # NotchMuse Current Handoff
 
+## 歌词匹配基准 Round 1 — 2026-12-03
+
+分支 `codex/lyrics-4000-benchmark-v1` 从 `d05b8d1` 创建，以当前 macOS main 为评测基线。已核验 3,600 首曲目、450 首分层实弹草案、五个元数据原型和 18 首线上采集与离线回放。汽水公开搜索多次返回 HTTP 200 空正文，缺 400 首专项及正式 500/4,000 首基线。详细证据和复跑命令见 [Round 1 报告](../benchmarks/lyrics_4000_baseline_report.md)。
+
+```text
+Current status: PARTIAL，汽水公开搜索无有效正文。
+Completed: 非汽水配额全数达标，18 首小样完成线上采集和零网络回放。
+Pending confirmation: 汽水搜索恢复，Gemini 审阅小样证据。
+Key files: /Users/carlos/Documents/歌词/.worktrees/v08-main-integration-20260926/docs/benchmarks/lyrics_4000_baseline_report.md
+Next step: 补齐汽水 400 首，生成正式 500 首清单，依次补采并回放全量。
+Do not repeat: 已冻结的 iTunes 成功响应和歌词源 HTTP 快照。
+```
+
 ## macOS anonymous usage analytics — 2026-12-01
 
 The analytics candidate is ready for Gemini audit in the local `main` worktree (base `5e67d74`). The checked-in v0.9.0 appcast lists Build 110. This task produced a local Debug executable. The default-on switch under Settings → General persists opt-out, and the capture client uses a local UUID and allowlisted event properties. Both READMEs and homepages describe the opt-out and the separate lyrics lookup.

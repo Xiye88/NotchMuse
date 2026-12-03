@@ -63,8 +63,13 @@ enum Benchmark7Platforms {
     static func main() async {
         do {
             let args = Array(CommandLine.arguments.dropFirst())
+            if args.first == "--round1" {
+                try await Benchmark4000.run(Array(args.dropFirst()))
+                return
+            }
             if args == ["--help"] {
                 print("Usage: benchmark_7platforms --catalog tracks.tsv --ytm ytm.tsv [--concurrency 4] [--report report.md] [--rows results.jsonl] [--http-cache directory] [--platform 'Apple Music'] [--limit 10]")
+                print(Benchmark4000.usage)
                 return
             }
             var options: [String: String] = [:]

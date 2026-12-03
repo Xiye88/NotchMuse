@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## 歌词匹配基准 Round 1 — 2026-12-03
+
+- **部分交付，等待汽水搜索恢复** — 3,600 首曲库和五种原型已核验，18 首小样完成。正式 500 首实弹及 4,000 首回放待补齐 400 首汽水专项。 [Round 1 报告](../benchmarks/lyrics_4000_baseline_report.md)
+
 ## macOS anonymous usage analytics — 2026-12-01
 
 - **Ready for Gemini audit** — Local SDK-free analytics, General opt-out and bilingual privacy wording. Debug build, offline self-tests and 262-key localization parity passed. XCTest and desktop focus verification remain open. [Handoff](PROJECT_HANDOFF.md#macos-anonymous-usage-analytics--2026-12-01)

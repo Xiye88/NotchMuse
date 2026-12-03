@@ -49,6 +49,7 @@ actor BenchmarkLyricsHTTP {
     }
 
     func data(for original: URLRequest, deadline: Double?) async throws -> (Data, URLResponse) {
+        if let response = try await BenchmarkSnapshotHTTP.shared.data(for: original) { return response }
         try Task.checkCancellation()
         guard let url = original.url, let host = url.host else { throw URLError(.badURL) }
         let body = original.httpBody

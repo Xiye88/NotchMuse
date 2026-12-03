@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using NotchMuse.Core;
 
 namespace NotchMuse.Sources;
@@ -38,7 +39,7 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
             }
             catch (HttpRequestException) { }
         }
-        var bound = candidates.Where(c => TrackMatcher.AlbumMatches(c.Album, track) && TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album) is null && Math.Abs(c.Duration - track.Duration) <= 2).ToArray();
+        var bound = candidates.Where(c => TrackMatcher.AlbumMatches(c.Album, track) && TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null && Math.Abs(c.Duration - track.Duration) <= 2).ToArray();
         var usable = bound.Length > 0 ? bound : candidates;
         var topScore = usable.Length > 0 ? usable.Max(c => c.MatcherScore) : 0;
         var contenders = usable.Where(c => c.MatcherScore >= 82 && topScore - c.MatcherScore < 6).ToArray();
@@ -56,7 +57,7 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
             }
         }
         // Deduplicate by (title, artist) keeping best score/closest duration just like Mac LRCLIBLyricsSource
-        var unique = usable.Where(c => c.MatcherScore >= 82 && TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album) is null)
+        var unique = usable.Where(c => c.MatcherScore >= 82 && TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null)
             .GroupBy(c => (TrackMatcher.ParseTitle(c.Title).Name, string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order())))
             .Select(g => g.OrderByDescending(c => TrackMatcher.AlbumMatches(c.Album, track))
                 .ThenByDescending(c => c.MatcherScore)
@@ -151,5 +152,88 @@ public sealed class QqSource(HttpClient client) : HttpLyricsSource(client)
             if (doc.Lines.Count > 0) return song with { Document = doc };
         }
         return null;
+    }
+}
+
+public sealed class SodaSource(HttpClient client) : HttpLyricsSource(client)
+{
+    private const string Base = "https://api.qishui.com";
+    private static readonly string Device = $"738{Random.Shared.Next(10000000, 100000000)}{Random.Shared.Next(10000000, 100000000)}";
+    private static readonly string Install = $"739{Random.Shared.Next(10000000, 100000000)}{Random.Shared.Next(10000000, 100000000)}";
+    private static readonly EmptyResponseCircuit Circuit = new();
+    public override string Name => "Soda";
+
+    private static string Endpoint(string path, params (string Key, string Value)[] query) => Url(Base + path,
+        [("aid", "386088"), ("app_name", "luna_pc"), ("device_id", Device), ("install_id", Install),
+         ("did", Device), ("iid", Install), ("device_platform", "PC"), ("device_type", "pc"),
+         ("version_code", "2.1.0"), ("version_name", "2.1.0"), ..query]);
+
+    private async Task<JsonNode?> LoadAsync(string endpoint, CancellationToken ct, HttpContent? content = null)
+    {
+        if (!Circuit.AllowsRequest(Environment.TickCount64)) return null;
+        var observed = false;
+        try
+        {
+            return await JsonAsync(endpoint, ct, content, Base + "/", "LunaPC/2.1.0(12292405)", (status, size) =>
+            {
+                observed = true;
+                Circuit.Observe((int)status, size, Environment.TickCount64);
+            });
+        }
+        catch when (!observed && !ct.IsCancellationRequested)
+        {
+            Circuit.Observe(null, 0, Environment.TickCount64);
+            throw;
+        }
+    }
+
+    public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken ct)
+    {
+        var search = await LoadAsync(Endpoint("/luna/pc/search/track",
+            ("q", $"{track.Title} {track.Artist}"), ("cursor", ""), ("search_id", ""), ("search_method", "input")), ct);
+        var matches = Rows(search?["result_groups"]).SelectMany(group => Rows(group["data"]))
+            .Where(item => S(item["meta"]?["item_type"]) == "track")
+            .Select(item => item["entity"]?["track"]).OfType<JsonNode>()
+            .Select(item => Song(track, item, new([])));
+        var selected = Rank(track, matches);
+        if (selected?.Id is not { Length: > 0 } id) return null;
+
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["track_id"] = id, ["media_type"] = "track", ["queue_type"] = ""
+        });
+        var detail = await LoadAsync(Endpoint("/luna/pc/track_v2"), ct, content);
+        if (detail?["track"] is not { } recording || S(recording["id"]) != id) return null;
+        var lyric = detail["lyric"];
+        var raw = S(lyric?["content"]);
+        var document = S(lyric?["type"]).Equals("krc", StringComparison.OrdinalIgnoreCase)
+            ? LyricParser.ParseRich(raw, true) : LyricParser.Parse(raw);
+        var candidate = Song(track, recording, document);
+        return candidate.MatcherScore >= 82 && document.Lines.Count > 0 ? candidate : null;
+    }
+
+    private LyricsCandidate Song(Track track, JsonNode row, LyricDocument document) =>
+        Candidate(track, "soda", S(row["id"]), S(row["name"]), Artists(row["artists"]), S(row["album"]?["name"]),
+                  D(row["duration"]) / 1000, document);
+
+    public sealed class EmptyResponseCircuit
+    {
+        private readonly object gate = new();
+        private int consecutive;
+        private long blockedUntil;
+
+        public bool AllowsRequest(long nowMs) { lock (gate) return nowMs >= blockedUntil; }
+
+        public void Observe(int? status, int size, long nowMs)
+        {
+            lock (gate)
+            {
+                if (nowMs < blockedUntil) return;
+                consecutive = status == 200 && size == 0 ? consecutive + 1 : 0;
+                if (consecutive != 3) return;
+                consecutive = 0;
+                blockedUntil = nowMs + 30 * 60 * 1000;
+            }
+        }
     }
 }

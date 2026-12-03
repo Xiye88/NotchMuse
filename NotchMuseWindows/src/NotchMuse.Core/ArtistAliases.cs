@@ -60,6 +60,7 @@ public static partial class TrackMatcher
         ["아이유"] = "iu",
         ["지드래곤"] = "gdragon",
         ["kenshiyonezu"] = "米津玄师",
+        ["officialhigedandism"] = "Official髭男dism",
         ["米津玄師"] = "米津玄师",
         ["hikaruutada"] = "宇多田ヒカル",
         ["utadahikaru"] = "宇多田ヒカル",

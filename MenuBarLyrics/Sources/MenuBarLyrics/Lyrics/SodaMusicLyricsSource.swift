@@ -19,14 +19,48 @@ struct SodaMusicLyricsSource {
     }
 
     func candidate(for track: SpotifyTrack) async throws -> LyricsCandidate? {
-        let (searchData, searchResponse) = try await LyricsHTTP.data(for: searchRequest(for: track))
-        guard let trackID = try matchingTrackID(
-            in: LyricsHTTP.validate(data: searchData, response: searchResponse),
-            for: track
-        ) else { return nil }
+        guard let searchData = try await load(searchRequest(for: track)),
+              let trackID = try matchingTrackID(in: searchData, for: track),
+              let detailData = try await load(detailRequest(trackID: trackID)) else { return nil }
+        return try parseCandidate(detailData, for: track, expectedTrackID: trackID)
+    }
 
-        let (detailData, detailResponse) = try await LyricsHTTP.data(for: detailRequest(trackID: trackID))
-        return try parseCandidate(LyricsHTTP.validate(data: detailData, response: detailResponse), for: track, expectedTrackID: trackID)
+    private func load(_ request: URLRequest) async throws -> Data? {
+        let circuit = EmptyResponseCircuit.shared
+        guard circuit.allowsRequest() else { return nil }
+        let result: (Data, URLResponse)
+        do {
+            result = try await LyricsHTTP.data(for: request)
+        } catch {
+            if !Task.isCancelled { circuit.observe(status: nil, byteCount: 0) }
+            throw error
+        }
+        let status = (result.1 as? HTTPURLResponse)?.statusCode
+        circuit.observe(status: status, byteCount: result.0.count)
+        if status == 200 && result.0.isEmpty { return nil }
+        return try LyricsHTTP.validate(data: result.0, response: result.1)
+    }
+
+    final class EmptyResponseCircuit: @unchecked Sendable {
+        static let shared = EmptyResponseCircuit()
+        private let lock = NSLock()
+        private var consecutive = 0
+        private var blockedUntil: Double = 0
+
+        func allowsRequest(now: Double = ProcessInfo.processInfo.systemUptime) -> Bool {
+            lock.withLock { now >= blockedUntil }
+        }
+
+        func observe(status: Int?, byteCount: Int, now: Double = ProcessInfo.processInfo.systemUptime) {
+            lock.withLock {
+                guard now >= blockedUntil else { return }
+                consecutive = status == 200 && byteCount == 0 ? consecutive + 1 : 0
+                if consecutive == 3 {
+                    blockedUntil = now + 30 * 60
+                    consecutive = 0
+                }
+            }
+        }
     }
 
     func searchRequest(for track: SpotifyTrack) -> URLRequest {

@@ -97,7 +97,7 @@ struct QQMusicLyricsSource {
         let songs = try JSONDecoder().decode(SearchResponse.self, from: data).request.data.body.song.list
         let bound = songs.filter {
             LyricsSelection.albumMatches($0.album?.name, track: track) &&
-            TrackMatcher.identityRejectReason(track, title: $0.title, artist: $0.singer.map(\.name).joined(separator: ", "), album: $0.album?.name) == nil &&
+            TrackMatcher.identityRejectReason(track, title: $0.title, artist: $0.singer.map(\.name).joined(separator: ", "), album: $0.album?.name, duration: Double($0.interval)) == nil &&
             abs(Double($0.interval) - track.duration) <= 2
         }
         let pool = bound.isEmpty ? songs : bound

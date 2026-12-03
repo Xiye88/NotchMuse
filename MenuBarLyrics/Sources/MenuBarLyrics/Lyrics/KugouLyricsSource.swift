@@ -150,7 +150,7 @@ struct KugouLyricsSource {
         }, signature: { signature(title: $0.title, artist: $0.artist, durationMs: $0.duration * 1000) })
         let bound = songs.filter {
             LyricsSelection.albumMatches($0.album, track: track) &&
-            TrackMatcher.identityRejectReason(track, title: $0.title, artist: $0.artist, album: $0.album) == nil &&
+            TrackMatcher.identityRejectReason(track, title: $0.title, artist: $0.artist, album: $0.album, duration: Double($0.duration)) == nil &&
             abs(Double($0.duration) - track.duration) <= 2
         }
         let pool = bound.isEmpty ? songs : bound

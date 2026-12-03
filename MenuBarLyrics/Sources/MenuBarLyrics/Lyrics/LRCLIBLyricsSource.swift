@@ -34,7 +34,7 @@ struct LRCLIBLyricsSource {
               !hasDuplicateScriptConflict(available, track: track) else { return nil }
         let bound = available.filter {
             LyricsSelection.albumMatches($0.albumName, track: track) &&
-            TrackMatcher.identityRejectReason(track, title: $0.trackName, artist: $0.artistName, album: $0.albumName) == nil &&
+            TrackMatcher.identityRejectReason(track, title: $0.trackName, artist: $0.artistName, album: $0.albumName, duration: $0.duration) == nil &&
             abs(($0.duration ?? 0) - track.duration) <= 2
         }
         let usable = bound.isEmpty ? available : bound

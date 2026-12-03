@@ -1,0 +1,505 @@
+{
+  "players": [
+    {
+      "name": "multi-dash",
+      "title": "01. Frank Ocean - Dear April (Side A - Acoustic).flac",
+      "artist": "",
+      "expectedArtist": "Frank Ocean",
+      "expectedTitle": "Dear April (Side A - Acoustic)"
+    },
+    {
+      "name": "digits-spanish",
+      "title": "20 de Enero",
+      "artist": "La Oreja de Van Gogh",
+      "expectedArtist": "La Oreja de Van Gogh",
+      "expectedTitle": "20 de Enero"
+    },
+    {
+      "name": "digits-japanese",
+      "title": "115万キロのフィルム",
+      "artist": "Official髭男dism",
+      "expectedArtist": "Official髭男dism",
+      "expectedTitle": "115万キロのフィルム"
+    },
+    {
+      "name": "digits-only",
+      "title": "365",
+      "artist": "Zedd",
+      "expectedArtist": "Zedd",
+      "expectedTitle": "365"
+    },
+    {
+      "name": "prefix-dash",
+      "title": "03 - Dear April.M4A",
+      "artist": "Frank Ocean",
+      "expectedArtist": "Frank Ocean",
+      "expectedTitle": "Dear April"
+    },
+    {
+      "name": "prefix-underscore",
+      "title": "01_Dear April.OPUS",
+      "artist": "Frank Ocean",
+      "expectedArtist": "Frank Ocean",
+      "expectedTitle": "Dear April"
+    }
+  ],
+  "browser": [
+    {
+      "name": "netflix-soundtrack",
+      "title": "Running Up That Hill [Music from The Netflix Series]",
+      "artist": "Kate Bush",
+      "album": "Stranger Things (From Netflix)",
+      "duration": 299,
+      "blocked": false
+    },
+    {
+      "name": "netflix-page",
+      "title": "Stranger Things | Netflix",
+      "artist": "",
+      "album": "",
+      "duration": 299,
+      "blocked": true
+    },
+    {
+      "name": "meeting",
+      "title": "Design Review - Zoom Meeting",
+      "artist": "",
+      "album": "",
+      "duration": 240,
+      "blocked": true
+    }
+  ],
+  "matcher": [
+    {
+      "name": "same-recording",
+      "title": "Thinkin Bout You",
+      "artist": "Frank Ocean",
+      "duration": 200.75,
+      "video": false,
+      "winner": 1,
+      "candidates": [
+        {
+          "title": "Thinkin Bout You",
+          "artist": "Frank Ocean",
+          "duration": 200.806
+        },
+        {
+          "title": "Thinkin Bout You",
+          "artist": "Frank Ocean",
+          "duration": 200.75
+        },
+        {
+          "title": "Thinkin Bout You",
+          "artist": "Frank Ocean",
+          "duration": 201.4
+        }
+      ]
+    },
+    {
+      "name": "no-chain-collapse",
+      "title": "Thinkin Bout You",
+      "artist": "Frank Ocean",
+      "duration": 200,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Thinkin Bout You",
+          "artist": "Frank Ocean",
+          "duration": 198
+        },
+        {
+          "title": "Thinkin Bout You",
+          "artist": "Frank Ocean",
+          "duration": 200
+        },
+        {
+          "title": "Thinkin Bout You",
+          "artist": "Frank Ocean",
+          "duration": 202
+        }
+      ]
+    },
+    {
+      "name": "distinct-recordings",
+      "title": "Thinkin Bout You",
+      "artist": "Frank Ocean",
+      "duration": 200,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Thinkin Bout You",
+          "artist": "Frank Ocean",
+          "duration": 198
+        },
+        {
+          "title": "Thinkin Bout You",
+          "artist": "Frank Ocean",
+          "duration": 202
+        }
+      ]
+    },
+    {
+      "name": "malay-dato",
+      "title": "Purnama Merindu",
+      "artist": "Siti Nurhaliza",
+      "duration": 245,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Purnama Merindu",
+          "artist": "Dato’ Sri Siti Nurhaliza",
+          "duration": 245
+        }
+      ]
+    },
+    {
+      "name": "malay-datuk",
+      "title": "Bukan Cinta Biasa",
+      "artist": "Datuk Seri Siti Nurhaliza",
+      "duration": 241,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Bukan Cinta Biasa",
+          "artist": "Siti Nurhaliza",
+          "duration": 241
+        }
+      ]
+    },
+    {
+      "name": "malay-tan-sri",
+      "title": "Lagenda",
+      "artist": "Tan Sri P. Ramlee",
+      "duration": 225,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Lagenda",
+          "artist": "P. Ramlee",
+          "duration": 225
+        }
+      ]
+    },
+    {
+      "name": "collab-x",
+      "title": "My Universe",
+      "artist": "Coldplay X BTS",
+      "duration": 226,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "My Universe",
+          "artist": "Coldplay/BTS",
+          "duration": 226
+        }
+      ]
+    },
+    {
+      "name": "bilingual-artist",
+      "title": "Dynamite",
+      "artist": "BTS",
+      "duration": 199,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Dynamite",
+          "artist": "BTS (防弹少年团)",
+          "duration": 199
+        }
+      ]
+    },
+    {
+      "name": "romanized-artist",
+      "title": "Pretender",
+      "artist": "Official髭男dism",
+      "duration": 326,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Pretender",
+          "artist": "Official髭男dism (OFFICIAL HIGE DANDISM)",
+          "duration": 326
+        }
+      ]
+    },
+    {
+      "name": "artist-from",
+      "title": "Reason",
+      "artist": "MARiA",
+      "duration": 221,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Reason",
+          "artist": "MARiA from GARNiDELiA",
+          "duration": 221
+        }
+      ]
+    },
+    {
+      "name": "surname-first",
+      "title": "Mensch",
+      "artist": "Herbert Grönemeyer",
+      "duration": 267,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Mensch",
+          "artist": "Grönemeyer, Herbert",
+          "duration": 267
+        }
+      ]
+    },
+    {
+      "name": "ost-role",
+      "title": "只在今夜(電視劇《難哄》自癒曲)",
+      "artist": "郁可唯",
+      "duration": 220,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "只在今夜",
+          "artist": "郁可唯",
+          "duration": 220
+        }
+      ]
+    },
+    {
+      "name": "language-label",
+      "title": "海闊天空 (粵語)",
+      "artist": "Beyond",
+      "duration": 330,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "海闊天空",
+          "artist": "Beyond",
+          "duration": 331
+        }
+      ]
+    },
+    {
+      "name": "language-label-cover",
+      "title": "海闊天空 (粵語)",
+      "artist": "Beyond",
+      "duration": 330,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "海闊天空 (Cover)",
+          "artist": "Beyond",
+          "duration": 331
+        }
+      ]
+    },
+    {
+      "name": "language-label-time",
+      "title": "海闊天空 (Cantonese)",
+      "artist": "Beyond",
+      "duration": 330,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "海闊天空",
+          "artist": "Beyond",
+          "duration": 334
+        }
+      ]
+    },
+    {
+      "name": "remaster",
+      "title": "Automatic",
+      "artist": "宇多田ヒカル",
+      "duration": 329,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Automatic (Remastered 2014)",
+          "artist": "宇多田ヒカル",
+          "duration": 328.2
+        }
+      ]
+    },
+    {
+      "name": "remaster-4s",
+      "title": "Automatic",
+      "artist": "宇多田ヒカル",
+      "duration": 329,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Automatic (Remastered 2014)",
+          "artist": "宇多田ヒカル",
+          "duration": 333
+        }
+      ]
+    },
+    {
+      "name": "isolate-live",
+      "title": "Automatic",
+      "artist": "宇多田ヒカル",
+      "duration": 329,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Automatic (Live)",
+          "artist": "宇多田ヒカル",
+          "duration": 329
+        }
+      ]
+    },
+    {
+      "name": "isolate-remix",
+      "title": "Automatic",
+      "artist": "宇多田ヒカル",
+      "duration": 329,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Automatic (Remix)",
+          "artist": "宇多田ヒカル",
+          "duration": 329
+        }
+      ]
+    },
+    {
+      "name": "isolate-acoustic",
+      "title": "Automatic",
+      "artist": "宇多田ヒカル",
+      "duration": 329,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Automatic (Acoustic)",
+          "artist": "宇多田ヒカル",
+          "duration": 329
+        }
+      ]
+    },
+    {
+      "name": "isolate-instrumental",
+      "title": "Automatic",
+      "artist": "宇多田ヒカル",
+      "duration": 329,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Automatic (Instrumental)",
+          "artist": "宇多田ヒカル",
+          "duration": 329
+        }
+      ]
+    },
+    {
+      "name": "isolate-cover",
+      "title": "Automatic",
+      "artist": "宇多田ヒカル",
+      "duration": 329,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Automatic (Cover)",
+          "artist": "宇多田ヒカル",
+          "duration": 329
+        }
+      ]
+    },
+    {
+      "name": "isolate-rerecorded",
+      "title": "Automatic",
+      "artist": "宇多田ヒカル",
+      "duration": 329,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Automatic (Rerecorded)",
+          "artist": "宇多田ヒカル",
+          "duration": 329
+        }
+      ]
+    }
+  ],
+  "soda": {
+    "httpStatuses": [
+      200,
+      200,
+      503,
+      200,
+      200,
+      200
+    ],
+    "bodySizes": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "blocked": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true
+    ],
+    "ttlSeconds": 1800
+  },
+  "selection": {
+    "referenceDuration": 223,
+    "videoDuration": 238,
+    "matchingAudioDuration": 223,
+    "distractorDuration": 237.34,
+    "times": [
+      14,
+      31,
+      47,
+      65,
+      83,
+      106,
+      123,
+      145,
+      168,
+      189,
+      206,
+      217
+    ],
+    "lines": [
+      "Copper colors at the station",
+      "Morning sunlight on the river",
+      "Paper lanterns in the evening",
+      "Count the footsteps through the hallway",
+      "Rain is writing on the pavement",
+      "Winter reaches for the garden",
+      "Windows open on the hillside",
+      "Voices carry over water",
+      "Letters wait beside the doorway",
+      "We can see the end of summer",
+      "Leave a light above the staircase",
+      "Walk until the road grows quiet"
+    ]
+  }
+}

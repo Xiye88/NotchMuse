@@ -63,6 +63,10 @@ enum Benchmark7Platforms {
     static func main() async {
         do {
             let args = Array(CommandLine.arguments.dropFirst())
+            if args.count == 2 && args[0] == "--precision-vectors" {
+                try LyricsPrecisionTests.run(args[1])
+                return
+            }
             if args.first == "--round1" {
                 try await Benchmark4000.run(Array(args.dropFirst()))
                 return

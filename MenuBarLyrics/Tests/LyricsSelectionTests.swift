@@ -90,7 +90,7 @@ actor SelectionCalls {
         check(!LyricsSelection.timelinesConflict(candidate("NetEase"), candidate("QQ", text: credits)), "credits do not create first-timestamp conflict")
         check(LyricsSelection.select([candidate("NetEase"), candidate("QQ", text: credits)], context: netease).winner != nil, "compatible vocal anchors remain selectable")
         check(LyricsSelection.select([candidate("Word", text: lines(), title: "Song (Live)")], context: netease).winner == nil, "fidelity never overrides version mismatch")
-        check(LyricsSelection.select([candidate("LRCLIB", album: "Album (Remaster)")], context: netease).winner == nil, "album master hint mismatch rejected")
+        check(LyricsSelection.select([candidate("LRCLIB", album: "Album (Remaster)")], context: netease).winner != nil, "album master remaster remains compatible within three seconds")
         check(LyricsSelection.select([candidate("NetEase", duration: 206)], context: netease).winner == nil, "six-second generic duration delta rejected")
         check(LyricsSelection.select([candidate("NetEase", duration: nil)], context: netease).winner == nil, "missing source duration remains unknown")
         let spotify = LyricsSelectionContext(track: track, playerSource: "Spotify", nativeTrackID: "spotify:track:SP", isrc: nil)

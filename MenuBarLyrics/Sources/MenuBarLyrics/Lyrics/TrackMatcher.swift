@@ -24,16 +24,18 @@ enum TrackMatcher {
         let candidates: [CandidateDiagnostics]
     }
 
-    static func identityRejectReason(_ track: SpotifyTrack, title: String, artist: String, album: String?) -> String? {
-        let requested = parsedTitle(track.name), source = parsedTitle(title)
-        if requested.name != source.name { return "title_mismatch" }
-        if requested.versions != source.versions { return "version_mismatch" }
+    static func identityRejectReason(_ track: SpotifyTrack, title: String, artist: String, album: String?,
+                                     duration: Double? = nil) -> String? {
+        if let reason = titleRejection(track.name, title, durationDelta: duration.map { abs(track.duration - $0) }) {
+            return reason
+        }
+        let requested = parsedTitle(track.name)
         let expectedArtists = effectiveTrackArtists(for: track)
-        let a = artistKeys(expectedArtists)
-        let b = artistKeys([artist] + titleCollaborators(in: title))
-        let candidateGroup = artistGroupKey(artist, expectedArtists: expectedArtists)
-        let exactArtist = a.members == b.members || a.group == candidateGroup
-        let collabSubset = artistsMatchWithCollabFallback(source: a.group, candidate: candidateGroup, allowReverse: track.relaxedDurationMatching)
+        let suppliedArtists = [artist] + titleCollaborators(in: title)
+        let exactArtist = sameArtistMembers(expectedArtists, suppliedArtists)
+        let a = artistKeys(expectedArtists).group
+        let candidateGroup = Set(suppliedArtists.flatMap { artistGroupKey($0, expectedArtists: expectedArtists) })
+        let collabSubset = artistsMatchWithCollabFallback(source: a, candidate: candidateGroup, allowReverse: track.relaxedDurationMatching)
         if !exactArtist && !collabSubset { return "artist_mismatch" }
         func versions(_ value: String) -> Set<String> {
             var result = parsedTitle(value).versions
@@ -41,7 +43,8 @@ enum TrackMatcher {
             return result
         }
         if let album, !track.album.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           versions(track.name + " " + track.album) != versions(title + " " + album) { return "album_version_mismatch" }
+           !versionsCompatible(versions(track.name + " " + track.album), versions(title + " " + album),
+                               delta: duration.map { abs(track.duration - $0) }) { return "album_version_mismatch" }
         if track.relaxedDurationMatching, track.album.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
            let album, !requested.versions.contains("live"),
            (parsedTitle(album).versions.contains("live") ||
@@ -53,23 +56,18 @@ enum TrackMatcher {
     }
 
     static func score(_ track: SpotifyTrack, candidate: Candidate) -> Int {
-        let sourceTitle = parsedTitle(track.name)
-        let candidateTitle = parsedTitle(candidate.title)
         let durationDifference = abs(track.duration - Double(candidate.durationMs) / 1000)
 
         let maxDurationDelta: TimeInterval = track.relaxedDurationMatching ? 22 : 8
 
-        guard sourceTitle.name == candidateTitle.name,
-              sourceTitle.versions == candidateTitle.versions,
-              durationDifference <= maxDurationDelta else { return 0 }
+        guard durationDifference <= maxDurationDelta,
+              titleRejection(track.name, candidate.title, durationDelta: durationDifference) == nil else { return 0 }
 
         let expectedArtists = effectiveTrackArtists(for: track)
         let sourceArtists = artistKeys(expectedArtists)
         let candidateAllArtists = candidate.artists + titleCollaborators(in: candidate.title)
-        let candidateArtists = artistKeys(candidateAllArtists)
         let contextCandidateGroup = Set(candidateAllArtists.flatMap { artistGroupKey($0, expectedArtists: expectedArtists) })
-        let exactArtistMatch = artistsMatch(source: sourceArtists.members, candidate: candidateArtists.members)
-            || artistsMatch(source: sourceArtists.group, candidate: contextCandidateGroup)
+        let exactArtistMatch = sameArtistMembers(expectedArtists, candidateAllArtists)
         let collabSubsetMatch = !exactArtistMatch && artistsMatchWithCollabFallback(
             source: sourceArtists.group,
             candidate: contextCandidateGroup,
@@ -104,23 +102,57 @@ enum TrackMatcher {
     static func diagnostics(for track: SpotifyTrack, candidates: [Candidate]) -> Diagnostics {
         let ranked = candidates.enumerated()
             .map { (index: $0.offset, score: score(track, candidate: $0.element)) }
-            .sorted { $0.score > $1.score }
-        let topScore = ranked.first?.score ?? 0
-        let secondScore = ranked.dropFirst().first?.score ?? 0
-        let gap = ranked.count >= 2 ? topScore - secondScore : topScore
+            .sorted {
+                let a = abs(track.duration - Double(candidates[$0.index].durationMs) / 1000)
+                let b = abs(track.duration - Double(candidates[$1.index].durationMs) / 1000)
+                return (-$0.score, a, $0.index) < (-$1.score, b, $1.index)
+            }
+        struct Cluster {
+            let title: String
+            let versions: Set<String>
+            let artists: Set<String>
+            var minimum: Int
+            var maximum: Int
+        }
+        let expected = effectiveTrackArtists(for: track)
+        var clusters: [Cluster] = []
+        var duplicates: Set<Int> = []
+        let representatives = ranked.filter { item in
+            guard item.score >= acceptanceThreshold else { return true }
+            let candidate = candidates[item.index]
+            let title = parsedTitle(candidate.title)
+            let artists = Set((candidate.artists + titleCollaborators(in: candidate.title))
+                .flatMap { artistGroupKey($0, expectedArtists: expected) })
+            let duration = candidate.durationMs
+            if let index = clusters.firstIndex(where: {
+                $0.title == title.name && $0.versions == title.versions && $0.artists == artists
+                    && max($0.maximum, duration) - min($0.minimum, duration) <= 3000
+            }) {
+                clusters[index].minimum = min(clusters[index].minimum, duration)
+                clusters[index].maximum = max(clusters[index].maximum, duration)
+                duplicates.insert(item.index)
+                return false
+            }
+            clusters.append(Cluster(title: title.name, versions: title.versions, artists: artists,
+                                    minimum: duration, maximum: duration))
+            return true
+        }
+        let topScore = representatives.first?.score ?? 0
+        let secondScore = representatives.dropFirst().first?.score ?? 0
+        let gap = representatives.count >= 2 ? topScore - secondScore : topScore
         let selectedIndex: Int?
         let reason: String
-        if ranked.isEmpty {
+        if representatives.isEmpty {
             selectedIndex = nil
             reason = "no_candidates"
         } else if topScore < acceptanceThreshold {
             selectedIndex = nil
             reason = "below_threshold"
-        } else if ranked.count >= 2 && gap < 6 {
+        } else if secondScore >= acceptanceThreshold && gap < 6 {
             selectedIndex = nil
             reason = "ambiguous_gap"
         } else {
-            selectedIndex = ranked[0].index
+            selectedIndex = representatives[0].index
             reason = "selected"
         }
         let selected = selectedIndex
@@ -134,25 +166,45 @@ enum TrackMatcher {
                 CandidateDiagnostics(
                     index: item.index,
                     score: item.score,
-                    rejectReason: item.index == selected ? "selected" : rejectReason(track, candidate: candidates[item.index], score: item.score)
+                    rejectReason: item.index == selected ? "selected" : duplicates.contains(item.index) ? "same_recording_duplicate"
+                        : rejectReason(track, candidate: candidates[item.index], score: item.score)
                 )
             }
         )
     }
 
     private static func rejectReason(_ track: SpotifyTrack, candidate: Candidate, score: Int) -> String {
-        let sourceTitle = parsedTitle(track.name)
-        let candidateTitle = parsedTitle(candidate.title)
         let durationDifference = abs(track.duration - Double(candidate.durationMs) / 1000)
-        if sourceTitle.name != candidateTitle.name { return "title_mismatch" }
-        if sourceTitle.versions != candidateTitle.versions { return "version_mismatch" }
-        if durationDifference > 8 { return "duration_over_8s" }
-        let sourceArtists = artistKeys([track.artist])
-        let candidateArtists = artistKeys(candidate.artists)
-        let artistsMatch = artistsMatch(source: sourceArtists.members, candidate: candidateArtists.members)
-            || artistsMatch(source: sourceArtists.group, candidate: candidateArtists.group)
-        if !artistsMatch { return "artist_mismatch" }
-        return score < acceptanceThreshold ? "below_threshold" : "ambiguous_shadow"
+        if let reason = titleRejection(track.name, candidate.title, durationDelta: durationDifference) { return reason }
+        if durationDifference > (track.relaxedDurationMatching ? 22 : 8) { return "duration_over_8s" }
+        return score < acceptanceThreshold ? "artist_mismatch" : "ambiguous_shadow"
+    }
+
+    private static let languageSuffix = #"(?i)\s*[（(]\s*(?:廣東話|粵語|粤语|國語|国语|Cantonese|Mandarin)\s*[)）]\s*$"#
+
+    private static func titleRejection(_ requested: String, _ supplied: String, durationDelta: Double?) -> String? {
+        var a = parsedTitle(requested), b = parsedTitle(supplied)
+        if a.name != b.name, let durationDelta, durationDelta <= 3,
+           !a.versions.contains("cover"), !b.versions.contains("cover") {
+            a = parsedTitle(requested.replacingOccurrences(of: languageSuffix, with: "", options: .regularExpression))
+            b = parsedTitle(supplied.replacingOccurrences(of: languageSuffix, with: "", options: .regularExpression))
+        }
+        if a.name != b.name { return "title_mismatch" }
+        return versionsCompatible(a.versions, b.versions, delta: durationDelta) ? nil : "version_mismatch"
+    }
+
+    private static func versionsCompatible(_ a: Set<String>, _ b: Set<String>, delta: Double?) -> Bool {
+        if a == b { return true }
+        guard let delta, delta <= 3, a.isEmpty || b.isEmpty else { return false }
+        return a.union(b).allSatisfy { $0 == "remaster" || $0.hasPrefix("remaster:") }
+    }
+
+    private static func sameArtistMembers(_ expected: [String], _ supplied: [String]) -> Bool {
+        let a = artistKeys(expected), b = artistKeys(supplied)
+        if a.members == b.members { return true }
+        let contextualA = Set(expected.flatMap { artistGroupKey($0, expectedArtists: supplied) })
+        let contextualB = Set(supplied.flatMap { artistGroupKey($0, expectedArtists: expected) })
+        return !contextualA.isEmpty && contextualA == contextualB
     }
 
     static func titleCollaborators(in title: String) -> [String] {
@@ -173,7 +225,7 @@ enum TrackMatcher {
 
     // These are soundtrack billing credits. Edition or performance words stay in the title.
     private static let localizedSoundtrackSuffix =
-        #"\s*[\(（\[]\s*(?:[電电][視视][劇剧]|[連连][續续][劇剧]|[網网][劇剧]|[電电]影|[動动][畫画]|[動动]漫|[遊游][戲戏]|[綜综][藝艺])\s*《[^》]+》\s*(?:主[題题]曲|片[頭头]曲|片尾曲|插曲|心[動动]曲|[開开]場曲)\s*[\)）\]]\s*$"#
+        #"\s*[\(（\[]\s*(?:[電电][視视][劇剧]|[連连][續续][劇剧]|[網网][劇剧]|[電电]影|[動动][畫画]|[動动]漫|[遊游][戲戏]|[綜综][藝艺])\s*《[^》]+》\s*(?:主[題题]曲|片[頭头]曲|片尾曲|插曲|心[動动]曲|[開开]場曲|自[癒愈]曲|宣[傳传]曲|推[廣广]曲|情感曲|人物曲|影[視视]曲|推[廣广]主[題题]曲)\s*[\)）\]]\s*$"#
 
     static func parsedTitle(_ title: String) -> (name: String, versions: Set<String>) {
         let folded = title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
@@ -192,13 +244,17 @@ enum TrackMatcher {
             let sub = String(name[subRange])
             let hasVersionHint = ["live", "remix", "acoustic", "instrumental", "remaster", "cover", "现场", "翻唱", "伴奏", "混音", "重录"].contains { sub.contains($0) }
             let prefixIsLatin = !prefix.isEmpty && prefix.unicodeScalars.allSatisfy { $0.value < 0x3400 }
-            if prefixIsLatin && !hasVersionHint {
+            if prefixIsLatin && !hasVersionHint && name.range(of: languageSuffix, options: .regularExpression) == nil {
                 name = prefix
             }
         }
         var versions = Set(["live", "remix", "acoustic", "instrumental", "remaster", "remastered", "cover", "rerecorded"].filter {
             name.range(of: "\\b\($0)\\b", options: .regularExpression) != nil
         }.map { $0 == "remastered" ? "remaster" : $0 })
+        for hint in ["现场", "翻唱", "伴奏", "混音", "重录"] where name.contains(hint) {
+            versions.insert(hint == "翻唱" ? "cover" : hint)
+        }
+        if name.contains("現場") { versions.insert("现场") }
         if versions.contains("remaster") {
             let year = try! NSRegularExpression(pattern: #"\b(?:19|20)\d{2}\b"#)
             for match in year.matches(in: name, range: NSRange(name.startIndex..., in: name)) {
@@ -207,7 +263,8 @@ enum TrackMatcher {
         }
         for pattern in [
             #"[\(\[].*?\b(remaster(ed)?|live|remix|acoustic|instrumental)\b.*?[\)\]]"#,
-            #"\s+-\s+.*\b(remaster(ed)?|live|remix|acoustic|instrumental)\b.*$"#
+            #"\s+-\s+.*\b(remaster(ed)?|live|remix|acoustic|instrumental)\b.*$"#,
+            #"\s+remaster(?:ed)?(?:\s+(?:19|20)\d{2})?\s*$"#
         ] {
             name = name.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
         }
@@ -221,6 +278,13 @@ enum TrackMatcher {
     static func artistGroupKey(_ artist: String, expectedArtists: [String]) -> Set<String> {
         let base = artistKeys([artist]).group
         let expected = artistKeys(expectedArtists).group
+        let inverted = artist.split(separator: ",", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        if inverted.count == 2, inverted.allSatisfy({ !$0.isEmpty && !$0.contains(where: \.isWhitespace) }),
+           expected.count == 1, let key = expected.first,
+           normalizeArtist(inverted.reversed().joined(separator: " ")) == key {
+            return [key]
+        }
         guard expected.count >= 2 else { return base }
 
         let andSeparated = artist.replacingOccurrences(of: #"\s+\band\b\s+"#, with: ",", options: .regularExpression)
@@ -240,7 +304,8 @@ enum TrackMatcher {
     static func canonicalArtistForChineseSearch(_ artist: String) -> String {
         let hasHan = artist.range(of: #"\p{Han}"#, options: .regularExpression) != nil
         let delimiters = CharacterSet(charactersIn: hasHan ? ",;/×、&" : ",;/×、")
-        let parts = artist.components(separatedBy: delimiters)
+        let parts = artist.replacingOccurrences(of: #"\s+[xX]\s+"#, with: ",", options: .regularExpression)
+            .components(separatedBy: delimiters)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         let mapped = parts.map { part -> String in
@@ -341,6 +406,7 @@ enum TrackMatcher {
         let cleaned = artists.map {
             $0.replacingOccurrences(of: "薛之謙", with: "薛之谦")
                 .replacingOccurrences(of: "JC 陈咏桐", with: "JC", options: .caseInsensitive)
+                .replacingOccurrences(of: #"\s+[xX]\s+"#, with: ",", options: .regularExpression)
                 .replacingOccurrences(of: #"\b(feat\.?|ft\.?|featuring)\b"#, with: ",", options: [.regularExpression, .caseInsensitive])
         }
         let members = cleaned.flatMap {
@@ -357,7 +423,12 @@ enum TrackMatcher {
     }
 
     private static func normalizeArtist(_ text: String) -> String {
-        let key = normalize(text)
+        let cleaned = text
+            .replacingOccurrences(of: #"(?i)^\s*(?:dato['’](?:\s+sri)?|datuk(?:\s+seri)?|tan\s+sri)\s+"#,
+                                  with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\s+[（(][^()（）]+[)）]\s*$"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\s+from\s+GARNiDELiA\s*$"#, with: "", options: .regularExpression)
+        let key = normalize(cleaned)
         return artistAliases[key] ?? key
     }
 

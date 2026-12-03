@@ -1,4 +1,18 @@
 # NotchMuse Current Handoff
+## 歌词匹配 Round 2 — 2026-12-03
+
+codex/lyrics-round2-precision-fixes 基于 a444b63 完成双端清洗、同录音候选去重、跨脚本歌手归一化、汽水会话熔断和只读本机调研。450 首快照回放 2,250 个原型结果逐行一致。总体命中从 71.9% 提到 93.2%，本地文件名从 0% 提到 93.2%，YouTube 从 76.0% 提到 83.8%。YouTube 的 85% 硬门禁尚未达到，守卫固定 123 组零误配。详见 Round 2 对比和汽水本机调研。
+
+Current status: 双端精准修复完成，验收有一项硬门禁未通过。
+Completed: Mac/Windows 共享回归向量，五源 450 首回放，汽水会话熔断，本机 Accessibility 调研。
+Pending confirmation: YouTube 还差 6/425 达到 85%，Round 3 是否继续选择层修复。
+Key files: MenuBarLyrics/Sources/MenuBarLyrics/Players/MediaRemotePlayerAdapter.swift, NotchMuseWindows/src/NotchMuse.Core/Players.cs, docs/benchmarks/lyrics_round2_comparison.md.
+Next step: 总策划确认是否接受当前 83.8% 或追加 YouTube 精准样本修复。
+Do not repeat: 已通过的本地文件名、标准流媒体、五源快照回放和守卫零误配验证。
+
+## 歌词匹配 Round 2 — 2026-12-03
+
+`codex/lyrics-round2-precision-fixes` 从 `a444b63` 开发，使用 Round 1 的 450 首和五活跃源快照。先通过双端共享向量验证清洗、候选去重、跨脚本匹配和熔断，再按离线结果评估选择层。验收需跑受控实弹补采、逐行回放和同守卫集对照。汽水桌面歌词仅收集可访问性证据。
 
 ## 歌词匹配基准 Round 1 — 2026-12-03
 

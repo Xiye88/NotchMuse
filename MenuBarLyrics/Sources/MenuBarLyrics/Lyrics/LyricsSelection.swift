@@ -31,6 +31,13 @@ enum LyricsSelection {
                 eligible.append((candidate, identityTier(candidate, context: context)))
             }
         }
+        if let audioDuration = videoAudioConsensus(eligible.map(\.candidate), original: candidates, context: context) {
+            eligible.removeAll { item in
+                guard let duration = item.candidate.sourceDuration, abs(duration - audioDuration) > 5 else { return false }
+                rejected[item.candidate.provider] = "video_duration_outlier"
+                return true
+            }
+        }
         // The live guarded result establishes the NetEase catalog namespace for this request.
         // Another payload for that same catalog ID has equal identity, not merely affinity.
         if let bound = eligible.first(where: { $0.tier == 1 && $0.candidate.liveIdentityVerified })?.candidate,
@@ -219,6 +226,13 @@ enum LyricsSelection {
                 let bc = scores[b.candidate.provider] ?? 0
                 if ac != bc { return ac > bc }
             }
+            if context.platform == "youtube music", a.tier >= 3 {
+                let aExact = TrackMatcher.artistKeys([a.candidate.sourceArtist] + TrackMatcher.titleCollaborators(in: a.candidate.sourceTitle)).group
+                    == TrackMatcher.artistKeys([context.track.artist] + TrackMatcher.titleCollaborators(in: context.track.name)).group
+                let bExact = TrackMatcher.artistKeys([b.candidate.sourceArtist] + TrackMatcher.titleCollaborators(in: b.candidate.sourceTitle)).group
+                    == TrackMatcher.artistKeys([context.track.artist] + TrackMatcher.titleCollaborators(in: context.track.name)).group
+                if aExact != bExact { return aExact }
+            }
             let aq = fidelityRank(a.candidate.document), bq = fidelityRank(b.candidate.document)
             if aq != bq { return aq < bq }
             if a.candidate.matcherScore != b.candidate.matcherScore { return (a.candidate.matcherScore ?? 0) > (b.candidate.matcherScore ?? 0) }
@@ -234,6 +248,40 @@ enum LyricsSelection {
         }
         let tier = selected.tier == 3 ? (albumMatches(selected.candidate, context: context) ? "C strong metadata" : "C corroborated metadata") : [1: "A exact platform", 2: "B exact ISRC"][selected.tier]
         return Decision(winner: selected.candidate, tier: tier, reason: "selected", rejected: rejected)
+    }
+
+    /// Browser duration can include video credits. A full timed document from
+    /// an independent source must corroborate the audio duration before any
+    /// otherwise-conforming candidate can be treated as a video outlier.
+    private static func videoAudioConsensus(_ eligible: [LyricsCandidate], original: [LyricsCandidate],
+                                            context: LyricsSelectionContext) -> Double? {
+        guard context.platform == "youtube music", context.track.relaxedDurationMatching,
+              context.nativeTrackID == nil, context.isrc == nil,
+              !original.contains(where: { $0.evidence == .instrumental }),
+              TrackMatcher.parsedTitle(context.track.name + " " + context.track.album).versions.isEmpty else { return nil }
+        let evidence = eligible.filter { item in
+            guard item.evidence == .timedLyrics, item.sourcePlatform?.isEmpty == false,
+                  item.sourceTrackID?.isEmpty == false,
+                  let duration = item.sourceDuration, (abs(context.track.duration - duration) <= 5 ||
+                  (8...22).contains(context.track.duration - duration)),
+                  TrackMatcher.parsedTitle(item.sourceTitle + " " + (item.sourceAlbum ?? "")).versions.isEmpty else { return false }
+            let vocal = anchors(item).values.flatMap { $0 }.sorted()
+            guard vocal.count >= 8, let first = vocal.first, let last = vocal.last else { return false }
+            return last <= duration + 4 && last - first >= duration * 0.45
+        }
+        var corroborated: [Double] = []
+        for i in evidence.indices {
+            for j in evidence.indices where j > i {
+                let a = evidence[i], b = evidence[j]
+                guard a.provider != b.provider, a.sourcePlatform != b.sourcePlatform,
+                      a.provider != "LRCMux" || b.provider != "LRCMux",
+                      let x = a.sourceDuration, let y = b.sourceDuration, abs(x - y) <= 3,
+                      timelinesAgree(a, b) else { continue }
+                corroborated += [x, y]
+            }
+        }
+        guard let lo = corroborated.min(), let hi = corroborated.max(), hi - lo <= 3 else { return nil }
+        return (lo + hi) / 2
     }
 
     static func identityTier(_ candidate: LyricsCandidate, context: LyricsSelectionContext) -> Int {
@@ -396,7 +444,7 @@ enum LyricsSelection {
     }
 
     private static func recordingRejection(_ candidate: LyricsCandidate, context: LyricsSelectionContext) -> String? {
-        if let reason = TrackMatcher.identityRejectReason(context.track, title: candidate.sourceTitle, artist: candidate.sourceArtist, album: candidate.sourceAlbum) { return reason }
+        if let reason = TrackMatcher.identityRejectReason(context.track, title: candidate.sourceTitle, artist: candidate.sourceArtist, album: candidate.sourceAlbum, duration: candidate.sourceDuration) { return reason }
         if candidate.provider != "LRCMux", candidate.sourcePlatform == context.platform,
            context.platform != "netease", let sourceID = candidate.sourceTrackID, let native = context.nativeTrackID,
            normalizedID(sourceID, platform: context.platform) != normalizedID(native, platform: context.platform) { return "exact_id_mismatch" }

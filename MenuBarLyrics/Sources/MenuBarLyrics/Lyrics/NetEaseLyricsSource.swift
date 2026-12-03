@@ -25,7 +25,7 @@ struct NetEaseLyricsSource {
         // not hide the requested release during metadata deduplication.
         let bound = songs.filter {
             LyricsSelection.albumMatches($0.album?.name, track: track) &&
-            TrackMatcher.identityRejectReason(track, title: $0.name, artist: $0.artists.map(\.name).joined(separator: ", "), album: $0.album?.name) == nil &&
+            TrackMatcher.identityRejectReason(track, title: $0.name, artist: $0.artists.map(\.name).joined(separator: ", "), album: $0.album?.name, duration: Double($0.duration) / 1000) == nil &&
             abs(Double($0.duration) / 1000 - track.duration) <= 2
         }
         let songs = bound.isEmpty ? songs : bound

@@ -127,20 +127,25 @@ enum MediaRemoteMetadataSanitizer {
         "華納音樂", "华纳音乐", "福茂唱片", "海蝶音乐", "海蝶音樂"
     ]
 
-    private static let nonMusicKeywords = [
-        "zoom meeting", "google meet", "microsoft teams", "netflix", "twitch"
-    ]
+    private static let nonMusicPage = #"(?i)(?:^|\s+[-–—|:]\s*)(?:zoom meeting|google meet|microsoft teams|netflix|twitch)\s*$"#
+    private static let audioExtension = #"(?i)\.(?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$"#
+    private static let trackNumber = #"^\s*\d{1,3}\s*(?:[.)_]\s*|\s+-\s+)"#
 
     static func sanitize(
         title rawTitle: String,
         artist rawArtist: String?,
         album rawAlbum: String?,
-        isBrowserOrYouTube: Bool
+        isBrowserOrYouTube: Bool,
+        isLocalFile: Bool = false
     ) -> SanitizedMetadata? {
         var title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         var artist = (rawArtist ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let album = (rawAlbum ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
+        let withoutExtension = title.replacingOccurrences(of: audioExtension, with: "", options: .regularExpression)
+        if isLocalFile || withoutExtension != title {
+            title = withoutExtension.replacingOccurrences(of: trackNumber, with: "", options: .regularExpression)
+        }
         guard !title.isEmpty else { return nil }
 
         var artistLooksLikeChannel = false
@@ -210,11 +215,8 @@ enum MediaRemoteMetadataSanitizer {
         if let duration = event.duration, duration > 900 {
             return true
         }
-        let haystack = "\(event.title) \(event.artist ?? "") \(event.album ?? "")".lowercased()
-        if nonMusicKeywords.contains(where: { haystack.contains($0) }) {
-            return true
-        }
-        return false
+        return event.title.range(of: nonMusicPage, options: .regularExpression) != nil
+            || (event.artist ?? "").range(of: nonMusicPage, options: .regularExpression) != nil
     }
 
     private static func splitArtistTitle(_ value: String, matchingArtist: String? = nil) -> (artist: String, title: String)? {
@@ -224,9 +226,8 @@ enum MediaRemoteMetadataSanitizer {
             let lhs = parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
             if let matchingArtist {
                 guard sameArtist(matchingArtist, cleanYouTubeArtist(lhs)) else { continue }
-            } else if parts.count != 2 {
-                continue
             }
+            guard !lhs.isEmpty, !lhs.allSatisfy(\.isNumber) else { continue }
             let rhs = parts.dropFirst().joined(separator: separator).trimmingCharacters(in: .whitespacesAndNewlines)
             if !lhs.isEmpty && !rhs.isEmpty { return (lhs, rhs) }
         }
@@ -457,7 +458,8 @@ final class MediaRemotePlayerAdapter: @unchecked Sendable, MusicPlayerAdapter {
             title: event.title,
             artist: event.artist,
             album: event.album,
-            isBrowserOrYouTube: isBrowserOrYT
+            isBrowserOrYouTube: isBrowserOrYT,
+            isLocalFile: [.iina, .vlc, .foobar2000, .vox, .swinsian, .cog, .pinePlayer].contains(source)
         ) else {
             return .stopped
         }

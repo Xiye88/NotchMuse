@@ -309,7 +309,7 @@ enum Benchmark4000 {
                 return "version_mismatch"
             }
         }
-        if let reason = TrackMatcher.identityRejectReason(canonical.track, title: title, artist: artist, album: nil) {
+        if let reason = TrackMatcher.identityRejectReason(canonical.track, title: title, artist: artist, album: nil, duration: duration) {
             return reason
         }
         guard let duration, duration > 0 else { return "duration_unknown" }
@@ -373,7 +373,7 @@ enum Benchmark4000 {
                        providers: [], potentialSources: [], requiredSources: [])
         }
         let evidence = await withTaskGroup(of: (Provider, LyricsCandidate?).self) { group in
-            for (name, source) in sources {
+            for (name, source) in sources where activeNames.contains(name) {
                 group.addTask { await fetch(name, source, context: context, canonical: canonical) }
             }
             var rows: [(Provider, LyricsCandidate?)] = []

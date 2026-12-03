@@ -142,7 +142,7 @@ public static class LyricsSelection
     private static string? RecordingRejection(LyricsCandidate c, Track t)
     {
         if (!double.IsFinite(t.Duration) || t.Duration <= 0) return "track_duration_unknown";
-        if (TrackMatcher.IdentityRejection(t, c.Title, c.Artist, c.Album) is { } reason) return reason;
+        if (TrackMatcher.IdentityRejection(t, c.Title, c.Artist, c.Album, c.Duration) is { } reason) return reason;
         if (c.Provider != "LRCMux" && c.Platform == t.Platform && t.Platform != "netease" && t.NativeId is not null && c.Id is not null &&
             c.Id.Replace("spotify:track:", "", StringComparison.Ordinal) != t.NativeId.Replace("spotify:track:", "", StringComparison.Ordinal)) return "exact_id_mismatch";
         if (c.Provider != "LRCMux" && t.Isrc is not null && c.Isrc is not null && TrackMatcher.Normalize(t.Isrc) != TrackMatcher.Normalize(c.Isrc)) return "isrc_mismatch";
@@ -203,6 +203,39 @@ public static class LyricsSelection
         return idx >= 0 ? idx : 100;
     }
 
+    private static double? VideoAudioConsensus(IReadOnlyList<LyricsCandidate> valid,
+        IReadOnlyList<LyricsCandidate> original, Track track)
+    {
+        if (!track.IsMusicVideo || track.Platform != "youtube" || !string.IsNullOrEmpty(track.NativeId) ||
+            !string.IsNullOrEmpty(track.Isrc) || original.Any(c => c.Evidence == LyricsEvidence.Instrumental) ||
+            TrackMatcher.ParseTitle(track.Title + " " + track.Album).Versions.Count != 0) return null;
+        var evidence = valid.Where(candidate =>
+        {
+            var difference = track.Duration - candidate.Duration;
+            if (candidate.Evidence != LyricsEvidence.TimedLyrics || string.IsNullOrWhiteSpace(candidate.Platform) ||
+                string.IsNullOrWhiteSpace(candidate.Id) || !(Math.Abs(difference) <= 5 || difference is >= 8 and <= 22) ||
+                TrackMatcher.ParseTitle(candidate.Title + " " + candidate.Album).Versions.Count != 0) return false;
+            var anchors = Anchors(candidate);
+            return anchors.Count >= 8 && anchors[^1].Time <= candidate.Duration + 4 &&
+                anchors[^1].Time - anchors[0].Time >= candidate.Duration * 0.45;
+        }).ToArray();
+        var corroborated = new List<double>();
+        for (var i = 0; i < evidence.Length; i++)
+        for (var j = i + 1; j < evidence.Length; j++)
+        {
+            var a = evidence[i];
+            var b = evidence[j];
+            if (a.Provider == b.Provider || a.Platform == b.Platform || a.Provider == "LRCMux" && b.Provider == "LRCMux" ||
+                Math.Abs(a.Duration - b.Duration) > 3 || !TimelinesAgree(a, b)) continue;
+            corroborated.Add(a.Duration);
+            corroborated.Add(b.Duration);
+        }
+        if (corroborated.Count == 0) return null;
+        var lo = corroborated.Min();
+        var hi = corroborated.Max();
+        return hi - lo <= 3 ? (hi + lo) / 2 : null;
+    }
+
     public static SelectionDecision Select(IEnumerable<LyricsCandidate> candidates, Track track)
     {
         var repaired = candidates.Select(c => RepairTrailingOverflow(c, track)).ToArray();
@@ -236,6 +269,16 @@ public static class LyricsSelection
         {
             foreach (var c in repaired) rejected[c.Provider] = "instrumental_recording";
             return new(null, "instrumental_recording", rejected);
+        }
+
+        if (VideoAudioConsensus(valid, repaired, track) is { } audioDuration)
+        {
+            valid.RemoveAll(candidate =>
+            {
+                if (Math.Abs(candidate.Duration - audioDuration) <= 5) return false;
+                rejected[candidate.Provider] = "video_duration_outlier";
+                return true;
+            });
         }
 
         var direct = valid.Where(c => c.Provider != "LRCMux").ToArray();
@@ -416,6 +459,9 @@ public static class LyricsSelection
         var winner = eligible
             .OrderBy(x => x.EffectiveTier)
             .ThenByDescending(x => x.Candidate.Platform == track.Platform)
+            .ThenByDescending(x => track.IsMusicVideo && track.Platform == "youtube" && x.EffectiveTier >= 3 &&
+                TrackMatcher.ArtistGroup(x.Candidate.Artist + "," + string.Join(',', TrackMatcher.Collaborators(x.Candidate.Title)))
+                    .SetEquals(TrackMatcher.ArtistGroup(track.Artist + "," + string.Join(',', TrackMatcher.Collaborators(track.Title)))))
             .ThenByDescending(x => x.Candidate.Document.Lines.Sum(l => l.Words?.Count ?? 0))
             .ThenByDescending(x => x.Candidate.MatcherScore)
             .ThenBy(x => SourceRank(x.Candidate.Provider))

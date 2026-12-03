@@ -11,7 +11,7 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
     private readonly object cacheLock = new();
 
     public static LyricsEngine Create(HttpClient client) =>
-        new([new LrclibSource(client), new NetEaseSource(client), new QqSource(client), new KugouSource(client), new LrcMuxSource(client)]);
+        new([new LrclibSource(client), new NetEaseSource(client), new QqSource(client), new KugouSource(client), new LrcMuxSource(client), new SodaSource(client)]);
 
     private static TimeSpan SourceTimeout(string name) => name switch
     {
@@ -20,6 +20,7 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
         "QQ" => TimeSpan.FromMilliseconds(3600),
         "Kugou" => TimeSpan.FromMilliseconds(3800),
         "LRCMux" => TimeSpan.FromMilliseconds(3200),
+        "Soda" => TimeSpan.FromMilliseconds(1500),
         _ => TimeSpan.FromMilliseconds(4000)
     };
 

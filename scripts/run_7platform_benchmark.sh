@@ -150,6 +150,7 @@ swiftc -parse-as-library -O -swift-version 5 \
   "$ROOT/MenuBarLyrics/.build/debug/LyricsCore.build/LyricClock.swift.o" \
   "$ROOT/MenuBarLyrics/.build/debug/LyricsCore.build/LyricParser.swift.o" \
   "$ROOT/scripts/benchmark_7platforms.swift" \
+  "$ROOT/MenuBarLyrics/Tests/LyricsPrecisionTests.swift" \
   "$ROOT/scripts/benchmark_4000.swift" \
   "$ROOT/scripts/benchmark_snapshot_http.swift" \
   "$ROOT/scripts/benchmark_lyrics_http.swift" \

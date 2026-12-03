@@ -50,7 +50,7 @@ public static class PlayerCatalog
     public static bool IsBlacklisted(string id) => Blacklist.Any(b => id.Contains(b, StringComparison.OrdinalIgnoreCase));
     public static bool Allows(string id, string title, string selection)
     {
-        if (IsBlacklisted(id)) return false;
+        if (IsBlacklisted(id) || IsBrowser(id) && MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(title)) return false;
         var profile = Identify(id);
         if (selection == "all") return true;
         if (selection != "auto") return profile?.Id == selection || IsBrowser(id) && MediaMetadataSanitizer.WebPlatform(title) == selection;
@@ -89,10 +89,18 @@ public static class MediaMetadataSanitizer
     public static string? WebPlatform(string title) => Sites.FirstOrDefault(s =>
         Regex.IsMatch(title, @"(?:\s*[-–—|·]\s*|^|\s+on\s+)" + Regex.Escape(s.Suffix) + @"\s*$", RegexOptions.IgnoreCase)).Platform;
 
+    public static bool IsLikelyNonMusicBrowserEvent(string title, double duration = 0) =>
+        duration > 900 || Regex.IsMatch(title,
+            @"(?:^|\s+[-–—|:]\s*)(?:zoom meeting|google meet|microsoft teams|netflix|twitch)\s*$", RegexOptions.IgnoreCase);
+
     public static Track Clean(Track track, bool splitGeneric = false)
     {
         var title = track.Title.Trim();
         var artist = track.Artist.Trim();
+        var withoutExtension = Regex.Replace(title, @"\.(?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$", "", RegexOptions.IgnoreCase);
+        var local = title != withoutExtension || track.Platform is "foobar" or "vlc" or "mpv" or "potplayer" or "aimp" or "musicbee" or "vox";
+        if (local)
+            title = Regex.Replace(withoutExtension, @"^\s*\d{1,3}\s*(?:[.)_]\s*|\s+-\s+)", "").Trim();
         var web = WebPlatform(title);
         var youtube = track.IsMusicVideo || track.Platform == "youtube" || web == "youtube";
 
@@ -137,7 +145,7 @@ public static class MediaMetadataSanitizer
         if (youtube)
         {
             // 1. Prefer verified "Artist - Title" split first so titles containing "-" stay intact!
-            if (expectedArtists.Count > 0 && SplitArtistTitle(title, MatchesExpectedArtist, allowMultiPart: true) is { } matchedSplit)
+            if (expectedArtists.Count > 0 && SplitArtistTitle(title, MatchesExpectedArtist) is { } matchedSplit)
             {
                 artist = matchedSplit.Artist;
                 title = matchedSplit.Title;
@@ -187,8 +195,8 @@ public static class MediaMetadataSanitizer
                 }
             }
 
-            // 4. Channel/unknown artist fallback: split strictly 2-part "Artist - Title"
-            if (!extracted && expectedArtists.Count == 0 && SplitArtistTitle(title, _ => true, allowMultiPart: false) is { } channelSplit)
+            // 4. Channel/unknown artist fallback: retain dashes in the title.
+            if (!extracted && expectedArtists.Count == 0 && SplitArtistTitle(title, _ => true) is { } channelSplit)
             {
                 artist = channelSplit.Artist;
                 title = channelSplit.Title;
@@ -203,7 +211,7 @@ public static class MediaMetadataSanitizer
             if (TrackMatcher.ParseTitle(title).Versions.Count == 0)
                 title = CleanYouTubeTitle(title);
         }
-        else if (SplitArtistTitle(title, lhs => MatchesExpectedArtist(lhs) || (splitGeneric && string.IsNullOrWhiteSpace(artist)), allowMultiPart: expectedArtists.Count > 0) is { } genericSplit)
+        else if (SplitArtistTitle(title, lhs => MatchesExpectedArtist(lhs) || ((splitGeneric || local) && string.IsNullOrWhiteSpace(artist))) is { } genericSplit)
         {
             artist = genericSplit.Artist;
             title = genericSplit.Title;
@@ -223,16 +231,15 @@ public static class MediaMetadataSanitizer
         };
     }
 
-    private static (string Artist, string Title)? SplitArtistTitle(string value, Func<string, bool> acceptsArtist, bool allowMultiPart)
+    private static (string Artist, string Title)? SplitArtistTitle(string value, Func<string, bool> acceptsArtist)
     {
         foreach (var sep in new[] { " - ", " — ", " – ", " _ " })
         {
             var parts = value.Split(sep);
             if (parts.Length < 2) continue;
-            if (!allowMultiPart && parts.Length != 2) continue;
             var lhs = parts[0].Trim();
             var rhs = string.Join(sep, parts.Skip(1)).Trim();
-            if (lhs.Length > 0 && rhs.Length > 0 && acceptsArtist(lhs)) return (lhs, rhs);
+            if (lhs.Length > 0 && !lhs.All(char.IsDigit) && rhs.Length > 0 && acceptsArtist(lhs)) return (lhs, rhs);
         }
         return null;
     }

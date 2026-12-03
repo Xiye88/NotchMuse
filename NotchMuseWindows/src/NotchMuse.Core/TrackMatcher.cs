@@ -46,7 +46,6 @@ public static partial class TrackMatcher
     {
         artist = Regex.Replace(artist, @"^\s*(?:dato['’](?:\s+sri)?|datuk(?:\s+seri)?|tan\s+sri)\s+", "", RegexOptions.IgnoreCase);
         artist = Regex.Replace(artist, @"\s+[（(][^()（）]+[)）]\s*$", "");
-        artist = Regex.Replace(artist, @"\s+from\s+GARNiDELiA\s*$", "", RegexOptions.IgnoreCase);
         var key = Normalize(artist.Replace("JC 陈咏桐", "JC", StringComparison.OrdinalIgnoreCase));
         return Aliases.TryGetValue(key, out var mapped) ? Normalize(mapped) : key;
     }
@@ -86,6 +85,19 @@ public static partial class TrackMatcher
         first.SetEquals(second) || delta is <= 3 && (first.Count == 0 || second.Count == 0) &&
         first.Concat(second).All(v => v == "remaster" || v.StartsWith("remaster:", StringComparison.Ordinal));
 
+    private static HashSet<string> ContextualArtistGroup(string artist, string title, HashSet<string> expected)
+    {
+        var group = ArtistGroup(artist + "," + string.Join(',', Collaborators(title)));
+        if (expected.Count < 2 || group.IsSubsetOf(expected)) return group;
+        var suffix = Regex.Match(artist, @"\s+from\s+[^,&;/×、()]+$", RegexOptions.IgnoreCase);
+        if (!suffix.Success) return group;
+        var prefix = artist[..suffix.Index];
+        if (!Regex.IsMatch(prefix, @"\s+(?:feat\.?|ft\.?|featuring|x)\s+", RegexOptions.IgnoreCase))
+            return group;
+        var credited = ArtistGroup(prefix + "," + string.Join(',', Collaborators(title)));
+        return credited.Count >= 2 && credited.IsSubsetOf(expected) ? credited : group;
+    }
+
     private static bool InvertedArtistMatches(string artist, HashSet<string> target)
     {
         var parts = artist.Split(',', StringSplitOptions.TrimEntries);
@@ -104,8 +116,10 @@ public static partial class TrackMatcher
         }
         if (a.Name.Length == 0 || a.Name != b.Name) return "title_mismatch";
         if (!VersionsCompatible(a.Versions, b.Versions, delta)) return "version_mismatch";
-        var source = ArtistGroup(track.Artist + "," + string.Join(',', Collaborators(track.Title)));
-        var candidate = ArtistGroup(artist + "," + string.Join(',', Collaborators(title)));
+        var sourceCredits = ArtistGroup(track.Artist + "," + string.Join(',', Collaborators(track.Title)));
+        var candidateCredits = ArtistGroup(artist + "," + string.Join(',', Collaborators(title)));
+        var source = ContextualArtistGroup(track.Artist, track.Title, candidateCredits);
+        var candidate = ContextualArtistGroup(artist, title, sourceCredits);
         var andParts = Regex.Split(artist, @"\s+and\s+", RegexOptions.IgnoreCase).Select(ArtistKey).ToArray();
         if (andParts.Length > 1 && andParts.All(source.Contains)) candidate = andParts.ToHashSet();
         var subset = source.Count == 1 && candidate.Count >= 2 && source.IsSubsetOf(candidate)
@@ -133,8 +147,10 @@ public static partial class TrackMatcher
     {
         if (!double.IsFinite(duration) || duration <= 0 || !double.IsFinite(track.Duration) || track.Duration <= 0 ||
             Math.Abs(track.Duration - duration) > (track.IsMusicVideo ? 22 : 5) || IdentityRejection(track, title, artist, null, duration) is not null) return 0;
-        var a = ArtistGroup(track.Artist + "," + string.Join(',', Collaborators(track.Title)));
-        var b = ArtistGroup(artist + "," + string.Join(',', Collaborators(title)));
+        var source = ArtistGroup(track.Artist + "," + string.Join(',', Collaborators(track.Title)));
+        var candidate = ArtistGroup(artist + "," + string.Join(',', Collaborators(title)));
+        var a = ContextualArtistGroup(track.Artist, track.Title, candidate);
+        var b = ContextualArtistGroup(artist, title, source);
         var delta = Math.Abs(track.Duration - duration);
         return 55 + (a.SetEquals(b) || InvertedArtistMatches(artist, a) || InvertedArtistMatches(track.Artist, b) ? 30 : 27) + (delta <= 2 ? 15 : delta <= 5 ? 11 : delta <= 8 ? 7 : 3);
     }
@@ -146,8 +162,8 @@ public static partial class TrackMatcher
         foreach (var candidate in candidates.OrderByDescending(c => c.MatcherScore).ThenBy(c => Math.Abs(c.Duration - track.Duration)))
         {
             var (title, versions) = ParseTitle(candidate.Title);
-            var artists = ArtistGroup(candidate.Artist + "," + string.Join(',', Collaborators(candidate.Title)));
             var expected = ArtistGroup(track.Artist);
+            var artists = ContextualArtistGroup(candidate.Artist, candidate.Title, expected);
             if (InvertedArtistMatches(candidate.Artist, expected)) artists = expected;
             var index = clusters.FindIndex(c => c.Title == title && c.Versions.SetEquals(versions) &&
                 c.Artists.SetEquals(artists) && Math.Max(c.Max, candidate.Duration) - Math.Min(c.Min, candidate.Duration) <= 3);

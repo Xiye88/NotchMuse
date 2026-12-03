@@ -6,7 +6,13 @@ REPORT="${1:-/tmp/notchmuse-7platform-report.txt}"
 BUILD_DIR="$(mktemp -d "${TMPDIR:-/tmp}/notchmuse-benchmark.XXXXXX")"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 BIN="$BUILD_DIR/notchmuse-benchmark-7platforms"
-if [[ "${1:-}" == --* ]]; then
+if [[ "${1:-}" == --build-only ]]; then
+  if [[ $# -ne 2 || -z "$2" ]]; then
+    print -u2 "Usage: $0 --build-only OUTPUT"
+    exit 2
+  fi
+  build_output="$2"
+elif [[ "${1:-}" == --* ]]; then
   args=("$@")
 else
   args=("$ROOT/scripts/fixtures/benchmark_100_catalog.tsv" "$ROOT/scripts/fixtures/ytm_100.tsv" "$REPORT")
@@ -178,4 +184,8 @@ swiftc -parse-as-library -O -swift-version 5 \
   "$BUILD_DIR/LyricsClient.swift" \
   -o "$BIN"
 
-"$BIN" "${args[@]}"
+if [[ -n "${build_output:-}" ]]; then
+  cp "$BIN" "$build_output"
+else
+  "$BIN" "${args[@]}"
+fi

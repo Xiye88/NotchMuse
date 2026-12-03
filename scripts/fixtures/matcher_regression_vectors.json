@@ -231,12 +231,12 @@
       ]
     },
     {
-      "name": "artist-from",
+      "name": "from-standalone-keeps-name",
       "title": "Reason",
       "artist": "MARiA",
       "duration": 221,
       "video": false,
-      "winner": 0,
+      "winner": null,
       "candidates": [
         {
           "title": "Reason",
@@ -437,6 +437,66 @@
           "title": "Automatic (Rerecorded)",
           "artist": "宇多田ヒカル",
           "duration": 329
+        }
+      ]
+    },
+    {
+      "name": "from-verified-collaboration-tail",
+      "title": "Same Song",
+      "artist": "Lead Singer X Guest Vocalist",
+      "duration": 221,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Same Song",
+          "artist": "Lead Singer feat. Guest Vocalist from Example Group",
+          "duration": 221
+        }
+      ]
+    },
+    {
+      "name": "from-verified-collaboration-tail-reverse",
+      "title": "Same Song",
+      "artist": "Lead Singer feat. Guest Vocalist from Example Group",
+      "duration": 221,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        {
+          "title": "Same Song",
+          "artist": "Lead Singer X Guest Vocalist",
+          "duration": 221
+        }
+      ]
+    },
+    {
+      "name": "from-name-kept-in-collaboration",
+      "title": "Same Song",
+      "artist": "Lead Singer / The Artist from Tacoma",
+      "duration": 221,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Same Song",
+          "artist": "Lead Singer / The Artist",
+          "duration": 221
+        }
+      ]
+    },
+    {
+      "name": "from-tail-unconfirmed-member",
+      "title": "Same Song",
+      "artist": "Lead Singer / Guest Vocalist",
+      "duration": 221,
+      "video": false,
+      "winner": null,
+      "candidates": [
+        {
+          "title": "Same Song",
+          "artist": "Lead Singer / Different Vocalist from Example Group",
+          "duration": 221
         }
       ]
     }

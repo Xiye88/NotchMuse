@@ -1,4 +1,13 @@
 # NotchMuse Current Handoff
+
+## Batch 1 全量体检 — 2026-12-04
+
+在 `codex/lyrics-round2-precision-fixes` 的 `e523dc1` 上移除双端针对单一乐队的署名规则。macOS 歌词脚本与完整自测通过，Windows 可移植测试通过 68 项。完整 Windows 测试项目已编译，macOS 环境缺少 WindowsDesktop 运行时。
+
+六片共冻结 3,600 首、18,000 组原型评测。全量回放零联网、零缺包，含原始元数据对照的 21,600 条记录逐条一致。人声 15,405/17,000（90.6%）。守卫有 29/1,000 组误配，22 组待判定。采集 0 次 429、6 次 LRCMux 5xx，六次均取得终态快照。
+
+评审需决定是否先做 Round 3 守卫收尾再合入。伴奏、钢琴、纯音乐和 YouTube Live 都有误配，全量本地文件名 89.3%，YouTube 82.6%。 [全量报告](../benchmarks/batch1_3600_audit_report.md) · [机器可读汇总](../benchmarks/batch1_3600_summary.json)
+
 ## 歌词匹配 Round 2 — 2026-12-03
 
 codex/lyrics-round2-precision-fixes 基于 a444b63 完成双端清洗、同录音候选去重、跨脚本歌手归一化、汽水会话熔断和只读本机调研。450 首快照回放 2,250 个原型结果逐行一致。总体命中从 71.9% 提到 93.2%，本地文件名从 0% 提到 93.2%，YouTube 从 76.0% 提到 83.8%。YouTube 的 85% 硬门禁尚未达到，守卫固定 123 组零误配。详见 Round 2 对比和汽水本机调研。

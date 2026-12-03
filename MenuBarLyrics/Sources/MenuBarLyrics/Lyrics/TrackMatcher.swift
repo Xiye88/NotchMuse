@@ -286,6 +286,16 @@ enum TrackMatcher {
             return [key]
         }
         guard expected.count >= 2 else { return base }
+        // Resolve a collaborator's affiliation only against independently
+        // credited artist names. Names that contain "from" remain whole.
+        if !base.isSubset(of: expected),
+           let suffix = artist.range(of: #"(?i)\s+from\s+[^,&;/×、()]+$"#, options: .regularExpression) {
+            let prefix = String(artist[..<suffix.lowerBound])
+            if prefix.range(of: #"(?i)\s+(?:feat\.?|ft\.?|featuring|x)\s+"#, options: .regularExpression) != nil {
+                let credited = artistKeys([prefix]).group
+                if credited.count >= 2, credited.isSubset(of: expected) { return credited }
+            }
+        }
 
         let andSeparated = artist.replacingOccurrences(of: #"\s+\band\b\s+"#, with: ",", options: .regularExpression)
         let parts = andSeparated.components(separatedBy: ",")
@@ -427,7 +437,6 @@ enum TrackMatcher {
             .replacingOccurrences(of: #"(?i)^\s*(?:dato['’](?:\s+sri)?|datuk(?:\s+seri)?|tan\s+sri)\s+"#,
                                   with: "", options: .regularExpression)
             .replacingOccurrences(of: #"(?i)\s+[（(][^()（）]+[)）]\s*$"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: #"(?i)\s+from\s+GARNiDELiA\s*$"#, with: "", options: .regularExpression)
         let key = normalize(cleaned)
         return artistAliases[key] ?? key
     }

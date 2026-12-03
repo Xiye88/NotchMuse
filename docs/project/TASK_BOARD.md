@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Batch 1 歌词匹配全量体检 — 2026-12-04
+
+- **待 Gemini 审阅** — 18,000 组评测完成，21,600 条含对照记录全部通过零联网逐条回放。人声 90.6%，守卫 29 组误配、22 组待判定。429 为 0，LRCMux 5xx 为 6，均已取得终态快照。等待决定 Round 3 收尾范围与合并时机。 [全量报告](../benchmarks/batch1_3600_audit_report.md)
+
 ## 歌词匹配 Round 2 — 2026-12-03
 
 - 精准修复完成，YouTube 门禁待决策 — 双端清洗与匹配修复已提交，450 首回放逐行一致，总体 93.2%，本地 93.2%，YouTube 83.8%，守卫固定分母零误配。汽水本机 Accessibility 未暴露歌词文本。 Round 2 对比见 docs/benchmarks/lyrics_round2_comparison.md。

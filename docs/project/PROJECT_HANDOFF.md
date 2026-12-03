@@ -2,15 +2,15 @@
 
 ## 歌词匹配基准 Round 1 — 2026-12-03
 
-分支 `codex/lyrics-4000-benchmark-v1` 从 `d05b8d1` 创建，以当前 macOS main 为评测基线。已核验 3,600 首曲目、450 首分层实弹草案、五个元数据原型和 18 首线上采集与离线回放。汽水公开搜索多次返回 HTTP 200 空正文，缺 400 首专项及正式 500/4,000 首基线。详细证据和复跑命令见 [Round 1 报告](../benchmarks/lyrics_4000_baseline_report.md)。
+分支 `codex/lyrics-4000-benchmark-v1` 的 450 首五活跃源正式基线已完成，覆盖 2,250 个软件原型和 450 个原始元数据对照。离线回放逐条相符，联网和缺包均为零。共确认 1,527/2,125 个人声命中，123 个守卫评测可判定且误配为零，另有 2 个待判定。汽水五次 HTTP 200 空正文触发熔断，真实汽水专项留待上游可用时补测。详见 [Round 1 正式报告](../benchmarks/lyrics_4000_baseline_report.md)。
 
 ```text
-Current status: PARTIAL，汽水公开搜索无有效正文。
-Completed: 非汽水配额全数达标，18 首小样完成线上采集和零网络回放。
-Pending confirmation: 汽水搜索恢复，Gemini 审阅小样证据。
+Current status: 450 首正式基线已验收，等待 Gemini 审阅。
+Completed: 五种原型、七个非汽水桶、五活跃源、2,700 条零联网回放及机器可读汇总。
+Pending confirmation: Round 2 改造顺序，汽水真实专项的采集窗口。
 Key files: /Users/carlos/Documents/歌词/.worktrees/v08-main-integration-20260926/docs/benchmarks/lyrics_4000_baseline_report.md
-Next step: 补齐汽水 400 首，生成正式 500 首清单，依次补采并回放全量。
-Do not repeat: 已冻结的 iTunes 成功响应和歌词源 HTTP 快照。
+Next step: 按这次诊断和守卫结果评审 Round 2。
+Do not repeat: 已冻结的上游响应和已验收的 450 首基线。
 ```
 
 ## macOS anonymous usage analytics — 2026-12-01

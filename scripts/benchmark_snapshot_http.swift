@@ -12,7 +12,7 @@ actor BenchmarkSnapshotHTTP {
         case missingSnapshot(String)
         case corruptSnapshot(String)
         case transport(Int)
-        case circuitOpen(rateLimited: Bool)
+        case circuitOpen(String)
     }
 
     private struct RequestKey: Codable {
@@ -42,19 +42,22 @@ actor BenchmarkSnapshotHTTP {
     }()
     private var mode: Mode?
     private var directory: URL?
-    private var perHost = 3.2
+    private var perHost = 1.0
     private var active = 0
     private var concurrency = 2
-    private var globalReady = 0.0
     private var hostReady: [String: Double] = [:]
     private var hostClosed: Set<String> = []
     private var rateLimitedHosts: Set<String> = []
-    private var emptySodaResponses = 0
+    private var busyHosts: Set<String> = []
+    private var consecutiveEmpty: [String: Int] = [:]
+    private var emptyBlockedSources: Set<String> = []
+    private var joins = 0
     private var retryFailures = false
     private var network = 0
     private var disk = 0
     private var missing = 0
     private var pending: [String: Task<Attempt, Error>] = [:]
+    private var issued: Set<String> = []
 
     func configure(mode: Mode, root: String, interval: Double, concurrency: Int, retryFailures: Bool) throws {
         let url = URL(fileURLWithPath: root, isDirectory: true).appendingPathComponent("v2", isDirectory: true)
@@ -84,6 +87,7 @@ actor BenchmarkSnapshotHTTP {
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         let digest = SHA256.hash(data: try encoder.encode(key)).map { String(format: "%02x", $0) }.joined()
         let file = directory.appendingPathComponent(digest + ".plist")
+        let source = Self.trace?.provider ?? host
         let frozen: Attempt?
         if FileManager.default.fileExists(atPath: file.path) {
             guard let read = try? PropertyListDecoder().decode(Attempt.self, from: Data(contentsOf: file)) else {
@@ -94,17 +98,19 @@ actor BenchmarkSnapshotHTTP {
             frozen = nil
         }
         let attempt: Attempt
-        if let frozen, !(mode == .capture && retryFailures && failed(frozen)) {
+        if let existing = pending[digest] {
+            joins += 1
+            attempt = try await existing.value
+        } else if let frozen, !(mode == .capture && retryFailures && !issued.contains(digest) && failed(frozen)) {
             disk += 1
             attempt = frozen
         } else if mode == .replay {
             missing += 1
             Self.trace?.addRequest(url: url, key: digest, status: nil, error: "missing_snapshot")
             throw Failure.missingSnapshot(digest)
-        } else if let existing = pending[digest] {
-            attempt = try await existing.value
         } else {
-            let task = Task { try await capture(request, requestKey, host: host, file: file) }
+            issued.insert(digest)
+            let task = Task { try await capture(request, requestKey, host: host, source: source, file: file) }
             pending[digest] = task
             defer { pending.removeValue(forKey: digest) }
             attempt = try await task.value
@@ -113,11 +119,19 @@ actor BenchmarkSnapshotHTTP {
                                error: attempt.urlError.map { code in
                                    if code == -99999 { return "paused_host" }
                                    if code == -99998 { return "paused_ratelimit" }
+                                   if code == -99997 { return "geo_or_empty_blocked" }
                                    return String(code)
                                },
                                body: attempt.body)
         if let code = attempt.urlError {
-            if code == -99999 || code == -99998 { throw Failure.circuitOpen(rateLimited: code == -99998) }
+            if code == -99999 { throw Failure.circuitOpen("paused_host") }
+            if code == -99998 { throw Failure.circuitOpen("paused_ratelimit") }
+            if code == -99997 {
+                if mode == .capture && !retryFailures && emptyBlockedSources.insert(source).inserted {
+                    fputs("Snapshot HTTP \(source)=geo_or_empty_blocked restored from snapshot\n", stderr)
+                }
+                throw Failure.circuitOpen("geo_or_empty_blocked")
+            }
             throw Failure.transport(code)
         }
         guard let status = attempt.status,
@@ -128,14 +142,18 @@ actor BenchmarkSnapshotHTTP {
         return (attempt.body, response)
     }
 
-    private func capture(_ original: URLRequest, _ key: RequestKey, host: String, file: URL) async throws -> Attempt {
+    private func capture(_ original: URLRequest, _ key: RequestKey, host: String, source: String, file: URL) async throws -> Attempt {
         let encoder = PropertyListEncoder()
         let runID = UUID().uuidString
         for retry in 0..<3 {
             let attempt: Attempt
-            if try await reserve(host) {
+            if try await reserve(host, source: source) {
                 var request = original
                 request.timeoutInterval = max(10, original.timeoutInterval)
+                // Set the interval at dispatch, after reserve() has returned
+                // to the actor. Using only the reservation time can amplify
+                // scheduling jitter into shorter gaps between HTTP starts.
+                hostReady[host] = ProcessInfo.processInfo.systemUptime + perHost
                 let startedAt = Date()
                 do {
                     let (body, result) = try await session.data(for: request)
@@ -150,19 +168,24 @@ actor BenchmarkSnapshotHTTP {
                                       urlError: (error as? URLError)?.code.rawValue ?? -1, capturedAt: Date(), startedAt: startedAt)
                 }
                 active -= 1
-                if host == "api.qishui.com", attempt.status == 200 {
-                    emptySodaResponses = attempt.body.isEmpty ? emptySodaResponses + 1 : 0
-                    if emptySodaResponses >= 3 { hostClosed.insert(host) }
+                busyHosts.remove(host)
+                if attempt.status == 200 && attempt.body.isEmpty {
+                    consecutiveEmpty[source, default: 0] += 1
+                    if consecutiveEmpty[source, default: 0] >= 5, emptyBlockedSources.insert(source).inserted {
+                        fputs("Snapshot HTTP \(source)=geo_or_empty_blocked after 5 consecutive empty HTTP 200 responses\n", stderr)
+                    }
+                } else {
+                    consecutiveEmpty[source] = 0
                 }
                 let initial = file.deletingPathExtension().lastPathComponent
                 let history = file.deletingLastPathComponent().appendingPathComponent("\(initial)-\(runID)-\(retry).attempt")
                 try encoder.encode(attempt).write(to: history, options: .atomic)
             } else {
+                let stopped = emptyBlockedSources.contains(source) ? -99997 : rateLimitedHosts.contains(host) ? -99998 : -99999
                 attempt = Attempt(requested: key, responseURL: nil, status: nil, headers: [:], body: Data(),
-                                  urlError: rateLimitedHosts.contains(host) ? -99998 : -99999,
-                                  capturedAt: Date(), startedAt: nil)
+                                  urlError: stopped, capturedAt: Date(), startedAt: nil)
             }
-            let retryable = attempt.urlError.map { $0 != -99999 && $0 != -99998 } ??
+            let retryable = attempt.urlError.map { !(-99999 ... -99997).contains($0) } ??
                 [408, 429, 500, 502, 503, 504].contains(attempt.status ?? 0)
             if !retryable || retry == 2 {
                 if retryable && (attempt.status == 429 || retryAfter(attempt.headers) != nil) {
@@ -186,17 +209,16 @@ actor BenchmarkSnapshotHTTP {
         return true
     }
 
-    private func reserve(_ host: String) async throws -> Bool {
+    private func reserve(_ host: String, source: String) async throws -> Bool {
         // No suspension between checking and reserving the slot.
-        while !hostClosed.contains(host) {
+        while !hostClosed.contains(host) && !emptyBlockedSources.contains(source) {
             try Task.checkCancellation()
             let now = ProcessInfo.processInfo.systemUptime
-            let wait = max(globalReady, hostReady[host] ?? 0) - now
-            if active < concurrency && wait <= 0 {
+            let wait = (hostReady[host] ?? 0) - now
+            if active < concurrency && !busyHosts.contains(host) && wait <= 0 {
                 active += 1
+                busyHosts.insert(host)
                 network += 1
-                globalReady = now + 0.25
-                hostReady[host] = now + perHost
                 return true
             }
             try await Task.sleep(for: .seconds(max(0.05, min(wait, 0.5))))
@@ -214,6 +236,7 @@ actor BenchmarkSnapshotHTTP {
     }
 
     func summary() -> String {
-        "Snapshot HTTP network=\(network) disk=\(disk) missing=\(missing) paused_hosts=\(hostClosed.sorted().joined(separator: ","))"
+        "Snapshot HTTP network=\(network) disk=\(disk) joins=\(joins) missing=\(missing) " +
+            "paused_hosts=\(hostClosed.sorted().joined(separator: ",")) geo_or_empty_blocked=\(emptyBlockedSources.sorted().joined(separator: ","))"
     }
 }

@@ -55,6 +55,75 @@ source = source.replace(anchor, anchor + """
             }
         }
 """)
+# Cache only pure metadata transformations in the temporary benchmark copy.
+# Use byte keys so distinct input spellings are not merged by String equality.
+for name, key_type, value_type, argument, key in (
+    ("parsedTitle", "[UInt8]", "(name: String, versions: Set<String>)", "title: String", "Array(title.utf8)"),
+    ("artistKeys", "[[UInt8]]", "(members: Set<String>, group: Set<String>)", "artists: [String]", "artists.map { Array($0.utf8) }"),
+    ("normalize", "[UInt8]", "String", "text: String", "Array(text.utf8)"),
+):
+    visibility = "private " if name == "normalize" else ""
+    signature = f"    {visibility}static func {name}(_ {argument}) -> {value_type} {{"
+    assert source.count(signature) == 1
+    parameter = argument.split(":", 1)[0]
+    source = source.replace(signature, f"""
+    private static let memo_{name} = BenchmarkMatcherMemo<{key_type}, {value_type}>()
+
+{signature}
+        memo_{name}.value(for: {key}) {{ compute_{name}({parameter}) }}
+    }}
+
+    private static func compute_{name}(_ {argument}) -> {value_type} {{""")
+source += """
+
+final class BenchmarkMatcherMemo<Key: Hashable, Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var entries: [Key: Value] = [:]
+
+    func value(for key: Key, compute: () -> Value) -> Value {
+        if let saved = lock.withLock({ entries[key] }) { return saved }
+        let calculated = compute()
+        lock.withLock {
+            if entries.count >= 16_384 { entries.removeAll(keepingCapacity: true) }
+            entries[key] = calculated
+        }
+        return calculated
+    }
+}
+"""
+Path(sys.argv[2]).write_text(source)
+PYTHON
+
+# Selection reuses the same normalized lyric text across candidate pairs and
+# leave-one-source-out passes. Cache that pure transformation in the copy.
+SELECTION="$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/LyricsSelection.swift"
+python3 - "$SELECTION" "$BUILD_DIR/LyricsSelection.swift" <<'PYTHON'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).read_text()
+for signature, replacement in (
+    ("    private static func albumKey(_ value: String) -> String {", """
+    private static let benchmarkAlbumKeys = BenchmarkMatcherMemo<[UInt8], String>()
+
+    private static func albumKey(_ value: String) -> String {
+        benchmarkAlbumKeys.value(for: Array(value.utf8)) { computeAlbumKey(value) }
+    }
+
+    private static func computeAlbumKey(_ value: String) -> String {"""),
+    ("    private static func vocalText(_ line: LyricLine, candidate: LyricsCandidate) -> String? {", """
+    private static let benchmarkVocalKeys = BenchmarkMatcherMemo<[UInt8], String>()
+
+    private static func vocalText(_ line: LyricLine, candidate: LyricsCandidate) -> String? {"""),
+    ("        func normalized(_ value: String) -> String {", """
+        func normalized(_ value: String) -> String {
+            benchmarkVocalKeys.value(for: Array(value.utf8)) { computeNormalized(value) }
+        }
+
+        func computeNormalized(_ value: String) -> String {"""),
+):
+    assert source.count(signature) == 1
+    source = source.replace(signature, replacement)
 Path(sys.argv[2]).write_text(source)
 PYTHON
 
@@ -76,9 +145,7 @@ done
 
 swift build --disable-sandbox --package-path "$ROOT/MenuBarLyrics" >/dev/null
 
-optimization=-O
-if [[ "${args[1]}" == --round1 ]]; then optimization=-Onone; fi
-swiftc -parse-as-library "$optimization" -swift-version 5 \
+swiftc -parse-as-library -O -swift-version 5 \
   -I "$ROOT/MenuBarLyrics/.build/debug/Modules" \
   "$ROOT/MenuBarLyrics/.build/debug/LyricsCore.build/LyricClock.swift.o" \
   "$ROOT/MenuBarLyrics/.build/debug/LyricsCore.build/LyricParser.swift.o" \
@@ -98,7 +165,7 @@ swiftc -parse-as-library "$optimization" -swift-version 5 \
   "$BUILD_DIR/TrackMatcher.swift" \
   "$BUILD_DIR/LyricsHTTP.swift" \
   "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/LyricsCandidate.swift" \
-  "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/LyricsSelection.swift" \
+  "$BUILD_DIR/LyricsSelection.swift" \
   "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/LyricsBackendShadow.swift" \
   "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/SpotifyIdentityResolver.swift" \
   "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/LRCLIBLyricsSource.swift" \

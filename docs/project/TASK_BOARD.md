@@ -2,7 +2,7 @@
 
 ## 歌词匹配基准 Round 1 — 2026-12-03
 
-- **部分交付，等待汽水搜索恢复** — 3,600 首曲库和五种原型已核验，18 首小样完成。正式 500 首实弹及 4,000 首回放待补齐 400 首汽水专项。 [Round 1 报告](../benchmarks/lyrics_4000_baseline_report.md)
+- **450 首正式基线已完成，等待 Gemini 审阅** — 五活跃源完成 2,250 个原型评测，配对控制和零联网回放验收通过。汽水真实专项待后续采集。 [Round 1 报告](../benchmarks/lyrics_4000_baseline_report.md)
 
 ## macOS anonymous usage analytics — 2026-12-01
 

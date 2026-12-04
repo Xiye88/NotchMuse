@@ -46,9 +46,9 @@ for (const suffix of urls) {
     applicationCategory: 'MultimediaApplication',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     downloadUrl: home ? [
-      'https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg',
-      'https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.exe',
-    ] : 'https://github.com/Xiye88/NotchMuse/releases/download/v0.8.5/NotchMuse.dmg',
+      'https://dl.notchmuse.com/latest/NotchMuse.dmg',
+      'https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.exe',
+    ] : 'https://dl.notchmuse.com/latest/NotchMuse.dmg',
     sameAs: 'https://github.com/Xiye88/NotchMuse',
   }, `Verified schema field whitelist: ${suffix}`);
   const breadcrumbs = schemaBlocks.filter(item => item['@type'] === 'BreadcrumbList');

@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from llm_tools import Catalog, LLMTools, ToolError
 
 RELEASE_DIR = os.environ.get("NOTCHMUSE_RELEASE_DIR", "/opt/notchmuse-site/releases/20261201-posthog-d05b8d1")
+DOWNLOADS_DIR = os.environ.get("NOTCHMUSE_DOWNLOADS_DIR", "/var/lib/notchmuse/downloads")
 PORT = int(os.environ.get("NOTCHMUSE_PORT", "8789"))
 BIND = os.environ.get("NOTCHMUSE_BIND", "127.0.0.1")
 DAU_LOG_PATH = "/var/log/notchmuse-active.jsonl"
@@ -43,6 +44,14 @@ MAX_IMAGE_BYTES = 2 * 1024 * 1024
 TOOL_ASSET_PATHS = ("/tools/", "/lrc-tools/", "/lyrics-downloader/", "/lyrics-card-generator/",
                     "/lyrics-translator/", "/song-finder-by-lyrics/")
 TOOL_ASSET_PREFIXES = TOOL_ASSET_PATHS + tuple("/zh" + path for path in TOOL_ASSET_PATHS)
+DOWNLOAD_VERSION = r"v[0-9]+\.[0-9]+\.[0-9]+"
+DOWNLOAD_FILENAME = r"[A-Za-z0-9._-]+"
+DOWNLOAD_CACHE_CONTROL = "public, max-age=31536000, immutable"
+DOWNLOAD_ATTACHMENTS = {
+    ".dmg": "application/x-apple-diskimage",
+    ".exe": "application/vnd.microsoft.portable-executable",
+    ".zip": "application/zip",
+}
 
 _rate_lock = threading.Lock()
 _requests = {}
@@ -248,6 +257,131 @@ def record_anonymous_active(path, headers, client_ip_value):
 
 
 class SiteHandler(SimpleHTTPRequestHandler):
+    def _is_download_host(self):
+        return (self.headers.get("Host") or "").split(":")[0].strip().lower() == "dl.notchmuse.com"
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        if self._is_download_host() and self.command not in ("GET", "HEAD"):
+            self._download_empty(405, (("Allow", "GET, HEAD"),))
+            return False
+        return True
+
+    def _download_empty(self, status, headers=()):
+        self.send_response(status)
+        self.send_header("Content-Length", "0")
+        if status >= 400:
+            self.send_header("Cache-Control", "no-store")
+        for name, value in headers:
+            self.send_header(name, value)
+        self.end_headers()
+
+    def _latest_download_version(self):
+        try:
+            with open(os.path.join(DOWNLOADS_DIR, "latest.txt"), encoding="utf-8") as source:
+                version = source.read().strip()
+        except (OSError, UnicodeError):
+            return None
+        return version if re.fullmatch(DOWNLOAD_VERSION, version) else None
+
+    def _serve_download(self):
+        path = self.path.partition("?")[0]
+        if path == "/health":
+            return self._send_json(200, {"ok": True, "latest": self._latest_download_version()},
+                                   cache_control="no-store")
+
+        match = re.fullmatch(rf"/(latest|{DOWNLOAD_VERSION})/({DOWNLOAD_FILENAME})", path)
+        if not match:
+            return self._download_empty(404)
+        version, filename = match.groups()
+        if filename == "." or ".." in filename:
+            return self._download_empty(404)
+        redirect = version == "latest"
+        if redirect:
+            version = self._latest_download_version()
+            if version is None:
+                return self._send_json(503, {"ok": False, "error": "download_version_unavailable"},
+                                       cache_control="no-store")
+
+        root = os.path.realpath(DOWNLOADS_DIR)
+        filepath = os.path.realpath(os.path.join(root, version, filename))
+        if not filepath.startswith(root + os.sep) or not os.path.isfile(filepath):
+            return self._download_empty(404)
+        if redirect:
+            return self._download_empty(302, (("Location", f"/{version}/{filename}"),
+                                              ("Cache-Control", "public, max-age=300")))
+
+        try:
+            source = open(filepath, "rb")
+        except OSError:
+            return self._download_empty(404)
+        with source:
+            self._serve_download_file(filename, source)
+
+    def _serve_download_file(self, filename, source):
+        st = os.fstat(source.fileno())
+        total = st.st_size
+        etag = f'"{total}-{st.st_mtime_ns}"'
+        if_none_match = ",".join(self.headers.get_all("If-None-Match", ())).strip()
+        if if_none_match == "*" or any(tag.strip().removeprefix("W/") == etag for tag in if_none_match.split(",")):
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", DOWNLOAD_CACHE_CONTROL)
+            self.end_headers()
+            return
+
+        range_headers = self.headers.get_all("Range")
+        start, end = 0, total - 1
+        if range_headers is not None:
+            try:
+                start, end = self._download_range(",".join(range_headers), total)
+            except ValueError:
+                return self._download_empty(416, (("Content-Range", f"bytes */{total}"),))
+
+        length = end - start + 1
+        self.send_response(206 if range_headers is not None else 200)
+        if range_headers is not None:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+        self.send_header("Content-Length", str(length))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", DOWNLOAD_CACHE_CONTROL)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        ext = os.path.splitext(filename)[1].lower()
+        content_type = DOWNLOAD_ATTACHMENTS.get(ext, "application/octet-stream")
+        if ext == ".txt":
+            content_type = "text/plain; charset=utf-8"
+        self.send_header("Content-Type", content_type)
+        if ext in DOWNLOAD_ATTACHMENTS:
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+        try:
+            self.end_headers()
+            if self.command == "GET":
+                source.seek(start)
+                while length and (chunk := source.read(min(length, 65536))):
+                    self.wfile.write(chunk)
+                    length -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
+    @staticmethod
+    def _download_range(value, total):
+        match = re.fullmatch(r"bytes=([0-9]*)-([0-9]*)", value)
+        if total == 0 or not match:
+            raise ValueError
+        first, last = match.groups()
+        if not first:
+            suffix = int(last)
+            if suffix <= 0:
+                raise ValueError
+            return max(0, total - suffix), total - 1
+        start = int(first)
+        end = min(int(last), total - 1) if last else total - 1
+        if start > end:
+            raise ValueError
+        return start, end
+
     def _proxy_posthog(self, method):
         rel = self.path[2:]  # strip "/t"
         if not rel.startswith("/"):
@@ -361,11 +495,13 @@ class SiteHandler(SimpleHTTPRequestHandler):
             return
         super().log_request(code, size)
 
-    def _send_json(self, status, payload):
+    def _send_json(self, status, payload, *, cache_control=None):
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
+        if cache_control is not None:
+            self.send_header("Cache-Control", cache_control)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(data)
@@ -442,6 +578,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
             self._tool_error(502, "upstream_unavailable")
 
     def do_GET(self):
+        if self._is_download_host():
+            return self._serve_download()
         if self.path.startswith("/t/"):
             return self._proxy_posthog("GET")
         path, _, query = self.path.partition("?")
@@ -451,6 +589,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_HEAD(self):
+        if self._is_download_host():
+            return self._serve_download()
         if self.path.startswith("/t/"):
             return self._proxy_posthog("HEAD")
         if self.path.startswith(TOOLS_PREFIX):
@@ -462,6 +602,9 @@ class SiteHandler(SimpleHTTPRequestHandler):
         super().send_response(code, message)
 
     def end_headers(self):
+        if hasattr(self, "headers") and self._is_download_host():
+            self.send_header("X-Robots-Tag", "noindex")
+            return super().end_headers()
         path = self.path.partition("?")[0]
         if not path.startswith("/t/"):
             if path.startswith(TOOLS_PREFIX):

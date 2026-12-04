@@ -106,11 +106,16 @@
     const link = event.target.closest('a[data-download-placement]');
     if (!link || !['nav', 'hero', 'footer'].includes(link.dataset.downloadPlacement)) return;
     const url = new URL(link.href);
-    const release = url.pathname.match(/^\/Xiye88\/NotchMuse\/releases\/(?:download\/v([^/]+)|latest\/download)\/(?:NotchMuse\.dmg|NotchMuse-Windows-win-x64-portable\.exe)$/);
-    const version = release && (release[1] || document.body.dataset.downloadVersion);
-    if (url.origin !== 'https://github.com' || !version) return;
+    const release = url.origin === 'https://github.com' &&
+      url.pathname.match(/^\/Xiye88\/NotchMuse\/releases\/(?:download\/v([^/]+)|latest\/download)\/(?:NotchMuse\.dmg|NotchMuse-Windows-win-x64-portable\.exe)$/);
+    const mirror = url.origin === 'https://dl.notchmuse.com' &&
+      /^\/latest\/(?:NotchMuse\.dmg|NotchMuse-Windows-win-x64-portable\.exe)$/.test(url.pathname);
+    if (!release && !mirror) return;
+    const version = (release && release[1]) || document.body.dataset.downloadVersion;
+    if (!version && !mirror) return;
     window.gtag('event', 'download_click', {
-      app_version: version, placement: link.dataset.downloadPlacement,
+      ...(version ? { app_version: version } : {}),
+      placement: link.dataset.downloadPlacement,
       page_language: document.documentElement.lang,
     });
   });

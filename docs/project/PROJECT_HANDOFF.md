@@ -1,5 +1,12 @@
 # NotchMuse Current Handoff
 
+## Download mirror — 2026-12-05
+
+Deployed `https://dl.notchmuse.com` download mirror (Cloudflare Edge Cache 30d + HK VPS origin `/var/lib/notchmuse/downloads/v0.9.0/`) and switched all 38 website HTML pages in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1` (`main`). Checked-in `appcast.xml` (v0.9.0 Build 110) and `llms.txt` remain unchanged.
+
+- `scripts/vps/test_downloads.py` + `scripts/vps/test_llm_tools.py`: 22/22 passed (`SiteHandler` host routing on `dl.notchmuse.com`, `/health`, `/latest/` 302, `/v<ver>/` immutable caching, `Range` 206/416, `If-None-Match` 304, traversal 404, non-GET/HEAD 405).
+- Website checks (`test-language.cjs`, `test-analytics.cjs`, `test-guides.cjs`, `test-showcase.cjs`, plus mirror download & API checks across all tool routes) passed on native macOS Chrome.
+
 ## Online web tools Phase 2 — 2026-12-04
 
 Local website candidate on `feat/web-tools-phase2`, based on `6ee669a` in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1`. The checked-in appcast lists v0.9.0 Build 110. Phase 2 changes website HTML, CSS, JS, and VPS server files. The candidate adds English and Chinese lyric translation and song discovery, session-local handoffs among the four tools and LRC Tools, and a hot-reloaded Gemini/OpenAI-compatible router with WAL caching, usage reporting and rate/budget controls.

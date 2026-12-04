@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Download mirror — 2026-12-05
+
+**Completed** — Added `dl.notchmuse.com` download origin routing with Cloudflare Edge Cache, switched all 38 website HTML pages, updated Windows page trust/checksum notes, and verified locally & live. [Handoff](PROJECT_HANDOFF.md#download-mirror--2026-12-05)
+
 ## Online web tools Phase 2 — 2026-12-04
 
 **Local verification passed** — Backend, bilingual pages, cross-tool handoffs, and analytics checks are ready for Neon review on `feat/web-tools-phase2`. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-2--2026-12-04)

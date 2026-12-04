@@ -1,5 +1,11 @@
 # NotchMuse Current Handoff
 
+## Batch 1 Round 3 — 2026-12-04
+
+在 `codex/lyrics-round2-precision-fixes` 的 `82a739c` 上完成双端守卫和选择层修复。使用原冻结 HTTP 响应回放 3,600 首、18,000 组原型和 3,600 条原始元数据对照，联网与缺包均为 0。
+
+守卫误配 29 → 0，22 组因冻结来源证据不足仍待判定，103 组 Live 正配全部保留。人声命中 15,405 → 15,423，18 组恢复、0 组回退。31 项共享 Round 3 向量、macOS 四套歌词脚本和完整自测通过，Windows 可移植测试 69/69。等待 Gemini 验收后快进合入 `main`。 [终局报告](../benchmarks/batch1_round3_final_report.md)
+
 ## Batch 1 全量体检 — 2026-12-04
 
 在 `codex/lyrics-round2-precision-fixes` 的 `e523dc1` 上移除双端针对单一乐队的署名规则。macOS 歌词脚本与完整自测通过，Windows 可移植测试通过 68 项。完整 Windows 测试项目已编译，macOS 环境缺少 WindowsDesktop 运行时。

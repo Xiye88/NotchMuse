@@ -11,6 +11,14 @@ enum LyricsSelection {
     }
 
     static func select(_ candidates: [LyricsCandidate], context: LyricsSelectionContext) -> Decision {
+        select(candidates, context: context, favorBrowserAudio: true)
+    }
+
+    private static func select(_ candidates: [LyricsCandidate], context: LyricsSelectionContext, favorBrowserAudio: Bool) -> Decision {
+        if isExplicitInstrumental(context.track.name) {
+            return Decision(winner: nil, tier: nil, reason: "instrumental_recording",
+                            rejected: Dictionary(candidates.map { ($0.provider, "instrumental_recording") }, uniquingKeysWith: { first, _ in first }))
+        }
         let candidates = candidates.map { repairedTiming($0, among: candidates, context: context) }
         var rejected: [String: String] = [:]
         if let instrumentalTier = candidates.filter({ confirmsInstrumental($0, context: context) })
@@ -31,7 +39,47 @@ enum LyricsSelection {
                 eligible.append((candidate, identityTier(candidate, context: context)))
             }
         }
-        if let audioDuration = videoAudioConsensus(eligible.map(\.candidate), original: candidates, context: context) {
+        if isExplicitLive(context.track.name), context.track.relaxedDurationMatching {
+            let resolverDurations = candidates.compactMap { candidate -> Double? in
+                guard candidate.provider == "LRCMux", let duration = candidate.sourceDuration,
+                      (8...22).contains(context.track.duration - duration) else { return nil }
+                return duration
+            }
+            if let resolverDuration = resolverDurations.first {
+                eligible.removeAll { item in
+                    guard item.tier > 2, item.candidate.provider != "LRCMux", let duration = item.candidate.sourceDuration,
+                          abs(context.track.duration - duration) <= 5,
+                          abs(duration - resolverDuration) > 8 else { return false }
+                    rejected[item.candidate.provider] = "live_edition_duration_outlier"
+                    return true
+                }
+            }
+        }
+        let incompleteEvidencePool = eligible.map(\.candidate)
+        eligible.removeAll { item in
+            guard item.tier > 2, !albumMatches(item.candidate, context: context),
+                  hasOnlyOpeningLyrics(item.candidate),
+                  !incompleteEvidencePool.contains(where: {
+                      independent(item.candidate, $0) && timelinesAgree(item.candidate, $0)
+                  }) else { return false }
+            rejected[item.candidate.provider] = "unverified_partial_lyrics"
+            return true
+        }
+        let usable = eligible.map(\.candidate)
+        if favorBrowserAudio, let audioDuration = videoAudioConsensus(usable, original: candidates, context: context, preferShorter: true) {
+            let audio = usable.filter { abs(($0.sourceDuration ?? 0) - audioDuration) <= 5 }
+            if audio.count < usable.count {
+                let narrower = select(audio, context: context, favorBrowserAudio: false)
+                if narrower.winner != nil {
+                    for candidate in usable where !audio.contains(candidate) {
+                        rejected[candidate.provider] = "video_duration_outlier"
+                    }
+                    return Decision(winner: narrower.winner, tier: narrower.tier, reason: narrower.reason,
+                                    rejected: rejected.merging(narrower.rejected) { _, latest in latest })
+                }
+            }
+        }
+        if let audioDuration = videoAudioConsensus(usable, original: candidates, context: context) {
             eligible.removeAll { item in
                 guard let duration = item.candidate.sourceDuration, abs(duration - audioDuration) > 5 else { return false }
                 rejected[item.candidate.provider] = "video_duration_outlier"
@@ -164,26 +212,31 @@ enum LyricsSelection {
                 // (with zero timeline_conflict anywhere), uncorroborated formatting/script outliers
                 // (content_ambiguity only) must not poison the corroborated consensus.
                 let cliquePool = eligible.filter { $0.tier == 3 && $0.candidate.provider != "LRCMux" }
-                var bestClique: [(candidate: LyricsCandidate, tier: Int)] = []
-                for seed in cliquePool {
-                    var clique = [seed]
-                    for other in cliquePool where other.candidate.provider != seed.candidate.provider {
-                        let agreesWithAll = clique.allSatisfy { member in
-                            member.candidate.sourcePlatform != nil && other.candidate.sourcePlatform != nil &&
-                            member.candidate.sourcePlatform != other.candidate.sourcePlatform &&
-                            timelinesAgree(member.candidate, other.candidate) &&
-                            disagreement(member.candidate, other.candidate) == nil
+                func bestClique(allowPrimaryBody: Bool) -> [(candidate: LyricsCandidate, tier: Int)] {
+                    var best: [(candidate: LyricsCandidate, tier: Int)] = []
+                    for seed in cliquePool {
+                        var clique = [seed]
+                        for other in cliquePool where other.candidate.provider != seed.candidate.provider {
+                            let agreesWithAll = clique.allSatisfy { member in
+                                let a = member.candidate, b = other.candidate
+                                guard a.sourcePlatform != nil, b.sourcePlatform != nil, a.sourcePlatform != b.sourcePlatform else { return false }
+                                return (timelinesAgree(a, b) && disagreement(a, b) == nil) ||
+                                    (allowPrimaryBody && timelinesAgree(a, b, allowPrimaryBody: true))
+                            }
+                            if agreesWithAll { clique.append(other) }
                         }
-                        if agreesWithAll { clique.append(other) }
+                        if clique.count > best.count { best = clique }
                     }
-                    if clique.count > bestClique.count { bestClique = clique }
+                    return best
                 }
-                if bestClique.count >= 2 {
-                    let kept = Set(bestClique.map { $0.candidate.provider })
+                let exact = bestClique(allowPrimaryBody: false)
+                let consensus = exact.count >= 2 ? exact : bestClique(allowPrimaryBody: true)
+                if consensus.count >= 2 {
+                    let kept = Set(consensus.map { $0.candidate.provider })
                     for item in eligible where !kept.contains(item.candidate.provider) {
                         rejected[item.candidate.provider] = "uncorroborated_content_outlier"
                     }
-                    eligible = bestClique
+                    eligible = consensus
                 } else {
                     for item in eligible { rejected[item.candidate.provider] = conflicting[item.candidate.provider] ?? "unresolved_content_ambiguity" }
                     return Decision(winner: nil, tier: nil, reason: "content_ambiguity", rejected: rejected)
@@ -254,7 +307,7 @@ enum LyricsSelection {
     /// an independent source must corroborate the audio duration before any
     /// otherwise-conforming candidate can be treated as a video outlier.
     private static func videoAudioConsensus(_ eligible: [LyricsCandidate], original: [LyricsCandidate],
-                                            context: LyricsSelectionContext) -> Double? {
+                                            context: LyricsSelectionContext, preferShorter: Bool = false) -> Double? {
         guard context.platform == "youtube music", context.track.relaxedDurationMatching,
               context.nativeTrackID == nil, context.isrc == nil,
               !original.contains(where: { $0.evidence == .instrumental }),
@@ -269,19 +322,43 @@ enum LyricsSelection {
             guard vocal.count >= 8, let first = vocal.first, let last = vocal.last else { return false }
             return last <= duration + 4 && last - first >= duration * 0.45
         }
-        var corroborated: [Double] = []
+        var corroborated: [Double] = [], shorter: [Double] = []
         for i in evidence.indices {
             for j in evidence.indices where j > i {
                 let a = evidence[i], b = evidence[j]
                 guard a.provider != b.provider, a.sourcePlatform != b.sourcePlatform,
                       a.provider != "LRCMux" || b.provider != "LRCMux",
-                      let x = a.sourceDuration, let y = b.sourceDuration, abs(x - y) <= 3,
-                      timelinesAgree(a, b) else { continue }
+                      let x = a.sourceDuration, let y = b.sourceDuration else { continue }
+                if preferShorter, sameRecordingMetadata(a, b) {
+                    let (first, second) = x <= y ? (a, b) : (b, a)
+                    let (lo, hi) = (min(x, y), max(x, y))
+                    if (10...20).contains(context.track.duration - lo) {
+                        if hi - lo <= 3, (10...20).contains(context.track.duration - hi),
+                           timelinesAgree(first, second), disagreement(first, second) == nil {
+                            shorter += [lo, hi]
+                        } else if hi - lo >= 8, abs(context.track.duration - hi) <= 5,
+                                  independent(first, second), provesShorterVocalBody(first, second, duration: lo) {
+                            shorter.append(lo)
+                        }
+                    }
+                    continue
+                }
+                guard !preferShorter, abs(x - y) <= 3, timelinesAgree(a, b) else { continue }
                 corroborated += [x, y]
             }
         }
-        guard let lo = corroborated.min(), let hi = corroborated.max(), hi - lo <= 3 else { return nil }
+        let durations = preferShorter ? shorter : corroborated
+        guard let lo = durations.min(), let hi = durations.max(), hi - lo <= 3 else { return nil }
         return (lo + hi) / 2
+    }
+
+    private static func provesShorterVocalBody(_ a: LyricsCandidate, _ b: LyricsCandidate, duration: Double) -> Bool {
+        let at = anchors(a).values.flatMap { $0 }, bt = anchors(b).values.flatMap { $0 }
+        guard let lastA = at.max(), let lastB = bt.max(), abs(lastA - lastB) <= 4,
+              min(lastA, lastB) >= duration * 0.55, max(lastA, lastB) <= duration + 4 else { return false }
+        let shifts = deltas(a, b)
+        return shifts.count >= 10 && shifts.count * 10 >= min(at.count, bt.count) * 7 &&
+            shifts[shifts.count / 2] <= 1 && shifts.filter { $0 > 2 }.count * 5 <= shifts.count
     }
 
     static func identityTier(_ candidate: LyricsCandidate, context: LyricsSelectionContext) -> Int {
@@ -432,9 +509,25 @@ enum LyricsSelection {
         if candidate.evidence == .instrumental { return "instrumental_recording" }
         let lines = candidate.document.normalizedLines
         guard !lines.isEmpty, lines.contains(where: { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else { return "empty" }
-        if lines.contains(where: { isInstrumentalNotice($0.text) }),
-           !lines.contains(where: { vocalText($0, candidate: candidate) != nil }) {
-            return "instrumental_notice"
+        guard let first = lines.first(where: { vocalText($0, candidate: candidate) != nil }) else {
+            return lines.contains(where: { isInstrumentalNotice($0.text) }) ? "instrumental_notice" : "no_vocal_text"
+        }
+        if first.time <= 8, hasConflictingCredit(first.text, candidate: candidate) {
+            return "lyric_credit_artist_mismatch"
+        }
+        if let duration = candidate.sourceDuration, duration >= 120, lines.count >= 5,
+           first.time <= duration * 0.10, let last = lines.last, last.time >= duration * 0.88,
+           zip(lines, lines.dropFirst()).contains(where: {
+               $0.time <= duration * 0.10 && $1.time >= duration * 0.88 && $1.time - $0.time >= duration * 0.72
+           }) {
+            return "edge_only_transcript"
+        }
+        if context.track.relaxedDurationMatching, let duration = candidate.sourceDuration,
+           context.track.duration - duration >= 8, let last = lines.last, last.time > duration + 10 {
+            let afterAudio = lines.filter { $0.time > duration + 5 && vocalText($0, candidate: candidate) != nil }
+            if afterAudio.count >= 2, (afterAudio.last?.time ?? 0) > duration + 10 {
+                return "timeline_exceeds_source_duration"
+            }
         }
         let startCeiling = context.track.duration + (context.track.relaxedDurationMatching ? 15 : 4)
         let endCeiling = context.track.duration + (context.track.relaxedDurationMatching ? 20 : 8)
@@ -451,14 +544,62 @@ enum LyricsSelection {
         if candidate.provider != "LRCMux", let source = RecordingISRC.normalized(candidate.sourceISRC), let isrc = RecordingISRC.normalized(context.isrc),
            source != isrc { return "isrc_mismatch" }
         guard let duration = candidate.sourceDuration, duration.isFinite, duration > 0 else { return "source_duration_unknown" }
-        let delta = abs(duration - context.track.duration)
-        let maxAllowedDelta: Double = context.track.relaxedDurationMatching ? 22 : 5
-        if delta > maxAllowedDelta { return "duration_risk" }
+        let browserPadding = context.track.duration - duration
+        let live = isExplicitLive(context.track.name) || isExplicitLive(candidate.sourceTitle)
+        let maxAllowedDelta: Double
+        if context.track.relaxedDurationMatching && live {
+            // Browser metadata can add a fixed trailer. Keep a direct candidate
+            // in the pool when its own release duration is the shorter audio take.
+            maxAllowedDelta = (8...22).contains(browserPadding) ? 22 : 5
+        } else {
+            maxAllowedDelta = context.track.relaxedDurationMatching ? 22 : 5
+        }
+        if abs(browserPadding) > maxAllowedDelta { return "duration_risk" }
         return nil
     }
 
     private static func normalizedID(_ value: String, platform: String?) -> String {
         platform == "spotify" ? value.replacingOccurrences(of: "spotify:track:", with: "") : value
+    }
+
+    static func isExplicitInstrumental(_ title: String) -> Bool {
+        title.range(of: #"(?i)(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?=\s*(?:$|[)\]）】–—-]))|(?:伴奏|[纯純]音[乐樂])(?:版)?(?=\s*(?:$|[)\]）】–—-]))"#,
+                    options: .regularExpression) != nil
+    }
+
+    private static func isExplicitLive(_ title: String) -> Bool {
+        title.range(of: #"(?i)(?:[（(\[【]\s*|\s[-–—]\s*)live\b|\blive\s+(?:at|in|from)\b|(?:现场|現場)(?:版|[)\]）】]|$)"#,
+                    options: .regularExpression) != nil
+    }
+
+    private static func hasConflictingCredit(_ text: String, candidate: LyricsCandidate) -> Bool {
+        let fields = text.components(separatedBy: " - ")
+        guard fields.count == 2, TrackMatcher.parsedTitle(fields[1]).name == TrackMatcher.parsedTitle(candidate.sourceTitle).name else { return false }
+        let credited = TrackMatcher.artistKeys([fields[0]]).group
+        let artist = TrackMatcher.artistKeys([candidate.sourceArtist]).group
+        return !credited.isEmpty && !artist.isEmpty && credited.isDisjoint(with: artist)
+    }
+
+    private static func hasOnlyOpeningLyrics(_ candidate: LyricsCandidate) -> Bool {
+        guard let duration = candidate.sourceDuration, duration >= 240 else { return false }
+        // A substantial vocal section can legitimately precede a long instrumental outro.
+        let openingLimit = min(duration * 0.47, 150)
+        guard let end = candidate.document.normalizedLines.last?.time, end < openingLimit else { return false }
+        let times = anchors(candidate).values.flatMap { $0 }
+        return times.count >= 8 && (times.min() ?? 0) <= duration * 0.08 && (times.max() ?? 0) < openingLimit
+    }
+
+    private static func independent(_ a: LyricsCandidate, _ b: LyricsCandidate) -> Bool {
+        a.evidence == .timedLyrics && b.evidence == .timedLyrics && a.provider != b.provider &&
+            a.sourcePlatform?.isEmpty == false && b.sourcePlatform?.isEmpty == false && a.sourcePlatform != b.sourcePlatform &&
+            a.provider != "LRCMux" && b.provider != "LRCMux"
+    }
+
+    private static func sameRecordingMetadata(_ a: LyricsCandidate, _ b: LyricsCandidate) -> Bool {
+        let at = TrackMatcher.parsedTitle(a.sourceTitle), bt = TrackMatcher.parsedTitle(b.sourceTitle)
+        let aa = TrackMatcher.artistKeys([a.sourceArtist] + TrackMatcher.titleCollaborators(in: a.sourceTitle)).group
+        let ba = TrackMatcher.artistKeys([b.sourceArtist] + TrackMatcher.titleCollaborators(in: b.sourceTitle)).group
+        return !at.name.isEmpty && at.name == bt.name && at.versions == bt.versions && !aa.isEmpty && aa == ba
     }
 
     private static let instrumentalNotices: Set<String> = [
@@ -497,6 +638,7 @@ enum LyricsSelection {
         }
         let raw = line.text.trimmingCharacters(in: .whitespacesAndNewlines), text = normalized(raw)
         guard !text.isEmpty, !instrumentalNotices.contains(text),
+              raw.range(of: #"(?i)^\s*(?:mixed|mastered|recorded|arranged|performed)\s+by\b|^\s*(?:engineer(?:ing)?|mastering|mixing)\s*[:：]"#, options: .regularExpression) == nil,
               text != normalized(candidate.sourceTitle + candidate.sourceArtist),
               text != normalized(candidate.sourceArtist + candidate.sourceTitle),
               !["作词", "作曲", "编曲", "制作", "词", "曲", "监制", "出品", "发行", "统筹", "企划", "文案", "宣传", "版权", "未经许可", "lyrics", "composer", "produced", "written"].contains(where: { text.hasPrefix($0) }) else { return nil }
@@ -571,10 +713,62 @@ enum LyricsSelection {
               let first = shared.first, let last = shared.last, last - first >= at.count / 2 else { return nil }
         return shared.map { abs(ab[$0]! - bb[$0]!) }.sorted()
     }
-    static func timelinesAgree(_ a: LyricsCandidate, _ b: LyricsCandidate) -> Bool {
+
+    /// Only explicit inline alternatives and local line joins may stand in for a
+    /// line. The shorter document still needs ordered, exact vocal text across
+    /// most of its span at substantially the same timestamps.
+    private static func primaryBodyAgrees(_ a: LyricsCandidate, _ b: LyricsCandidate) -> Bool {
+        guard independent(a, b), let ad = a.sourceDuration, let bd = b.sourceDuration, abs(ad - bd) <= 3,
+              sameRecordingMetadata(a, b) else { return false }
+        func pieces(_ candidate: LyricsCandidate) -> [(time: Double, whole: String, parts: [String])] {
+            candidate.document.normalizedLines.compactMap { line in
+                guard let whole = vocalText(line, candidate: candidate) else { return nil }
+                let raw = line.text.replacingOccurrences(of: #"\s+[|/／｜]+\s+|[\r\n]+"#, with: "\n", options: .regularExpression)
+                let parts = raw.contains("\n") ? raw.split(separator: "\n").compactMap {
+                    vocalText(LyricLine(time: line.time, text: String($0)), candidate: candidate)
+                } : []
+                return (line.time, whole, parts)
+            }
+        }
+        let aa = pieces(a), bb = pieces(b)
+        let shorter = min(aa.count, bb.count)
+        guard shorter >= 5 else { return false }
+        typealias Piece = (time: Double, whole: String, parts: [String])
+        func options(_ lines: [Piece], _ i: Int) -> [(String, Int)] {
+            var result = [(lines[i].whole, 1)] + lines[i].parts.map { ($0, 1) }
+            if i + 1 < lines.count, lines[i + 1].time - lines[i].time <= 8 {
+                result.append((lines[i].whole + lines[i + 1].whole, 2))
+            }
+            return result
+        }
+        var x = 0, y = 0, matchedA = 0, matchedB = 0
+        var distinct = Set<String>(), times: [Double] = []
+        while x < aa.count && y < bb.count {
+            let t = aa[x].time, u = bb[y].time
+            if abs(t - u) <= 1.25 {
+                let right = options(bb, y)
+                if let match = options(aa, x).filter({ item in
+                    item.0.count >= 4 && right.contains { $0.0 == item.0 }
+                }).max(by: { $0.0.count < $1.0.count }),
+                   let peer = right.first(where: { $0.0 == match.0 }) {
+                    distinct.insert(match.0)
+                    times.append(min(t, u))
+                    x += match.1; y += peer.1
+                    matchedA += match.1; matchedB += peer.1
+                    continue
+                }
+            }
+            if t <= u { x += 1 } else { y += 1 }
+        }
+        return distinct.count >= 5 && min(matchedA, matchedB) * 10 >= shorter * 7 &&
+            (times.last ?? 0) - (times.first ?? 0) >= min(ad, bd) * 0.40
+    }
+
+    static func timelinesAgree(_ a: LyricsCandidate, _ b: LyricsCandidate, allowPrimaryBody: Bool = false) -> Bool {
         let shifts = deltas(a, b)
         let required = completeBodyBoundaryDeltas(a, b) == nil ? requiredAnchors(a, b) : min(5, shifts.count)
-        return required > 0 && shifts.count >= required && shifts[shifts.count / 2] <= 1 && shifts.filter { $0 > 2 }.count * 5 <= shifts.count
+        guard required > 0, shifts.count >= required else { return allowPrimaryBody && primaryBodyAgrees(a, b) }
+        return shifts[shifts.count / 2] <= 1 && shifts.filter { $0 > 2 }.count * 5 <= shifts.count
     }
     static func timelinesConflict(_ a: LyricsCandidate, _ b: LyricsCandidate) -> Bool {
         disagreement(a, b) != nil

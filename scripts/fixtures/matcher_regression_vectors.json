@@ -561,5 +561,346 @@
       "Leave a light above the staircase",
       "Walk until the road grows quiet"
     ]
+  },
+  "round3": {
+    "documents": {
+      "vocals": [
+        [9, "Under amber clouds we wait"],
+        [21, "Footsteps follow through the snow"],
+        [35, "A quiet lantern lights the harbor"],
+        [48, "Morning traffic fades away"],
+        [63, "Letters drift across the table"],
+        [78, "Open windows face the river"],
+        [91, "Silver leaves return to earth"],
+        [103, "Evening brings the stars together"],
+        [118, "From above the city glows"],
+        [131, "Falling rain will clear tomorrow"],
+        [145, "Carrying the world in silence"],
+        [160, "All the roads remember sunlight"]
+      ],
+      "extended-vocals": [
+        [9, "Under amber clouds we wait"],
+        [21, "Footsteps follow through the snow"],
+        [35, "A quiet lantern lights the harbor"],
+        [48, "Morning traffic fades away"],
+        [63, "Letters drift across the table"],
+        [78, "Open windows face the river"],
+        [91, "Silver leaves return to earth"],
+        [103, "Evening brings the stars together"],
+        [118, "From above the city glows"],
+        [131, "Falling rain will clear tomorrow"],
+        [145, "Carrying the world in silence"],
+        [160, "All the roads remember sunlight"],
+        [202, "One more closing line here"],
+        [210, "Finally this voice is silent"]
+      ],
+      "bilingual": [
+        [9.15, "这是另一行翻译 / Under amber clouds we wait!"],
+        [21.15, "这是另一行翻译 / Footsteps follow through the snow!"],
+        [35.15, "这是另一行翻译 / A quiet lantern lights the harbor!"],
+        [48.15, "这是另一行翻译 / Morning traffic fades away!"],
+        [63.15, "这是另一行翻译 / Letters drift across the table!"],
+        [78.15, "这是另一行翻译 / Open windows face the river!"],
+        [91.15, "这是另一行翻译 / Silver leaves return to earth!"],
+        [103.15, "这是另一行翻译 / Evening brings the stars together!"],
+        [118.15, "这是另一行翻译 / From above the city glows!"],
+        [131.15, "这是另一行翻译 / Falling rain will clear tomorrow!"],
+        [145.15, "这是另一行翻译 / Carrying the world in silence!"],
+        [160.15, "这是另一行翻译 / All the roads remember sunlight!"]
+      ],
+      "translation_only": [
+        [9, "晴朗晨光照进窗台一"],
+        [21, "晴朗晨光照进窗台丁"],
+        [35, "晴朗晨光照进窗台丂"],
+        [48, "晴朗晨光照进窗台七"],
+        [63, "晴朗晨光照进窗台丄"],
+        [78, "晴朗晨光照进窗台丅"],
+        [91, "晴朗晨光照进窗台丆"],
+        [103, "晴朗晨光照进窗台万"],
+        [118, "晴朗晨光照进窗台丈"],
+        [131, "晴朗晨光照进窗台三"],
+        [145, "晴朗晨光照进窗台上"],
+        [160, "晴朗晨光照进窗台下"]
+      ],
+      "shifted_bilingual": [
+        [19, "这是另一行翻译 / Under amber clouds we wait"],
+        [31, "这是另一行翻译 / Footsteps follow through the snow"],
+        [45, "这是另一行翻译 / A quiet lantern lights the harbor"],
+        [58, "这是另一行翻译 / Morning traffic fades away"],
+        [73, "这是另一行翻译 / Letters drift across the table"],
+        [88, "这是另一行翻译 / Open windows face the river"],
+        [101, "这是另一行翻译 / Silver leaves return to earth"],
+        [113, "这是另一行翻译 / Evening brings the stars together"],
+        [128, "这是另一行翻译 / From above the city glows"],
+        [141, "这是另一行翻译 / Falling rain will clear tomorrow"],
+        [155, "这是另一行翻译 / Carrying the world in silence"],
+        [170, "这是另一行翻译 / All the roads remember sunlight"]
+      ],
+      "piano_caption": [
+        [0.0, "雨季过后心情变得宁静一"],
+        [4.7, "雨季过后心情变得宁静丁"],
+        [9.4, "雨季过后心情变得宁静丂"],
+        [14.100000000000001, "雨季过后心情变得宁静七"],
+        [18.8, "雨季过后心情变得宁静丄"],
+        [23.5, "雨季过后心情变得宁静丅"],
+        [28.200000000000003, "雨季过后心情变得宁静丆"],
+        [32.9, "雨季过后心情变得宁静万"],
+        [37.6, "雨季过后心情变得宁静丈"],
+        [42.300000000000004, "雨季过后心情变得宁静三"],
+        [47.0, "雨季过后心情变得宁静上"],
+        [51.7, "雨季过后心情变得宁静下"],
+        [56.400000000000006, "雨季过后心情变得宁静丌"],
+        [61.1, "雨季过后心情变得宁静不"],
+        [65.8, "雨季过后心情变得宁静与"],
+        [70.5, "雨季过后心情变得宁静丏"],
+        [75.2, "雨季过后心情变得宁静丐"],
+        [79.9, "雨季过后心情变得宁静丑"],
+        [84.60000000000001, "雨季过后心情变得宁静丒"],
+        [89.3, "雨季过后心情变得宁静专"],
+        [94.0, "雨季过后心情变得宁静且"],
+        [98.7, "雨季过后心情变得宁静丕"],
+        [103.4, "雨季过后心情变得宁静世"],
+        [108.10000000000001, "雨季过后心情变得宁静丗"],
+        [112.80000000000001, "雨季过后心情变得宁静丘"],
+        [117.5, "雨季过后心情变得宁静丙"],
+        [122.2, "雨季过后心情变得宁静业"]
+      ],
+      "broadcast": [
+        [0.195, "Cloud Generator - Tycho"],
+        [0.768, "Lyrics by：Scott Hansen"],
+        [0.904, "Produced by：Scott Hansen"],
+        [1.0, "Weather readings for region 0"],
+        [3.7, "Weather readings for region 1"],
+        [6.4, "Weather readings for region 2"],
+        [9.100000000000001, "Weather readings for region 3"],
+        [241.0, "Coastal radio forecast update 0"],
+        [243.8, "Coastal radio forecast update 1"],
+        [246.6, "Coastal radio forecast update 2"],
+        [249.4, "Coastal radio forecast update 3"],
+        [252.2, "Coastal radio forecast update 4"],
+        [255.0, "Coastal radio forecast update 5"]
+      ],
+      "foreign_header": [
+        [5.43, "Kevin Hammond - Maybe"],
+        [9, "Under amber clouds we wait"],
+        [21, "Footsteps follow through the snow"],
+        [35, "A quiet lantern lights the harbor"],
+        [48, "Morning traffic fades away"],
+        [63, "Letters drift across the table"],
+        [78, "Open windows face the river"],
+        [91, "Silver leaves return to earth"],
+        [103, "Evening brings the stars together"],
+        [118, "From above the city glows"],
+        [131, "Falling rain will clear tomorrow"],
+        [145, "Carrying the world in silence"],
+        [160, "All the roads remember sunlight"]
+      ],
+      "credits": [
+        [0, "编曲：编曲者"],
+        [18, "Mixed by the studio"],
+        [25, "Mastering: mastering engineer"]
+      ],
+      "alternate_split": [
+        [9, "Under amber"],
+        [10, "clouds we wait"],
+        [21, "Footsteps follow"],
+        [22, "through the snow"],
+        [35, "A quiet"],
+        [36, "lantern lights the harbor"],
+        [48, "Morning traffic"],
+        [49, "fades away"],
+        [63, "Letters drift"],
+        [64, "across the table"],
+        [78, "Open windows"],
+        [79, "face the river"],
+        [91, "Silver leaves"],
+        [92, "return to earth"],
+        [103, "Evening brings"],
+        [104, "the stars together"],
+        [118, "From above"],
+        [119, "the city glows"],
+        [131, "Falling rain"],
+        [132, "will clear tomorrow"],
+        [145, "Carrying the"],
+        [146, "world in silence"],
+        [160, "All the"],
+        [161, "roads remember sunlight"]
+      ]
+    },
+    "cases": [
+      {"name": "karaoke-ready", "title": "...Ready for It? (Karaoke Version)", "artist": "Taylor Swift", "duration": 207.18, "winner": null,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 207, "document": "vocals"}
+        ]
+      },
+      {"name": "karaoke-look", "title": "Look What You Made Me Do (Karaoke Version)", "artist": "Taylor Swift", "duration": 211.202, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 211.2, "document": "vocals"}
+        ]
+      },
+      {"name": "karaoke-glad", "title": "Glad You Came (Karaoke Version)", "artist": "The Wanted", "duration": 197.971, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 197.996, "document": "vocals"}
+        ]
+      },
+      {"name": "explicit-Off Vocal", "title": "Fictional Song (Off Vocal)", "artist": "An Artist", "duration": 200, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "explicit-Backing Track", "title": "Fictional Song (Backing Track)", "artist": "An Artist", "duration": 200, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "explicit-伴奏", "title": "Fictional Song (伴奏)", "artist": "An Artist", "duration": 200, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "explicit-純音樂", "title": "Fictional Song (純音樂)", "artist": "An Artist", "duration": 200, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "explicit-Instrumental", "title": "Fictional Song (Instrumental)", "artist": "An Artist", "duration": 200, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "explicit-off-vocal-version", "title": "Fictional Song (Off Vocal Version)", "artist": "An Artist", "duration": 200, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "literal-karaoke-vocal-title", "title": "Karaoke Night", "artist": "An Artist", "duration": 200, "winner": "NetEase",
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "piano-other-artist-header", "title": "May Be", "artist": "Yiruma", "duration": 240.533, "winner": null, "album": "Yiruma 2nd Album 'First Love' (The Original & the Very First Recording)",
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 240.613, "document": "foreign_header", "album": "Healing Piano"}
+        ]
+      },
+      {"name": "piano-first-half-annotation", "title": "On the Way", "artist": "Yiruma", "duration": 278.613, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 276.133, "document": "piano_caption", "album": "First Love"}
+        ]
+      },
+      {"name": "piano-browser-source-overrun", "title": "Dream a Little Dream of Me", "artist": "Yiruma", "duration": 147.4, "winner": null, "video": true,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 132.013, "document": "vocals", "album": "Prenatal Education Music"}
+        ]
+      },
+      {"name": "instrumental-broadcast-duplicate-upstream", "title": "Cloud Generator", "artist": "Tycho", "duration": 261.293, "winner": null,
+        "candidates": [
+          {"provider": "Kugou", "platform": "kugou", "duration": 261.328, "document": "broadcast", "album": "Past Is Prologue"},
+          {"provider": "LRCMux", "platform": "kugou", "duration": 261, "document": "broadcast", "album": "Past Is Prologue"}
+        ]
+      },
+      {"name": "credits-only", "title": "Fictional Song", "artist": "An Artist", "duration": 200, "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "credits"}
+        ]
+      },
+      {"name": "basket-case-wrong-live", "title": "Basket Case (Live)", "artist": "Green Day", "duration": 193.107, "winner": null, "video": true,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 196.198, "document": "vocals", "album": "Dookie (30th Anniversary Deluxe Edition)"},
+          {"provider": "QQ", "platform": "qq", "duration": 196, "document": "vocals", "album": "Dookie (30th Anniversary Deluxe Edition)"},
+          {"provider": "LRCMux", "platform": "netease", "duration": 173, "document": "vocals", "album": "Chicago 1994 (Live)"}
+        ]
+      },
+      {"name": "fix-you-wrong-live", "title": "Fix You (Live)", "artist": "Coldplay", "duration": 315.653, "winner": null, "video": true,
+        "candidates": [
+          {"provider": "Kugou", "platform": "kugou", "duration": 318.458, "document": "vocals", "album": "iTunes Festival: London"},
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 318.463, "document": "vocals", "album": "iTunes Festival: London 2011"},
+          {"provider": "NetEase", "platform": "netease", "duration": 318, "document": "vocals", "album": "iTunes Festival: London"},
+          {"provider": "LRCMux", "platform": "musixmatch", "duration": 300, "document": "vocals", "album": "Live 2012"}
+        ]
+      },
+      {"name": "live-identified-release", "title": "Fictional Song (Live)", "artist": "An Artist", "duration": 201, "winner": "NetEase", "album": "Concert 2020", "video": true,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 204, "document": "vocals", "album": "Concert 2020"}
+        ]
+      },
+      {"name": "live-tightly-aligned", "title": "Fictional Song (Live)", "artist": "An Artist", "duration": 201, "winner": "NetEase", "video": true,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 201.2, "document": "vocals", "album": "Concert 2020"}
+        ]
+      },
+      {"name": "bilingual-equivalent", "title": "Fictional Song", "artist": "An Artist", "duration": 190, "winner": "LRCLIB", "album": "Same Release", "agrees": true,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 190, "document": "vocals", "album": "Same Release"},
+          {"provider": "NetEase", "platform": "netease", "duration": 190, "document": "bilingual", "album": "Same Release"}
+        ]
+      },
+      {"name": "unbound-resolver-does-not-gain-bilingual-authority", "title": "Fictional Song", "artist": "An Artist", "duration": 190, "winner": null, "album": "Same Release", "agrees": false, "checkWinner": false,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 190, "document": "vocals", "album": "Same Release"},
+          {"provider": "LRCMux", "platform": "kugou", "duration": 190, "document": "bilingual", "album": "Same Release"}
+        ]
+      },
+      {"name": "same-body-different-line-breaks", "title": "Fictional Song", "artist": "An Artist", "duration": 190, "winner": "LRCLIB", "album": "Same Release", "agrees": true,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 190, "document": "vocals", "album": "Same Release"},
+          {"provider": "NetEase", "platform": "netease", "duration": 190, "document": "alternate_split", "album": "Same Release"}
+        ]
+      },
+      {"name": "translated-only-is-not-same-timed-body", "title": "Fictional Song", "artist": "An Artist", "duration": 190, "winner": null, "album": "Same Release", "agrees": false, "checkWinner": false,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 190, "document": "vocals", "album": "Same Release"},
+          {"provider": "NetEase", "platform": "netease", "duration": 190, "document": "translation_only", "album": "Same Release"}
+        ]
+      },
+      {"name": "bilingual-different-timing", "title": "Fictional Song", "artist": "An Artist", "duration": 190, "winner": null, "album": "Same Release", "agrees": false, "checkWinner": false,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 190, "document": "vocals", "album": "Same Release"},
+          {"provider": "NetEase", "platform": "netease", "duration": 190, "document": "shifted_bilingual", "album": "Same Release"}
+        ]
+      },
+      {"name": "video-earlier-independent-cluster", "title": "Fictional Song", "artist": "An Artist", "duration": 215, "winner": "NetEase", "video": true,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 215, "document": "vocals"},
+          {"provider": "Kugou", "platform": "kugou", "duration": 215.5, "document": "vocals"},
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"},
+          {"provider": "QQ", "platform": "qq", "duration": 200.5, "document": "vocals"}
+        ]
+      },
+      {"name": "video-no-duplicate-upstream-vote", "title": "Fictional Song", "artist": "An Artist", "duration": 215, "winner": "LRCLIB", "video": true,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 215, "document": "extended-vocals"},
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"},
+          {"provider": "LRCMux", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "video-independently-confirmed-short-body", "title": "Fictional Song", "artist": "An Artist", "duration": 215, "winner": "QQ", "video": true,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 215, "document": "vocals"},
+          {"provider": "QQ", "platform": "qq", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "video-preserve-longer-vocal-ending", "title": "Fictional Song", "artist": "An Artist", "duration": 215, "winner": "LRCLIB", "video": true,
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 215, "document": "extended-vocals"},
+          {"provider": "QQ", "platform": "qq", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "live-browser-padding-keeps-direct-audio", "title": "Fictional Song (Live)", "artist": "An Artist", "duration": 215, "winner": "NetEase", "video": true,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
+      {"name": "live-never-grows-to-longer-performance", "title": "Fictional Song (Live)", "artist": "An Artist", "duration": 200, "winner": null, "video": true,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 218, "document": "vocals"}
+        ]
+      },
+      {"name": "long-recording-retains-substantial-vocal-body", "title": "Fictional Song", "artist": "An Artist", "duration": 499.2, "winner": "LRCLIB",
+        "candidates": [
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 499.2, "document": "vocals"}
+        ]
+      }
+    ]
   }
 }

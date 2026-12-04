@@ -23,7 +23,33 @@ enum LyricsPrecisionTests {
             let times: [Double]
             let lines: [String]
         }
+        struct Round3: Decodable {
+            struct Line: Decodable {
+                let time: Double
+                let text: String
+                init(from decoder: Decoder) throws {
+                    var values = try decoder.unkeyedContainer()
+                    time = try values.decode(Double.self)
+                    text = try values.decode(String.self)
+                }
+            }
+            struct Source: Decodable {
+                let provider, platform, document: String
+                let duration: Double
+                let album: String?
+            }
+            struct Case: Decodable {
+                let name, title, artist: String
+                let duration: Double
+                let album, winner: String?
+                let video, agrees, checkWinner: Bool?
+                let candidates: [Source]
+            }
+            let documents: [String: [Line]]
+            let cases: [Case]
+        }
         let selection: Selection
+        let round3: Round3
         let soda: Soda
         let players: [Player]
         let browser: [Browser]
@@ -77,6 +103,32 @@ enum LyricsPrecisionTests {
         if chosen == nil || abs(chosen! - video.referenceDuration) > 3 { failures.append("YouTube audio consensus") }
         let lone = source("LRCMux", platform: "musixmatch", duration: video.referenceDuration, id: nil)
         if LyricsSelection.select([lone], context: context).winner != nil { failures.append("unbound lone resolver") }
+        for row in vectors.round3.cases {
+            let isVideo = row.video ?? false
+            let track = SpotifyTrack(name: row.title, artist: row.artist, album: row.album ?? "",
+                                     duration: row.duration, relaxedDurationMatching: isVideo)
+            let context = LyricsSelectionContext(track: track, playerSource: isVideo ? "YouTube Music" : "Apple Music",
+                                                 nativeTrackID: nil, isrc: nil)
+            let candidates = try row.candidates.map { item -> LyricsCandidate in
+                guard let document = vectors.round3.documents[item.document] else {
+                    throw Benchmark7Platforms.InvalidInput("Unknown document: \(item.document)")
+                }
+                return LyricsCandidate(document: TimedLyricDocument(lines: document.map { LyricLine(time: $0.time, text: $0.text) }),
+                                       provider: item.provider, sourcePlatform: item.platform,
+                                       sourceTrackID: item.provider == "LRCMux" ? nil : item.provider,
+                                       sourceTitle: row.title, sourceArtist: row.artist, sourceAlbum: item.album,
+                                       sourceDuration: item.duration,
+                                       matcherScore: TrackMatcher.score(track, candidate: .init(title: row.title, artists: [row.artist],
+                                                                                               durationMs: Int((item.duration * 1000).rounded()))))
+            }
+            let decision = LyricsSelection.select(candidates, context: context)
+            if row.checkWinner != false && decision.winner?.provider != row.winner {
+                failures.append("\(row.name): \(decision.winner?.provider ?? decision.reason)")
+            }
+            if let agrees = row.agrees, LyricsSelection.timelinesAgree(candidates[0], candidates[1], allowPrimaryBody: true) != agrees {
+                failures.append("\(row.name): timeline comparison")
+            }
+        }
         if !failures.isEmpty { throw Benchmark7Platforms.InvalidInput(failures.joined(separator: "\n")) }
         print("Shared Swift precision vectors passed")
     }

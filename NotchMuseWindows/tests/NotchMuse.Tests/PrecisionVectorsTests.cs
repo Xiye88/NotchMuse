@@ -94,6 +94,41 @@ public sealed class PrecisionVectorsTests
         Assert.Null(LyricsSelection.Select([lone], track).Winner);
     }
 
+    [Fact]
+    public void Round3SelectionVectors()
+    {
+        using var fixture = Load();
+        var set = fixture.RootElement.GetProperty("round3");
+        var documents = set.GetProperty("documents");
+        var failures = new List<string>();
+        foreach (var row in set.GetProperty("cases").EnumerateArray())
+        {
+            var name = Text(row, "name");
+            var isVideo = row.TryGetProperty("video", out var video) && video.GetBoolean();
+            var track = new Track(Text(row, "title"), Text(row, "artist"),
+                row.TryGetProperty("album", out var album) ? album.GetString()! : "",
+                row.GetProperty("duration").GetDouble(), IsMusicVideo: isVideo, Platform: isVideo ? "youtube" : "apple");
+            var candidates = row.GetProperty("candidates").EnumerateArray().Select(item =>
+            {
+                var provider = Text(item, "provider");
+                var lines = documents.GetProperty(Text(item, "document")).EnumerateArray()
+                    .Select(line => new LyricLine(line[0].GetDouble(), line[1].GetString()!)).ToArray();
+                var duration = item.GetProperty("duration").GetDouble();
+                return new LyricsCandidate(provider, Text(item, "platform"), provider == "LRCMux" ? null : provider,
+                    track.Title, track.Artist, item.TryGetProperty("album", out var release) ? release.GetString() : null,
+                    duration, new LyricDocument(lines), TrackMatcher.Score(track, track.Title, track.Artist, duration));
+            }).ToArray();
+            var decision = LyricsSelection.Select(candidates, track);
+            if ((!row.TryGetProperty("checkWinner", out var checkWinner) || checkWinner.GetBoolean()) &&
+                decision.Winner?.Provider != row.GetProperty("winner").GetString())
+                failures.Add($"{name}: {decision.Winner?.Provider ?? decision.Reason}");
+            if (row.TryGetProperty("agrees", out var agrees) &&
+                LyricsSelection.TimelinesAgree(candidates[0], candidates[1], allowPrimaryBody: true) != agrees.GetBoolean())
+                failures.Add($"{name}: timeline comparison");
+        }
+        Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
     private sealed class Probe(HttpClient client) : HttpLyricsSource(client)
     {
         public override string Name => "test";

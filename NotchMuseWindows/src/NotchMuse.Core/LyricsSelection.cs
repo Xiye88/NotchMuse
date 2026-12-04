@@ -32,12 +32,22 @@ public static class LyricsSelection
         return InstrumentalNotices.Contains(normalized.ToString());
     }
 
+    private static string? VocalText(string raw, LyricsCandidate candidate)
+    {
+        var text = TrackMatcher.Normalize(raw);
+        if (text.Length == 0 || IsInstrumentalNotice(raw) ||
+            Credits.Any(p => text.StartsWith(p, StringComparison.OrdinalIgnoreCase)) ||
+            text == TrackMatcher.Normalize(candidate.Title + candidate.Artist) ||
+            text == TrackMatcher.Normalize(candidate.Artist + candidate.Title) ||
+            Regex.IsMatch(raw, @"^\s*(?:(?:录音|混音|母带|人声|和声|弦乐|音乐录音|音乐工作|插画|吉他|古典吉他|贝斯|鼓|键盘|OP|SP|engineer(?:ing)?|mastering|mixing)\s*[:：]|(?:mixed|mastered|recorded|arranged|performed)\s+by\b)", RegexOptions.IgnoreCase))
+            return null;
+        return text;
+    }
+
     public static IReadOnlyList<(string Text, double Time)> Anchors(LyricsCandidate c) => c.Document.Normalized
-        .Where(l => !IsInstrumentalNotice(l.Text))
-        .Where(l => !Credits.Any(p => TrackMatcher.Normalize(l.Text).StartsWith(p, StringComparison.OrdinalIgnoreCase)))
-        .Where(l => !Regex.IsMatch(l.Text, @"^(?:录音|混音|母带|人声|和声|弦乐|音乐录音|音乐工作|插画|吉他|古典吉他|贝斯|鼓|键盘|OP|SP)\s*[:：]", RegexOptions.IgnoreCase))
-        .Select(l => (Text: TrackMatcher.Normalize(l.Text), Time: l.Start))
-        .Where(l => l.Text.Length >= 4 && l.Text != TrackMatcher.Normalize(c.Title + c.Artist) && l.Text != TrackMatcher.Normalize(c.Artist + c.Title))
+        .Select(l => (Text: VocalText(l.Text, c), Time: l.Start))
+        .Where(l => l.Text is { Length: >= 4 })
+        .Select(l => (l.Text!, l.Time))
         .ToArray();
 
     private static double[]? CompleteBodyBoundaryDeltas(LyricsCandidate a, LyricsCandidate b)
@@ -99,11 +109,12 @@ public static class LyricsSelection
         return Math.Max(5, (int)Math.Ceiling(shorter * .35));
     }
 
-    public static bool TimelinesAgree(LyricsCandidate a, LyricsCandidate b)
+    public static bool TimelinesAgree(LyricsCandidate a, LyricsCandidate b, bool allowPrimaryBody = false)
     {
         var deltas = Deltas(a, b);
         var required = CompleteBodyBoundaryDeltas(a, b) is null ? RequiredAnchors(a, b) : Math.Min(5, deltas.Length);
-        return required > 0 && deltas.Length >= required && deltas[deltas.Length / 2] <= 1.0 && deltas.Count(d => d > 2.0) * 5 <= deltas.Length;
+        if (required <= 0 || deltas.Length < required) return allowPrimaryBody && PrimaryBodyAgrees(a, b);
+        return deltas[deltas.Length / 2] <= 1.0 && deltas.Count(d => d > 2.0) * 5 <= deltas.Length;
     }
 
     public static bool TimelinesConflict(LyricsCandidate a, LyricsCandidate b) =>
@@ -128,8 +139,20 @@ public static class LyricsSelection
         if (c.Evidence == LyricsEvidence.Instrumental) return "instrumental_recording";
         var lines = c.Document.Normalized;
         if (lines.Count == 0 || !lines.Any(l => !string.IsNullOrWhiteSpace(l.Text))) return "empty";
-        if (lines.Any(l => IsInstrumentalNotice(l.Text)) && Anchors(c).Count == 0)
-            return "instrumental_notice";
+        var first = lines.FirstOrDefault(l => VocalText(l.Text, c) is not null);
+        if (first is null) return lines.Any(l => IsInstrumentalNotice(l.Text)) ? "instrumental_notice" : "no_vocal_text";
+        if (first.Start <= 8 && HasConflictingCredit(first.Text, c)) return "lyric_credit_artist_mismatch";
+        var duration = c.Duration;
+        if (duration >= 120 && lines.Count >= 5 && first.Start <= duration * 0.10 &&
+            lines[^1].Start >= duration * 0.88 && lines.Zip(lines.Skip(1)).Any(pair =>
+                pair.First.Start <= duration * 0.10 && pair.Second.Start >= duration * 0.88 &&
+                pair.Second.Start - pair.First.Start >= duration * 0.72))
+            return "edge_only_transcript";
+        if (t.IsMusicVideo && t.Duration - duration >= 8 && lines[^1].Start > duration + 10)
+        {
+            var afterAudio = lines.Where(l => l.Start > duration + 5 && VocalText(l.Text, c) is not null).ToArray();
+            if (afterAudio.Length >= 2 && afterAudio[^1].Start > duration + 10) return "timeline_exceeds_source_duration";
+        }
         if (!double.IsFinite(t.Duration) || t.Duration <= 0) return "track_duration_unknown";
         var startCeiling = t.Duration + (t.IsMusicVideo ? 15 : 4);
         var endCeiling = t.Duration + (t.IsMusicVideo ? 20 : 8);
@@ -147,8 +170,116 @@ public static class LyricsSelection
             c.Id.Replace("spotify:track:", "", StringComparison.Ordinal) != t.NativeId.Replace("spotify:track:", "", StringComparison.Ordinal)) return "exact_id_mismatch";
         if (c.Provider != "LRCMux" && t.Isrc is not null && c.Isrc is not null && TrackMatcher.Normalize(t.Isrc) != TrackMatcher.Normalize(c.Isrc)) return "isrc_mismatch";
         if (!double.IsFinite(c.Duration) || c.Duration <= 0) return "source_duration_unknown";
-        if (Math.Abs(t.Duration - c.Duration) > (t.IsMusicVideo ? 22 : 5)) return "duration_risk";
+        var allowed = t.IsMusicVideo ? 22 : 5;
+        if (t.IsMusicVideo && (IsExplicitLive(t.Title) || IsExplicitLive(c.Title)))
+            allowed = t.Duration - c.Duration is >= 8 and <= 22 ? 22 : 5;
+        if (Math.Abs(t.Duration - c.Duration) > allowed) return "duration_risk";
         return null;
+    }
+
+    public static bool IsExplicitInstrumental(string title) => Regex.IsMatch(title,
+        @"(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?=\s*(?:$|[)\]）】–—-]))|(?:伴奏|[纯純]音[乐樂])(?:版)?(?=\s*(?:$|[)\]）】–—-]))",
+        RegexOptions.IgnoreCase);
+
+    private static bool IsExplicitLive(string title) => Regex.IsMatch(title,
+        @"(?:[（(\[【]\s*|\s[-–—]\s*)live\b|\blive\s+(?:at|in|from)\b|(?:现场|現場)(?:版|[)\]）】]|$)",
+        RegexOptions.IgnoreCase);
+
+    private static bool HasConflictingCredit(string text, LyricsCandidate candidate)
+    {
+        var fields = text.Split(" - ");
+        if (fields.Length != 2 || TrackMatcher.ParseTitle(fields[1]).Name != TrackMatcher.ParseTitle(candidate.Title).Name)
+            return false;
+        var credit = TrackMatcher.ArtistGroup(fields[0]);
+        var artist = TrackMatcher.ArtistGroup(candidate.Artist);
+        return credit.Count > 0 && artist.Count > 0 && !credit.Overlaps(artist);
+    }
+
+    private static bool HasOnlyOpeningLyrics(LyricsCandidate candidate)
+    {
+        var duration = candidate.Duration;
+        var openingLimit = Math.Min(duration * 0.47, 150);
+        if (duration < 240 || candidate.Document.Normalized.LastOrDefault() is not { } last || last.Start >= openingLimit)
+            return false;
+        var anchors = Anchors(candidate);
+        return anchors.Count >= 8 && anchors[0].Time <= duration * 0.08 && anchors[^1].Time < openingLimit;
+    }
+
+    private static bool Independent(LyricsCandidate a, LyricsCandidate b) =>
+        a.Evidence == LyricsEvidence.TimedLyrics && b.Evidence == LyricsEvidence.TimedLyrics &&
+        a.Provider != b.Provider && a.Provider != "LRCMux" && b.Provider != "LRCMux" &&
+        !string.IsNullOrWhiteSpace(a.Platform) && !string.IsNullOrWhiteSpace(b.Platform) && a.Platform != b.Platform;
+
+    private static bool SameRecordingMetadata(LyricsCandidate a, LyricsCandidate b)
+    {
+        var at = TrackMatcher.ParseTitle(a.Title);
+        var bt = TrackMatcher.ParseTitle(b.Title);
+        var aa = TrackMatcher.ArtistGroup(a.Artist + "," + string.Join(',', TrackMatcher.Collaborators(a.Title)));
+        var ba = TrackMatcher.ArtistGroup(b.Artist + "," + string.Join(',', TrackMatcher.Collaborators(b.Title)));
+        return at.Name.Length > 0 && at.Name == bt.Name && at.Versions.SetEquals(bt.Versions) && aa.Count > 0 && aa.SetEquals(ba);
+    }
+
+    private static bool PrimaryBodyAgrees(LyricsCandidate a, LyricsCandidate b)
+    {
+        if (!Independent(a, b) || !double.IsFinite(a.Duration) || !double.IsFinite(b.Duration) ||
+            Math.Abs(a.Duration - b.Duration) > 3 || !SameRecordingMetadata(a, b)) return false;
+
+        static (double Time, string Whole, string[] Parts)[] Pieces(LyricsCandidate candidate)
+        {
+            var pieces = new List<(double, string, string[])>();
+            foreach (var line in candidate.Document.Normalized)
+            {
+                if (VocalText(line.Text, candidate) is not { } whole) continue;
+                var split = Regex.Split(line.Text, @"\s+[|/／｜]+\s+|[\r\n]+");
+                var parts = split.Length > 1
+                    ? split.Select(part => VocalText(part, candidate)).OfType<string>().ToArray() : [];
+                pieces.Add((line.Start, whole, parts));
+            }
+            return pieces.ToArray();
+        }
+
+        static IEnumerable<(string Text, int Count)> Options((double Time, string Whole, string[] Parts)[] lines, int i)
+        {
+            yield return (lines[i].Whole, 1);
+            foreach (var part in lines[i].Parts) yield return (part, 1);
+            if (i + 1 < lines.Length && lines[i + 1].Time - lines[i].Time <= 8)
+                yield return (lines[i].Whole + lines[i + 1].Whole, 2);
+        }
+
+        var aa = Pieces(a);
+        var bb = Pieces(b);
+        var shorter = Math.Min(aa.Length, bb.Length);
+        if (shorter < 5) return false;
+        int x = 0, y = 0, matchedA = 0, matchedB = 0;
+        var distinct = new HashSet<string>(StringComparer.Ordinal);
+        var times = new List<double>();
+        while (x < aa.Length && y < bb.Length)
+        {
+            var t = aa[x].Time;
+            var u = bb[y].Time;
+            if (Math.Abs(t - u) <= 1.25)
+            {
+                var right = Options(bb, y).ToArray();
+                var match = Options(aa, x).Where(item =>
+                    item.Text.Length >= 4 && right.Any(peer => peer.Text == item.Text))
+                    .OrderByDescending(item => item.Text.Length).FirstOrDefault();
+                if (match.Text is not null)
+                {
+                    var peer = right.First(item => item.Text == match.Text);
+                    distinct.Add(match.Text);
+                    times.Add(Math.Min(t, u));
+                    x += match.Count;
+                    y += peer.Count;
+                    matchedA += match.Count;
+                    matchedB += peer.Count;
+                    continue;
+                }
+            }
+            if (t <= u) x++;
+            else y++;
+        }
+        return distinct.Count >= 5 && Math.Min(matchedA, matchedB) * 10 >= shorter * 7 &&
+            times[^1] - times[0] >= Math.Min(a.Duration, b.Duration) * 0.40;
     }
 
     private static bool ConfirmsInstrumental(LyricsCandidate c, Track t) =>
@@ -204,7 +335,7 @@ public static class LyricsSelection
     }
 
     private static double? VideoAudioConsensus(IReadOnlyList<LyricsCandidate> valid,
-        IReadOnlyList<LyricsCandidate> original, Track track)
+        IReadOnlyList<LyricsCandidate> original, Track track, bool preferShorter = false)
     {
         if (!track.IsMusicVideo || track.Platform != "youtube" || !string.IsNullOrEmpty(track.NativeId) ||
             !string.IsNullOrEmpty(track.Isrc) || original.Any(c => c.Evidence == LyricsEvidence.Instrumental) ||
@@ -220,24 +351,62 @@ public static class LyricsSelection
                 anchors[^1].Time - anchors[0].Time >= candidate.Duration * 0.45;
         }).ToArray();
         var corroborated = new List<double>();
+        var shorter = new List<double>();
         for (var i = 0; i < evidence.Length; i++)
         for (var j = i + 1; j < evidence.Length; j++)
         {
             var a = evidence[i];
             var b = evidence[j];
-            if (a.Provider == b.Provider || a.Platform == b.Platform || a.Provider == "LRCMux" && b.Provider == "LRCMux" ||
-                Math.Abs(a.Duration - b.Duration) > 3 || !TimelinesAgree(a, b)) continue;
+            if (a.Provider == b.Provider || a.Platform == b.Platform || a.Provider == "LRCMux" && b.Provider == "LRCMux") continue;
+            if (preferShorter && SameRecordingMetadata(a, b))
+            {
+                var (first, second) = a.Duration <= b.Duration ? (a, b) : (b, a);
+                var (lo, hi) = (first.Duration, second.Duration);
+                if (track.Duration - lo is >= 10 and <= 20)
+                {
+                    if (hi - lo <= 3 && track.Duration - hi is >= 10 and <= 20 &&
+                        TimelinesAgree(first, second) && Disagreement(first, second) is null)
+                    {
+                        shorter.Add(lo);
+                        shorter.Add(hi);
+                    }
+                    else if (hi - lo >= 8 && Math.Abs(track.Duration - hi) <= 5 &&
+                        Independent(first, second) && ProvesShorterVocalBody(first, second, lo))
+                        shorter.Add(lo);
+                }
+                continue;
+            }
+            if (preferShorter || Math.Abs(a.Duration - b.Duration) > 3 || !TimelinesAgree(a, b)) continue;
             corroborated.Add(a.Duration);
             corroborated.Add(b.Duration);
         }
-        if (corroborated.Count == 0) return null;
-        var lo = corroborated.Min();
-        var hi = corroborated.Max();
-        return hi - lo <= 3 ? (hi + lo) / 2 : null;
+        var durations = preferShorter ? shorter : corroborated;
+        if (durations.Count == 0) return null;
+        var minimum = durations.Min();
+        var maximum = durations.Max();
+        return maximum - minimum <= 3 ? (maximum + minimum) / 2 : null;
     }
 
-    public static SelectionDecision Select(IEnumerable<LyricsCandidate> candidates, Track track)
+    private static bool ProvesShorterVocalBody(LyricsCandidate a, LyricsCandidate b, double duration)
     {
+        var at = Anchors(a);
+        var bt = Anchors(b);
+        if (at.Count == 0 || bt.Count == 0 || Math.Abs(at[^1].Time - bt[^1].Time) > 4 ||
+            Math.Min(at[^1].Time, bt[^1].Time) < duration * 0.55 ||
+            Math.Max(at[^1].Time, bt[^1].Time) > duration + 4) return false;
+        var shifts = Deltas(a, b);
+        return shifts.Length >= 10 && shifts.Length * 10 >= Math.Min(at.Count, bt.Count) * 7 &&
+            shifts[shifts.Length / 2] <= 1 && shifts.Count(value => value > 2) * 5 <= shifts.Length;
+    }
+
+    public static SelectionDecision Select(IEnumerable<LyricsCandidate> candidates, Track track) =>
+        Select(candidates, track, favorBrowserAudio: true);
+
+    private static SelectionDecision Select(IEnumerable<LyricsCandidate> candidates, Track track, bool favorBrowserAudio)
+    {
+        if (IsExplicitInstrumental(track.Title))
+            return new(null, "instrumental_recording", candidates.Select(c => c.Provider).Distinct()
+                .ToDictionary(provider => provider, _ => "instrumental_recording"));
         var repaired = candidates.Select(c => RepairTrailingOverflow(c, track)).ToArray();
         var rejected = new Dictionary<string, string>();
         var instrumentalTier = repaired.Where(c => ConfirmsInstrumental(c, track))
@@ -249,6 +418,30 @@ public static class LyricsSelection
             if (Rejection(c, track) is { } reason) rejected[c.Provider] = reason;
             else valid.Add(c);
         }
+        if (IsExplicitLive(track.Title) && track.IsMusicVideo)
+        {
+            var resolverDuration = repaired.Where(c => c.Provider == "LRCMux" && c.Duration is > 0 &&
+                    track.Duration - c.Duration is >= 8 and <= 22)
+                .Select(c => (double?)c.Duration).FirstOrDefault();
+            if (resolverDuration is { } resolver)
+            {
+                valid.RemoveAll(c =>
+                {
+                    if (Tier(c, track) <= 2 || c.Provider == "LRCMux" || c.Duration <= 0 ||
+                        Math.Abs(track.Duration - c.Duration) > 5 || Math.Abs(c.Duration - resolver) <= 8) return false;
+                    rejected[c.Provider] = "live_edition_duration_outlier";
+                    return true;
+                });
+            }
+        }
+        var incompleteEvidencePool = valid.ToArray();
+        valid.RemoveAll(c =>
+        {
+            if (Tier(c, track) <= 2 || TrackMatcher.AlbumMatches(c.Album, track) || !HasOnlyOpeningLyrics(c) ||
+                incompleteEvidencePool.Any(peer => Independent(c, peer) && TimelinesAgree(c, peer))) return false;
+            rejected[c.Provider] = "unverified_partial_lyrics";
+            return true;
+        });
 
         // Community UGC lyrics (e.g. Kugou product_from=ugc) require independent direct timed corroboration
         var directEvidence = valid.Where(c => c.Provider != "LRCMux" &&
@@ -271,6 +464,20 @@ public static class LyricsSelection
             return new(null, "instrumental_recording", rejected);
         }
 
+        if (favorBrowserAudio && VideoAudioConsensus(valid, repaired, track, preferShorter: true) is { } preferredDuration)
+        {
+            var audio = valid.Where(candidate => Math.Abs(candidate.Duration - preferredDuration) <= 5).ToArray();
+            if (audio.Length < valid.Count)
+            {
+                var narrower = Select(audio, track, favorBrowserAudio: false);
+                if (narrower.Winner is not null)
+                {
+                    foreach (var candidate in valid.Except(audio)) rejected[candidate.Provider] = "video_duration_outlier";
+                    foreach (var (provider, reason) in narrower.Rejected) rejected[provider] = reason;
+                    return narrower with { Rejected = rejected };
+                }
+            }
+        }
         if (VideoAudioConsensus(valid, repaired, track) is { } audioDuration)
         {
             valid.RemoveAll(candidate =>
@@ -403,20 +610,28 @@ public static class LyricsSelection
                 {
                     // Priority B: Largest mutually-agreeing clique of >=2 independent direct providers beats uncorroborated outliers!
                     var cliquePool = eligible.Where(x => x.Candidate.Provider != "LRCMux").ToList();
-                    var bestClique = new List<(LyricsCandidate Candidate, int EffectiveTier)>();
-                    foreach (var seed in cliquePool)
+                    List<(LyricsCandidate Candidate, int EffectiveTier)> FindClique(bool allowPrimaryBody)
                     {
-                        var clique = new List<(LyricsCandidate Candidate, int EffectiveTier)> { seed };
-                        foreach (var other in cliquePool.Where(o => o.Candidate.Provider != seed.Candidate.Provider))
+                        var best = new List<(LyricsCandidate Candidate, int EffectiveTier)>();
+                        foreach (var seed in cliquePool)
                         {
-                            var agreesWithAll = clique.All(member =>
-                                member.Candidate.Platform != other.Candidate.Platform &&
-                                TimelinesAgree(member.Candidate, other.Candidate) &&
-                                Disagreement(member.Candidate, other.Candidate) is null);
-                            if (agreesWithAll) clique.Add(other);
+                            var clique = new List<(LyricsCandidate Candidate, int EffectiveTier)> { seed };
+                            foreach (var other in cliquePool.Where(o => o.Candidate.Provider != seed.Candidate.Provider))
+                            {
+                                var agreesWithAll = clique.All(member =>
+                                    member.Candidate.Platform != other.Candidate.Platform &&
+                                    ((TimelinesAgree(member.Candidate, other.Candidate) &&
+                                      Disagreement(member.Candidate, other.Candidate) is null) ||
+                                     (allowPrimaryBody && TimelinesAgree(member.Candidate, other.Candidate, allowPrimaryBody: true))));
+                                if (agreesWithAll) clique.Add(other);
+                            }
+                            if (clique.Count > best.Count) best = clique;
                         }
-                        if (clique.Count > bestClique.Count) bestClique = clique;
+                        return best;
                     }
+                    var bestClique = FindClique(allowPrimaryBody: false);
+                    if (bestClique.Count < 2 && !hasAnyTimelineConflict)
+                        bestClique = FindClique(allowPrimaryBody: true);
 
                     if (bestClique.Count >= 2)
                     {

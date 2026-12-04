@@ -29,6 +29,11 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
 
     public async Task<EngineResult> FindAsync(Track track, CancellationToken ct, bool force = false)
     {
+        if (LyricsSelection.IsExplicitInstrumental(track.Title))
+        {
+            ct.ThrowIfCancellationRequested();
+            return new(LyricsSelection.Select([], track), []);
+        }
         lock (cacheLock)
             if (!force && cache.TryGetValue(track, out var hit) && hit.Expires > DateTimeOffset.UtcNow)
                 return hit.Result with { Cached = true };
@@ -88,7 +93,12 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
             var hasIndependentAgreement = validDirect.Length >= 2 && validDirect.Any(a =>
                 validDirect.Any(b => a.Provider != b.Provider && a.Platform != b.Platform && LyricsSelection.TimelinesAgree(a, b)));
 
-            if (decision.Winner is not null && hasIndependentAgreement)
+            // A pair near the browser's reported duration can precede the audio take.
+            // Keep collecting direct sources within the existing deadlines in that case.
+            var waitingForBrowserAudio = track.IsMusicVideo && track.Platform == "youtube" &&
+                string.IsNullOrEmpty(track.NativeId) && string.IsNullOrEmpty(track.Isrc) &&
+                decision.Winner is { } winner && Math.Abs(track.Duration - winner.Duration) <= 5;
+            if (decision.Winner is not null && hasIndependentAgreement && !waitingForBrowserAudio)
             {
                 if (netEaseDone) break; // NetEase already checked -> return immediately (~0.9-1.5s)!
                 consensusReadyAt ??= DateTimeOffset.UtcNow;

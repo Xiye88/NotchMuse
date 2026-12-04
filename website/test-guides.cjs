@@ -16,12 +16,14 @@ const topics = [
   'qq-music-lyrics-mac',
   'floating-lyrics-mac',
   'mac-dynamic-island-lyrics',
-  'lyrics-downloader',
   'best-macbook-notch-apps',
 ];
 const urls = ['/', '/zh/', ...topics.flatMap(slug => [`/${slug}/`, `/zh/${slug}/`])];
 const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
-assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname), urls);
+const otherPages = new Set(['windows', 'compatible-players', 'lrc-tools', 'lyrics-downloader', 'lyrics-card-generator']
+  .flatMap(slug => ['/' + slug + '/', '/zh/' + slug + '/']));
+const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
+assert.deepEqual(sitemapPaths.filter(url => !otherPages.has(url)), urls);
 const titles = new Set();
 const descriptions = new Set();
 for (const suffix of urls) {
@@ -75,7 +77,7 @@ for (const suffix of urls) {
   }
 }
 (async () => {
-  const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {}) });
+  const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : { channel: 'chrome' }) });
   if (output) fs.mkdirSync(output, { recursive: true });
   try {
     for (const slug of topics) {
@@ -85,6 +87,7 @@ for (const suffix of urls) {
         google.push(route.request().url());
         return route.fulfill({ contentType: 'application/javascript', body: 'window.__localGATest = true;' });
       });
+      await context.route(/https:\/\/www\.pvuv\.ai\/|\/t\/static\/array\.js$/, route => route.fulfill({ contentType: 'application/javascript', body: '' }));
       await context.route('**/NotchMuse.dmg', route => route.fulfill({ contentType: 'application/octet-stream', headers: { 'Content-Disposition': 'attachment; filename="local-test.txt"' }, body: 'Local download routing test' }));
       const page = await context.newPage();
       page.on('pageerror', error => errors.push(error.message));
@@ -106,7 +109,8 @@ for (const suffix of urls) {
         assert.equal(await page.locator('.guide-figure .demo-poster').evaluate(img => img.complete && img.naturalWidth > 0), true);
         const schemas = await page.locator('head script[type="application/ld+json"]').allTextContents();
         assert.equal(schemas.map(JSON.parse).find(item => item['@type'] === 'BreadcrumbList').itemListElement[1].item, 'https://notchmuse.com' + suffix);
-        assert.equal(google.length, 0, 'No analytics before consent');
+        assert.equal(google.length, zh ? 2 : 1, 'One cookieless tag per page');
+        assert.equal(await page.evaluate(() => window.dataLayer.find(item => item[0] === 'consent')[2].analytics_storage), 'denied');
         for (const width of [360, 768, 1440]) {
           await page.setViewportSize({ width, height: 1000 });
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -126,15 +130,17 @@ for (const suffix of urls) {
       await page.goto(base + `/${slug}/`, { waitUntil: 'networkidle' });
       await page.locator('[data-consent-reject]').click();
       await Promise.all([page.waitForEvent('download'), page.locator('[data-download-placement="hero"]').click()]);
-      assert.equal(google.length, 0, 'Download works after refusal without analytics');
+      assert.equal(google.length, 3, 'Refusal keeps the existing cookieless tag');
+      assert.equal(await page.evaluate(() => window.dataLayer.filter(item => item[0] === 'consent').at(-1)[2].analytics_storage), 'denied');
       await page.locator('[data-analytics-settings]').click();
       await page.locator('[data-consent-accept]').click();
       await page.waitForFunction(() => window.__localGATest);
+      assert.equal(google.length, 3, 'Granting consent does not reload the tag');
+      assert.equal(await page.evaluate(() => window.dataLayer.filter(item => item[0] === 'consent').at(-1)[2].analytics_storage), 'granted');
       await Promise.all([page.waitForEvent('download'), page.locator('[data-download-placement="hero"]').click()]);
       const events = await page.evaluate(() => (window.dataLayer || []).filter(item => item[0] === 'event' && item[1] === 'download_click').map(item => item[2]));
-      assert.equal(events.length, 1);
-      assert.equal(events[0].placement, 'hero');
-      assert.equal(events[0].page_language, 'en');
+      assert.equal(events.length, 2, 'One download event per click in both consent states');
+      assert(events.every(event => event.placement === 'hero' && event.page_language === 'en'));
       await page.locator('#language-toggle').click();
       await page.waitForURL(base + `/zh/${slug}/`);
       await page.waitForFunction(() => window.__localGATest);
@@ -145,13 +151,17 @@ for (const suffix of urls) {
       console.log(`PASS: ${slug} EN/ZH, metadata, mobile/desktop, consent, downloads, language pairing`);
     }
     const noJS = await browser.newContext({ javaScriptEnabled: false });
+    await noJS.route('https://www.pvuv.ai/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
     const page = await noJS.newPage();
     for (const suffix of urls) {
       await page.goto(base + suffix);
       assert(await page.locator('h1').isVisible());
       assert.equal(await page.locator('a[data-download-placement]').count(), 3);
-      if (suffix === '/' || suffix === '/zh/') assert.equal(await page.locator('#guides .guide-links a').count(), 12);
-      else assert(await page.locator('.guide-content').isVisible());
+      if (suffix === '/' || suffix === '/zh/') {
+        assert.equal(await page.locator('#guides .guide-links a').count(), 13);
+        assert.deepEqual(await page.locator('#online-tools a').evaluateAll(links => links.map(link => link.getAttribute('href'))),
+          ['lyrics-downloader', 'lyrics-card-generator', 'lrc-tools'].map(slug => suffix + slug + '/'));
+      } else assert(await page.locator('.guide-content').isVisible());
       const target = suffix.startsWith('/zh/') ? suffix.replace(/^\/zh/, '') || '/' : '/zh' + suffix;
       assert.equal(await page.locator('a#language-toggle').getAttribute('href'), target);
       await page.locator('a#language-toggle').click();
@@ -159,6 +169,6 @@ for (const suffix of urls) {
       assert.equal(await page.locator('html').getAttribute('lang'), target.startsWith('/zh/') ? 'zh-Hans' : 'en');
     }
     await noJS.close();
-    console.log('PASS: all 12 pages readable, native language links navigate without JavaScript; 12 application schemas, 10 breadcrumbs, sitemap, metadata, downloads and internal links/anchors valid');
+    console.log('PASS: ' + urls.length + ' pages readable with JavaScript disabled; metadata, download links, internal links, schemas and sitemap valid');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -4,39 +4,243 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b101a">
-  <meta name="robots" content="noindex, follow">
-  <title>已迁移至纯本地 LRC 工具箱 | NotchMuse</title>
-  <meta name="description" content="原第三方在线搜词页面已合规下线，已全新升级为 100% 浏览器纯本地运行的 LRC 转 SRT 与 LRC 时间轴偏移工具。">
-  <link rel="canonical" href="https://notchmuse.com/zh/lrc-tools/">
+  <title>歌词下载器 — 在线搜索并下载 LRC、TXT 和 SRT 歌词 | NotchMuse</title>
+  <meta name="description" content="在 LRCLIB 搜索歌曲和歌手，比较歌词版本，下载带时间轴的 LRC、纯文本 TXT 或 SRT 字幕，也可选句制作歌词卡片。">
+  <link rel="canonical" href="https://notchmuse.com/zh/lyrics-downloader/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lyrics-downloader/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lyrics-downloader/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lyrics-downloader/">
+  <meta property="og:title" content="歌词下载器 — 在线搜索并下载 LRC、TXT 和 SRT 歌词 | NotchMuse">
+  <meta property="og:description" content="在 LRCLIB 搜索歌曲和歌手，比较歌词版本，下载带时间轴的 LRC、纯文本 TXT 或 SRT 字幕，也可选句制作歌词卡片。">
+  <meta property="og:url" content="https://notchmuse.com/zh/lyrics-downloader/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="歌词下载器 — 在线搜索并下载 LRC、TXT 和 SRT 歌词 | NotchMuse">
+  <meta name="twitter:description" content="在 LRCLIB 搜索歌曲和歌手，比较歌词版本，下载带时间轴的 LRC、纯文本 TXT 或 SRT 字幕，也可选句制作歌词卡片。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
   <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
   <link rel="stylesheet" href="/style.css?v=16">
-  <link rel="stylesheet" href="/guides.css?v=4">
-  <!--
-    正式上线时在 Nginx server {} 块内启用 301 永久重定向：
-    location = /zh/lyrics-downloader/ { return 301 https://notchmuse.com/zh/lrc-tools/; }
-    location = /zh/lyrics-downloader  { return 301 https://notchmuse.com/zh/lrc-tools/; }
-  -->
+  <link rel="stylesheet" href="/guides.css?v=5">
+  <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/tools-common.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "歌词下载器",
+  "url": "https://notchmuse.com/zh/lyrics-downloader/",
+  "inLanguage": "zh-Hans",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "现代浏览器",
+  "browserRequirements": "交互功能需要 JavaScript",
+  "description": "在 LRCLIB 搜索歌曲和歌手，比较歌词版本，下载带时间轴的 LRC、纯文本 TXT 或 SRT 字幕，也可选句制作歌词卡片。",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "NotchMuse",
+      "item": "https://notchmuse.com/zh/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "歌词下载器",
+      "item": "https://notchmuse.com/zh/lyrics-downloader/"
+    }
+  ]
+}
+  </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "歌词来自哪里？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "歌词搜索使用 LRCLIB 歌词库。部分歌曲会显示来自 Apple Music 的封面和发行信息。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么有时无法下载 LRC 或 SRT？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "LRC 和 SRT 都需要时间轴。只有纯文本时，可以下载 TXT，或尝试其他版本。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "歌词提前或延后时可以修正吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "把找到的歌词打开到 LRC 工具，用时间轴偏移功能整体提前或延后。"
+      }
+    }
+  ]
+}
+  </script>
+  <script src="/posthog-init.js?v=2" defer></script>
 </head>
-<body class="guide-page">
+<body class="guide-page tool-page tool-downloader" data-private-tool data-download-version="0.9.0" data-tool-pillar="lyrics_lab" data-tool-name="lyrics_downloader">
+  <a class="skip-link" href="#tool-workspace">跳到工具</a>
   <header class="site-header wrap">
-    <a class="brand" href="/zh/" aria-label="NotchMuse 首页"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="主导航">
-      <a href="/zh/lrc-tools/">LRC 工具</a>
-      <a class="language-toggle" id="language-toggle" href="/lrc-tools/" lang="en"><span>English</span></a>
+      <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
+      <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
+      <a class="language-toggle" id="language-toggle" href="/lyrics-downloader/" lang="en">English</a>
     </nav>
   </header>
   <main class="wrap">
-    <section class="migration-card">
-      <p class="eyebrow">页面已迁移</p>
-      <h1>原歌词工具已升级并迁移至纯本地 LRC 工具箱</h1>
-      <p>为确保版权合规与隐私安全，原第三方公共歌词搜索与下载功能已下线。现在你可以直接使用全新 100% 浏览器纯本地运行的 <strong>LRC 转 SRT 字幕</strong>、<strong>LRC 时间轴偏移</strong> 以及 <strong>SRT 转 LRC / 纯文本提取</strong> 工具，文件绝不上传服务器。</p>
-      <div class="actions">
-        <a class="button" href="/zh/lrc-tools/">前往 LRC 工具箱 →</a>
-        <a class="button button-quiet" href="/zh/">返回 NotchMuse 首页</a>
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">歌词下载器</span></nav>
+      <h1>歌词下载器</h1>
+      <p class="lead">搜索歌曲，比较歌词版本，再导出同步歌词、纯文本或字幕。</p>
+    </header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">启用 JavaScript 后即可使用工具。下方的使用指南和格式说明可以直接阅读。</p></noscript>
+      <section class="tool-panel tool-search" aria-label="搜索歌词">
+        <form id="lyrics-search" autocomplete="off">
+          <label class="tool-field">歌曲名 + 歌手<input type="search" id="lyrics-query" required maxlength="200" placeholder="例如：晴天"></label>
+          <label class="tool-field">歌手筛选（选填）<input type="search" id="lyrics-artist" maxlength="200" placeholder="例如：周杰伦"></label>
+          <button type="submit" class="button button-small">搜索歌词</button>
+        </form>
+        <div class="tool-chips" aria-label="试搜一首歌">
+          <button class="tool-chip" type="button" data-song="晴天" data-artist="周杰伦">晴天 — 周杰伦</button>
+          <button class="tool-chip" type="button" data-song="十年" data-artist="陈奕迅">十年 — 陈奕迅</button>
+          <button class="tool-chip" type="button" data-song="夜に駆ける" data-artist="YOASOBI">夜に駆ける — YOASOBI</button>
+          <button class="tool-chip" type="button" data-song="Blinding Lights" data-artist="The Weeknd">Blinding Lights — The Weeknd</button>
+        </div>
+      </section>
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="results-title">
+          <h2 id="results-title">歌词版本</h2>
+          <p class="tool-status" id="lyrics-status" role="status">点击上方示例，或输入你想找的歌曲。</p>
+          <div class="tool-skeleton" id="lyrics-loading" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+          <ul id="lyrics-results" class="track-results" aria-label="匹配到的版本" hidden></ul>
+        </section>
+
+        <section class="tool-panel tool-console" aria-labelledby="console-title">
+          <h2 id="console-title">歌词预览与导出</h2>
+          <div class="tool-empty" id="lyrics-empty">
+            <h3>选择歌曲后预览歌词</h3>
+            <p class="tool-meta">带时间轴的歌词格式如下。最多可选六行制作卡片。</p>
+            <p class="tool-empty-example">[00:04.20] 脚步声轻轻回荡在木质码头</p>
+            <p class="tool-badges"><span class="tool-badge timed">.lrc</span><span class="tool-badge">.txt</span><span class="tool-badge">.srt</span></p>
+          </div>
+          <div id="lyrics-selected-track" hidden>
+            <div id="track-header" class="track-header"></div>
+            <div class="lyric-toolbar">
+              <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="导出格式"><button type="button" role="tab" aria-selected="true" tabindex="0" data-format="lrc">同步 .lrc</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-format="txt">纯文本 .txt</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-format="srt">SRT 字幕</button></div>
+              <button type="button" class="tool-chip" id="lyrics-raw-toggle" aria-pressed="false">原始文本</button>
+            </div>
+            <p class="tool-status" id="lyrics-selection" role="status"></p>
+            <ul class="lyric-lines" id="lyric-lines" aria-label="选择要放入卡片的歌词" hidden></ul>
+            <pre id="lyrics-raw" class="tool-raw" tabindex="0" hidden></pre>
+            <p class="tool-status" id="track-status" role="status"></p>
+            <div class="tool-actions" aria-label="复制或下载歌词">
+              <button type="button" class="button button-small" id="lyrics-copy" disabled>复制</button>
+              <button type="button" class="button button-small button-quiet" data-export="lrc" disabled>下载 .lrc</button>
+              <button type="button" class="button button-small button-quiet" data-export="txt" disabled>下载 .txt</button>
+              <button type="button" class="button button-small button-quiet" data-export="srt" disabled>下载 .srt</button>
+            </div>
+            <div class="tool-actions" aria-label="在其他工具中继续">
+              <a class="button button-small button-quiet" id="make-card" href="/zh/lyrics-card-generator/">制作歌词卡片 →</a>
+              <a class="button button-small button-quiet" id="edit-lrc" href="/zh/lrc-tools/">用 LRC 工具编辑或偏移 →</a>
+            </div>
+          </div>
+        </section>
+      </div>
+      <aside class="tool-banner" aria-label="NotchMuse 桌面应用">
+        <p><strong>下载 NotchMuse，播放音乐时自动匹配同步歌词，支持 39 款以上播放器。</strong><br><span class="tool-meta">在刘海、菜单栏或悬浮窗口跟着音乐看歌词。</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="lyrics-downloader-banner" data-platform="mac">下载 Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.exe" data-download-placement="lyrics-downloader-banner" data-platform="windows">下载 Windows .exe</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>怎么下载同步歌词？</h2>
+          <ol>
+            <li>输入歌曲名和歌手，或者点击示例开始搜索。</li>
+            <li>对照专辑和时长，选择与你的录音对应的版本。</li>
+            <li>预览歌词后下载 LRC、TXT 或 SRT。也可以选句制作歌词卡片。</li>
+          </ol>
+        </section>
+        <section class="guide-section" id="formats">
+          <h2>LRC、TXT 和 SRT 有什么区别？</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th scope="col">格式</th><th scope="col">时间信息</th><th scope="col">适用场景</th></tr></thead>
+              <tbody>
+              <tr><td>.lrc</td><td>每行的开始时间</td><td>在兼容播放器中同步显示歌词</td></tr>
+              <tr><td>.txt</td><td>纯文字</td><td>阅读、笔记和歌词卡片</td></tr>
+              <tr><td>.srt</td><td>编号及起止时间</td><td>在视频播放器或剪辑软件中使用字幕</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>常见问题</h2>
+          <details><summary>歌词来自哪里？</summary><p>歌词搜索使用 LRCLIB 歌词库。部分歌曲会显示来自 Apple Music 的封面和发行信息。</p></details>
+          <details><summary>为什么有时无法下载 LRC 或 SRT？</summary><p>LRC 和 SRT 都需要时间轴。只有纯文本时，可以下载 TXT，或尝试其他版本。</p></details>
+          <details><summary>歌词提前或延后时可以修正吗？</summary><p>把找到的歌词打开到 LRC 工具，用时间轴偏移功能整体提前或延后。</p></details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="本页目录">
+        <a href="#tool-workspace">工具区</a>
+        <a href="#how-to">怎么下载同步歌词？</a>
+        <a href="#formats">LRC、TXT 和 SRT 有什么区别？</a>
+        <a href="#faq">常见问题</a>
+      </aside>
+    </div>
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">相关工具</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lyrics-card-generator/"><h3>歌词卡片生成器<span aria-hidden="true">→</span></h3><p>把选中的歌词排成可分享的高清图片。</p></a>
+        <a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>转换字幕文件，或整体移动 LRC 时间轴。</p></a>
+        <a class="guide-card" href="/zh/compatible-players/"><h3>兼容播放器<span aria-hidden="true">→</span></h3><p>查看 NotchMuse 支持显示桌面歌词的播放器。</p></a>
       </div>
     </section>
   </main>
-  <footer class="site-footer wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="页脚导航"><a href="/zh/lrc-tools/">LRC 工具</a><a href="/zh/compatible-players/">兼容播放器</a><a href="/zh/windows/">Windows 版</a></nav><p>© NotchMuse</p></footer>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="页脚导航">
+      <a href="/zh/lyrics-downloader/">歌词下载器</a>
+      <a href="/zh/lyrics-card-generator/">歌词卡片生成器</a>
+      <a href="/zh/lrc-tools/">LRC 工具</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词、搜索内容或图片。 <a href="/zh/#privacy">隐私说明</a></p></div>
+    <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝统计</button><button type="button" class="button button-small" data-consent-accept>允许统计</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=1" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/lyrics-downloader/lyrics-downloader.js" defer></script>
 </body>
 </html>

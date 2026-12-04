@@ -1,5 +1,9 @@
 # NotchMuse Project Status
 
+## Online web tools Phase 1 — 2026-12-04
+
+**Local candidate** — Bilingual Lyrics Downloader and Lyrics Card Generator are implemented on `feat/web-tools-phase1`. Tools and guides browser suites passed. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-1--2026-12-04)
+
 ## macOS anonymous usage analytics — 2026-12-01
 
 Implemented locally on `main` for Gemini audit. Debug build, full self-test with desktop focus case skipped, localization parity and standalone lyric-selection and updater checks passed. The Command Line Tools installation lacks XCTest. [Handoff](PROJECT_HANDOFF.md#macos-anonymous-usage-analytics--2026-12-01)

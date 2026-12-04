@@ -56,9 +56,9 @@
   <script defer src="https://www.pvuv.ai/f.js"
           data-site="f9FFRntt"
           data-api="https://in.pvuv.ai"></script>
-  <script defer src="/posthog-init.js"></script>
+  <script defer src="/posthog-init.js?v=2"></script>
 </head>
-<body class="guide-page">
+<body class="guide-page" data-private-tool>
   <a class="skip-link" href="#tool-workspace">Skip to tool</a>
   <header class="site-header wrap">
     <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
@@ -247,6 +247,13 @@
           <details><summary>What happens if a negative time shift goes below 00:00.00?</summary><p>Any shifted timestamp that would fall below zero is automatically clamped to <code>[00:00.00]</code>, and the status bar tells you exactly how many lines were clamped.</p></details>
           <details><summary>Does LRC to SRT support multiple timestamps on one line?</summary><p>Yes. Repeated chorus lines such as <code>[00:32.00][01:48.50]Line text</code> are expanded and sorted in timeline order before generating numbered SRT cues.</p></details>
         </section>
+        <section class="guide-section" aria-labelledby="related-tools">
+          <h2 id="related-tools">Related tools</h2>
+          <div class="guide-card-grid">
+            <a class="guide-card" href="/lyrics-downloader/"><h3>Lyrics Downloader<span aria-hidden="true">→</span></h3><p>Find a lyric version and export LRC, TXT, or SRT.</p></a>
+            <a class="guide-card" href="/lyrics-card-generator/"><h3>Lyrics Card Generator<span aria-hidden="true">→</span></h3><p>Pair lyrics with album art and export a PNG.</p></a>
+          </div>
+        </section>
       </article>
 
       <aside class="guide-toc" aria-label="On this page">
@@ -278,6 +285,7 @@
   </aside>
   <script src="/analytics.js?v=1" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
-  <script src="/lrc-tools/lrc-tools.js?v=2" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/lrc-tools/lrc-tools.js?v=3" defer></script>
 </body>
 </html>

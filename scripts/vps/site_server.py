@@ -1,0 +1,412 @@
+from collections import OrderedDict, deque
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from http.client import HTTPException
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
+import json
+import os
+import re
+import threading
+import time
+import unicodedata
+import urllib.error
+import urllib.request
+from urllib.parse import parse_qs, urlencode, urlsplit
+
+RELEASE_DIR = os.environ.get("NOTCHMUSE_RELEASE_DIR", "/opt/notchmuse-site/releases/20261201-posthog-d05b8d1")
+PORT = int(os.environ.get("NOTCHMUSE_PORT", "8789"))
+BIND = os.environ.get("NOTCHMUSE_BIND", "127.0.0.1")
+DAU_LOG_PATH = "/var/log/notchmuse-active.jsonl"
+SALT_PATH = "/opt/notchmuse-site/.dau_salt"
+POSTHOG_API = "https://us.i.posthog.com"
+POSTHOG_ASSETS = "https://us-assets.i.posthog.com"
+
+try:
+    with open(SALT_PATH, "r", encoding="utf-8") as f:
+        DAU_SALT = f.read().strip()
+except Exception:
+    DAU_SALT = "notchmuse-fallback-salt"
+
+_LOG_LOCK = threading.Lock()
+
+TOOLS_PREFIX = "/api/tools/"
+USER_AGENT = "NotchMuse-WebTools/1.0 (+https://notchmuse.com)"
+LRCLIB = "https://lrclib.net/api"
+ITUNES = "https://itunes.apple.com/search"
+ARTWORK_HOST = re.compile(r"is[1-5]-ssl\.mzstatic\.com")
+MAX_IMAGE_BYTES = 2 * 1024 * 1024
+
+_rate_lock = threading.Lock()
+_requests = {}
+_next_rate_cleanup = 0
+_cache_lock = threading.Lock()
+_cache = OrderedDict()
+
+
+def client_ip(headers, remote):
+    return (
+        (headers.get("CF-Connecting-IP") or "").strip()
+        or headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        or remote
+        or "unknown"
+    )
+
+
+def rate_allowed(ip):
+    global _next_rate_cleanup
+    with _rate_lock:
+        now = time.monotonic()
+        cutoff = now - 60
+        if now >= _next_rate_cleanup:
+            for stale in [key for key, hits in _requests.items() if hits[-1] <= cutoff]:
+                del _requests[stale]
+            _next_rate_cleanup = now + 60
+        hits = _requests.setdefault(ip, deque())
+        while hits and hits[0] <= cutoff:
+            hits.popleft()
+        if len(hits) >= 30:
+            return False
+        hits.append(now)
+        return True
+
+
+def cached(key, ttl, load):
+    with _cache_lock:
+        entry = _cache.pop(key, None)
+        if entry and entry[0] > time.monotonic():
+            _cache[key] = entry
+            return entry[1]
+    value = load()
+    with _cache_lock:
+        now = time.monotonic()
+        for expired in [name for name, (expires, _) in _cache.items() if expires <= now]:
+            del _cache[expired]
+        _cache[key] = (now + ttl, value)
+        _cache.move_to_end(key)
+        while len(_cache) > 200:
+            _cache.popitem(last=False)
+    return value
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+# Artwork redirects are disallowed, even when the initial hostname is trusted.
+_artwork_opener = urllib.request.build_opener(NoRedirect())
+
+
+def is_artwork_url(url):
+    if not isinstance(url, str) or not url or re.search(r"[\s\x00-\x1f\x7f\\]", url):
+        return False
+    try:
+        parts = urlsplit(url)
+        return (
+            parts.scheme == "https"
+            and ARTWORK_HOST.fullmatch(parts.hostname or "") is not None
+            and parts.username is None
+            and parts.port in (None, 443)
+            and not parts.fragment
+        )
+    except ValueError:
+        return False
+
+
+def upstream_json(url):
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    with urllib.request.urlopen(request, timeout=10) as response:
+        return json.loads(response.read(4 * 1024 * 1024 + 1))
+
+
+def artwork_results(query):
+    params = urlencode({"media": "music", "entity": "song", "limit": 8, "term": query})
+    results = upstream_json(f"{ITUNES}?{params}")["results"]
+    return [
+        {
+            "trackName": row.get("trackName") or "",
+            "artistName": row.get("artistName") or "",
+            "albumName": row.get("collectionName") or "",
+            "artworkUrl": row["artworkUrl100"].replace("100x100bb", "600x600bb"),
+            "artworkThumb": row["artworkUrl100"],
+            # A numeric Apple Music permalink keeps catalog titles out of outbound-click analytics.
+            "appleMusicUrl": f"https://music.apple.com/us/song/{row['trackId']}"
+            if isinstance(row.get("trackId"), int) else None,
+        }
+        for row in results[:8] if is_artwork_url(row.get("artworkUrl100"))
+    ]
+
+
+def artwork_search(query):
+    return cached(("artwork", query.casefold()), 1800, lambda: artwork_results(query))
+
+
+def normalized(text):
+    return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text or "").casefold()))
+
+
+def lyric_result(row, artwork=()):
+    title, artist, album = (row.get(key) or "" for key in ("trackName", "artistName", "albumName"))
+    matches = [
+        candidate for candidate in artwork
+        if normalized(candidate["trackName"]) == normalized(title)
+        and normalized(candidate["artistName"]) == normalized(artist)
+    ]
+    exact_album = next((candidate for candidate in matches if normalized(candidate["albumName"]) == normalized(album)), None)
+    cover = exact_album or (matches[0] if matches else {})
+    synced = row.get("syncedLyrics")
+    plain = row.get("plainLyrics")
+    return {
+        "id": row["id"], "trackName": title, "artistName": artist,
+        "albumName": (exact_album or {}).get("albumName") or album or cover.get("albumName") or "",
+        "duration": row.get("duration"), "instrumental": bool(row.get("instrumental")),
+        "hasSynced": bool(synced), "hasPlain": bool(plain),
+        "syncedLyrics": synced, "plainLyrics": plain,
+        "artworkUrl": cover.get("artworkUrl"), "appleMusicUrl": cover.get("appleMusicUrl"),
+    }
+
+
+def lyrics_search(q, track, artist):
+    wanted = normalized(artist)
+    includes_artist = wanted and f" {wanted} " in f" {normalized(q)} "
+    best_query = " ".join(part for part in (q or track, "" if includes_artist else artist) if part)
+    params = {"q": best_query} if q else {"track_name": track}
+    if artist and not q:
+        params["artist_name"] = artist
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        lyrics = pool.submit(upstream_json, f"{LRCLIB}/search?{urlencode(params)}")
+        covers = pool.submit(artwork_search, best_query)
+        rows = lyrics.result()
+        try:
+            artwork = covers.result()
+        except (OSError, HTTPException, ValueError, KeyError, TypeError):
+            artwork = []
+    if q and wanted:
+        rows = [row for row in rows if f" {wanted} " in f" {normalized(row.get('artistName'))} "]
+    return [lyric_result(row, artwork) for row in rows[:20]]
+
+
+HOP_BY_HOP = {
+    "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+    "te", "trailers", "transfer-encoding", "upgrade", "host", "content-length"
+}
+
+
+def record_anonymous_active(path, headers, client_ip_value):
+    if path not in ("/appcast.xml", "/announcements.json"):
+        return
+    now = datetime.now(timezone.utc)
+    day = now.strftime("%Y-%m-%d")
+    real_ip = client_ip(headers, client_ip_value)
+    uid = hashlib.sha256(f"{day}:{DAU_SALT}:{real_ip}".encode("utf-8")).hexdigest()[:12]
+    country = (headers.get("CF-IPCountry") or "XX")[:8]
+    ua = (headers.get("User-Agent") or "")[:200]
+    entry = {
+        "ts": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "date": day,
+        "path": path,
+        "country": country,
+        "uid": uid,
+        "ua": ua,
+    }
+    line = json.dumps(entry, ensure_ascii=False) + "\n"
+    try:
+        with _LOG_LOCK:
+            with open(DAU_LOG_PATH, "a", encoding="utf-8") as f:
+                f.write(line)
+    except Exception:
+        pass
+
+
+class SiteHandler(SimpleHTTPRequestHandler):
+    def _proxy_posthog(self, method):
+        rel = self.path[2:]  # strip "/t"
+        if not rel.startswith("/"):
+            rel = "/" + rel
+        base = POSTHOG_ASSETS if rel.startswith("/static/") else POSTHOG_API
+        upstream_url = base + rel
+
+        body = None
+        if method == "POST":
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > 2 * 1024 * 1024:
+                self.send_error(413, "Payload Too Large")
+                return
+            body = self.rfile.read(length) if length > 0 else b""
+
+        fwd_headers = {}
+        for k, v in self.headers.items():
+            kl = k.lower()
+            if kl in HOP_BY_HOP or kl.startswith("cf-"):
+                continue
+            fwd_headers[k] = v
+        real_ip = self.headers.get("CF-Connecting-IP") or self.client_address[0]
+        fwd_headers["X-Forwarded-For"] = real_ip
+
+        req = urllib.request.Request(upstream_url, data=body, headers=fwd_headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                data = resp.read()
+                self.send_response(resp.status)
+                for k, v in resp.getheaders():
+                    if k.lower() in HOP_BY_HOP:
+                        continue
+                    self.send_header(k, v)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                if method != "HEAD":
+                    self.wfile.write(data)
+        except urllib.error.HTTPError as e:
+            data = e.read()
+            self.send_response(e.code)
+            self.send_header("Content-Type", e.headers.get("Content-Type", "application/json"))
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            if method != "HEAD":
+                self.wfile.write(data)
+        except Exception:
+            self.send_response(502)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    def do_OPTIONS(self):
+        if self.path.startswith("/t/"):
+            self.send_response(204)
+            origin = self.headers.get("Origin", "*")
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+            self.send_header("Access-Control-Max-Age", "86400")
+            self.end_headers()
+            return
+        self.send_error(405)
+
+    def do_POST(self):
+        if self.path.startswith("/t/"):
+            self._proxy_posthog("POST")
+            return
+        self.send_error(405)
+
+    def log_request(self, code="-", size="-"):
+        if self.path.startswith(TOOLS_PREFIX):
+            # Never put query strings or returned lyrics into the access log.
+            self.log_message("tools API %s %s", code, size)
+            return
+        super().log_request(code, size)
+
+    def _send_json(self, status, payload):
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def _tool_error(self, status, error):
+        self._send_json(status, {"ok": False, "error": error})
+
+    def _artwork_image(self, url):
+        if not is_artwork_url(url):
+            return self._tool_error(403, "forbidden_host")
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "image/*"})
+        with _artwork_opener.open(request, timeout=10) as response:
+            content_type = response.headers.get_content_type()
+            if not content_type.startswith("image/"):
+                return self._tool_error(502, "invalid_image")
+            length = response.headers.get("Content-Length")
+            if length and int(length) > MAX_IMAGE_BYTES:
+                return self._tool_error(413, "image_too_large")
+            # Bound the read before committing headers, including chunked upstream responses.
+            data = response.read(MAX_IMAGE_BYTES + 1)
+            if len(data) > MAX_IMAGE_BYTES:
+                return self._tool_error(413, "image_too_large")
+            if not data:
+                return self._tool_error(502, "invalid_image")
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "sandbox; default-src 'none'")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _serve_tool(self, path, query):
+        if not rate_allowed(client_ip(self.headers, self.client_address[0])):
+            return self._tool_error(429, "rate_limited")
+        if len(query) > 4096:
+            return self._tool_error(400, "invalid_query")
+        params = parse_qs(query)
+        q, track, artist = (params.get(key, [""])[0].strip() for key in ("q", "track", "artist"))
+        if max(len(q), len(track), len(artist)) > 200:
+            return self._tool_error(400, "invalid_query")
+        try:
+            if path == TOOLS_PREFIX + "lyrics-search":
+                if not (q or track):
+                    return self._tool_error(400, "invalid_query")
+                key = ("lyrics-search", q.casefold(), track.casefold(), artist.casefold())
+                results = cached(key, 600, lambda: lyrics_search(q, track, artist))
+                return self._send_json(200, {"ok": True, "source": "LRCLIB + iTunes", "results": results})
+            if path == TOOLS_PREFIX + "lyrics-get":
+                track_id = params.get("id", [""])[0]
+                if not re.fullmatch(r"[0-9]{1,16}", track_id) or int(track_id) == 0:
+                    return self._tool_error(400, "invalid_id")
+                track_id = int(track_id)
+                result = cached(("lyrics-get", track_id), 600,
+                                lambda: lyric_result(upstream_json(f"{LRCLIB}/get/{track_id}")))
+                return self._send_json(200, {"ok": True, "track": result})
+            if path == TOOLS_PREFIX + "artwork-search":
+                if not q:
+                    return self._tool_error(400, "invalid_query")
+                return self._send_json(200, {"ok": True, "results": artwork_search(q)})
+            if path == TOOLS_PREFIX + "artwork-img":
+                return self._artwork_image(params.get("url", [""])[0])
+            return self._tool_error(404, "not_found")
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except urllib.error.HTTPError as error:
+            error.close()
+            if error.code == 404 and path == TOOLS_PREFIX + "lyrics-get":
+                return self._tool_error(404, "not_found")
+            self._tool_error(502, "upstream_unavailable")
+        except (OSError, HTTPException, ValueError, KeyError, TypeError):
+            self._tool_error(502, "upstream_unavailable")
+
+    def do_GET(self):
+        if self.path.startswith("/t/"):
+            return self._proxy_posthog("GET")
+        path, _, query = self.path.partition("?")
+        if path.startswith(TOOLS_PREFIX):
+            return self._serve_tool(path, query)
+        record_anonymous_active(path, self.headers, self.client_address[0])
+        super().do_GET()
+
+    def do_HEAD(self):
+        if self.path.startswith("/t/"):
+            return self._proxy_posthog("HEAD")
+        if self.path.startswith(TOOLS_PREFIX):
+            return self._tool_error(405, "method_not_allowed")
+        super().do_HEAD()
+
+    def send_response(self, code, message=None):
+        self._response_status = code
+        super().send_response(code, message)
+
+    def end_headers(self):
+        path = self.path.partition("?")[0]
+        if not path.startswith("/t/"):
+            if path.startswith(TOOLS_PREFIX):
+                if path != TOOLS_PREFIX + "artwork-img" or getattr(self, "_response_status", None) != 200:
+                    self.send_header("Cache-Control", "no-store")
+            elif path.endswith(("/", ".html")) or path in ("/", "/index.html", "/zh/", "/zh/index.html", "/sitemap.xml", "/robots.txt", "/analytics.js", "/style.css", "/guides.css", "/bencho-ux.css", "/bencho-ux.js", "/showcase.js", "/appcast.xml", "/NotchMuse.md", "/announcements.json") or path.startswith(("/releases/", "/tools/", "/lrc-tools/", "/zh/lrc-tools/", "/lyrics-downloader/", "/zh/lyrics-downloader/", "/lyrics-card-generator/", "/zh/lyrics-card-generator/")):
+                self.send_header("Cache-Control", "no-cache, max-age=0, must-revalidate")
+            self.send_header("Content-Security-Policy", "script-src 'self' https://www.googletagmanager.com https://www.pvuv.ai")
+        super().end_headers()
+
+
+if __name__ == "__main__":
+    os.chdir(RELEASE_DIR)
+    ThreadingHTTPServer((BIND, PORT), SiteHandler).serve_forever()

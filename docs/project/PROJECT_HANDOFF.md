@@ -1,5 +1,15 @@
 # NotchMuse Current Handoff
 
+## Online web tools Phase 1 — 2026-12-04
+
+Local website candidate on `feat/web-tools-phase1`, based on `bb2b310`. The checked-in appcast lists v0.9.0 Build 110. Phase 1 is website-only. Work resumed from the preserved stash in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1` after the original worktree switched to Batch 2.
+
+The EN/ZH Lyrics Downloader and Lyrics Card Generator include timed lyric and subtitle exports, six card templates, four PNG sizes and browser-local uploads. The VPS server connects LRCLIB and iTunes, limits API requests, caches lookups in memory and restricts artwork to Apple CDN hosts. LRC Tools accepts incoming lyrics. Homepage navigation, sitemap and tool metadata are updated. Tool analytics use an explicit metadata allowlist and disable PostHog autocapture and recording on the workspaces.
+
+Both Playwright suites passed against the local server. Live upstream lookup, untainted canvas export, all downloads, handoffs, both analytics sinks under interception, no-JavaScript content, mobile and desktop layout, SSRF rejection and the concurrent 30-request limit passed. The guide suite covered 22 guide pages and both homepages. Review screenshots are in `/tmp/notchmuse-phase1-screens`. No app build, commit, merge, push or production deployment was performed.
+
+Next phase is review. Apple's Search API terms limit artwork to promotional use. Review those terms for public export of Apple artwork before publication. [Apple Search API terms](https://performance-partners.apple.com/search-api)
+
 ## Batch 1 Round 3 — 2026-12-04
 
 在 `codex/lyrics-round2-precision-fixes` 的 `82a739c` 上完成双端守卫和选择层修复。使用原冻结 HTTP 响应回放 3,600 首、18,000 组原型和 3,600 条原始元数据对照，联网与缺包均为 0。

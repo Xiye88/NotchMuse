@@ -56,9 +56,9 @@
   <script defer src="https://www.pvuv.ai/f.js"
           data-site="f9FFRntt"
           data-api="https://in.pvuv.ai"></script>
-  <script defer src="/posthog-init.js"></script>
+  <script defer src="/posthog-init.js?v=2"></script>
 </head>
-<body class="guide-page">
+<body class="guide-page" data-private-tool>
   <a class="skip-link" href="#tool-workspace">跳到工具区</a>
   <header class="site-header wrap">
     <a class="brand" href="/zh/" aria-label="NotchMuse 首页"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
@@ -245,6 +245,13 @@
           <details><summary>时间轴往前移变成负数会怎么样？</summary><p>工具会自动将任何小于 <code>00:00.00</code> 的时间戳归零钳位至 <code>[00:00.00]</code>，并在状态栏提示被归零的条目数量。</p></details>
           <details><summary>同行包含多个时间戳（如副歌复用）能正常转 SRT 吗？</summary><p>可以。转换器会自动拆分如 <code>[00:32.00][01:48.50]歌词</code> 的复合时间标签，并按播放顺序生成连续编号的 SRT 字幕。</p></details>
         </section>
+        <section class="guide-section" aria-labelledby="related-tools">
+          <h2 id="related-tools">相关工具</h2>
+          <div class="guide-card-grid">
+            <a class="guide-card" href="/zh/lyrics-downloader/"><h3>歌词下载器<span aria-hidden="true">→</span></h3><p>搜索歌词版本，导出 LRC、TXT 或 SRT。</p></a>
+            <a class="guide-card" href="/zh/lyrics-card-generator/"><h3>歌词卡片生成器<span aria-hidden="true">→</span></h3><p>为歌词配上封面，导出高清 PNG。</p></a>
+          </div>
+        </section>
       </article>
 
       <aside class="guide-toc" aria-label="本页目录">
@@ -276,6 +283,7 @@
   </aside>
   <script src="/analytics.js?v=1" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
-  <script src="/lrc-tools/lrc-tools.js?v=2" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/lrc-tools/lrc-tools.js?v=3" defer></script>
 </body>
 </html>

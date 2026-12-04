@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Online web tools Phase 1
+
+- Add English and Simplified Chinese lyrics search, LRC/TXT/SRT downloads, and a six-template lyric card studio with bilingual layouts and full-resolution PNG exports.
+- Pass selected lyrics between Lyrics Downloader, Lyrics Card Generator and LRC Tools within the browser tab.
+
 ## 0.8.3 — Build 81
 
 **Released 2026-11-20; major lyrics stability upgrade, startup auto-updates, and in-app release announcements.**

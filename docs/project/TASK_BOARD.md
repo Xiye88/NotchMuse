@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Online web tools Phase 1 — 2026-12-04
+
+**Local verification passed** — Both bilingual tools, VPS API, handoffs, private analytics and navigation are ready for review. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-1--2026-12-04)
+
 ## Batch 1 Round 3 终局收尾 — 2026-12-04
 
 - **本地验收通过，待 Gemini 审阅** — 全量守卫误配 29 → 0，22 组待判定，103 组 Live 正配全部保留。人声命中 90.62% → 90.72%，逐项零回退。全量回放零联网、零缺包。双端共用黄金向量，Windows 可移植测试 69/69，macOS 四套歌词脚本与完整自测通过。 [终局报告](../benchmarks/batch1_round3_final_report.md)

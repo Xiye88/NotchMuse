@@ -352,11 +352,16 @@
     if (lrc2srtStat) lrc2srtStat.textContent = res.count > 0 ? msg.srtReady(res.count) : msg.srtEmpty;
   }
 
+  var incoming = window.NotchMuseTools?.handoff?.consume('lrc_tools');
+  var imported = incoming?.fromTool === 'lyrics_downloader' && (incoming.syncedLyrics || incoming.plainLyrics);
+  var importNote = isZh ? '已从歌词下载器导入。' : 'Imported from Lyrics Downloader.';
+
   if (lrc2srtIn) {
-    lrc2srtIn.value = isZh ? SAMPLE_LRC_ZH : SAMPLE_LRC_EN;
+    lrc2srtIn.value = imported || (isZh ? SAMPLE_LRC_ZH : SAMPLE_LRC_EN);
     lrc2srtIn.addEventListener('input', updateLrc2Srt);
     if (lrc2srtDur) lrc2srtDur.addEventListener('input', updateLrc2Srt);
     updateLrc2Srt();
+    if (imported) lrc2srtStat.textContent = importNote + ' ' + lrc2srtStat.textContent;
 
     bindDropzone('lrc2srt-dropzone', 'lrc2srt-file', function (text, name) {
       lrc2srtBaseName = name.replace(/\.[^.]+$/, '') || 'lyrics';
@@ -412,7 +417,7 @@
   }
 
   if (shiftIn) {
-    shiftIn.value = isZh ? SAMPLE_LRC_ZH : SAMPLE_LRC_EN;
+    shiftIn.value = (imported && incoming.syncedLyrics) || (isZh ? SAMPLE_LRC_ZH : SAMPLE_LRC_EN);
     shiftIn.addEventListener('input', updateShift);
     if (shiftAmount) shiftAmount.addEventListener('input', updateShift);
     if (shiftUnit) shiftUnit.addEventListener('change', updateShift);
@@ -470,10 +475,16 @@
   }
 
   if (convIn) {
-    convIn.value = SAMPLE_SRT_EN;
+    var importedPlain = imported && !incoming.syncedLyrics;
+    convIn.value = importedPlain ? imported : SAMPLE_SRT_EN;
+    if (importedPlain) {
+      convMode.value = 'strip';
+      activateTab('convert');
+    }
     convIn.addEventListener('input', updateConv);
     if (convMode) convMode.addEventListener('change', updateConv);
     updateConv();
+    if (importedPlain) convStat.textContent = importNote + ' ' + convStat.textContent;
 
     bindDropzone('conv-dropzone', 'conv-file', function (text, name) {
       convBaseName = name.replace(/\.[^.]+$/, '') || 'converted-lyrics';

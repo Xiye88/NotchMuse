@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>歌词卡片生成器 — 免费制作双语歌词图片与 PNG 海报 | NotchMuse</title>
+  <meta name="description" content="在浏览器制作歌词卡片，支持六套模板、专辑封面、中英双语排版和四种画幅比例，实时预览并导出高清 PNG。">
+  <link rel="canonical" href="https://notchmuse.com/zh/lyrics-card-generator/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lyrics-card-generator/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lyrics-card-generator/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lyrics-card-generator/">
+  <meta property="og:title" content="歌词卡片生成器 — 免费制作双语歌词图片与 PNG 海报 | NotchMuse">
+  <meta property="og:description" content="在浏览器制作歌词卡片，支持六套模板、专辑封面、中英双语排版和四种画幅比例，实时预览并导出高清 PNG。">
+  <meta property="og:url" content="https://notchmuse.com/zh/lyrics-card-generator/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="歌词卡片生成器 — 免费制作双语歌词图片与 PNG 海报 | NotchMuse">
+  <meta name="twitter:description" content="在浏览器制作歌词卡片，支持六套模板、专辑封面、中英双语排版和四种画幅比例，实时预览并导出高清 PNG。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=16">
+  <link rel="stylesheet" href="/guides.css?v=5">
+  <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/tools-common.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "歌词卡片生成器",
+  "url": "https://notchmuse.com/zh/lyrics-card-generator/",
+  "inLanguage": "zh-Hans",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "现代浏览器",
+  "browserRequirements": "交互功能需要 JavaScript",
+  "description": "在浏览器制作歌词卡片，支持六套模板、专辑封面、中英双语排版和四种画幅比例，实时预览并导出高清 PNG。",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "NotchMuse",
+      "item": "https://notchmuse.com/zh/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "歌词卡片生成器",
+      "item": "https://notchmuse.com/zh/lyrics-card-generator/"
+    }
+  ]
+}
+  </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "本地封面会上传吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "本地封面和 PNG 渲染均在当前浏览器标签页完成。搜索 Apple Music 封面时会发送你提交的搜索文字。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "可以去掉 NotchMuse 署名吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。在复制或下载前取消勾选“显示 ♪ NotchMuse 署名”。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "双语歌词可以导出到同一张图吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。实时预览和导出的 PNG 都会把译文排在对应原文下方。"
+      }
+    }
+  ]
+}
+  </script>
+  <script src="/posthog-init.js?v=2" defer></script>
+</head>
+<body class="guide-page tool-page tool-card" data-private-tool data-download-version="0.9.0" data-tool-pillar="music_creation" data-tool-name="lyrics_card_generator">
+  <a class="skip-link" href="#tool-workspace">跳到工具</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
+      <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
+      <a class="language-toggle" id="language-toggle" href="/lyrics-card-generator/" lang="en">English</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">歌词卡片生成器</span></nav>
+      <h1>歌词卡片生成器</h1>
+      <p class="lead">把喜欢的歌词和专辑封面排成卡片，实时预览并导出高清 PNG。</p>
+    </header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">启用 JavaScript 后即可使用工具。下方的使用指南和格式说明可以直接阅读。</p></noscript>
+      <div id="card-import" class="card-import tool-banner" role="status" hidden></div>
+      <div class="tool-grid">
+        <section class="tool-panel card-controls" aria-labelledby="card-controls-title">
+          <h2 id="card-controls-title">卡片设置</h2>
+          <div class="tool-fields card-metadata">
+            <label class="tool-field">歌曲名<input type="text" id="card-title" value="午夜港湾" maxlength="160"></label>
+            <label class="tool-field">歌手<input type="text" id="card-artist" value="NotchMuse Studio" maxlength="160"></label>
+            <label class="tool-field tool-wide">专辑（选填）<input type="text" id="card-album" value="夜间录音室" maxlength="160"></label>
+          </div>
+          <fieldset>
+            <legend>模板</legend>
+            <div class="template-grid">
+            <button type="button" class="template-choice" data-template="vinyl-dark" aria-pressed="true"><span class="template-swatch" aria-hidden="true"></span>黑胶暗夜</button>
+            <button type="button" class="template-choice" data-template="warm-alabaster" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>暖雪花石</button>
+            <button type="button" class="template-choice" data-template="misty-sage" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>汽水雾青</button>
+            <button type="button" class="template-choice" data-template="midnight-glass" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>午夜玻璃</button>
+            <button type="button" class="template-choice" data-template="editorial-cream" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>奶油书页</button>
+            <button type="button" class="template-choice" data-template="sunset-vinyl" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>落日黑胶</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>歌词</legend>
+            <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="歌词语言模式"><button type="button" role="tab" aria-selected="true" tabindex="0" data-mode="single">单语</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-mode="bilingual">双语 <span class="bencho-visually-hidden">（原文与译文）</span></button></div>
+            <div class="tool-chips" aria-label="载入示例">
+              <button type="button" class="tool-chip" data-preset="classic">英文经典</button>
+              <button type="button" class="tool-chip" data-preset="bilingual">双语示例</button>
+              <button type="button" class="tool-chip" data-preset="chinese">中文抒情</button>
+            </div>
+            <div class="tool-fields">
+              <label class="tool-field tool-wide">歌词（最多 6 行）<textarea id="card-lyrics" rows="4" maxlength="2400" spellcheck="false">微光照亮安静的港湾水面
+脚步声轻轻回荡在木质码头
+每一句旋律都踩准自己的节拍</textarea></label>
+              <label class="tool-field tool-wide" id="translation-field" hidden>译文（与原文逐行对应）<textarea id="card-translation" rows="4" maxlength="2400" spellcheck="false"></textarea></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>专辑封面</legend>
+            <form class="cover-search" id="cover-search" autocomplete="off">
+              <label class="tool-field">搜索 Apple Music 封面<input type="search" id="cover-query" maxlength="200" placeholder="歌曲或专辑 + 歌手"></label>
+              <button type="submit" class="button button-small button-quiet">搜索封面</button>
+            </form>
+            <p class="tool-status" id="cover-status" role="status"></p>
+            <div class="cover-picker" id="cover-picker" aria-label="封面结果"></div>
+            <p class="tool-note" id="cover-source" hidden><a id="cover-apple-link" target="_blank" rel="noopener noreferrer">在 Apple Music 中查看 ↗</a></p>
+            <div class="cover-drop" id="cover-drop">
+              <label class="tool-field">上传或拖入本地图片<input type="file" id="cover-file" accept="image/*"></label>
+              <button type="button" class="tool-chip" id="cover-clear" disabled>清除封面</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>字体与排版</legend>
+            <div class="tool-fields">
+              <label class="tool-field">字体<select id="card-font">
+                <option value="sans">现代无衬线</option><option value="serif">杂志衬线</option>
+                <option value="mono">录音室等宽</option><option value="cjk">东亚书刊字体</option>
+              </select></label>
+              <label class="tool-field">字号<input id="card-font-size" type="range" min="26" max="76" value="50"></label>
+              <div class="tool-wide">
+                <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="文字对齐"><button type="button" role="tab" aria-selected="true" tabindex="0" data-align="left">左对齐</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-align="center">居中</button></div>
+              </div>
+              <div class="tool-wide tool-swatches" role="group" aria-label="强调色">
+                <button type="button" data-accent="default" style="--swatch:linear-gradient(135deg,#ff8a36,#9eebd1)" aria-label="模板配色" aria-pressed="true"></button>
+                <button type="button" data-accent="#ff8a36" style="--swatch:#ff8a36" aria-label="橘色" aria-pressed="false"></button>
+                <button type="button" data-accent="#9eebd1" style="--swatch:#9eebd1" aria-label="雾青" aria-pressed="false"></button>
+                <button type="button" data-accent="#c7b6ff" style="--swatch:#c7b6ff" aria-label="丁香紫" aria-pressed="false"></button>
+                <input type="color" id="card-accent" value="#ff8a36" aria-label="自定义强调色">
+              </div>
+              <label class="tool-check tool-wide"><input id="card-signature" type="checkbox" checked> 显示 ♪ NotchMuse 署名</label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="tool-panel card-preview" aria-labelledby="card-preview-title">
+          <div class="card-preview-head"><h2 id="card-preview-title">实时预览</h2><output id="card-dimensions">1080 × 1080</output></div>
+          <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="画幅比例"><button type="button" role="tab" aria-selected="true" tabindex="0" data-ratio="1:1">1:1</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-ratio="4:5">4:5</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-ratio="9:16">9:16</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-ratio="16:9">16:9</button></div>
+          <div class="card-stage" id="card-stage">
+            <canvas id="card-canvas" width="1080" height="1080" role="img" aria-label="实时歌词卡片" hidden></canvas>
+            <figure class="card-fallback" id="card-fallback"><figcaption><strong>午夜港湾</strong><br>NotchMuse Studio · 夜间录音室</figcaption><blockquote>微光照亮安静的港湾水面<br>脚步声轻轻回荡在木质码头<br>每一句旋律都踩准自己的节拍</blockquote></figure>
+          </div>
+          <div class="tool-actions">
+            <button type="button" class="button button-small" id="card-download" disabled>下载 PNG</button>
+            <button type="button" class="button button-small button-quiet" id="card-copy" disabled>复制 PNG</button>
+          </div>
+          <p class="tool-status" id="card-fit-status" role="status"></p>
+          <p class="tool-note"><a href="/zh/lyrics-downloader/" id="find-lyrics">需要歌词？打开歌词下载器 →</a></p>
+        </section>
+      </div>
+      <aside class="tool-banner" aria-label="NotchMuse 桌面应用">
+        <p><strong>想在桌面菜单栏一键制作歌词卡片？</strong><br><span class="tool-meta">下载 NotchMuse，在桌面查看实时歌词，也可以在 Mac 应用内分享歌词卡片。</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="lyrics-card-generator-banner" data-platform="mac">下载 Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.exe" data-download-placement="lyrics-card-generator-banner" data-platform="windows">下载 Windows .exe</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="bilingual">
+          <h2>制作双语歌词卡片</h2>
+          <ol>
+            <li>在歌词框中粘贴最多六行，或从歌词下载器导入选中的句子。</li>
+            <li>选择双语模式，按原文顺序逐行填写译文。某行没有译文时保留空行。</li>
+            <li>选择模板和比例，检查预览后下载 PNG。</li>
+          </ol>
+        </section>
+        <section class="guide-section" id="sizes">
+          <h2>选择卡片比例</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th scope="col">比例</th><th scope="col">PNG 尺寸</th><th scope="col">适用场景</th></tr></thead>
+              <tbody>
+              <tr><td>1:1</td><td>1080 × 1080</td><td>Instagram 与 X 方形帖子</td></tr>
+              <tr><td>4:5</td><td>1080 × 1350</td><td>Instagram 信息流竖图、小红书图文</td></tr>
+              <tr><td>9:16</td><td>1080 × 1920</td><td>TikTok、Instagram 快拍和竖屏幻灯片</td></tr>
+              <tr><td>16:9</td><td>1920 × 1080</td><td>X 横图、视频幻灯片与桌面分享</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>常见问题</h2>
+          <details><summary>本地封面会上传吗？</summary><p>本地封面和 PNG 渲染均在当前浏览器标签页完成。搜索 Apple Music 封面时会发送你提交的搜索文字。</p></details>
+          <details><summary>可以去掉 NotchMuse 署名吗？</summary><p>可以。在复制或下载前取消勾选“显示 ♪ NotchMuse 署名”。</p></details>
+          <details><summary>双语歌词可以导出到同一张图吗？</summary><p>可以。实时预览和导出的 PNG 都会把译文排在对应原文下方。</p></details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="本页目录">
+        <a href="#tool-workspace">工具区</a>
+        <a href="#bilingual">制作双语歌词卡片</a>
+        <a href="#sizes">选择卡片比例</a>
+        <a href="#faq">常见问题</a>
+      </aside>
+    </div>
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">相关工具</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lyrics-downloader/"><h3>歌词下载器<span aria-hidden="true">→</span></h3><p>搜索同步歌词，将喜欢的句子导入卡片。</p></a>
+        <a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>转换字幕文件，或整体移动 LRC 时间轴。</p></a>
+        <a class="guide-card" href="/zh/compatible-players/"><h3>兼容播放器<span aria-hidden="true">→</span></h3><p>查看 NotchMuse 支持显示桌面歌词的播放器。</p></a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="页脚导航">
+      <a href="/zh/lyrics-downloader/">歌词下载器</a>
+      <a href="/zh/lyrics-card-generator/">歌词卡片生成器</a>
+      <a href="/zh/lrc-tools/">LRC 工具</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词、搜索内容或图片。 <a href="/zh/#privacy">隐私说明</a></p></div>
+    <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝统计</button><button type="button" class="button button-small" data-consent-accept>允许统计</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=1" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/lyrics-card-generator/lyrics-card-generator.js" defer></script>
+</body>
+</html>

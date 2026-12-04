@@ -1,5 +1,9 @@
 # NotchMuse — Master Project Handoff
 
+## Online web tools Phase 1 — 2026-12-04
+
+Phase 1 adds lyric search and exports, a bilingual card studio and a constrained artwork proxy. The local website candidate passed both Playwright suites. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-1--2026-12-04)
+
 ## macOS anonymous usage analytics — 2026-12-01
 
 Local macOS analytics candidate adds a default-on General opt-out, a random local ID and an explicit event-property allowlist. Bilingual public copy covers the app setting and lyrics lookup. Gemini audit is pending. [Handoff](PROJECT_HANDOFF.md#macos-anonymous-usage-analytics--2026-12-01)

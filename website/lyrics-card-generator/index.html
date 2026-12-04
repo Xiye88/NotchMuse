@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>Lyrics Card Generator — Design &amp; Export PNG Lyric Cards | NotchMuse</title>
+  <meta name="description" content="Design a lyrics card with six templates, album art, bilingual lines, and four aspect ratios. Preview the card live and export a high-resolution PNG in your browser.">
+  <link rel="canonical" href="https://notchmuse.com/lyrics-card-generator/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lyrics-card-generator/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lyrics-card-generator/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lyrics-card-generator/">
+  <meta property="og:title" content="Lyrics Card Generator — Design &amp; Export PNG Lyric Cards | NotchMuse">
+  <meta property="og:description" content="Design a lyrics card with six templates, album art, bilingual lines, and four aspect ratios. Preview the card live and export a high-resolution PNG in your browser.">
+  <meta property="og:url" content="https://notchmuse.com/lyrics-card-generator/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Lyrics Card Generator — Design &amp; Export PNG Lyric Cards | NotchMuse">
+  <meta name="twitter:description" content="Design a lyrics card with six templates, album art, bilingual lines, and four aspect ratios. Preview the card live and export a high-resolution PNG in your browser.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=16">
+  <link rel="stylesheet" href="/guides.css?v=5">
+  <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/tools-common.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Lyrics Card Generator",
+  "url": "https://notchmuse.com/lyrics-card-generator/",
+  "inLanguage": "en",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Any modern browser",
+  "browserRequirements": "Requires JavaScript for interactive features",
+  "description": "Design a lyrics card with six templates, album art, bilingual lines, and four aspect ratios. Preview the card live and export a high-resolution PNG in your browser.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "NotchMuse",
+      "item": "https://notchmuse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Lyrics Card Generator",
+      "item": "https://notchmuse.com/lyrics-card-generator/"
+    }
+  ]
+}
+  </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Are local cover images uploaded?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Local cover files and PNG rendering stay in this browser tab. Apple Music cover searches use the search text you submit."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I remove the NotchMuse signature?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Uncheck “Show ♪ NotchMuse signature” before copying or downloading the card."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I export bilingual lyrics as one image?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Each translation sits under its original line in the live preview and exported PNG."
+      }
+    }
+  ]
+}
+  </script>
+  <script src="/posthog-init.js?v=2" defer></script>
+</head>
+<body class="guide-page tool-page tool-card" data-private-tool data-download-version="0.9.0" data-tool-pillar="music_creation" data-tool-name="lyrics_card_generator">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/lyrics-card-generator/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Lyrics Card Generator</span></nav>
+      <h1>Lyrics Card Generator</h1>
+      <p class="lead">Pair your favorite lines with album art, then export a full-resolution PNG.</p>
+    </header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">Enable JavaScript to use this workspace. The guide and format information below are available now.</p></noscript>
+      <div id="card-import" class="card-import tool-banner" role="status" hidden></div>
+      <div class="tool-grid">
+        <section class="tool-panel card-controls" aria-labelledby="card-controls-title">
+          <h2 id="card-controls-title">Controls</h2>
+          <div class="tool-fields card-metadata">
+            <label class="tool-field">Song title<input type="text" id="card-title" value="Midnight Harbor" maxlength="160"></label>
+            <label class="tool-field">Artist<input type="text" id="card-artist" value="NotchMuse Studio" maxlength="160"></label>
+            <label class="tool-field tool-wide">Album (optional)<input type="text" id="card-album" value="Evening Sessions" maxlength="160"></label>
+          </div>
+          <fieldset>
+            <legend>Template</legend>
+            <div class="template-grid">
+            <button type="button" class="template-choice" data-template="vinyl-dark" aria-pressed="true"><span class="template-swatch" aria-hidden="true"></span>Vinyl Dark</button>
+            <button type="button" class="template-choice" data-template="warm-alabaster" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>Warm Alabaster</button>
+            <button type="button" class="template-choice" data-template="misty-sage" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>Misty Sage</button>
+            <button type="button" class="template-choice" data-template="midnight-glass" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>Midnight Glass</button>
+            <button type="button" class="template-choice" data-template="editorial-cream" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>Editorial Cream</button>
+            <button type="button" class="template-choice" data-template="sunset-vinyl" aria-pressed="false"><span class="template-swatch" aria-hidden="true"></span>Sunset Vinyl</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Lyrics</legend>
+            <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="Lyric language mode"><button type="button" role="tab" aria-selected="true" tabindex="0" data-mode="single">Single Language</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-mode="bilingual">Bilingual <span class="bencho-visually-hidden">(Original + Translation)</span></button></div>
+            <div class="tool-chips" aria-label="Load a sample">
+              <button type="button" class="tool-chip" data-preset="classic">EN Classic</button>
+              <button type="button" class="tool-chip" data-preset="bilingual">Bilingual</button>
+              <button type="button" class="tool-chip" data-preset="chinese">Chinese Ballad</button>
+            </div>
+            <div class="tool-fields">
+              <label class="tool-field tool-wide">Lyrics (up to 6 lines)<textarea id="card-lyrics" rows="4" maxlength="2400" spellcheck="false">Lantern light across the quiet bay
+Footsteps echo down the wooden pier
+Every chorus finds its steady pace</textarea></label>
+              <label class="tool-field tool-wide" id="translation-field" hidden>Translation (one line per original line)<textarea id="card-translation" rows="4" maxlength="2400" spellcheck="false"></textarea></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Cover artwork</legend>
+            <form class="cover-search" id="cover-search" autocomplete="off">
+              <label class="tool-field">Find artwork on Apple Music<input type="search" id="cover-query" maxlength="200" placeholder="Song or album + artist"></label>
+              <button type="submit" class="button button-small button-quiet">Search Cover</button>
+            </form>
+            <p class="tool-status" id="cover-status" role="status"></p>
+            <div class="cover-picker" id="cover-picker" aria-label="Cover results"></div>
+            <p class="tool-note" id="cover-source" hidden><a id="cover-apple-link" target="_blank" rel="noopener noreferrer">View on Apple Music ↗</a></p>
+            <div class="cover-drop" id="cover-drop">
+              <label class="tool-field">Upload or drop an image<input type="file" id="cover-file" accept="image/*"></label>
+              <button type="button" class="tool-chip" id="cover-clear" disabled>Clear cover</button>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Typography &amp; layout</legend>
+            <div class="tool-fields">
+              <label class="tool-field">Font family<select id="card-font">
+                <option value="sans">Modern Sans</option><option value="serif">Editorial Serif</option>
+                <option value="mono">Studio Mono</option><option value="cjk">CJK Editorial</option>
+              </select></label>
+              <label class="tool-field">Font size<input id="card-font-size" type="range" min="26" max="76" value="50"></label>
+              <div class="tool-wide">
+                <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="Text alignment"><button type="button" role="tab" aria-selected="true" tabindex="0" data-align="left">Left</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-align="center">Center</button></div>
+              </div>
+              <div class="tool-wide tool-swatches" role="group" aria-label="Accent color">
+                <button type="button" data-accent="default" style="--swatch:linear-gradient(135deg,#ff8a36,#9eebd1)" aria-label="Template accent" aria-pressed="true"></button>
+                <button type="button" data-accent="#ff8a36" style="--swatch:#ff8a36" aria-label="Orange" aria-pressed="false"></button>
+                <button type="button" data-accent="#9eebd1" style="--swatch:#9eebd1" aria-label="Sage" aria-pressed="false"></button>
+                <button type="button" data-accent="#c7b6ff" style="--swatch:#c7b6ff" aria-label="Lilac" aria-pressed="false"></button>
+                <input type="color" id="card-accent" value="#ff8a36" aria-label="Custom accent color">
+              </div>
+              <label class="tool-check tool-wide"><input id="card-signature" type="checkbox" checked> Show ♪ NotchMuse signature</label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="tool-panel card-preview" aria-labelledby="card-preview-title">
+          <div class="card-preview-head"><h2 id="card-preview-title">Live preview</h2><output id="card-dimensions">1080 × 1080</output></div>
+          <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="Aspect ratio"><button type="button" role="tab" aria-selected="true" tabindex="0" data-ratio="1:1">1:1</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-ratio="4:5">4:5</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-ratio="9:16">9:16</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-ratio="16:9">16:9</button></div>
+          <div class="card-stage" id="card-stage">
+            <canvas id="card-canvas" width="1080" height="1080" role="img" aria-label="Live lyrics card" hidden></canvas>
+            <figure class="card-fallback" id="card-fallback"><figcaption><strong>Midnight Harbor</strong><br>NotchMuse Studio · Evening Sessions</figcaption><blockquote>Lantern light across the quiet bay<br>Footsteps echo down the wooden pier<br>Every chorus finds its steady pace</blockquote></figure>
+          </div>
+          <div class="tool-actions">
+            <button type="button" class="button button-small" id="card-download" disabled>Download PNG</button>
+            <button type="button" class="button button-small button-quiet" id="card-copy" disabled>Copy PNG</button>
+          </div>
+          <p class="tool-status" id="card-fit-status" role="status"></p>
+          <p class="tool-note"><a href="/lyrics-downloader/" id="find-lyrics">Need lyrics? Open Lyrics Downloader →</a></p>
+        </section>
+      </div>
+      <aside class="tool-banner" aria-label="NotchMuse desktop app">
+        <p><strong>Want one-click lyric cards right from your desktop menu bar?</strong><br><span class="tool-meta">Get NotchMuse for live desktop lyrics and in-app lyric sharing on Mac.</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="lyrics-card-generator-banner" data-platform="mac">Download Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.exe" data-download-placement="lyrics-card-generator-banner" data-platform="windows">Download Windows .exe</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="bilingual">
+          <h2>Make a bilingual lyric card</h2>
+          <ol>
+            <li>Paste up to six lines into Lyrics, or import selected lines from Lyrics Downloader.</li>
+            <li>Select Bilingual. Add one translation per original line in the same order. Leave a blank line for an untranslated line.</li>
+            <li>Choose a template and size, check the preview, then download the PNG.</li>
+          </ol>
+        </section>
+        <section class="guide-section" id="sizes">
+          <h2>Choose a card size</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th scope="col">Ratio</th><th scope="col">PNG size</th><th scope="col">Where it fits</th></tr></thead>
+              <tbody>
+              <tr><td>1:1</td><td>1080 × 1080</td><td>Square Instagram and X posts</td></tr>
+              <tr><td>4:5</td><td>1080 × 1350</td><td>Portrait Instagram feed and Xiaohongshu posts</td></tr>
+              <tr><td>9:16</td><td>1080 × 1920</td><td>TikTok, Instagram Stories, and vertical slides</td></tr>
+              <tr><td>16:9</td><td>1920 × 1080</td><td>Wide X posts, video slides, and desktop sharing</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>Frequently asked questions</h2>
+          <details><summary>Are local cover images uploaded?</summary><p>Local cover files and PNG rendering stay in this browser tab. Apple Music cover searches use the search text you submit.</p></details>
+          <details><summary>Can I remove the NotchMuse signature?</summary><p>Yes. Uncheck “Show ♪ NotchMuse signature” before copying or downloading the card.</p></details>
+          <details><summary>Can I export bilingual lyrics as one image?</summary><p>Yes. Each translation sits under its original line in the live preview and exported PNG.</p></details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page">
+        <a href="#tool-workspace">Workspace</a>
+        <a href="#bilingual">Make a bilingual lyric card</a>
+        <a href="#sizes">Choose a card size</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">Related tools</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/lyrics-downloader/"><h3>Lyrics Downloader<span aria-hidden="true">→</span></h3><p>Find timed lyrics and import the lines you want to share.</p></a>
+        <a class="guide-card" href="/lrc-tools/"><h3>LRC Tools<span aria-hidden="true">→</span></h3><p>Convert subtitle files or shift an LRC timeline.</p></a>
+        <a class="guide-card" href="/compatible-players/"><h3>Compatible Players<span aria-hidden="true">→</span></h3><p>See where NotchMuse can show desktop lyrics.</p></a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/lyrics-downloader/">Lyrics Downloader</a>
+      <a href="/lyrics-card-generator/">Lyrics Card Generator</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/#privacy">Privacy details</a></p></div>
+    <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>Reject analytics</button><button type="button" class="button button-small" data-consent-accept>Allow analytics</button><button type="button" class="language-toggle" data-consent-close hidden>Close</button></div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=1" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/lyrics-card-generator/lyrics-card-generator.js" defer></script>
+</body>
+</html>

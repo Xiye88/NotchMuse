@@ -1,5 +1,17 @@
 # NotchMuse Current Handoff
 
+## Online web tools Phase 2 — 2026-12-04
+
+Local website candidate on `feat/web-tools-phase2`, based on `6ee669a` in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1`. The checked-in appcast lists v0.9.0 Build 110. Phase 2 changes website HTML, CSS, JS, and VPS server files. The candidate adds English and Chinese lyric translation and song discovery, session-local handoffs among the four tools and LRC Tools, and a hot-reloaded Gemini/OpenAI-compatible router with WAL caching, usage reporting and rate/budget controls.
+
+- `python3 scripts/vps/test_llm_tools.py` passed all 12 tests, including Gemini and OpenAI-compatible responses, HTTP 429 fallback, Web/App cache vectors, lossless LRC tags, concurrent budget reservations, catalog verification, and privacy-safe logging.
+- `website/test-tools.cjs` exited 0 on loopback port 8898. All eight pages passed at 1440×900 and 390×844 and remained readable with JS disabled. Live LRCLIB/iTunes powered the catalog paths. A local LLM fixture powered translation and recovery. Tests covered exports, handoffs, catalog-only and verified-lyrics labels, rejection of fabricated tracks, honest empty, analytics flags, and privacy.
+- `website/test-guides.cjs` exited 0 for 22 bilingual guide URLs and both homepages, including sitemap, all five online-tool links, downloads, language pairing, and readability without JS.
+- Logs and the 7-day usage report are in `.phase2-local/run.1u4CWi/`. The report recorded 7 calls, 4 mock LLM calls, 2 cache hits, 1 catalog-only call, US$0 estimated cost, and US$0.000126 reference cost. The tool access logs contained no lyric or search values. Both loopback servers were shut down.
+- The six requested screenshots are in `.phase2-local/tools-phase2-screenshots/` inside the worktree. The requested external scratch directory was outside the authorized write scope.
+
+Neon screenshot review and live Gemini key readiness are pending. When publication is authorized, the origin needs matching copies of `site_server.py`, `llm_tools.py`, and `llm-config.example.json`, a server-only runtime config and an SQLite directory writable by the service user. No app build, Git commit, merge, push, or deployment took place during this phase.
+
 ## Online web tools Phase 1 — 2026-12-04
 
 Local website candidate on `feat/web-tools-phase1`, based on `bb2b310`. The checked-in appcast lists v0.9.0 Build 110. Phase 1 is website-only. Work resumed from the preserved stash in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1` after the original worktree switched to Batch 2.

@@ -1,0 +1,39 @@
+{
+  "providers": {
+    "gemini": {
+      "type": "gemini",
+      "api_key_env": "GEMINI_API_KEY",
+      "api_key": "",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta"
+    },
+    "deepseek": {
+      "type": "openai_compatible",
+      "api_key_env": "DEEPSEEK_API_KEY",
+      "api_key": "",
+      "base_url": "https://api.deepseek.com/v1"
+    }
+  },
+  "pricing_per_million_usd": {
+    "gemini-2.5-flash-lite": {"input": 0.10, "cached_input": 0.01, "output": 0.40},
+    "gemini-3.5-flash-lite": {"input": 0.30, "cached_input": 0.03, "output": 2.50},
+    "deepseek-flash": {"input": 0.15, "cached_input": 0.003, "output": 0.60}
+  },
+  "tools": {
+    "lyrics_translator": {
+      "primary": {"provider": "gemini", "model": "gemini-2.5-flash-lite", "free_tier": true},
+      "fallback": null,
+      "daily_llm_limit": 1000,
+      "max_lines": 120,
+      "max_chars": 4500
+    },
+    "song_finder": {
+      "primary": {"provider": "gemini", "model": "gemini-2.5-flash-lite", "free_tier": true},
+      "fallback": null,
+      "daily_llm_limit": 1000,
+      "min_chars": 6,
+      "max_chars": 300
+    }
+  },
+  "rate_limits": {"per_min": 6, "per_hour": 30, "per_day": 60},
+  "budgets": {"daily_usd": 1.0, "monthly_usd": 15.0}
+}

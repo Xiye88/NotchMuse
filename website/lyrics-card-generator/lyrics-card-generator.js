@@ -550,20 +550,22 @@
   chooseSegment('ratio', '1:1');
 
   const incoming = tools.handoff.consume('lyrics_card_generator');
-  if (incoming?.fromTool === 'lyrics_downloader') {
+  if (incoming && ['lyrics_downloader', 'lyrics_translator', 'song_finder_by_lyrics'].includes(incoming.fromTool)) {
     title.value = incoming.title || '';
     artist.value = incoming.artist || '';
     album.value = incoming.album || '';
     coverQuery.value = [title.value, artist.value].filter(Boolean).join(' ').slice(0, 200);
-    const lines = incoming.selectedLines?.length ? incoming.selectedLines
+    const lines = incoming.originalLines?.length ? incoming.originalLines : incoming.selectedLines?.length ? incoming.selectedLines
       : (incoming.plainLyrics || tools.stripLrcTimestamps(incoming.syncedLyrics)).split(/\r?\n/).filter(Boolean);
     lyrics.value = lines.slice(0, 6).join('\n');
-    if (incoming.bilingualLines?.some(Boolean)) {
+    const translated = incoming.translationLines || incoming.bilingualLines || [];
+    if (incoming.bilingual || translated.some(Boolean)) {
       chooseSegment('mode', 'bilingual');
-      translation.value = incoming.bilingualLines.join('\n');
+      translation.value = translated.join('\n');
     }
     const banner = $('card-import');
-    banner.textContent = messages.imported;
+    banner.textContent = incoming.fromTool === 'lyrics_downloader' ? messages.imported
+      : zh ? '已导入歌曲信息和可用歌词。' : 'Track details and available lyrics imported.';
     banner.hidden = false;
     if (incoming.artworkUrl) applyCover(tools.artworkProxy(incoming.artworkUrl));
   }

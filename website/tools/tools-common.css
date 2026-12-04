@@ -179,3 +179,40 @@
   .tool-skeleton span { animation: none; }
   .tool-chip:active, .template-choice:active, .track-choice:active { transform: none; }
 }
+
+.tool-studio-form { display: grid; gap: 10px; }
+.tool-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tool-studio-form .tool-chips { margin: 0; }
+.tool-studio-form textarea { min-height: 92px; }
+.tool-studio-form input[type=file] { padding: 5px; min-height: 0; }
+.tool-studio-form output { white-space: nowrap; }
+.tool-studio-form .tool-counter { margin: 0; text-align: end; }
+.tool-translation-output .tool-tabs { flex-wrap: wrap; margin-top: 10px; }
+.tool-translation-output .tool-empty { min-height: 145px; }
+.tool-translation-output .tool-raw { margin-bottom: 0; }
+.translation-pair { display: grid; gap: 2px; }
+.translation-pair strong { font-weight: 600; color: #ffbd8f; }
+.translation-pair:has(time) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.translation-pair:not(:has(time)) { grid-template-columns: minmax(0, 1fr) auto; }
+.translation-pair .translation-text { display: grid; gap: 2px; }
+.translation-notes { overflow-wrap: anywhere; }
+.translation-notes .tool-badges { margin-block: 8px; }
+.song-results { display: grid; gap: 10px; margin-top: 10px; }
+.song-result { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); overflow-wrap: anywhere; }
+.song-result .track-header { margin: 0 0 9px; }
+.song-result .tool-cover { width: 56px; height: 56px; }
+.song-result .tool-badge { white-space: normal; }
+.song-result blockquote { margin: 8px 0; color: var(--muted); font-size: .9rem; }
+.song-result mark { color: #ffbd8f; background: #ff8a361c; border-radius: 3px; }
+.song-result .tool-actions + .tool-actions { margin-top: 8px; }
+
+@media (min-width: 920px) {
+  .tool-translator .tool-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+  .tool-song-finder .tool-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+}
+
+@media (max-width: 650px) {
+  .tool-translator .tool-studio-form { gap: 8px; }
+  .tool-translator .tool-studio-form textarea { height: 94px; }
+  .tool-translator [data-translation-sample] { padding-inline: 8px; }
+}

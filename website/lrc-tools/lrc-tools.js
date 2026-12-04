@@ -353,8 +353,10 @@
   }
 
   var incoming = window.NotchMuseTools?.handoff?.consume('lrc_tools');
-  var imported = incoming?.fromTool === 'lyrics_downloader' && (incoming.syncedLyrics || incoming.plainLyrics);
-  var importNote = isZh ? '已从歌词下载器导入。' : 'Imported from Lyrics Downloader.';
+  var imported = ['lyrics_downloader', 'lyrics_translator'].includes(incoming?.fromTool) && (incoming.syncedLyrics || incoming.plainLyrics);
+  var importNote = incoming?.fromTool === 'lyrics_translator'
+    ? (isZh ? '已从歌词翻译器导入。' : 'Imported from Lyrics Translator.')
+    : (isZh ? '已从歌词下载器导入。' : 'Imported from Lyrics Downloader.');
 
   if (lrc2srtIn) {
     lrc2srtIn.value = imported || (isZh ? SAMPLE_LRC_ZH : SAMPLE_LRC_EN);

@@ -1,5 +1,9 @@
 # NotchMuse Project Status
 
+## Online web tools Phase 2 — 2026-12-04
+
+**Local verification passed.** Phase 2 is on `feat/web-tools-phase2`. The browser tests used live LRCLIB/iTunes catalogs and a loopback LLM fixture. Neon screenshot review and confirmation of the live provider key are pending. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-2--2026-12-04)
+
 ## Online web tools Phase 1 — 2026-12-04
 
 **Local candidate** — Bilingual Lyrics Downloader and Lyrics Card Generator are implemented on `feat/web-tools-phase1`. Tools and guides browser suites passed. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-1--2026-12-04)

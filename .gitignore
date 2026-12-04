@@ -4,3 +4,10 @@ MenuBarLyrics/.build/
 dist/
 dist.noindex/
 .worktrees/
+/etc/notchmuse/
+scripts/vps/llm-config.json
+*.sqlite
+*.sqlite-*
+/.phase2-local/
+__pycache__/
+*.pyc

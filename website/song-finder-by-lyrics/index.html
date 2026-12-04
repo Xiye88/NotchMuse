@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>Song Finder by Lyrics — Identify a Song From a Line | NotchMuse</title>
+  <meta name="description" content="Find a song from a remembered lyric fragment, even with approximate spelling. See verified lyric matches, track details, and links to play or get the lyrics.">
+  <link rel="canonical" href="https://notchmuse.com/song-finder-by-lyrics/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/song-finder-by-lyrics/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/song-finder-by-lyrics/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/song-finder-by-lyrics/">
+  <meta property="og:title" content="Song Finder by Lyrics — Identify a Song From a Line | NotchMuse">
+  <meta property="og:description" content="Find a song from a remembered lyric fragment, even with approximate spelling. See verified lyric matches, track details, and links to play or get the lyrics.">
+  <meta property="og:url" content="https://notchmuse.com/song-finder-by-lyrics/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Song Finder by Lyrics — Identify a Song From a Line | NotchMuse">
+  <meta name="twitter:description" content="Find a song from a remembered lyric fragment, even with approximate spelling. See verified lyric matches, track details, and links to play or get the lyrics.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=16">
+  <link rel="stylesheet" href="/guides.css?v=5">
+  <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/tools-common.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Song Finder by Lyrics",
+  "url": "https://notchmuse.com/song-finder-by-lyrics/",
+  "description": "Find a song from a remembered lyric fragment, even with approximate spelling. See verified lyric matches, track details, and links to play or get the lyrics.",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "en",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://notchmuse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Song Finder by Lyrics",
+      "item": "https://notchmuse.com/song-finder-by-lyrics/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What does Verified Lyrics Match mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The snippet was compared with lyrics from LRCLIB. The percentage reflects text similarity."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does Catalog Verified mean?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "LRCLIB or iTunes confirms the title and artist. The submitted words have no sufficiently strong lyric match in the available sources."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What if no song can be verified?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Try adding distinctive words or a second line, or check the spelling. Unverified suggestions are omitted."
+      }
+    }
+  ]
+}
+  </script>
+  <script src="/posthog-init.js?v=2" defer></script>
+</head>
+<body class="guide-page tool-page tool-song-finder" data-private-tool data-download-version="0.9.0" data-tool-pillar="music_discovery" data-tool-name="song_finder_by_lyrics">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/song-finder-by-lyrics/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Song Finder by Lyrics</span></nav>
+      <h1>Song Finder by Lyrics</h1>
+      <p class="lead">Enter the words you remember and check which songs actually match.</p>
+    </header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">Enable JavaScript to use the tool. The guide and FAQs below are available now.</p></noscript>
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="finder-input-title">
+          <form id="finder-form" class="tool-studio-form" autocomplete="off">
+            <h2 id="finder-input-title">What words do you remember?</h2>
+            <label class="tool-field">Lyric snippet
+              <textarea id="finder-snippet" rows="4" minlength="6" maxlength="300" required placeholder="Remember a few words, half a chorus, or approximate spelling?" aria-describedby="finder-count finder-privacy"></textarea>
+            </label>
+            <p class="tool-meta tool-counter" id="finder-count">0 / 300 characters</p>
+            <div class="tool-chips" aria-label="Try a lyric snippet">
+              <button class="tool-chip" type="button" data-finder-sample="exact">English</button>
+              <button class="tool-chip" type="button" data-finder-sample="typo">English with a typo</button>
+              <button class="tool-chip" type="button" data-finder-sample="zh">Chinese</button>
+              <button class="tool-chip" type="button" data-finder-sample="ja">Japanese</button>
+            </div>
+            <label class="tool-field">Language hint (optional)<select id="finder-language"><option value="auto">Auto-detect</option><option value="en">English</option><option value="zh">Chinese</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="es">Spanish</option><option value="id-ms">Indonesian / Malay</option></select></label>
+            <div class="tool-actions"><button class="button button-small" type="submit">Find Song</button></div>
+            <p class="tool-note" id="finder-privacy">Your snippet is used to search music catalogs and, if needed, suggest candidates. It is excluded from analytics and server logs.</p>
+          </form>
+        </section>
+        <section class="tool-panel" aria-labelledby="finder-results-title">
+          <h2 id="finder-results-title">Matching songs</h2>
+          <p class="tool-status" id="finder-status" role="status"></p>
+          <div class="tool-skeleton" id="finder-loading" hidden aria-hidden="true"><span></span><span></span><span></span></div>
+          <div id="finder-empty" class="tool-empty">
+            <h3>Start with the line you remember best</h3>
+            <p class="tool-meta">Results show whether we found matching lyrics or verified the track in a music catalog.</p>
+          </div>
+          <div class="song-results" id="finder-results" hidden></div>
+        </section>
+      </div>
+      <aside class="tool-banner" aria-label="NotchMuse desktop app">
+        <p><strong>Found the song? See its lyrics as it plays with NotchMuse.</strong></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="song-finder-banner" data-platform="mac">Download Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.exe" data-download-placement="song-finder-banner" data-platform="windows">Download Windows .exe</a>
+        </div>
+      </aside>
+    </div>
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>How to find a song by its lyrics</h2>
+          <ol><li>Enter the most distinctive words you remember.</li><li>Add a language hint if you know it, then choose Find Song.</li><li>Compare verified excerpts and open the matching track or its lyrics.</li></ol>
+        </section>
+        <section class="guide-section" id="verification">
+          <h2>How song matches are verified</h2>
+          <p>We compare your snippet with lyrics from LRCLIB when available. If the catalogs cannot find a strong match, the language model can suggest possible tracks. Each suggestion must match independently in LRCLIB or iTunes before it appears.</p>
+        </section>
+        <section class="guide-section" id="reference">
+          <h2>Tips for identifying a song</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th scope="col">What you remember</th><th scope="col">What to try</th></tr></thead>
+              <tbody><tr><th scope="row">One common phrase</th><td>Add a second line or a less common word.</td></tr><tr><th scope="row">Words you heard phonetically</th><td>Try the closest spelling and select a language hint.</td></tr><tr><th scope="row">A repeated chorus</th><td>Use a longer stretch that includes the words before or after it.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>Frequently asked questions</h2>
+          <details><summary>What does Verified Lyrics Match mean?</summary><p>The snippet was compared with lyrics from LRCLIB. The percentage reflects text similarity.</p></details>
+<details><summary>What does Catalog Verified mean?</summary><p>LRCLIB or iTunes confirms the title and artist. The submitted words have no sufficiently strong lyric match in the available sources.</p></details>
+<details><summary>What if no song can be verified?</summary><p>Try adding distinctive words or a second line, or check the spelling. Unverified suggestions are omitted.</p></details>
+        </section>
+      </article>
+    </div>
+    <section class="guide-section" aria-labelledby="related-tools">
+      <h2 id="related-tools">Related tools</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/lyrics-downloader/"><h3>Lyrics Downloader<span aria-hidden="true">→</span></h3><p>Find a lyric version and export LRC, TXT, or SRT.</p></a>
+<a class="guide-card" href="/lyrics-translator/"><h3>Lyrics Translator<span aria-hidden="true">→</span></h3><p>Translate lyrics and export a timed bilingual LRC.</p></a>
+<a class="guide-card" href="/lyrics-card-generator/"><h3>Lyrics Card Generator<span aria-hidden="true">→</span></h3><p>Pair lyrics with album art and export a PNG.</p></a>
+<a class="guide-card" href="/lrc-tools/"><h3>LRC Tools<span aria-hidden="true">→</span></h3><p>Convert subtitles and shift LRC timestamps locally.</p></a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/lyrics-downloader/">Lyrics Downloader</a><a href="/lyrics-translator/">Lyrics Translator</a><a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a><a href="/lyrics-card-generator/">Lyrics Card Generator</a><a href="/lrc-tools/">LRC Tools</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/#privacy">Privacy details</a></p></div>
+    <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>Reject analytics</button><button type="button" class="button button-small" data-consent-accept>Allow analytics</button><button type="button" class="language-toggle" data-consent-close hidden>Close</button></div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=1" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/song-finder-by-lyrics/song-finder-by-lyrics.js" defer></script>
+</body>
+</html>

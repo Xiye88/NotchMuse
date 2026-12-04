@@ -7,12 +7,16 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
+import sys
 import threading
 import time
 import unicodedata
 import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlsplit
+
+from llm_tools import Catalog, LLMTools, ToolError
 
 RELEASE_DIR = os.environ.get("NOTCHMUSE_RELEASE_DIR", "/opt/notchmuse-site/releases/20261201-posthog-d05b8d1")
 PORT = int(os.environ.get("NOTCHMUSE_PORT", "8789"))
@@ -36,12 +40,17 @@ LRCLIB = "https://lrclib.net/api"
 ITUNES = "https://itunes.apple.com/search"
 ARTWORK_HOST = re.compile(r"is[1-5]-ssl\.mzstatic\.com")
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
+TOOL_ASSET_PATHS = ("/tools/", "/lrc-tools/", "/lyrics-downloader/", "/lyrics-card-generator/",
+                    "/lyrics-translator/", "/song-finder-by-lyrics/")
+TOOL_ASSET_PREFIXES = TOOL_ASSET_PATHS + tuple("/zh" + path for path in TOOL_ASSET_PATHS)
 
 _rate_lock = threading.Lock()
 _requests = {}
 _next_rate_cleanup = 0
 _cache_lock = threading.Lock()
 _cache = OrderedDict()
+_llm_lock = threading.Lock()
+_llm_tools = None
 
 
 def client_ip(headers, remote):
@@ -120,7 +129,11 @@ def upstream_json(url):
         return json.loads(response.read(4 * 1024 * 1024 + 1))
 
 
-def artwork_results(query):
+def lrclib_search(**params):
+    return upstream_json(f"{LRCLIB}/search?{urlencode(params)}")
+
+
+def music_results(query):
     params = urlencode({"media": "music", "entity": "song", "limit": 8, "term": query})
     results = upstream_json(f"{ITUNES}?{params}")["results"]
     return [
@@ -128,18 +141,33 @@ def artwork_results(query):
             "trackName": row.get("trackName") or "",
             "artistName": row.get("artistName") or "",
             "albumName": row.get("collectionName") or "",
-            "artworkUrl": row["artworkUrl100"].replace("100x100bb", "600x600bb"),
-            "artworkThumb": row["artworkUrl100"],
+            "artworkUrl": art.replace("100x100bb", "600x600bb") if art else None,
+            "artworkThumb": art,
+            "duration": row["trackTimeMillis"] / 1000 if isinstance(row.get("trackTimeMillis"), (float, int)) else None,
             # A numeric Apple Music permalink keeps catalog titles out of outbound-click analytics.
             "appleMusicUrl": f"https://music.apple.com/us/song/{row['trackId']}"
             if isinstance(row.get("trackId"), int) else None,
         }
-        for row in results[:8] if is_artwork_url(row.get("artworkUrl100"))
+        for row in results[:8]
+        if isinstance(row, dict) and row.get("trackName") and row.get("artistName")
+        for art in [row.get("artworkUrl100") if is_artwork_url(row.get("artworkUrl100")) else None]
     ]
 
 
 def artwork_search(query):
-    return cached(("artwork", query.casefold()), 1800, lambda: artwork_results(query))
+    return [row for row in music_search(query) if row["artworkUrl"]]
+
+
+def music_search(query):
+    return cached(("music", query.casefold()), 1800, lambda: music_results(query))
+
+
+def llm_tools():
+    global _llm_tools
+    with _llm_lock:
+        if _llm_tools is None:
+            _llm_tools = LLMTools(Catalog(lrclib_search, music_search), catalog_admit=rate_allowed)
+        return _llm_tools
 
 
 def normalized(text):
@@ -175,7 +203,7 @@ def lyrics_search(q, track, artist):
     if artist and not q:
         params["artist_name"] = artist
     with ThreadPoolExecutor(max_workers=2) as pool:
-        lyrics = pool.submit(upstream_json, f"{LRCLIB}/search?{urlencode(params)}")
+        lyrics = pool.submit(lrclib_search, **params)
         covers = pool.submit(artwork_search, best_query)
         rows = lyrics.result()
         try:
@@ -286,12 +314,50 @@ class SiteHandler(SimpleHTTPRequestHandler):
         if self.path.startswith("/t/"):
             self._proxy_posthog("POST")
             return
+        path = self.path.partition("?")[0]
+        if path in (TOOLS_PREFIX + "lyrics-translate", TOOLS_PREFIX + "song-finder"):
+            return self._serve_llm_tool(path)
+        if path.startswith(TOOLS_PREFIX):
+            return self._tool_error(405, "method_not_allowed")
         self.send_error(405)
+
+    def _serve_llm_tool(self, path):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        if length > 32 * 1024:
+            return self._tool_error(413, "input_too_large")
+        if length < 1 or self.headers.get_content_type() != "application/json":
+            return self._tool_error(400, "invalid_input")
+        try:
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(body, dict):
+                raise ValueError
+            # Reject lone surrogate escapes before forwarding or hashing input.
+            json.dumps(body, ensure_ascii=False).encode("utf-8")
+        except (ValueError, RecursionError):
+            return self._tool_error(400, "invalid_input")
+        ip = client_ip(self.headers, self.client_address[0])
+        try:
+            service = llm_tools()
+            action = service.translate_lyrics if path.endswith("/lyrics-translate") else service.find_song_by_lyrics
+            return self._send_json(200, action(body, ip))
+        except ToolError as error:
+            return self._tool_error(error.status, error.code)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except (OSError, sqlite3.Error, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+            return self._tool_error(503, "llm_unavailable")
+
+    def log_error(self, _format, *_args):
+        # BaseHTTPRequestHandler can otherwise echo malformed request lines and query strings.
+        sys.stderr.write("HTTP request error\n")
 
     def log_request(self, code="-", size="-"):
         if self.path.startswith(TOOLS_PREFIX):
             # Never put query strings or returned lyrics into the access log.
-            self.log_message("tools API %s %s", code, size)
+            sys.stderr.write(f"tools API {code} {size}\n")
             return
         super().log_request(code, size)
 
@@ -401,7 +467,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
             if path.startswith(TOOLS_PREFIX):
                 if path != TOOLS_PREFIX + "artwork-img" or getattr(self, "_response_status", None) != 200:
                     self.send_header("Cache-Control", "no-store")
-            elif path.endswith(("/", ".html")) or path in ("/", "/index.html", "/zh/", "/zh/index.html", "/sitemap.xml", "/robots.txt", "/analytics.js", "/style.css", "/guides.css", "/bencho-ux.css", "/bencho-ux.js", "/showcase.js", "/appcast.xml", "/NotchMuse.md", "/announcements.json") or path.startswith(("/releases/", "/tools/", "/lrc-tools/", "/zh/lrc-tools/", "/lyrics-downloader/", "/zh/lyrics-downloader/", "/lyrics-card-generator/", "/zh/lyrics-card-generator/")):
+            elif path.endswith(("/", ".html")) or path in ("/", "/index.html", "/zh/", "/zh/index.html", "/sitemap.xml", "/robots.txt", "/analytics.js", "/style.css", "/guides.css", "/bencho-ux.css", "/bencho-ux.js", "/showcase.js", "/appcast.xml", "/NotchMuse.md", "/announcements.json") or path.startswith(("/releases/",) + TOOL_ASSET_PREFIXES):
                 self.send_header("Cache-Control", "no-cache, max-age=0, must-revalidate")
             self.send_header("Content-Security-Policy", "script-src 'self' https://www.googletagmanager.com https://www.pvuv.ai")
         super().end_headers()

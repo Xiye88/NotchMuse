@@ -1,5 +1,9 @@
 # NotchMuse — Master Project Handoff
 
+## Online web tools Phase 2 — 2026-12-04
+
+**Verified local candidate.** Phase 2 adds English and Chinese Lyrics Translator and Song Finder by Lyrics, links the four online tools and LRC Tools, and introduces a configurable LLM router, private cache and usage ledger. Python and browser verification passed. Neon visual review and provider credentials are pending. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-2--2026-12-04)
+
 ## Online web tools Phase 1 — 2026-12-04
 
 Phase 1 adds lyric search and exports, a bilingual card studio and a constrained artwork proxy. The local website candidate passed both Playwright suites. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-1--2026-12-04)

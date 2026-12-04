@@ -5,7 +5,9 @@
   const lang = document.documentElement.lang === 'zh-Hans' ? 'zh-Hans' : 'en';
   const handoffKey = 'notchmuse.tool_handoff.v1';
   const handoffTTL = 15 * 60 * 1000;
-  const destinations = ['lyrics_downloader', 'lyrics_card_generator', 'lrc_tools'];
+  const tools = ['lyrics_downloader', 'lyrics_card_generator', 'lyrics_translator', 'song_finder_by_lyrics'];
+  const pillars = ['lyrics_lab', 'music_discovery', 'music_creation'];
+  const destinations = [...tools, 'lrc_tools'];
   const events = new Set([
     'tool_view', 'tool_start', 'tool_success', 'tool_error', 'tool_copy', 'tool_export',
     'tool_handoff', 'tool_app_download_click'
@@ -15,21 +17,22 @@
     template: ['vinyl-dark', 'warm-alabaster', 'misty-sage', 'midnight-glass', 'editorial-cream', 'sunset-vinyl'],
     aspect_ratio: ['1:1', '4:5', '9:16', '16:9'],
     target_tool: destinations,
-    placement: ['nav', 'lyrics-downloader-banner', 'lyrics-card-generator-banner'],
+    placement: ['nav', 'lyrics-downloader-banner', 'lyrics-card-generator-banner', 'lyrics-translator-banner', 'song-finder-banner'],
     platform: ['mac', 'windows'],
-    action: ['search', 'cover_search', 'cover_load', 'edit', 'export', 'copy', 'handoff'],
+    action: ['search', 'translate', 'find_song', 'cover_search', 'cover_load', 'edit', 'export', 'copy', 'handoff'],
     error_code: [
       'invalid_query', 'rate_limited', 'upstream_unavailable', 'forbidden_host', 'invalid_image',
-      'image_too_large', 'network', 'clipboard', 'no_results', 'export_failed', 'storage'
+      'image_too_large', 'invalid_input', 'input_too_large', 'budget_exceeded', 'daily_limit_reached',
+      'llm_not_configured', 'llm_unavailable', 'invalid_llm_response', 'network', 'clipboard', 'no_results', 'export_failed', 'storage'
     ]
   };
-  const counts = { result_count: 20, line_count: 6 };
+  const counts = { result_count: 20, line_count: 120 };
   const pending = [];
   let referrerHost = '';
   try { referrerHost = new URL(document.referrer).hostname; } catch {}
 
   function track(eventName, props = {}) {
-    if (!toolPillar || !events.has(eventName)) return;
+    if (!pillars.includes(toolPillar) || !tools.includes(toolName) || !events.has(eventName)) return;
     const merged = {
       tool_pillar: toolPillar, tool_name: toolName, lang,
       device_type: matchMedia('(max-width: 599px)').matches ? 'mobile'
@@ -64,11 +67,14 @@
       for (const key of ['title', 'artist', 'album', 'artworkUrl', 'syncedLyrics', 'plainLyrics']) {
         if (typeof payload[key] === 'string') transfer[key] = payload[key].slice(0, 65536);
       }
-      for (const key of ['selectedLines', 'bilingualLines']) {
+      for (const key of ['selectedLines', 'bilingualLines', 'originalLines', 'translationLines']) {
         if (Array.isArray(payload[key])) {
           transfer[key] = payload[key].slice(0, 6).map(line => typeof line === 'string' ? line.slice(0, 4000) : '');
         }
       }
+      if (typeof payload.bilingual === 'boolean') transfer.bilingual = payload.bilingual;
+      if (Number.isSafeInteger(payload.lrclibId) && payload.lrclibId > 0) transfer.lrclibId = payload.lrclibId;
+      if (Number.isFinite(payload.duration) && payload.duration >= 0) transfer.duration = payload.duration;
       try {
         sessionStorage.setItem(handoffKey, JSON.stringify({ ...transfer, expiresAt: Date.now() + handoffTTL }));
         return true;
@@ -173,16 +179,40 @@
   const playSound = (name, event) => (window.NotchMuseUX || window.benchoUX)?.play?.(name, event);
   const artworkProxy = url => '/api/tools/artwork-img?' + new URLSearchParams({ url });
 
-  async function request(endpoint, params, { signal } = {}) {
+  async function fetchJSON(url, options) {
     let data;
     try {
-      const response = await fetch(`/api/tools/${endpoint}?${new URLSearchParams(params)}`, { signal });
+      const response = await fetch(url, options);
       data = await response.json();
       if (response.ok && data.ok) return data;
     } catch (error) {
       if (error.name === 'AbortError') throw error;
     }
     throw new Error(enums.error_code.includes(data?.error) ? data.error : 'network');
+  }
+
+  function request(endpoint, params, options) {
+    return fetchJSON(`/api/tools/${endpoint}?${new URLSearchParams(params)}`, options);
+  }
+
+  function post(endpoint, data, { signal } = {}) {
+    return fetchJSON(`/api/tools/${endpoint}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data), signal
+    });
+  }
+
+  function errorMessage(code, fallback) {
+    const messages = {
+      rate_limited: ['Rate limit exceeded. Please try again later.', '请求过于频繁，请稍后重试。'],
+      daily_limit_reached: ['Daily request limit reached. Try again tomorrow (UTC).', '已达到每日调用上限，请在 UTC 次日重试。'],
+      budget_exceeded: ['Daily or monthly budget limit reached. Please try again later.', '已达到每日或每月预算上限，请稍后重试。'],
+      llm_not_configured: ['The translation and song recovery engine is not configured yet.', '翻译和歌曲推测服务尚未配置。'],
+      llm_unavailable: ['The language service is temporarily unavailable. Please try again.', '语言服务暂时不可用，请重试。'],
+      invalid_llm_response: ['The language service returned an incomplete result. Please try again.', '语言服务返回的结果不完整，请重试。'],
+      input_too_large: ['The input exceeds the size limit.', '输入超出长度限制。']
+    };
+    return messages[code]?.[lang === 'en' ? 0 : 1] || fallback;
   }
 
   // Bencho positions the pill from aria-selected. Keep the same state for keyboard and pointer.
@@ -212,7 +242,7 @@
 
   window.NotchMuseTools = {
     track, handoff, parseLrc, lrcToSrt, stripLrcTimestamps, formatDuration,
-    downloadTextFile, downloadBlob, fileStem, toast, playSound, artworkProxy, request, selectTab
+    downloadTextFile, downloadBlob, fileStem, toast, playSound, artworkProxy, request, post, errorMessage, selectTab
   };
 
   if (toolPillar) {

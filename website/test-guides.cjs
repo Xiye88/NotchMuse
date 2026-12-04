@@ -20,7 +20,7 @@ const topics = [
 ];
 const urls = ['/', '/zh/', ...topics.flatMap(slug => [`/${slug}/`, `/zh/${slug}/`])];
 const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
-const otherPages = new Set(['windows', 'compatible-players', 'lrc-tools', 'lyrics-downloader', 'lyrics-card-generator']
+const otherPages = new Set(['windows', 'compatible-players', 'lrc-tools', 'lyrics-downloader', 'lyrics-translator', 'song-finder-by-lyrics', 'lyrics-card-generator']
   .flatMap(slug => ['/' + slug + '/', '/zh/' + slug + '/']));
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
 assert.deepEqual(sitemapPaths.filter(url => !otherPages.has(url)), urls);
@@ -160,7 +160,7 @@ for (const suffix of urls) {
       if (suffix === '/' || suffix === '/zh/') {
         assert.equal(await page.locator('#guides .guide-links a').count(), 13);
         assert.deepEqual(await page.locator('#online-tools a').evaluateAll(links => links.map(link => link.getAttribute('href'))),
-          ['lyrics-downloader', 'lyrics-card-generator', 'lrc-tools'].map(slug => suffix + slug + '/'));
+          ['lyrics-downloader', 'lyrics-translator', 'song-finder-by-lyrics', 'lyrics-card-generator', 'lrc-tools'].map(slug => suffix + slug + '/'));
       } else assert(await page.locator('.guide-content').isVisible());
       const target = suffix.startsWith('/zh/') ? suffix.replace(/^\/zh/, '') || '/' : '/zh' + suffix;
       assert.equal(await page.locator('a#language-toggle').getAttribute('href'), target);

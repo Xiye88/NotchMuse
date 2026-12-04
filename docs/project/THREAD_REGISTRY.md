@@ -1,5 +1,9 @@
 # NotchMuse Thread Registry
 
+## Online web tools Phase 2 — 2026-12-04
+
+Phase 2 reuses the tools worktree at `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1` on `feat/web-tools-phase2`. Local implementation and verification are complete. Neon has the screenshot review and subsequent Git decision. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-2--2026-12-04)
+
 ## Online web tools Phase 1 — 2026-12-04
 
 The tools work uses `feat/web-tools-phase1` in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1`. It was isolated when the integration worktree switched to Batch 2. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-1--2026-12-04)

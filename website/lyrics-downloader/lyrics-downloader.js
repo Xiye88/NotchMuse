@@ -180,7 +180,7 @@
     lyricLines = timed.length ? timed : plainLines.map(text => ({ text }));
     lyrics = { lrc: timed.length ? synced : '', txt: plain, srt: timed.length ? tools.lrcToSrt(synced, track.duration) : '' };
     for (const tab of tabs) tab.disabled = !lyrics[tab.dataset.format];
-    for (const link of [$('make-card'), $('edit-lrc')]) link.hidden = !lyricLines.length;
+    for (const link of [$('make-card'), $('translate-lyrics'), $('edit-lrc')]) link.hidden = !lyricLines.length;
     $('track-status').textContent = lyricLines.length ? '' : track.instrumental ? messages.instrumental : messages.unavailable;
     $('lyrics-empty').hidden = true;
     trackPanel.hidden = false;
@@ -300,12 +300,12 @@
     });
   }
 
-  for (const [id, targetTool] of [['make-card', 'lyrics_card_generator'], ['edit-lrc', 'lrc_tools']]) {
+  for (const [id, targetTool] of [['make-card', 'lyrics_card_generator'], ['translate-lyrics', 'lyrics_translator'], ['edit-lrc', 'lrc_tools']]) {
     $(id).addEventListener('click', event => {
       const selectedLines = [...selected].sort((a, b) => a - b).map(index => lyricLines[index].text);
       const saved = tools.handoff.send({
         title: activeTrack.trackName, artist: activeTrack.artistName, album: activeTrack.albumName,
-        artworkUrl: activeTrack.artworkUrl, syncedLyrics: lyrics.lrc, plainLyrics: lyrics.txt, selectedLines,
+        artworkUrl: activeTrack.artworkUrl, duration: activeTrack.duration, syncedLyrics: lyrics.lrc, plainLyrics: lyrics.txt, selectedLines,
         fromTool: 'lyrics_downloader', targetTool
       });
       if (!saved) {
@@ -319,7 +319,28 @@
   }
 
   const incoming = tools.handoff.consume('lyrics_downloader');
-  if (incoming?.fromTool === 'lyrics_card_generator') {
+  if (incoming?.fromTool === 'lyrics_card_generator' || incoming?.fromTool === 'song_finder_by_lyrics') {
     query.value = [incoming.title, incoming.artist].filter(Boolean).join(' ').slice(0, 200);
+  }
+  if (incoming?.fromTool === 'song_finder_by_lyrics' && incoming.title) {
+    const params = { track: incoming.title, artist: incoming.artist || '' };
+    if (!incoming.lrclibId) {
+      search(params);
+    } else {
+      const current = controller = new AbortController();
+      status.textContent = messages.searching;
+      loading.hidden = false;
+      tools.track('tool_start', { action: 'search' });
+      tools.request('lyrics-get', { id: incoming.lrclibId }, { signal: current.signal }).then(({ track }) => {
+        if (current !== controller) return;
+        showResults([{ ...track, artworkUrl: incoming.artworkUrl || track.artworkUrl }]);
+        status.textContent = messages.found(1);
+        tools.track('tool_success', { action: 'search', result_count: 1 });
+      }).catch(() => {
+        if (current === controller) search(params);
+      }).finally(() => {
+        if (current === controller) loading.hidden = true;
+      });
+    }
   }
 })();

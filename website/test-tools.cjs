@@ -4,13 +4,17 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const base = (process.env.TOOLS_BASE_URL || 'http://127.0.0.1:8896').replace(/\/$/, '');
+const base = (process.env.TOOLS_BASE_URL || 'http://127.0.0.1:8898').replace(/\/$/, '');
 const screenshotDir = process.env.TOOLS_SCREENSHOT_DIR;
 const site = 'https://notchmuse.com';
-const slugs = ['lyrics-downloader', 'lyrics-card-generator'];
+const pillars = {
+  'lyrics-downloader': 'lyrics_lab', 'lyrics-card-generator': 'music_creation',
+  'lyrics-translator': 'lyrics_lab', 'song-finder-by-lyrics': 'music_discovery'
+};
+const slugs = Object.keys(pillars);
 const pages = slugs.flatMap(slug => ['', '/zh'].map(prefix => ({
   slug, url: prefix + '/' + slug + '/', lang: prefix ? 'zh-Hans' : 'en',
-  pillar: slug === 'lyrics-downloader' ? 'lyrics_lab' : 'music_creation'
+  pillar: pillars[slug]
 })));
 const analyticsProps = new Set([
   'tool_pillar', 'tool_name', 'lang', 'device_type', 'referrer_host', 'format', 'template',
@@ -135,20 +139,33 @@ async function checkPages(browser) {
       assert.equal(schemas.find(schema => schema['@type'] === 'BreadcrumbList').itemListElement.at(-1).item, canonical);
       assert.equal(schemas.find(schema => schema['@type'] === 'FAQPage').mainEntity.length, await page.locator('.faq details').count());
       assert.equal(await page.locator('script:not([type="application/ld+json"]):not([src])').count(), 0);
+      const html = await response.text();
+      assert(!/<script\b(?![^>]*(?:type="application\/ld\+json"|src="[^"]+"[^>]*\bdefer\b))[^>]*>/i.test(html));
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow at ' + width);
       if (item.slug === 'lyrics-downloader') {
         assert.equal(await page.locator('[data-song]:visible').count(), 4);
         assert((await page.locator('#lyrics-query').boundingBox()).y < height);
         assert((await page.locator('#lyrics-empty').boundingBox()).y < height);
-      } else {
+      } else if (item.slug === 'lyrics-card-generator') {
         assert((await page.locator('#card-canvas').boundingBox()).y < height);
         assert((await page.locator('#card-title').boundingBox()).y < height);
         assert(await page.locator('#card-canvas').evaluate(canvas => canvas.width > 100));
+      } else {
+        const translator = item.slug === 'lyrics-translator';
+        const field = translator ? '#translator-lyrics' : '#finder-snippet';
+        assert((await page.locator(field).boundingBox()).y < height);
+        assert.equal(await page.locator(translator ? '[data-translation-sample]' : '[data-finder-sample]').count(), translator ? 3 : 4);
+        assert.equal(await page.locator(translator ? '#translator-language option' : '#finder-language option').count(), translator ? 12 : 7);
+      }
+      const prefix = item.lang === 'en' ? '' : '/zh';
+      for (const slug of slugs) {
+        assert.equal(await page.locator(`.site-footer a[href="${prefix}/${slug}/"]`).count(), 1);
       }
       await observedEvents(page, item, device);
       assert.deepEqual(errors, []);
       if (screenshotDir && (device === 'desktop' || item.lang === 'en')) {
-        const type = item.slug === 'lyrics-downloader' ? 'downloader' : 'card';
+        const type = { 'lyrics-downloader': 'downloader', 'lyrics-card-generator': 'card',
+          'lyrics-translator': 'translator', 'song-finder-by-lyrics': 'song-finder' }[item.slug];
         const language = item.lang === 'en' ? 'en' : 'zh';
         await page.screenshot({ path: path.join(screenshotDir, type + '-' + language + '-' + device + '.png') });
       }
@@ -340,6 +357,159 @@ async function workflow(browser) {
   return searchData.results.find(track => track.hasSynced).id;
 }
 
+async function submitTool(page, selector, endpoint) {
+  const [response] = await Promise.all([
+    page.waitForResponse(item => new URL(item.url()).pathname === '/api/tools/' + endpoint &&
+      item.request().method() === 'POST', { timeout: 90000 }),
+    page.locator(selector).click()
+  ]);
+  const data = await response.json();
+  assert.equal(response.status(), 200, JSON.stringify(data));
+  assert.equal(response.headers()['cache-control'], 'no-store');
+  return data;
+}
+
+async function phaseTwoWorkflow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await interceptAnalytics(context);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const page = await context.newPage();
+  const errors = monitor(page);
+  const messages = [];
+  const privateLine = 'PhaseTwoPrivateLyric — pale lantern on the river';
+  const privateSnippet = 'PhaseTwoPrivateSnippet inaccurately remembered';
+  const emptySnippet = 'PhaseTwoPrivateEmpty discard all fabricated matches';
+  const lrcText = `[00:01.27] ${privateLine}\n[00:09.40][00:19.65] The river keeps its own time`;
+
+  await page.goto(base + '/lyrics-translator/');
+  await page.locator('#translator-file').setInputFiles({
+    name: 'phase-two-private.lrc', mimeType: 'text/plain', buffer: Buffer.from(lrcText)
+  });
+  await page.waitForFunction(() => document.querySelector('#translator-count').textContent.startsWith('2 /'));
+  await page.locator('#translator-title').fill('PhaseTwoPrivateTitle');
+  await page.locator('#translator-artist').fill('PhaseTwoPrivateArtist');
+  await page.locator('#translator-language').selectOption('ja');
+  await page.locator('#translator-notes').check();
+  const first = await submitTool(page, '#translator-form [type=submit]', 'lyrics-translate');
+  assert.equal(first.cached, false);
+  assert.deepEqual(first.lines.map(line => line.timestamp), ['[00:01.27]', '[00:09.40][00:19.65]']);
+  await page.locator('#translation-lines li').first().waitFor();
+  assert.equal(await page.locator('#translation-lines time').first().textContent(), '[00:01.27]');
+  assert.equal(await page.locator('#translation-lines li').count(), 2);
+  await page.locator('#translation-tab-pairs').press('ArrowRight');
+  assert(await page.locator('#translation-lrc').isVisible());
+  assert.match(await page.locator('#translation-lrc pre').textContent(), /^\[00:01\.27\].+ \/ 訳文 1/m);
+  await page.locator('#translation-alternate').check();
+  assert.match(await page.locator('#translation-lrc pre').textContent(), /\n\[00:01\.27\] 訳文 1/);
+  await page.locator('#translation-tab-txt').click();
+  assert(await page.locator('#translation-txt').isVisible());
+  assert(!(await page.locator('#translation-txt pre').textContent()).includes('[00:01.27]'));
+  await page.locator('#translation-tab-meaning').click();
+  assert(await page.locator('#translation-meaning').isVisible());
+  assert.match(await page.locator('#translation-meaning').textContent(), /穏やか.*音の反復/);
+  await page.locator('#translation-copy').click();
+  await page.waitForFunction(() => window.__toolEvents.some(event => event.name === 'tool_copy'));
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /PhaseTwoPrivateLyric.+\n訳文 1/);
+
+  const lrc = await download(page, '#translation-save-lrc');
+  assert(lrc.name.endsWith('.lrc'));
+  assert(lrc.bytes.toString().includes('[00:09.40][00:19.65] 訳文 2'));
+  const txt = await download(page, '#translation-save-txt');
+  assert(txt.name.endsWith('.txt'));
+  assert(!txt.bytes.toString().includes('[00:'));
+  await page.locator('#translator-timestamps').uncheck();
+  assert(await page.locator('#translation-save-lrc').isDisabled());
+  await page.locator('#translator-timestamps').check();
+
+  const repeated = await submitTool(page, '#translator-form [type=submit]', 'lyrics-translate');
+  assert.equal(repeated.cached, true);
+  await page.locator('#translation-tab-pairs').click();
+  await page.locator('#translation-lines button').nth(1).click();
+  assert.equal(await page.locator('#translation-lines button[aria-pressed=true]').count(), 1);
+  const translatorPage = pages.find(item => item.url === '/lyrics-translator/');
+  messages.push(...await observedEvents(page, translatorPage, 'desktop'));
+  await Promise.all([page.waitForURL(base + '/lyrics-card-generator/'), page.locator('#translation-card').click()]);
+  assert.equal(await page.locator('[data-mode=bilingual]').getAttribute('aria-selected'), 'true');
+  assert.equal(await page.locator('#card-lyrics').inputValue(), 'The river keeps its own time');
+  assert.equal(await page.locator('#card-translation').inputValue(), '訳文 2');
+  assert.equal(await page.locator('#card-title').inputValue(), 'PhaseTwoPrivateTitle');
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('notchmuse.tool_handoff.v1')), null);
+
+  await page.goto(base + '/lyrics-translator/');
+  await page.locator('#translator-lyrics').fill(lrcText);
+  await page.locator('#translator-language').selectOption('ja');
+  await submitTool(page, '#translator-form [type=submit]', 'lyrics-translate');
+  await Promise.all([page.waitForURL(base + '/lrc-tools/'), page.locator('#translation-edit').click()]);
+  assert.match(await page.locator('#shift-input').inputValue(), /\[00:01\.27\] .* \/ 訳文 1/);
+
+  await page.goto(base + '/song-finder-by-lyrics/');
+  const catalog = await submitTool(page, '[data-finder-sample=exact]', 'song-finder');
+  assert.equal(catalog.usedLlm, false);
+  assert.equal(catalog.provider, 'catalog');
+  const selectedTrack = catalog.results.find(result => /^the beatles$/i.test(result.artist));
+  assert(selectedTrack?.lrclibId);
+  const beatles = page.locator(`.song-result[data-lyric-id="${selectedTrack.lrclibId}"]`);
+  await beatles.waitFor();
+  assert.match(await beatles.textContent(), /Verified Lyrics Match · 100%/);
+  assert.match(await beatles.locator('mark').textContent(), /here comes the sun/i);
+  for (const [label, origin] of [['Apple Music', 'https://music.apple.com/'], ['Spotify', 'https://open.spotify.com/'],
+    ['YouTube Music', 'https://music.youtube.com/']]) {
+    assert((await beatles.getByRole('link', { name: label }).getAttribute('href')).startsWith(origin));
+  }
+  assert((await beatles.locator('img').getAttribute('src')).startsWith('/api/tools/artwork-img?url='));
+  await Promise.all([page.waitForURL(base + '/lyrics-downloader/'), beatles.locator('[data-finder-action=lyrics_downloader]').click()]);
+  await page.locator('.lyric-line').first().waitFor();
+  assert.match(await page.locator('#lyrics-query').inputValue(), /here comes the sun.*beatles/i);
+  assert.match(await page.locator('#track-header h3').textContent(), /here comes the sun/i);
+  await Promise.all([page.waitForURL(base + '/lyrics-translator/'), page.locator('#translate-lyrics').click()]);
+  assert.match(await page.locator('#translator-lyrics').inputValue(), /\[\d+:/);
+  assert.match(await page.locator('#translator-artist').inputValue(), /beatles/i);
+
+  await page.goto(base + '/song-finder-by-lyrics/');
+  await page.locator('#finder-snippet').fill(privateSnippet);
+  const recovered = await submitTool(page, '#finder-form [type=submit]', 'song-finder');
+  assert.equal(recovered.usedLlm, true);
+  assert.equal(recovered.results.length, 1);
+  assert.equal(recovered.results[0].title.toLowerCase(), 'yellow');
+  assert.equal(recovered.results[0].verification, 'catalog_verified');
+  const yellow = page.locator('.song-result').filter({ hasText: 'Coldplay' });
+  assert.match(await yellow.textContent(), /Catalog Verified/);
+  assert.equal(await page.getByText('Fabricated Fixture Anthem', { exact: true }).count(), 0);
+  const finderPage = pages.find(item => item.url === '/song-finder-by-lyrics/');
+  messages.push(...await observedEvents(page, finderPage, 'desktop'));
+  await Promise.all([page.waitForURL(base + '/lyrics-translator/'), yellow.locator('[data-finder-action=lyrics_translator]').click()]);
+  assert.match(await page.locator('#translator-title').inputValue(), /yellow/i);
+  assert.match(await page.locator('#translator-lyrics').inputValue(), /look at the stars/i);
+  assert.match(await page.locator('#translation-status').textContent(), /imported/i);
+  assert(await page.locator('#translator-track img').isVisible());
+
+  await page.goto(base + '/song-finder-by-lyrics/');
+  await page.locator('#finder-snippet').fill(privateSnippet);
+  const cached = await submitTool(page, '#finder-form [type=submit]', 'song-finder');
+  assert(cached.cached && !cached.usedLlm);
+  await Promise.all([page.waitForURL(base + '/lyrics-card-generator/'), yellow.locator('[data-finder-action=lyrics_card_generator]').click()]);
+  assert.match(await page.locator('#card-title').inputValue(), /yellow/i);
+  assert.match(await page.locator('#card-lyrics').inputValue(), /look at the stars/i);
+
+  await page.goto(base + '/song-finder-by-lyrics/');
+  await page.locator('#finder-snippet').fill(emptySnippet);
+  const empty = await submitTool(page, '#finder-form [type=submit]', 'song-finder');
+  assert(empty.usedLlm && empty.honestEmpty);
+  assert.deepEqual(empty.results, []);
+  assert.match(await page.locator('#finder-status').textContent(), /couldn’t verify a matching song/);
+  messages.push(...await observedEvents(page, finderPage, 'desktop'));
+
+  const telemetry = JSON.stringify(messages);
+  for (const marker of [privateLine, privateSnippet, emptySnippet, 'PhaseTwoPrivateTitle', 'PhaseTwoPrivateArtist',
+    'phase-two-private.lrc', '訳文 1', 'Fabricated Fixture Anthem', 'The Beatles', 'Coldplay']) {
+    assert(!telemetry.includes(marker), 'Private request and result content omitted from analytics');
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log('PASS: translator tabs, lossless timings, clipboard, LRC/TXT files, bilingual card and timing handoffs');
+  console.log('PASS: live Layer 1 lyrics/artwork/links, mock LLM recovery and verification, honest empty, three finder handoffs and private telemetry');
+}
+
 async function checkAPI(browser, id) {
   const context = await browser.newContext({ extraHTTPHeaders: { 'CF-Connecting-IP': '192.0.2.71' } });
   const api = context.request;
@@ -388,16 +558,19 @@ async function checkNoJS(browser) {
     await page.close();
   }
   await context.close();
-  console.log('PASS: all four tool pages remain readable with JavaScript disabled');
+  console.log('PASS: all eight tool pages remain readable with JavaScript disabled');
 }
 
 (async () => {
   if (screenshotDir) await fs.mkdir(screenshotDir, { recursive: true });
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = await chromium.launch({ headless: true,
+    ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : { channel: 'chrome' })
+  });
   try {
     await checkPages(browser);
-    await checkAPI(browser, await workflow(browser));
     await checkNoJS(browser);
+    await phaseTwoWorkflow(browser);
+    await checkAPI(browser, await workflow(browser));
   } finally {
     await browser.close();
   }

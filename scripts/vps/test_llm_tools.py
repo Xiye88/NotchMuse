@@ -1,0 +1,377 @@
+"""Run the stdlib tests, or start the loopback fixture for the Playwright suites."""
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing, redirect_stderr
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlsplit
+from urllib.request import Request, urlopen
+import hashlib
+import io
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+
+from llm_tools import Catalog, LLMTools, ToolError, _lyric_match, canonical_translation_key
+import site_server
+
+HERE = Path(__file__).resolve().parent
+EXAMPLE = HERE / "llm-config.example.json"
+COVER = "https://is1-ssl.mzstatic.com/music/mock/100x100bb.jpg"
+YELLOW = {
+    "id": 41, "trackName": "Yellow", "artistName": "Coldplay", "albumName": "Parachutes",
+    "duration": 267, "plainLyrics": "Look at the stars\nSee how they shine",
+    "syncedLyrics": "[00:10.20] Look at the stars\n[00:12.45] See how they shine",
+}
+SUN = {
+    "id": 42, "trackName": "Here Comes the Sun", "artistName": "The Beatles", "albumName": "Abbey Road",
+    "duration": 185, "plainLyrics": "Here comes the sun\nMorning on the pier",
+    "syncedLyrics": "[00:12.45] Here comes the sun\n[00:14.60] Morning on the pier",
+}
+TRACKS = (YELLOW, SUN)
+TRANSLATE = {"lyrics": "[00:01.10] First line\n[00:04.3][00:24.62] The second line.",
+             "targetLang": "ja", "includeNotes": True}
+
+
+class MockHandler(BaseHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+
+    def reply(self, payload, status=200, content_type="application/json"):
+        data = json.dumps(payload, ensure_ascii=False).encode() if content_type == "application/json" else payload
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        parts = urlsplit(self.path)
+        query = {k: v[0].casefold() for k, v in parse_qs(parts.query).items()}
+        if parts.path == "/api/search":
+            if query.get("q") == "here comes the sun":
+                return self.reply([SUN])
+            if query.get("q", "").startswith("yellow"):
+                return self.reply([YELLOW])
+            return self.reply([row for row in TRACKS if
+                               row["trackName"].casefold() == query.get("track_name") and
+                               row["artistName"].casefold() == query.get("artist_name")])
+        if parts.path.startswith("/api/get/"):
+            return self.reply(next((row for row in TRACKS if parts.path.endswith(f"/{row['id']}")), {}))
+        if parts.path == "/itunes":
+            return self.reply({"results": [
+                row | {"collectionName": row["albumName"], "artworkUrl100": COVER, "trackId": row["id"],
+                       "trackTimeMillis": row["duration"] * 1000}
+                for row in TRACKS if row["trackName"].casefold() in query.get("term", "")
+            ]})
+        self.reply({}, 404)
+
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        gemini = self.path.endswith(":generateContent")
+        self.server.calls.append((self.path, self.headers.get("x-goog-api-key"),
+                                  self.headers.get("Authorization"), data))
+        if self.path.startswith("/limited/"):
+            return self.reply({}, 429)
+        if gemini:
+            prompt = data["contents"][0]["parts"][0]["text"]
+            system = data["systemInstruction"]["parts"][0]["text"]
+        else:
+            prompt = data["messages"][1]["content"]
+            system = data["messages"][0]["content"]
+        if "Identify up to" in system:
+            candidates = [{"title": "Fabricated Fixture Anthem", "artist": "Invented Fixture Band"}]
+            if "discard all" not in json.loads(prompt)["snippet"].casefold():
+                candidates.append({"title": "Yellow", "artist": "Coldplay", "album_hint": "Parachutes"})
+            result = {"candidates": candidates}
+        else:
+            result = {
+                "detectedLang": "en", "translations": [] if "bad count" in prompt else
+                [f"訳文 {i}" for i, _ in enumerate(prompt.splitlines(), 1)],
+                "meaning": {"summary": "静かな夜の情景", "mood": ["穏やか"], "culturalNotes": ["音の反復"]},
+            }
+        content = json.dumps(result, ensure_ascii=False)
+        if gemini:
+            self.reply({"candidates": [{"content": {"parts": [{"text": content}]}}],
+                        "usageMetadata": {"promptTokenCount": 127, "candidatesTokenCount": 40,
+                                          "cachedContentTokenCount": 23}})
+        else:
+            self.reply({"choices": [{"message": {"content": content}}],
+                        "usage": {"prompt_tokens": 110, "completion_tokens": 30,
+                                  "prompt_tokens_details": {"cached_tokens": 20}}})
+
+
+def config_for(port):
+    config = json.loads(EXAMPLE.read_text())
+    base = f"http://127.0.0.1:{port}"
+    for provider, suffix in (("gemini", "/gemini/v1beta"), ("deepseek", "/openai/v1")):
+        config["providers"][provider]["base_url"] = base + suffix
+        config["providers"][provider]["api_key_env"] = "NOTCHMUSE_MOCK_CREDENTIAL"
+    return config
+
+
+def make_server(handler=MockHandler):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server.calls = []
+    return server
+
+
+def serve_mock(config_path):
+    with make_server() as server:
+        config = config_for(server.server_port)
+        for tool in config["tools"].values():
+            tool["primary"] = {"provider": "deepseek", "model": "deepseek-flash", "free_tier": True}
+        Path(config_path).write_text(json.dumps(config))
+        print(server.server_port, flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+class ToolTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mock = make_server()
+        cls.thread = threading.Thread(target=cls.mock.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.mock.shutdown()
+        cls.thread.join()
+        cls.mock.server_close()
+
+    def setUp(self):
+        self.directory = self.enterContext(tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parents[2]))
+        self.config_path = Path(self.directory) / "llm-config.json"
+        self.db_path = Path(self.directory) / "tools_cache.sqlite"
+        self.config = config_for(self.mock.server_port)
+        self.save_config()
+        self.mock.calls.clear()
+        self.enterContext(patch.dict(os.environ, {"NOTCHMUSE_MOCK_CREDENTIAL": "local-fixture"}))
+        self.base = f"http://127.0.0.1:{self.mock.server_port}"
+        self.enterContext(patch.multiple(site_server, LRCLIB=self.base + "/api", ITUNES=self.base + "/itunes"))
+        self.enterContext(patch.object(site_server, "_cache", site_server.OrderedDict()))
+        self.service = LLMTools(Catalog(site_server.lrclib_search, site_server.music_search),
+                                self.config_path, self.db_path)
+
+    def save_config(self):
+        tmp = self.config_path.with_suffix(".new")
+        tmp.write_text(json.dumps(self.config))
+        tmp.replace(self.config_path)
+
+    def rows(self, query, params=()):
+        with closing(sqlite3.connect(self.db_path)) as db:
+            return db.execute(query, params).fetchall()
+
+    def post(self, body=None, ip="192.0.2.70"):
+        return self.service.translate_lyrics(TRANSLATE if body is None else body, ip)
+
+    def error(self, code, action):
+        with self.assertRaisesRegex(ToolError, f"^{code}$") as caught:
+            action()
+        return caught.exception.status
+
+    def test_config_hot_reload_explicit_and_environment_keys(self):
+        self.assertEqual(self.post()["provider"], "gemini")
+        self.assertEqual(self.mock.calls[-1][1], "local-fixture")
+        self.config["tools"]["lyrics_translator"]["primary"] = {
+            "provider": "deepseek", "model": "deepseek-flash", "free_tier": False}
+        self.config["providers"]["deepseek"]["api_key"] = "explicit-fixture"
+        self.save_config()
+        self.assertEqual(self.post(TRANSLATE | {"targetLang": "zh-Hans"})["provider"], "deepseek")
+        self.assertEqual(self.mock.calls[-1][2], "Bearer explicit-fixture")
+        self.assertEqual(self.mock.calls[-1][3]["response_format"], {"type": "json_object"})
+        self.config_path.write_text("{")
+        self.assertEqual(self.error("llm_not_configured", lambda: self.post(TRANSLATE | {"targetLang": "fr"})), 503)
+        self.assertTrue(self.post()["cached"])
+
+    def test_canonical_web_app_key_vectors(self):
+        digest = hashlib.sha256("first line\nthe second line.".encode()).hexdigest()
+        web = canonical_translation_key(" ＷＡＶＥ ", "THE    Artist", 181, ["First line", "The second line."], "ja", True)
+        app = canonical_translation_key("wave", "the artist", 180.6, ["  FIRST  LINE  ", "THE SECOND LINE."], "ja", True)
+        self.assertEqual(web, f"track:wave|the artist|180|ja|notes=1|{digest[:16]}")
+        self.assertEqual(web, app)
+        self.assertEqual(canonical_translation_key("", "artist", 181, ["First line", "The second line."], "ja", False),
+                         f"text:{digest[:32]}|ja|notes=0")
+
+    def test_cache_and_lossless_timestamps_with_changes(self):
+        first = self.post()
+        self.assertFalse(first["cached"])
+        self.assertEqual([line["timestamp"] for line in first["lines"]], ["[00:01.10]", "[00:04.3][00:24.62]"])
+        self.assertEqual(first["meaning"]["mood"], ["穏やか"])
+        payload = self.mock.calls[-1][3]
+        self.assertEqual(payload["generationConfig"]["responseMimeType"], "application/json")
+        self.assertEqual(payload["contents"][0]["parts"][0]["text"], "1. First line\n2. The second line.")
+        new = self.post(TRANSLATE | {"lyrics": "[ar:example]\n[0:06.100] FIRST LINE\nThe second line."})
+        self.assertTrue(new["cached"])
+        self.assertEqual([line["timestamp"] for line in new["lines"]], ["[0:06.100]", None])
+        self.assertEqual(new["lines"][0]["original"], "FIRST LINE")
+        self.assertEqual(len(self.mock.calls), 1)
+        cache, = self.rows("SELECT payload_json, hit_count, expires_at - created_at FROM translation_cache")
+        self.assertNotIn("First line", cache[0])
+        self.assertEqual(set(json.loads(cache[0])), {"detectedLang", "lines", "meaning"})
+        self.assertEqual(cache[1:], (1, 30 * 86400))
+        self.assertEqual(self.rows("SELECT cache_hit, used_llm, estimated_cost_usd FROM llm_usage_ledger"), [(0, 1, 0), (1, 0, 0)])
+        self.assertGreater(self.rows("SELECT reference_cost_usd FROM llm_usage_ledger")[0][0], 0)
+
+    def test_cache_expiry(self):
+        self.post()
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute("UPDATE translation_cache SET expires_at = 0")
+        self.assertFalse(self.post()["cached"])
+        self.assertEqual(len(self.mock.calls), 2)
+
+    def test_429_fallback_and_paid_usage(self):
+        self.config["providers"]["gemini"]["base_url"] = self.base + "/limited/v1"
+        limits = self.config["tools"]["lyrics_translator"]
+        limits["daily_llm_limit"] = 1
+        limits["fallback"] = {"provider": "deepseek", "model": "deepseek-flash", "free_tier": False}
+        self.save_config()
+        self.assertEqual(self.post()["provider"], "deepseek")
+        self.assertEqual(len(self.mock.calls), 2)
+        self.assertEqual(self.rows("SELECT provider, success, request_start FROM llm_usage_ledger"),
+                         [("gemini", 0, 1), ("deepseek", 1, 0)])
+        paid, = self.rows("SELECT input_tokens, output_tokens, cached_tokens, estimated_cost_usd, reference_cost_usd "
+                          "FROM llm_usage_ledger WHERE provider = 'deepseek'")
+        expected = (90 * .15 + 20 * .003 + 30 * .60) / 1_000_000
+        self.assertEqual(paid[:3], (110, 30, 20))
+        self.assertAlmostEqual(paid[3], expected)
+        self.assertEqual(paid[3], paid[4])
+        self.assertEqual(self.error("daily_limit_reached", lambda: self.post(TRANSLATE | {"targetLang": "fr"})), 429)
+
+    def test_rate_windows_do_not_charge_cache_hits(self):
+        self.config["rate_limits"]["per_min"] = 1
+        self.save_config()
+        self.post()
+        self.assertTrue(self.post()["cached"])
+        different = TRANSLATE | {"targetLang": "de"}
+        self.assertEqual(self.error("rate_limited", lambda: self.post(different)), 429)
+        self.assertFalse(self.post(different, "192.0.2.80")["cached"])
+        self.assertEqual(len(self.mock.calls), 2)
+
+    def test_input_limits_and_bad_translation_count(self):
+        for data, code in (
+            ({}, "invalid_input"), (TRANSLATE | {"targetLang": []}, "invalid_input"),
+            (TRANSLATE | {"targetLang": "zz"}, "invalid_input"), (TRANSLATE | {"lyrics": "[ar:Name]"}, "invalid_input"),
+            (TRANSLATE | {"lyrics": "a" * 4501}, "input_too_large"),
+            (TRANSLATE | {"lyrics": "xx\n" * 121}, "input_too_large"),
+            (TRANSLATE | {"lyrics": "bad count"}, "invalid_llm_response"),
+        ):
+            with self.subTest(code=code):
+                self.error(code, lambda: self.post(data))
+        self.assertFalse(self.rows("SELECT cache_key FROM translation_cache"))
+        self.assertEqual(self.rows("SELECT input_tokens, success FROM llm_usage_ledger WHERE used_llm=1"), [(127, 0)])
+        self.error("invalid_input", lambda: self.service.find_song_by_lyrics({"snippet": "short"}, "127.0.0.1"))
+        self.error("invalid_input", lambda: self.service.find_song_by_lyrics({"snippet": "x" * 301}, "127.0.0.1"))
+
+    def test_paid_daily_and_monthly_budget_reservations(self):
+        route = self.config["tools"]["lyrics_translator"]["primary"]
+        route["free_tier"] = False
+        self.config["budgets"]["daily_usd"] = 0.00001
+        self.save_config()
+        self.assertEqual(self.error("budget_exceeded", self.post), 503)
+        self.config["budgets"] = {"daily_usd": 1, "monthly_usd": 0.00001}
+        self.save_config()
+        self.assertEqual(self.error("budget_exceeded", self.post), 503)
+        self.assertFalse(self.mock.calls)
+        self.config["budgets"] = {"daily_usd": 0.005, "monthly_usd": 1}
+        self.save_config()
+        with self.service.store.transaction() as db:
+            self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            def try_reserve(_):
+                try:
+                    return self.service.store.reserve("lyrics_translator", route, self.config["budgets"], 1000, .003, None)
+                except ToolError as error:
+                    return error.code
+            reservations = list(pool.map(try_reserve, range(5)))
+        self.assertEqual(reservations.count("budget_exceeded"), 4)
+
+    def test_layer_one_verified_lyrics_and_cache(self):
+        result = self.service.find_song_by_lyrics({"snippet": "Here comes the sun"}, "192.0.2.74")
+        row, = result["results"]
+        self.assertFalse(result["usedLlm"])
+        self.assertEqual((row["title"], row["verification"], row["lrclibId"]), ("Here Comes the Sun", "verified_lyrics", SUN["id"]))
+        self.assertEqual(row["excerpt"][row["matchStart"]:row["matchEnd"]], "Here comes the sun")
+        self.assertGreaterEqual(_lyric_match("Here coms the sun", SUN)[0], .78)
+        self.assertLess(_lyric_match("starscape", YELLOW)[0], .78)
+        self.assertTrue(row["hasSynced"] and row["artworkUrl"] and row["appleMusicUrl"])
+        self.assertIn("open.spotify.com/search", row["spotifySearchUrl"])
+        self.assertTrue(self.service.find_song_by_lyrics({"snippet": " HERE   COMES THE SUN "}, "192.0.2.74")["cached"])
+        self.assertFalse(self.mock.calls)
+        self.assertEqual(self.rows("SELECT expires_at-created_at, hit_count FROM song_finder_cache"), [(7 * 86400, 1)])
+
+    def test_layer_two_rejects_fabrications_and_returns_honest_empty(self):
+        key = "private approximate words from a fixture"
+        result = self.service.find_song_by_lyrics({"snippet": key}, "192.0.2.74")
+        self.assertTrue(result["usedLlm"])
+        row, = result["results"]
+        self.assertEqual((row["title"], row["verification"]), ("Yellow", "catalog_verified"))
+        self.assertNotIn("excerpt", row)
+        cached = self.service.find_song_by_lyrics({"snippet": key}, "192.0.2.74")
+        self.assertTrue(cached["cached"])
+        self.assertFalse(cached["usedLlm"])
+        result = self.service.find_song_by_lyrics({"snippet": "discard all songs for a fixture"}, "192.0.2.74")
+        self.assertTrue(result["usedLlm"] and result["honestEmpty"])
+        self.assertEqual(result["results"], [])
+        cache_rows = self.rows("SELECT cache_key, payload_json FROM song_finder_cache")
+        self.assertEqual(len(cache_rows), 1)
+        self.assertNotIn(key, str(cache_rows))
+        self.assertNotIn("192.0.2.74", str(self.rows("SELECT * FROM llm_usage_ledger")))
+
+    def test_http_no_store_body_limit_and_private_logs(self):
+        logs = io.StringIO()
+        with patch.object(site_server, "_llm_tools", self.service), redirect_stderr(logs), make_server(site_server.SiteHandler) as server:
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            try:
+                url = f"http://127.0.0.1:{server.server_port}/api/tools/lyrics-translate?private-query-marker"
+                headers = {"Content-Type": "application/json", "CF-Connecting-IP": "192.0.2.90"}
+                raw = json.dumps(TRANSLATE | {"lyrics": "private-body-marker"}).encode()
+                with urlopen(Request(url, raw, headers)) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.headers["Cache-Control"], "no-store")
+                for raw, expected in ((b" " * 32769, 413), (b"{broken", 400), (b"[]", 400), (b'{"lyrics":"\\ud800"}', 400)):
+                    with self.assertRaises(HTTPError) as caught:
+                        urlopen(Request(url, raw, headers))
+                    with caught.exception as response:
+                        self.assertEqual(response.code, expected)
+                        self.assertEqual(response.headers["Cache-Control"], "no-store")
+            finally:
+                server.shutdown()
+                thread.join()
+        for text in ("private-query-marker", "private-body-marker", "192.0.2.90"):
+            self.assertNotIn(text, logs.getvalue())
+
+    def test_usage_report_deduplicates_fallback_and_looks_back(self):
+        self.config["providers"]["gemini"]["base_url"] = self.base + "/limited/v1"
+        self.config["tools"]["lyrics_translator"]["fallback"] = {
+            "provider": "deepseek", "model": "deepseek-flash", "free_tier": False}
+        self.save_config()
+        self.post()
+        self.post()
+        with closing(sqlite3.connect(self.db_path)) as db, db:
+            db.execute("UPDATE llm_usage_ledger SET date_utc='2000-01-01' WHERE cache_hit=1")
+        result = subprocess.run([sys.executable, str(HERE / "llm_usage_report.py"), "--db", str(self.db_path), "--days", "7"],
+                                capture_output=True, check=True, text=True).stdout
+        row = next(line for line in result.splitlines() if line.startswith("lyrics_translator"))
+        self.assertEqual(row.split()[1:7], ["1", "1", "0", "0.0%", "100.0%", "110"])
+        self.assertIn("deepseek / deepseek-flash", result)
+        self.assertIn("gemini / gemini-2.5-flash-lite", result)
+        self.assertNotIn("First line", result)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--serve-mock":
+        serve_mock(sys.argv[2])
+    else:
+        unittest.main(verbosity=2)

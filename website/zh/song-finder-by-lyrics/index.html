@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>歌词找歌 — 凭一句歌词识别歌曲 | NotchMuse</title>
+  <meta name="description" content="记得一句歌词就能找歌，拼写不确定也可以试试。查看已核实的歌词匹配、歌曲信息和播放入口，继续下载歌词。">
+  <link rel="canonical" href="https://notchmuse.com/zh/song-finder-by-lyrics/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/song-finder-by-lyrics/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/song-finder-by-lyrics/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/song-finder-by-lyrics/">
+  <meta property="og:title" content="歌词找歌 — 凭一句歌词识别歌曲 | NotchMuse">
+  <meta property="og:description" content="记得一句歌词就能找歌，拼写不确定也可以试试。查看已核实的歌词匹配、歌曲信息和播放入口，继续下载歌词。">
+  <meta property="og:url" content="https://notchmuse.com/zh/song-finder-by-lyrics/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="歌词找歌 — 凭一句歌词识别歌曲 | NotchMuse">
+  <meta name="twitter:description" content="记得一句歌词就能找歌，拼写不确定也可以试试。查看已核实的歌词匹配、歌曲信息和播放入口，继续下载歌词。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=16">
+  <link rel="stylesheet" href="/guides.css?v=5">
+  <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/tools-common.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "歌词找歌",
+  "url": "https://notchmuse.com/zh/song-finder-by-lyrics/",
+  "description": "记得一句歌词就能找歌，拼写不确定也可以试试。查看已核实的歌词匹配、歌曲信息和播放入口，继续下载歌词。",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "zh-Hans",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "首页",
+      "item": "https://notchmuse.com/zh/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "歌词找歌",
+      "item": "https://notchmuse.com/zh/song-finder-by-lyrics/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "已验证歌词匹配是什么意思？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "歌词片段已与 LRCLIB 的歌词比对，百分比表示文本相似度。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "曲库已核实是什么意思？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "LRCLIB 或 iTunes 能核实歌名和歌手，但现有歌词尚不足以确认你输入的片段。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "始终找不到歌怎么办？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以加上更有辨识度的词或另一句歌词，也可以检查拼写。未核实的候选不会显示。"
+      }
+    }
+  ]
+}
+  </script>
+  <script src="/posthog-init.js?v=2" defer></script>
+</head>
+<body class="guide-page tool-page tool-song-finder" data-private-tool data-download-version="0.9.0" data-tool-pillar="music_discovery" data-tool-name="song_finder_by_lyrics">
+  <a class="skip-link" href="#tool-workspace">跳到工具</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
+      <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
+      <a class="language-toggle" id="language-toggle" href="/song-finder-by-lyrics/" lang="en">English</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">歌词找歌</span></nav>
+      <h1>歌词找歌</h1>
+      <p class="lead">输入记得的歌词片段，核对匹配的歌曲。</p>
+    </header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">请启用 JavaScript 使用此工具。下方指南和常见问题可以直接阅读。</p></noscript>
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="finder-input-title">
+          <form id="finder-form" class="tool-studio-form" autocomplete="off">
+            <h2 id="finder-input-title">还记得哪句歌词？</h2>
+            <label class="tool-field">歌词片段
+              <textarea id="finder-snippet" rows="4" minlength="6" maxlength="300" required placeholder="记得几个词、半句副歌，或大概的拼法？" aria-describedby="finder-count finder-privacy"></textarea>
+            </label>
+            <p class="tool-meta tool-counter" id="finder-count">0 / 300 字符</p>
+            <div class="tool-chips" aria-label="试搜歌词片段">
+              <button class="tool-chip" type="button" data-finder-sample="exact">英语</button>
+              <button class="tool-chip" type="button" data-finder-sample="typo">拼写有误的英语</button>
+              <button class="tool-chip" type="button" data-finder-sample="zh">中文</button>
+              <button class="tool-chip" type="button" data-finder-sample="ja">日语</button>
+            </div>
+            <label class="tool-field">语言提示（可选）<select id="finder-language"><option value="auto">自动检测</option><option value="en">英语</option><option value="zh">中文</option><option value="ja">日语</option><option value="ko">韩语</option><option value="es">西班牙语</option><option value="id-ms">印度尼西亚语 / 马来语</option></select></label>
+            <div class="tool-actions"><button class="button button-small" type="submit">查找歌曲</button></div>
+            <p class="tool-note" id="finder-privacy">歌词片段仅用于检索音乐曲库，必要时用于推测候选歌曲，不会写入统计或服务器日志。</p>
+          </form>
+        </section>
+        <section class="tool-panel" aria-labelledby="finder-results-title">
+          <h2 id="finder-results-title">匹配歌曲</h2>
+          <p class="tool-status" id="finder-status" role="status"></p>
+          <div class="tool-skeleton" id="finder-loading" hidden aria-hidden="true"><span></span><span></span><span></span></div>
+          <div id="finder-empty" class="tool-empty">
+            <h3>从你记得最清楚的一句开始</h3>
+            <p class="tool-meta">结果会标明歌词是否匹配，以及歌曲是否已在曲库核实。</p>
+          </div>
+          <div class="song-results" id="finder-results" hidden></div>
+        </section>
+      </div>
+      <aside class="tool-banner" aria-label="NotchMuse 桌面应用">
+        <p><strong>找到歌了？用 NotchMuse 在播放时查看歌词。</strong></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="song-finder-banner" data-platform="mac">下载 Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.exe" data-download-placement="song-finder-banner" data-platform="windows">下载 Windows .exe</a>
+        </div>
+      </aside>
+    </div>
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>如何通过歌词找歌</h2>
+          <ol><li>输入最有辨识度的几个词。</li><li>如果知道歌词的语言，可以选择语言提示，然后点击查找歌曲。</li><li>对照已核实的歌词片段，再打开歌曲或完整歌词。</li></ol>
+        </section>
+        <section class="guide-section" id="verification">
+          <h2>如何验证歌曲匹配</h2>
+          <p>如果 LRCLIB 有歌词，我们会用实际歌词比对你的片段。曲库未找到高匹配度结果时，语言模型可以给出可能的歌曲，但每首候选都必须在 LRCLIB 或 iTunes 中核实后才能显示。</p>
+        </section>
+        <section class="guide-section" id="reference">
+          <h2>找歌技巧</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th scope="col">你记得什么</th><th scope="col">可以怎么搜</th></tr></thead>
+              <tbody><tr><th scope="row">一句常见短语</th><td>加上另一句歌词或较少见的词。</td></tr><tr><th scope="row">只记得读音</th><td>按听到的读音拼写，并选一个可能的语言。</td></tr><tr><th scope="row">重复的副歌</th><td>把前后记得的词也加上，组成更长的片段。</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>常见问题</h2>
+          <details><summary>已验证歌词匹配是什么意思？</summary><p>歌词片段已与 LRCLIB 的歌词比对，百分比表示文本相似度。</p></details>
+<details><summary>曲库已核实是什么意思？</summary><p>LRCLIB 或 iTunes 能核实歌名和歌手，但现有歌词尚不足以确认你输入的片段。</p></details>
+<details><summary>始终找不到歌怎么办？</summary><p>可以加上更有辨识度的词或另一句歌词，也可以检查拼写。未核实的候选不会显示。</p></details>
+        </section>
+      </article>
+    </div>
+    <section class="guide-section" aria-labelledby="related-tools">
+      <h2 id="related-tools">相关工具</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lyrics-downloader/"><h3>歌词下载器<span aria-hidden="true">→</span></h3><p>搜索歌词版本，导出 LRC、TXT 或 SRT。</p></a>
+<a class="guide-card" href="/zh/lyrics-translator/"><h3>歌词翻译器<span aria-hidden="true">→</span></h3><p>翻译歌词并导出带时间戳的双语 LRC。</p></a>
+<a class="guide-card" href="/zh/lyrics-card-generator/"><h3>歌词卡片生成器<span aria-hidden="true">→</span></h3><p>给歌词配上专辑封面，导出 PNG。</p></a>
+<a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>在浏览器中转换字幕、调整歌词时间。</p></a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="页脚导航">
+      <a href="/zh/lyrics-downloader/">歌词下载器</a><a href="/zh/lyrics-translator/">歌词翻译器</a><a href="/zh/song-finder-by-lyrics/">歌词找歌</a><a href="/zh/lyrics-card-generator/">歌词卡片生成器</a><a href="/zh/lrc-tools/">LRC 工具</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词、搜索内容或图片。 <a href="/zh/#privacy">隐私说明</a></p></div>
+    <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝统计</button><button type="button" class="button button-small" data-consent-accept>允许统计</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=1" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/song-finder-by-lyrics/song-finder-by-lyrics.js" defer></script>
+</body>
+</html>

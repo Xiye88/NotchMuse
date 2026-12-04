@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>歌词翻译器 — 双语歌词、LRC 与 TXT | NotchMuse</title>
+  <meta name="description" content="把歌词翻译成 12 种语言并保留 LRC 时间戳。逐行对照原文与译文，导出双语 LRC 或 TXT，或制作双语歌词卡片。">
+  <link rel="canonical" href="https://notchmuse.com/zh/lyrics-translator/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lyrics-translator/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lyrics-translator/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lyrics-translator/">
+  <meta property="og:title" content="歌词翻译器 — 双语歌词、LRC 与 TXT | NotchMuse">
+  <meta property="og:description" content="把歌词翻译成 12 种语言并保留 LRC 时间戳。逐行对照原文与译文，导出双语 LRC 或 TXT，或制作双语歌词卡片。">
+  <meta property="og:url" content="https://notchmuse.com/zh/lyrics-translator/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="歌词翻译器 — 双语歌词、LRC 与 TXT | NotchMuse">
+  <meta name="twitter:description" content="把歌词翻译成 12 种语言并保留 LRC 时间戳。逐行对照原文与译文，导出双语 LRC 或 TXT，或制作双语歌词卡片。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=16">
+  <link rel="stylesheet" href="/guides.css?v=5">
+  <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/tools-common.css">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "歌词翻译器",
+  "url": "https://notchmuse.com/zh/lyrics-translator/",
+  "description": "把歌词翻译成 12 种语言并保留 LRC 时间戳。逐行对照原文与译文，导出双语 LRC 或 TXT，或制作双语歌词卡片。",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "zh-Hans",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "首页",
+      "item": "https://notchmuse.com/zh/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "歌词翻译器",
+      "item": "https://notchmuse.com/zh/lyrics-translator/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "可以翻译 TXT 歌词吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。粘贴歌词或打开 TXT 文件，就能复制双语文本或下载双语 TXT。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "LRC 时间戳会变吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "开启保留时间戳时会沿用原始时间标签。没有时间戳的歌词可导出 TXT。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "能制作双语歌词卡片吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。在双语对照中选择最多六组歌词，再点击制作双语歌词卡片。"
+      }
+    }
+  ]
+}
+  </script>
+  <script src="/posthog-init.js?v=2" defer></script>
+</head>
+<body class="guide-page tool-page tool-translator" data-private-tool data-download-version="0.9.0" data-tool-pillar="lyrics_lab" data-tool-name="lyrics_translator">
+  <a class="skip-link" href="#tool-workspace">跳到工具</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
+      <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
+      <a class="language-toggle" id="language-toggle" href="/lyrics-translator/" lang="en">English</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">歌词翻译器</span></nav>
+      <h1>歌词翻译器</h1>
+      <p class="lead">逐行翻译歌词，保留原有时间戳，一次导出双语版本。</p>
+    </header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">请启用 JavaScript 使用此工具。下方指南和常见问题可以直接阅读。</p></noscript>
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="translator-input-title">
+          <form class="tool-studio-form" id="translator-form" autocomplete="off">
+            <h2 id="translator-input-title">待翻译歌词</h2>
+            <label class="tool-field" for="translator-lyrics">粘贴 LRC 或纯文本歌词
+              <textarea id="translator-lyrics" rows="5" required placeholder="[00:04.20] 脚步声回荡在木栈桥上" aria-describedby="translator-count translator-privacy"></textarea>
+            </label>
+            <p class="tool-meta tool-counter" id="translator-count">0 / 120 行 · 0 / 4500 字符</p>
+            <div class="tool-chips" aria-label="试用带时间戳的示例">
+              <button class="tool-chip" type="button" data-translation-sample="en">英语示例</button>
+              <button class="tool-chip" type="button" data-translation-sample="ja">日语示例</button>
+              <button class="tool-chip" type="button" data-translation-sample="zh">中文示例</button>
+            </div>
+            <label class="tool-field">或打开本地 .lrc / .txt 文件<input id="translator-file" type="file" accept=".lrc,.txt,text/plain"></label>
+            <div class="tool-field-pair">
+              <label class="tool-field">歌名（可选）<input id="translator-title" maxlength="200"></label>
+              <label class="tool-field">歌手（可选）<input id="translator-artist" maxlength="200"></label>
+            </div>
+            <label class="tool-field">目标语言<select id="translator-language"><option value="en">英语</option><option value="zh-Hans" selected>简体中文</option><option value="zh-Hant">繁體中文</option><option value="ja">日语</option><option value="ko">韩语</option><option value="es">西班牙语</option><option value="fr">法语</option><option value="de">德语</option><option value="pt">葡萄牙语</option><option value="it">意大利语</option><option value="id">印度尼西亚语</option><option value="ms">马来语</option></select></label>
+            <label class="tool-check"><input id="translator-timestamps" type="checkbox" checked>保留 [mm:ss.xx] 时间戳</label>
+            <label class="tool-check"><input id="translator-notes" type="checkbox">附上歌词含义与文化注释</label>
+            <div class="tool-actions"><button class="button button-small" type="submit">翻译歌词</button></div>
+            <p class="tool-note" id="translator-privacy">歌词只用于翻译请求，不会进入统计回放或日志。</p>
+          </form>
+        </section>
+        <section class="tool-panel tool-console tool-translation-output" aria-labelledby="translation-title">
+          <h2 id="translation-title">翻译预览</h2>
+          <div id="translator-track" class="track-header" hidden></div>
+          <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="翻译输出"><button type="button" role="tab" id="translation-tab-pairs" aria-controls="translation-pairs" aria-selected="true" tabindex="0" data-translation-tab="pairs">双语对照</button><button type="button" role="tab" id="translation-tab-lrc" aria-controls="translation-lrc" aria-selected="false" tabindex="-1" data-translation-tab="lrc">双语 .lrc</button><button type="button" role="tab" id="translation-tab-txt" aria-controls="translation-txt" aria-selected="false" tabindex="-1" data-translation-tab="txt">双语 .txt</button><button type="button" role="tab" id="translation-tab-meaning" aria-controls="translation-meaning" aria-selected="false" tabindex="-1" data-translation-tab="meaning">含义与文化</button></div>
+          <p class="tool-status" id="translation-status" role="status"></p>
+          <div class="tool-skeleton" id="translation-loading" hidden aria-hidden="true"><span></span><span></span><span></span></div>
+          <div id="translation-empty" class="tool-empty">
+            <h3>双语歌词会显示在这里</h3>
+            <p class="tool-meta">逐行对照、导出全部译文，或选择最多六组双语歌词制作卡片。</p>
+            <p class="tool-empty-example">[00:04.20] Footsteps echo down the wooden pier</p>
+          </div>
+          <div id="translation-pairs" role="tabpanel" aria-labelledby="translation-tab-pairs" hidden>
+            <p class="tool-status" id="translation-selection" role="status"></p>
+            <ul class="lyric-lines" id="translation-lines" aria-label="选择双语歌词"></ul>
+          </div>
+          <div id="translation-lrc" role="tabpanel" aria-labelledby="translation-tab-lrc" hidden>
+            <label class="tool-check"><input id="translation-alternate" type="checkbox">原文和译文分行显示</label>
+            <pre class="tool-raw" tabindex="0"></pre>
+          </div>
+          <div id="translation-txt" role="tabpanel" aria-labelledby="translation-tab-txt" hidden><pre class="tool-raw" tabindex="0"></pre></div>
+          <div id="translation-meaning" role="tabpanel" aria-labelledby="translation-tab-meaning" class="translation-notes" tabindex="0" hidden></div>
+          <div class="tool-actions" aria-label="导出双语歌词">
+            <button id="translation-copy" class="button button-small" type="button" disabled>复制双语歌词</button>
+            <button id="translation-save-lrc" class="button button-small button-quiet" type="button" disabled>下载 .lrc</button>
+            <button id="translation-save-txt" class="button button-small button-quiet" type="button" disabled>下载 .txt</button>
+          </div>
+          <div class="tool-actions" aria-label="在其他工具中继续">
+            <button id="translation-card" class="button button-small button-quiet" type="button" disabled>制作双语歌词卡片 →</button>
+            <a id="translation-edit" class="button button-small button-quiet" href="/zh/lrc-tools/" hidden>用 LRC 工具调整时间 →</a>
+          </div>
+        </section>
+      </div>
+      <aside class="tool-banner" aria-label="NotchMuse 桌面应用">
+        <p><strong>想在音乐播放时，在刘海或任务栏旁查看实时双语歌词？</strong></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg" data-download-placement="lyrics-translator-banner" data-platform="mac">下载 Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.exe" data-download-placement="lyrics-translator-banner" data-platform="windows">下载 Windows .exe</a>
+        </div>
+      </aside>
+    </div>
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>如何翻译歌词</h2>
+          <ol><li>粘贴纯文本或带时间戳的 LRC，也可以打开本地文件。</li><li>选择目标语言，按需勾选含义与文化注释。</li><li>逐行核对后下载 LRC 或 TXT，或选择最多六组歌词制作卡片。</li></ol>
+        </section>
+        <section class="guide-section" id="verification">
+          <h2>双语 LRC 如何保留时间戳</h2>
+          <p>翻译前会先读取 LRC 时间戳，翻译完成后将原时间戳加回对应行。合并格式把原文和译文放在同一行，分行格式则给两行标记相同的时间，显示方式取决于播放器。没有时间戳的歌词可导出 TXT。</p>
+        </section>
+        <section class="guide-section" id="reference">
+          <h2>支持的目标语言</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th scope="col">语言组</th><th scope="col">目标语言</th></tr></thead>
+              <tbody><tr><th scope="row">东亚</th><td>简体中文、繁體中文、日语、韩语</td></tr><tr><th scope="row">欧洲与美洲</th><td>英语、西班牙语、法语、德语、葡萄牙语、意大利语</td></tr><tr><th scope="row">东南亚</th><td>印度尼西亚语、马来语</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>常见问题</h2>
+          <details><summary>可以翻译 TXT 歌词吗？</summary><p>可以。粘贴歌词或打开 TXT 文件，就能复制双语文本或下载双语 TXT。</p></details>
+<details><summary>LRC 时间戳会变吗？</summary><p>开启保留时间戳时会沿用原始时间标签。没有时间戳的歌词可导出 TXT。</p></details>
+<details><summary>能制作双语歌词卡片吗？</summary><p>可以。在双语对照中选择最多六组歌词，再点击制作双语歌词卡片。</p></details>
+        </section>
+      </article>
+    </div>
+    <section class="guide-section" aria-labelledby="related-tools">
+      <h2 id="related-tools">相关工具</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lyrics-downloader/"><h3>歌词下载器<span aria-hidden="true">→</span></h3><p>搜索歌词版本，导出 LRC、TXT 或 SRT。</p></a>
+<a class="guide-card" href="/zh/song-finder-by-lyrics/"><h3>歌词找歌<span aria-hidden="true">→</span></h3><p>凭记住的几句歌词找歌。</p></a>
+<a class="guide-card" href="/zh/lyrics-card-generator/"><h3>歌词卡片生成器<span aria-hidden="true">→</span></h3><p>给歌词配上专辑封面，导出 PNG。</p></a>
+<a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>在浏览器中转换字幕、调整歌词时间。</p></a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="页脚导航">
+      <a href="/zh/lyrics-downloader/">歌词下载器</a><a href="/zh/lyrics-translator/">歌词翻译器</a><a href="/zh/song-finder-by-lyrics/">歌词找歌</a><a href="/zh/lyrics-card-generator/">歌词卡片生成器</a><a href="/zh/lrc-tools/">LRC 工具</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词、搜索内容或图片。 <a href="/zh/#privacy">隐私说明</a></p></div>
+    <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝统计</button><button type="button" class="button button-small" data-consent-accept>允许统计</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=1" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/lyrics-translator/lyrics-translator.js" defer></script>
+</body>
+</html>

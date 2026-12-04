@@ -6,6 +6,12 @@
       "api_key": "",
       "base_url": "https://generativelanguage.googleapis.com/v1beta"
     },
+    "cloudflare": {
+      "type": "openai_compatible",
+      "api_key_env": "CLOUDFLARE_AI_TOKEN",
+      "api_key": "",
+      "base_url": "https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1"
+    },
     "deepseek": {
       "type": "openai_compatible",
       "api_key_env": "DEEPSEEK_API_KEY",
@@ -14,6 +20,9 @@
     }
   },
   "pricing_per_million_usd": {
+    "@cf/google/gemma-4-26b-a4b-it": {"input": 0.0, "cached_input": 0.0, "output": 0.0},
+    "@cf/meta/llama-3.1-8b-instruct-fast": {"input": 0.0, "cached_input": 0.0, "output": 0.0},
+    "gemini-flash-lite-latest": {"input": 0.10, "cached_input": 0.01, "output": 0.40},
     "gemini-2.5-flash-lite": {"input": 0.10, "cached_input": 0.01, "output": 0.40},
     "gemini-3.5-flash-lite": {"input": 0.30, "cached_input": 0.03, "output": 2.50},
     "deepseek-flash": {"input": 0.15, "cached_input": 0.003, "output": 0.60}

@@ -288,7 +288,7 @@ def _cost(prices, usage):
             outputs * prices["output"]) / 1_000_000
 
 
-def provider_call(provider, model, key, system, content, max_output):
+def provider_call(provider, model, key, system, content, max_output, extra_body=None):
     base = provider["base_url"].rstrip("/")
     if provider["type"] == "gemini":
         url = f"{base}/models/{quote(model, safe='')}:generateContent"
@@ -307,11 +307,15 @@ def provider_call(provider, model, key, system, content, max_output):
             "response_format": {"type": "json_object"},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
         }
+        if isinstance(extra_body, dict):
+            for k, v in extra_body.items():
+                if k not in ("model", "messages"):
+                    body[k] = v
     request = Request(url, json.dumps(body, ensure_ascii=False).encode(), headers | {
         "Content-Type": "application/json", "Accept": "application/json",
     }, method="POST")
     try:
-        with build_opener(NoRedirect()).open(request, timeout=20) as response:
+        with build_opener(NoRedirect()).open(request, timeout=35) as response:
             data = json.loads(response.read(1024 * 1024))
     except HTTPError as error:
         error.close()
@@ -625,7 +629,8 @@ class LLMTools:
             request_id = request_id or row
             usage = (0, 0, 0)
             try:
-                raw, usage = provider_call(provider, route["model"], key, system, content, max_output)
+                raw, usage = provider_call(provider, route["model"], key, system, content, max_output,
+                                           extra_body=route.get("extra_body"))
                 payload = validate(_parse_model_json(raw))
             except ToolError as error:
                 reference = _cost(pricing, usage)

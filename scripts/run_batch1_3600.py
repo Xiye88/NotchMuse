@@ -57,14 +57,21 @@ def new_attempts(cache, since, seen):
             yield entry.name, receipt.get("status")
 
 
-def run(benchmark, cache, manifest, output, log, mode, since, seen):
+def quota_error(status, strict):
+    return status == 429 or (strict and status is not None and 500 <= status <= 599)
+
+
+def run(benchmark, cache, manifest, output, log, mode, since, seen, *,
+        profiles=VARIANTS, quality=False, strict_transport=False):
     with log.open("a", encoding="utf-8") as handle:
         args = [str(benchmark), "--round1", "--mode", mode,
-                "--catalog", str(manifest), "--profiles", str(VARIANTS),
+                "--catalog", str(manifest), "--profiles", str(profiles),
                 "--http-cache", str(cache), "--rows", str(output),
                 "--source-scope", "active-five", "--interval", "0.85",
                 "--concurrency", "2", "--workers", "12"]
-        if mode == "capture":
+        if quality:
+            args.extend(["--quality", "yes"])
+        if mode == "capture" and not strict_transport:
             # Reuse successful snapshots and preserve prior attempts when retrying.
             # The Swift transport backs off on 5xx. A new 429 pauses the run.
             args.extend(["--retry-failures", "yes"])
@@ -76,7 +83,7 @@ def run(benchmark, cache, manifest, output, log, mode, since, seen):
                 while proc.poll() is None:
                     if mode == "capture":
                         rejects = [(name, status) for name, status in new_attempts(cache, since, seen)
-                                   if status == 429]
+                                   if quota_error(status, strict_transport)]
                         if rejects:
                             raise RuntimeError(f"Paused at upstream HTTP response {rejects[0]}; progress retained")
                     try:
@@ -95,7 +102,7 @@ def run(benchmark, cache, manifest, output, log, mode, since, seen):
     print(summaries[-1], flush=True)
     if mode == "capture":
         rejects = [(name, status) for name, status in new_attempts(cache, since, seen)
-                   if status == 429]
+                   if quota_error(status, strict_transport)]
         if rejects:
             raise RuntimeError(f"Paused before the next shard after upstream response {rejects[0]}")
 
@@ -113,12 +120,13 @@ def main():
         execute(benchmark, cache, work)
 
 
-def execute(benchmark, cache, work):
-    header, *lines = CATALOG.read_bytes().rstrip(b"\n").split(b"\n")
+def execute(benchmark, cache, work, *, catalog_file=CATALOG, profiles=VARIANTS,
+            total=3600, shard_size=600, quality=False, strict_transport=False):
+    header, *lines = catalog_file.read_bytes().rstrip(b"\n").split(b"\n")
     catalog = {line.split(b"\t", 1)[0].decode(): line for line in lines}
-    if len(lines) != 3600 or len(catalog) != 3600:
-        raise ValueError("Expected the original catalog of 3,600 distinct recordings")
-    identity = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (benchmark, CATALOG, VARIANTS)}
+    if len(lines) != total or len(catalog) != total:
+        raise ValueError(f"Expected {total:,} distinct recordings in {catalog_file}")
+    identity = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (benchmark, catalog_file, profiles)}
     record = work / "manifest.json"
     if record.exists():
         manifest = json.loads(record.read_text())
@@ -127,17 +135,20 @@ def execute(benchmark, cache, work):
     else:
         manifest = {"sha256": identity, "started_ns": time.time_ns()}
         record.write_text(json.dumps(manifest, indent=2) + "\n")
-    since, seen = manifest["started_ns"], set()
+    since, seen = (0 if strict_transport else manifest["started_ns"]), set()
+    (cache / "v2").mkdir(parents=True, exist_ok=True)
     # An operator may relaunch after reviewing the frozen HTTP receipt. Count
     # prior attempts in the final audit without treating them as a new incident.
     previous = list(new_attempts(cache, since, seen))
+    if strict_transport and any(quota_error(status, True) for _, status in previous):
+        raise RuntimeError("A frozen HTTP 429/5xx receipt already failed the zero-error capture gate")
     if previous:
         print(f"Resuming with {len(previous)} previously frozen HTTP attempts", flush=True)
     shards = []
     identifiers = list(catalog)
-    for index in range(6):
+    for index, start in enumerate(range(0, total, shard_size)):
         name = f"shard-{index + 1:02}"
-        ids = identifiers[index * 600:(index + 1) * 600]
+        ids = identifiers[start:start + shard_size]
         output, part = work / f"{name}.jsonl", work / f"{name}-pending.jsonl"
         if not output.exists():
             saved = read_rows(work / f"{name}-checkpoint.jsonl")
@@ -154,7 +165,8 @@ def execute(benchmark, cache, work):
                 # Its complete batches are now preserved, so the next run uses a fresh file.
                 for stale in (part, part.with_suffix(".jsonl.partial")):
                     stale.unlink(missing_ok=True)
-                run(benchmark, cache, pending, part, work / f"{name}.log", "capture", since, seen)
+                run(benchmark, cache, pending, part, work / f"{name}.log", "capture", since, seen, profiles=profiles,
+                    quality=quality, strict_transport=strict_transport)
                 saved.update(read_rows(part))
             if saved.keys() != set(ids):
                 raise RuntimeError(f"{name} lacks complete rows")
@@ -162,7 +174,7 @@ def execute(benchmark, cache, work):
         if read_rows(output).keys() != set(ids):
             raise RuntimeError(f"{name} has invalid recording/profile coverage")
         shards.append(output)
-        print(f"{name} frozen: {len(shards) * 600}/3600 recordings", flush=True)
+        print(f"{name} frozen: {min(start + shard_size, total)}/{total} recordings", flush=True)
     combined = work / "capture.jsonl"
     if not combined.exists():
         with combined.with_suffix(".next").open("wb") as handle:
@@ -173,7 +185,8 @@ def execute(benchmark, cache, work):
         combined.with_suffix(".next").replace(combined)
     replay = work / "replay.jsonl"
     if not replay.exists():
-        run(benchmark, cache, CATALOG, replay, work / "replay.log", "replay", since, seen)
+        run(benchmark, cache, catalog_file, replay, work / "replay.log", "replay", since, seen,
+            profiles=profiles, quality=quality, strict_transport=strict_transport)
     print("Full replay complete; run the report verifier to compare every record.", flush=True)
 
 

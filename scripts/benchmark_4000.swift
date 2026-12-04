@@ -5,7 +5,9 @@ import LyricsCore
 final class BenchmarkTrace: @unchecked Sendable {
     let provider: String
 
-    init(provider: String) { self.provider = provider }
+    let inspectQuality: Bool
+
+    init(provider: String, inspectQuality: Bool = false) { self.provider = provider; self.inspectQuality = inspectQuality }
     struct Candidate: Encodable {
         let title: String
         let artists: [String]
@@ -35,6 +37,9 @@ final class BenchmarkTrace: @unchecked Sendable {
     private let lock = NSLock()
     private var candidates: [String: Candidate] = [:]
     private var requests: [Request] = []
+    private var rawTimes: [String: Int] = [:]
+
+    func rawBackwardStarts(for id: String?) -> Int? { lock.withLock { rawTimes[id ?? ""] } }
 
     func add(_ candidate: TrackMatcher.Candidate, against track: SpotifyTrack, score: Int, reason: String) {
         let row = Candidate(title: candidate.title, artists: candidate.artists, durationMs: candidate.durationMs,
@@ -46,7 +51,9 @@ final class BenchmarkTrace: @unchecked Sendable {
 
     func addRequest(url: URL, key: String, status: Int?, error: String?, body: Data? = nil) {
         let search = Self.searchCandidates(url: url, status: status, body: body)
+        let timing = inspectQuality && status == 200 ? body.map { BenchmarkLyricQuality.rawTimings(url: url, body: $0) } ?? [:] : [:]
         lock.withLock {
+            rawTimes.merge(timing, uniquingKeysWith: max)
             requests.append(Request(host: url.host ?? "", key: key, status: status, error: error, searchCandidates: search))
         }
     }
@@ -169,6 +176,7 @@ enum Benchmark4000 {
         let root: String?
         let reason: String
         let winner: Selected?
+        let quality: BenchmarkLyricQuality?
         let selectionRejections: [String: String]
         let providers: [Provider]
         let potentialSources: [String]
@@ -184,7 +192,7 @@ enum Benchmark4000 {
     static func run(_ args: [String]) async throws {
         if args == ["--help"] { print(usage); return }
         typealias Invalid = Benchmark7Platforms.InvalidInput
-        let allowed = Set(["--mode", "--catalog", "--profiles", "--http-cache", "--rows", "--limit", "--interval", "--concurrency", "--retry-failures", "--workers", "--source-scope"])
+        let allowed = Set(["--mode", "--catalog", "--profiles", "--http-cache", "--rows", "--limit", "--interval", "--concurrency", "--retry-failures", "--workers", "--source-scope", "--quality"])
         var flags: [String: String] = [:]
         guard args.count.isMultiple(of: 2) else { throw Invalid(usage) }
         for i in stride(from: 0, to: args.count, by: 2) {
@@ -200,6 +208,8 @@ enum Benchmark4000 {
               let interval = Double(flags["--interval"] ?? "1.0"), (0.8...1.2).contains(interval),
               ["all", "active-five"].contains(flags["--source-scope"] ?? "all") else { throw Invalid(usage) }
         let activeNames = Set(sources.map { $0.0 }.filter { flags["--source-scope"] != "active-five" || $0 != "Soda" })
+        let inspectQuality = flags["--quality"] == "yes"
+        if flags["--quality"] != nil && !inspectQuality { throw Invalid(usage) }
         let retryFailures = flags["--retry-failures"] == "yes"
         if flags["--retry-failures"] != nil && (mode != .capture || !retryFailures) { throw Invalid(usage) }
         let catalog = try load(catalogFile).map(\.metadata)
@@ -229,10 +239,10 @@ enum Benchmark4000 {
                 let inputs = byID[row.id] ?? []
                 group.addTask {
                     let control = await evaluate(canonical: row, input: Input(metadata: row, profile: "canonical", player: nil),
-                                                 cleanHit: false, activeNames: activeNames)
+                                                 cleanHit: false, activeNames: activeNames, inspectQuality: inspectQuality)
                     var batch = [control]
                     for input in inputs {
-                        batch.append(await evaluate(canonical: row, input: input, cleanHit: control.outcome == "hit", activeNames: activeNames))
+                        batch.append(await evaluate(canonical: row, input: input, cleanHit: control.outcome == "hit", activeNames: activeNames, inspectQuality: inspectQuality))
                     }
                     return batch
                 }
@@ -328,8 +338,8 @@ enum Benchmark4000 {
     }
 
     private static func fetch(_ name: String, _ source: LyricsClient.CandidateSource, context: LyricsSelectionContext,
-                              canonical: Metadata) async -> (Provider, LyricsCandidate?) {
-        let trace = BenchmarkTrace(provider: name)
+                              canonical: Metadata, inspectQuality: Bool) async -> (Provider, LyricsCandidate?, Int?) {
+        let trace = BenchmarkTrace(provider: name, inspectQuality: inspectQuality)
         var candidate: LyricsCandidate?
         let status = await BenchmarkSnapshotHTTP.$trace.withValue(trace) {
             do {
@@ -351,7 +361,8 @@ enum Benchmark4000 {
         }
         let (ranked, requests) = trace.evidence()
         return (Provider(name: name, status: status, requests: requests, ranked: ranked,
-                         candidate: candidate.map { Selected($0, identity: identity(canonical, $0)) }), candidate)
+                         candidate: candidate.map { Selected($0, identity: identity(canonical, $0)) }), candidate,
+                trace.rawBackwardStarts(for: candidate?.sourceTrackID))
     }
 
     private static func observedMiss(_ report: Provider, canonical: Metadata) -> Bool {
@@ -364,19 +375,19 @@ enum Benchmark4000 {
         }
     }
 
-    private static func evaluate(canonical: Metadata, input: Input, cleanHit: Bool, activeNames: Set<String>) async -> Row {
+    private static func evaluate(canonical: Metadata, input: Input, cleanHit: Bool, activeNames: Set<String>, inspectQuality: Bool) async -> Row {
         let player = input.player?.rawValue ?? "Canonical"
         guard let context = adapted(input) else {
             return Row(canonical: canonical, input: input.metadata, profile: input.profile, player: player, normalized: nil,
                        outcome: canonical.isGuard ? "guard_clear" : "miss", root: "dirty_metadata",
-                       reason: "adapter_dropped", winner: nil, selectionRejections: [:],
+                       reason: "adapter_dropped", winner: nil, quality: nil, selectionRejections: [:],
                        providers: [], potentialSources: [], requiredSources: [])
         }
-        let evidence = await withTaskGroup(of: (Provider, LyricsCandidate?).self) { group in
+        let evidence = await withTaskGroup(of: (Provider, LyricsCandidate?, Int?).self) { group in
             for (name, source) in sources where activeNames.contains(name) {
-                group.addTask { await fetch(name, source, context: context, canonical: canonical) }
+                group.addTask { await fetch(name, source, context: context, canonical: canonical, inspectQuality: inspectQuality) }
             }
-            var rows: [(Provider, LyricsCandidate?)] = []
+            var rows: [(Provider, LyricsCandidate?, Int?)] = []
             for await row in group { rows.append(row) }
             return rows.sorted { $0.0.name < $1.0.name }
         }
@@ -385,6 +396,10 @@ enum Benchmark4000 {
         let reports = activeEvidence.map { $0.0 }
         let decision = LyricsSelection.select(candidates, context: context)
         let winner = decision.winner.map { Selected($0, identity: identity(canonical, $0)) }
+        let quality = inspectQuality ? decision.winner.map { candidate in
+            BenchmarkLyricQuality(winner: candidate, language: canonical.language, duration: canonical.duration,
+                                  rawBackwardStarts: activeEvidence.first { $0.0.name == candidate.provider }?.2)
+        } : nil
         let confirmed = winner.map { $0.lines > 0 && compatible($0.identity) } ?? false
         let incomplete = reports.contains { row in
             !["empty", "candidate"].contains(row.status) || row.requests.contains {
@@ -456,7 +471,7 @@ enum Benchmark4000 {
             }
         }
         return Row(canonical: canonical, input: input.metadata, profile: input.profile, player: player,
-                   normalized: Identity(context.track), outcome: outcome, root: root, reason: reason, winner: winner,
+                   normalized: Identity(context.track), outcome: outcome, root: root, reason: reason, winner: winner, quality: quality,
                    selectionRejections: decision.rejected, providers: evidence.map { $0.0 }, potentialSources: potential, requiredSources: required)
     }
 }

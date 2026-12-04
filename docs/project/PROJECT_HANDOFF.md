@@ -1,5 +1,11 @@
 # NotchMuse Current Handoff
 
+## Batch 2 Round 1 — 2026-12-04
+
+`codex/lyrics-batch2-4000-v1` 基于 `bb2b310`。已冻结 4,000 首、20,000 条原型曲库和 400 首守卫，按 iTunes ID 及规范化标题和歌手核验与 Batch 1 零重叠。所有 Batch 2 HTTP 快照、回放和日志位于本地 `.build/lyrics-batch2/`。
+
+第 1 片在 LRCMux 返回 503 查询限流时按零 429/5xx 门槛停机。398 首完成采集和回放，1,990 组原型命中 905 组，10 组有质量告警，回放零联网、零缺包。守卫和海外桶尚未进入评测。Apple 榜单主机的 502 属元数据采集，已用已有公开榜单接口补齐名额。等待确认续采政策后从本地断点恢复。 [阶段报告](../benchmarks/batch2_4000_baseline_report.md) · [第六源调研](../research/batch2_overseas_lyrics_sources.md)
+
 ## Batch 1 Round 3 — 2026-12-04
 
 在 `codex/lyrics-round2-precision-fixes` 的 `82a739c` 上完成双端守卫和选择层修复。使用原冻结 HTTP 响应回放 3,600 首、18,000 组原型和 3,600 条原始元数据对照，联网与缺包均为 0。

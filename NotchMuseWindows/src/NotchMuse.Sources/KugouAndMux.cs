@@ -36,6 +36,15 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
             .OrderByDescending(c => TrackMatcher.AlbumMatches(c.Album, track))
             .ThenBy(c => Math.Abs(c.Duration - track.Duration))
             .ToArray();
+
+        if (TrackMatcher.AllowsArtistlessLookup(track) &&
+            songCandidates
+                .Select(c => string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order()))
+                .Where(s => s.Length > 0)
+                .Distinct(StringComparer.Ordinal)
+                .Count() >= 2)
+            return null;
+
         var song = songCandidates.FirstOrDefault();
         if (song is null) return null;
 
@@ -48,6 +57,15 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
             .Select(g => g.First())
             .OrderBy(x => Math.Abs(x.Cand.Duration - track.Duration))
             .ToArray();
+
+        if (TrackMatcher.AllowsArtistlessLookup(track) &&
+            lyricCandidates
+                .Select(x => string.Join(',', TrackMatcher.ArtistGroup(x.Cand.Artist).Order()))
+                .Where(s => s.Length > 0)
+                .Distinct(StringComparer.Ordinal)
+                .Count() >= 2)
+            return null;
+
         if (lyricCandidates.Length == 0) return null;
         var picked = lyricCandidates[0];
 
@@ -81,6 +99,7 @@ public sealed class LrcMuxSource(HttpClient client) : HttpLyricsSource(client)
     public override string Name => "LRCMux";
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
     {
+        if (track.Duration <= 0) return null;
         var json = await JsonAsync(Url("https://api.lrcmux.dev/get", ("title", track.Title), ("artist", track.Artist), ("album", track.Album), ("duration", Math.Round(track.Duration).ToString(CultureInfo.InvariantCulture)), ("level", "line"), ("strict", "true"), ("format", "json")), cancellationToken);
         var t = json["track"]; if (t is null) return null;
         var lines = Rows(json["lines"]).Where(l => !string.IsNullOrEmpty(S(l["text"])))

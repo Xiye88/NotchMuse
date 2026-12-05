@@ -11,12 +11,15 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
     public override string Name => "LRCLIB";
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
     {
-        var search = await JsonAsync(Url("https://lrclib.net/api/search", ("track_name", track.Title), ("artist_name", track.Artist)), cancellationToken);
+        var searchUrl = string.IsNullOrWhiteSpace(track.Artist)
+            ? Url("https://lrclib.net/api/search", ("track_name", track.Title))
+            : Url("https://lrclib.net/api/search", ("track_name", track.Title), ("artist_name", track.Artist));
+        var search = await JsonAsync(searchUrl, cancellationToken);
         var candidates = Rows(search).Where(r => S(r["instrumental"]) != "true" && !string.IsNullOrWhiteSpace(S(r["syncedLyrics"])))
             .Select(r => Candidate(track, "lrclib", S(r["id"]), S(r["trackName"]), S(r["artistName"]), S(r["albumName"]), D(r["duration"]), LyricParser.Parse(S(r["syncedLyrics"])))).ToArray();
         if (candidates.Length == 0)
         {
-            var fallbackQuery = TrackMatcher.SearchQuery(track);
+            var fallbackQuery = string.IsNullOrWhiteSpace(track.Artist) ? track.Title : TrackMatcher.SearchQuery(track);
             if (!string.IsNullOrWhiteSpace(fallbackQuery))
             {
                 try
@@ -28,7 +31,7 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
                 catch (HttpRequestException) { }
             }
         }
-        if (candidates.Length == 0)
+        if (candidates.Length == 0 && !string.IsNullOrWhiteSpace(track.Artist))
         {
             try
             {
@@ -39,10 +42,26 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
             }
             catch (HttpRequestException) { }
         }
-        var bound = candidates.Where(c => TrackMatcher.AlbumMatches(c.Album, track) && TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null && Math.Abs(c.Duration - track.Duration) <= 2).ToArray();
+        var bound = candidates.Where(c => TrackMatcher.AlbumMatches(c.Album, track) &&
+            TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null &&
+            (track.Duration <= 0 || Math.Abs(c.Duration - track.Duration) <= 2)).ToArray();
         var usable = bound.Length > 0 ? bound : candidates;
+
+        if (TrackMatcher.AllowsArtistlessLookup(track))
+        {
+            var artists = usable
+                .Where(c => Math.Abs(c.Duration - track.Duration) <= 2)
+                .Select(c => string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order()))
+                .Where(s => s.Length > 0)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (artists.Length >= 2) return null;
+        }
+
         var topScore = usable.Length > 0 ? usable.Max(c => c.MatcherScore) : 0;
-        var contenders = usable.Where(c => c.MatcherScore >= 82 && topScore - c.MatcherScore < 6).ToArray();
+        var contenders = TrackMatcher.AllowsArtistlessLookup(track)
+            ? usable.Where(c => c.MatcherScore >= 82).ToArray()
+            : usable.Where(c => c.MatcherScore >= 82 && topScore - c.MatcherScore < 6).ToArray();
         var untimedDuplicates = new HashSet<LyricsCandidate>();
         foreach (var group in contenders.GroupBy(c => (TrackMatcher.ParseTitle(c.Title).Name, string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order()))))
         {
@@ -75,6 +94,16 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
                 .First())
             .ToArray();
         var selected = Rank(track, unique);
+        if (selected is null && TrackMatcher.AllowsArtistlessLookup(track))
+        {
+            var artists = unique
+                .Where(c => Math.Abs(c.Duration - track.Duration) <= 2)
+                .Select(c => string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order()))
+                .Where(s => s.Length > 0)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (artists.Length >= 2) return null;
+        }
         return selected?.Document.Lines.Count > 0 ? selected : null;
     }
 }

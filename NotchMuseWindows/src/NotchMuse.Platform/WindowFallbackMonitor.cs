@@ -1,0 +1,534 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using NotchMuse.Core;
+
+namespace NotchMuse.Platform;
+
+public sealed record DesktopWindowObservation(
+    string ProcessName,
+    int ProcessId,
+    string WindowClass,
+    string WindowTitle,
+    string Platform,
+    string Title,
+    string Artist,
+    bool IsPlaying,
+    double Position);
+
+public sealed record DesktopFallbackSnapshot(
+    string Platform,
+    string Title,
+    string Artist,
+    bool IsPlaying,
+    double Position,
+    int ProcessId,
+    string ProcessName,
+    string WindowClass,
+    string WindowTitle,
+    DateTimeOffset CapturedAt);
+
+public sealed class WasapiAudioSessionProbe
+{
+    private static readonly Guid MmDeviceEnumeratorClsid = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
+    private static readonly Guid AudioSessionManager2Iid = new("77AA99A0-1BD6-484F-8B70-2C239C295283");
+
+    public HashSet<int> GetActiveAudioProcessIds()
+    {
+        var result = new HashSet<int>();
+
+        IMMDeviceEnumerator? enumerator = null;
+        IMMDevice? device = null;
+        IAudioSessionManager2? manager = null;
+        IAudioSessionEnumerator? sessions = null;
+
+        try
+        {
+            var enumeratorType = Type.GetTypeFromCLSID(MmDeviceEnumeratorClsid);
+            if (enumeratorType is null)
+                return result;
+
+            enumerator = Activator.CreateInstance(enumeratorType) as IMMDeviceEnumerator;
+            if (enumerator is null ||
+                enumerator.GetDefaultAudioEndpoint(EDataFlow.Render, ERole.Multimedia, out device) != 0 ||
+                device is null)
+                return result;
+
+            var sessionManagerIid = AudioSessionManager2Iid;
+            if (device.Activate(in sessionManagerIid, CLSCTX.InprocServer, IntPtr.Zero, out var managerObject) != 0)
+                return result;
+
+            manager = managerObject as IAudioSessionManager2;
+            if (manager is null || manager.GetSessionEnumerator(out sessions) != 0 || sessions is null)
+                return result;
+
+            if (sessions.GetCount(out var count) != 0)
+                return result;
+
+            for (var index = 0; index < count; index++)
+            {
+                IAudioSessionControl? control = null;
+                try
+                {
+                    if (sessions.GetSession(index, out control) != 0 || control is null)
+                        continue;
+
+                    if (control.GetState(out var state) != 0 || state != AudioSessionState.Active)
+                        continue;
+
+                    if (control is not IAudioSessionControl2 control2)
+                        continue;
+
+                    if (control2.GetProcessId(out var processId) != 0 || processId == 0)
+                        continue;
+
+                    if (control is IAudioMeterInformation meter &&
+                        meter.GetPeakValue(out var peak) == 0 &&
+                        peak <= 0.0001f)
+                        continue;
+
+                    result.Add(checked((int)processId));
+                }
+                catch (Exception ex) when (ex is COMException or InvalidOperationException or NotSupportedException)
+                {
+                }
+                finally
+                {
+                    ReleaseComObject(control);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException)
+        {
+        }
+        finally
+        {
+            ReleaseComObject(sessions);
+            ReleaseComObject(manager);
+            ReleaseComObject(device);
+            ReleaseComObject(enumerator);
+        }
+
+        return result;
+    }
+
+    private static void ReleaseComObject(object? value)
+    {
+        if (value is null || !Marshal.IsComObject(value))
+            return;
+
+        try
+        {
+            Marshal.ReleaseComObject(value);
+        }
+        catch (COMException)
+        {
+        }
+    }
+
+    private enum EDataFlow
+    {
+        Render = 0,
+        Capture = 1,
+        All = 2
+    }
+
+    private enum ERole
+    {
+        Console = 0,
+        Multimedia = 1,
+        Communications = 2
+    }
+
+    private enum AudioSessionState
+    {
+        Inactive = 0,
+        Active = 1,
+        Expired = 2
+    }
+
+    private enum CLSCTX
+    {
+        InprocServer = 0x1
+    }
+
+    [ComImport]
+    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDeviceEnumerator
+    {
+        [PreserveSig]
+        int EnumAudioEndpoints(EDataFlow dataFlow, uint stateMask, out object? devices);
+
+        [PreserveSig]
+        int GetDefaultAudioEndpoint(EDataFlow dataFlow, ERole role, out IMMDevice? device);
+
+        [PreserveSig]
+        int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice? device);
+
+        [PreserveSig]
+        int RegisterEndpointNotificationCallback(IntPtr client);
+
+        [PreserveSig]
+        int UnregisterEndpointNotificationCallback(IntPtr client);
+    }
+
+    [ComImport]
+    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDevice
+    {
+        [PreserveSig]
+        int Activate(
+            in Guid iid,
+            CLSCTX classContext,
+            IntPtr activationParameters,
+            [MarshalAs(UnmanagedType.Interface)] out object? activatedInterface);
+
+        [PreserveSig]
+        int OpenPropertyStore(uint access, out object? propertyStore);
+
+        [PreserveSig]
+        int GetId([MarshalAs(UnmanagedType.LPWStr)] out string? id);
+
+        [PreserveSig]
+        int GetState(out uint state);
+    }
+
+    [ComImport]
+    [Guid("77AA99A0-1BD6-484F-8B70-2C239C295283")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioSessionManager2
+    {
+        [PreserveSig]
+        int GetAudioSessionControl(in Guid audioSessionGuid, uint streamFlags, out object? sessionControl);
+
+        [PreserveSig]
+        int GetSimpleAudioVolume(in Guid audioSessionGuid, uint streamFlags, out object? audioVolume);
+
+        [PreserveSig]
+        int GetSessionEnumerator(out IAudioSessionEnumerator? sessionEnumerator);
+
+        [PreserveSig]
+        int RegisterSessionNotification(IntPtr client);
+
+        [PreserveSig]
+        int UnregisterSessionNotification(IntPtr client);
+
+        [PreserveSig]
+        int RegisterDuckNotification([MarshalAs(UnmanagedType.LPWStr)] string sessionId, IntPtr client);
+
+        [PreserveSig]
+        int UnregisterDuckNotification(IntPtr client);
+    }
+
+    [ComImport]
+    [Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioSessionEnumerator
+    {
+        [PreserveSig]
+        int GetCount(out int count);
+
+        [PreserveSig]
+        int GetSession(int sessionIndex, out IAudioSessionControl? sessionControl);
+    }
+
+    [ComImport]
+    [Guid("F4B1A599-7266-4319-A8CA-E70ACB11E8CD")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioSessionControl
+    {
+        [PreserveSig]
+        int GetState(out AudioSessionState state);
+
+        [PreserveSig]
+        int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string? displayName);
+
+        [PreserveSig]
+        int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string displayName, in Guid eventContext);
+
+        [PreserveSig]
+        int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string? iconPath);
+
+        [PreserveSig]
+        int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string iconPath, in Guid eventContext);
+
+        [PreserveSig]
+        int GetGroupingParam(out Guid groupingParam);
+
+        [PreserveSig]
+        int SetGroupingParam(in Guid groupingParam, in Guid eventContext);
+
+        [PreserveSig]
+        int RegisterAudioSessionNotification(IntPtr client);
+
+        [PreserveSig]
+        int UnregisterAudioSessionNotification(IntPtr client);
+    }
+
+    [ComImport]
+    [Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioSessionControl2
+    {
+        [PreserveSig]
+        int GetState(out AudioSessionState state);
+
+        [PreserveSig]
+        int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string? displayName);
+
+        [PreserveSig]
+        int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string displayName, in Guid eventContext);
+
+        [PreserveSig]
+        int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string? iconPath);
+
+        [PreserveSig]
+        int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string iconPath, in Guid eventContext);
+
+        [PreserveSig]
+        int GetGroupingParam(out Guid groupingParam);
+
+        [PreserveSig]
+        int SetGroupingParam(in Guid groupingParam, in Guid eventContext);
+
+        [PreserveSig]
+        int RegisterAudioSessionNotification(IntPtr client);
+
+        [PreserveSig]
+        int UnregisterAudioSessionNotification(IntPtr client);
+
+        [PreserveSig]
+        int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string? sessionIdentifier);
+
+        [PreserveSig]
+        int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string? sessionInstanceIdentifier);
+
+        [PreserveSig]
+        int GetProcessId(out uint processId);
+
+        [PreserveSig]
+        int IsSystemSoundsSession();
+
+        [PreserveSig]
+        int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool optOut);
+    }
+
+    [ComImport]
+    [Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioMeterInformation
+    {
+        [PreserveSig]
+        int GetPeakValue(out float peak);
+
+        [PreserveSig]
+        int GetMeteringChannelCount(out int channelCount);
+
+        [PreserveSig]
+        int GetChannelsPeakValues(int channelCount, [Out] float[] peakValues);
+
+        [PreserveSig]
+        int QueryHardwareSupport(out uint hardwareSupportMask);
+
+        [PreserveSig]
+        int GetChannelPeakValue(int channelNumber, out float peak);
+    }
+}
+
+public sealed class DesktopWindowFallbackProbe
+{
+    private static readonly string[] TargetProcesses = ["cloudmusic", "KuGou", "QQMusic", "kwmusic"];
+    private readonly WasapiAudioSessionProbe audioProbe = new();
+    private readonly object probeLock = new();
+    private readonly Dictionary<string, DateTimeOffset> silenceSince = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> positions = new(StringComparer.Ordinal);
+    private readonly List<DesktopWindowObservation> observations = [];
+    private DesktopFallbackSnapshot? previous;
+
+    public DesktopFallbackSnapshot? Probe(string selection)
+    {
+        var audioProcesses = audioProbe.GetActiveAudioProcessIds();
+        var targetsByPid = new Dictionary<int, string>();
+        foreach (var process in Process.GetProcesses())
+        {
+            try
+            {
+                var processName = process.ProcessName;
+                if (TargetProcesses.Any(name => name.Equals(processName, StringComparison.OrdinalIgnoreCase)))
+                    targetsByPid[process.Id] = processName;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+            {
+            }
+            finally
+            {
+                process.Dispose();
+            }
+        }
+
+        var candidates = new List<(int ProcessId, string ProcessName, string ClassName, string Title, bool IsVisible, ParsedDesktopTrack Track)>();
+        if (targetsByPid.Count > 0)
+        {
+            EnumWindows((window, lParam) =>
+            {
+                try
+                {
+                    _ = GetWindowThreadProcessId(window, out var ownerPid);
+                    var pid = checked((int)ownerPid);
+                    if (!targetsByPid.TryGetValue(pid, out var processName))
+                        return true;
+
+                    var title = ReadWindowText(window);
+                    if (title.Length == 0)
+                        return true;
+
+                    var className = ReadWindowClass(window);
+                    if (processName.Equals("cloudmusic", StringComparison.OrdinalIgnoreCase) &&
+                        !className.Equals("OrpheusBrowserHost", StringComparison.OrdinalIgnoreCase))
+                        return true;
+
+                    var parsed = DesktopWindowTitleParser.TryParse(processName, title);
+                    if (parsed is not null)
+                        candidates.Add((pid, processName, className, title, IsWindowVisible(window), parsed));
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or OverflowException)
+                {
+                }
+                return true;
+            }, IntPtr.Zero);
+        }
+
+        lock (probeLock)
+        {
+            observations.Clear();
+            var selected = candidates
+                .Where(candidate => MatchesSelection(candidate.Track.Platform, selection))
+                .OrderByDescending(candidate => audioProcesses.Contains(candidate.ProcessId))
+                .ThenByDescending(candidate => candidate.IsVisible)
+                .ThenBy(candidate => candidate.ProcessName, StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+
+            if (selected.Track is null)
+            {
+                previous = null;
+                return null;
+            }
+
+            var identity = $"{selected.Track.Platform}|{selected.Track.Title}|{selected.Track.Artist}";
+            var isPlaying = audioProcesses.Contains(selected.ProcessId);
+            var now = DateTimeOffset.UtcNow;
+
+            if (isPlaying)
+            {
+                silenceSince.Remove(identity);
+            }
+            else if (!silenceSince.TryGetValue(identity, out var started))
+            {
+                silenceSince[identity] = now;
+                if (previous is { } old && SameTrack(old, selected.Track))
+                    isPlaying = old.IsPlaying;
+            }
+            else if ((now - started).TotalSeconds < 1.8 &&
+                     previous is { } prior &&
+                     SameTrack(prior, selected.Track))
+            {
+                isPlaying = prior.IsPlaying;
+            }
+
+            var position = positions.TryGetValue(identity, out var oldPosition) ? oldPosition : 0;
+            if (!SameTrack(previous, selected.Track))
+                position = 0;
+            else if (isPlaying && previous is { } previousSnapshot)
+                position += Math.Max(0, (now - previousSnapshot.CapturedAt).TotalSeconds);
+
+            positions[identity] = position;
+
+            observations.Add(new DesktopWindowObservation(
+                selected.ProcessName,
+                selected.ProcessId,
+                selected.ClassName,
+                selected.Title,
+                selected.Track.Platform,
+                selected.Track.Title,
+                selected.Track.Artist,
+                isPlaying,
+                position));
+
+            var snapshot = new DesktopFallbackSnapshot(
+                selected.Track.Platform,
+                selected.Track.Title,
+                selected.Track.Artist,
+                isPlaying,
+                position,
+                selected.ProcessId,
+                selected.ProcessName,
+                selected.ClassName,
+                selected.Title,
+                now);
+
+            previous = snapshot;
+            return snapshot;
+        }
+    }
+
+    public IReadOnlyList<string> DescribeCurrentState()
+    {
+        lock (probeLock)
+        {
+            if (observations.Count == 0)
+                return ["Desktop fallback observations: none"];
+
+            return observations.Select(observation =>
+                $"DesktopFallback App={observation.ProcessName} PID={observation.ProcessId} " +
+                $"Class={observation.WindowClass} WindowTitle={observation.WindowTitle} " +
+                $"Platform={observation.Platform} Title={observation.Title} Artist={observation.Artist} " +
+                $"Playing={observation.IsPlaying} Position={observation.Position:F2}s").ToArray();
+        }
+    }
+
+    private static bool MatchesSelection(string platform, string selection) =>
+        selection.Equals("all", StringComparison.OrdinalIgnoreCase) ||
+        selection.Equals("auto", StringComparison.OrdinalIgnoreCase) ||
+        platform.Equals(selection, StringComparison.OrdinalIgnoreCase);
+
+    private static bool SameTrack(DesktopFallbackSnapshot? snapshot, ParsedDesktopTrack track) =>
+        snapshot is not null &&
+        snapshot.Platform.Equals(track.Platform, StringComparison.OrdinalIgnoreCase) &&
+        snapshot.Title.Equals(track.Title, StringComparison.Ordinal) &&
+        snapshot.Artist.Equals(track.Artist, StringComparison.Ordinal);
+
+    private static string ReadWindowText(IntPtr window)
+    {
+        var buffer = new StringBuilder(512);
+        _ = GetWindowText(window, buffer, buffer.Capacity);
+        return buffer.ToString().Trim();
+    }
+
+    private static string ReadWindowClass(IntPtr window)
+    {
+        var buffer = new StringBuilder(256);
+        _ = GetClassName(window, buffer, buffer.Capacity);
+        return buffer.ToString().Trim();
+    }
+
+    private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr parameter);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowVisible(IntPtr window);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int GetWindowText(IntPtr window, StringBuilder text, int maxCount);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int GetClassName(IntPtr window, StringBuilder className, int maxCount);
+}

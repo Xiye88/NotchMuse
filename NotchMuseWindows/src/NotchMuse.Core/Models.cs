@@ -2,7 +2,7 @@ namespace NotchMuse.Core;
 
 public sealed record Track(string Title, string Artist, string Album, double Duration,
     bool IsMusicVideo = false, string Platform = "unknown", string? NativeId = null, string? Isrc = null,
-    LocalLyricsLookup? LyricsLookup = null);
+    LocalLyricsLookup? LyricsLookup = null, bool EstimatedTimeline = false);
 public sealed record LocalLyricsLookup(string Title, string Artist);
 public sealed record LyricWord(double Start, double End, string Text);
 public sealed record LyricLine(double Start, string Text, double? End = null,

@@ -41,7 +41,7 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
                 return hit.Result with { Cached = true };
 
         var directSources = sources.Where(s => s.Name != "LRCMux").ToArray();
-        var muxSource = sources.FirstOrDefault(s => s.Name == "LRCMux");
+        var muxSource = track.Duration > 0 ? sources.FirstOrDefault(s => s.Name == "LRCMux") : null;
         var results = new List<SourceResult>(sources.Count);
 
         using var roundCts = CancellationTokenSource.CreateLinkedTokenSource(ct);

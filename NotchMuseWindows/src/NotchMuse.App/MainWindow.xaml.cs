@@ -72,6 +72,8 @@ public partial class MainWindow : Window
     private AnnouncementInfo activeAnnouncement = UpdateService.FallbackAnnouncement;
     private ReleaseInfo? availableUpdate;
     private double lastMatchedTrackDuration;
+    private double? adoptedCandidateDuration;
+    private string lastLookupDiagnostics = "none";
     private HwndSource? hwndSource;
     private IntPtr windowHandle;
     private bool initializing = true;
@@ -1209,6 +1211,8 @@ public partial class MainWindow : Window
 
         if (value is null)
         {
+            adoptedCandidateDuration = null;
+            lastLookupDiagnostics = "none";
             if (settings.StopBehavior == PlayerStopBehavior.Hide)
             {
                 activeCandidate = null;
@@ -1220,15 +1224,24 @@ public partial class MainWindow : Window
 
         var nextKey = $"{value.Track.Title}|{value.Track.Artist}";
         var hasValidDuration = double.IsFinite(value.Track.Duration) && value.Track.Duration > 1.0;
+        if (nextKey != previousKey)
+        {
+            adoptedCandidateDuration = null;
+            activeCandidate = null;
+            normalizedLines = [];
+            activeLineIndex = -1;
+        }
+
         if (nextKey == previousKey && (activeCandidate is not null || (lastMatchedTrackDuration > 1.0 && hasValidDuration))) return;
-        if (!hasValidDuration)
+        if (!hasValidDuration && !value.IsEstimatedTimeline)
         {
             // SMTC often emits MediaPropertiesChanged with Duration=0 right before TimelinePropertiesChanged arrives.
             // Wait briefly for the real duration instead of wasting a rejected lookup!
             DockSourceTag.Text = settings.EnglishLanguage ? "Syncing timeline…" : "等待播放时长…";
             return;
         }
-        lastMatchedTrackDuration = value.Track.Duration;
+        if (hasValidDuration)
+            lastMatchedTrackDuration = value.Track.Duration;
 
         lookupCts?.Cancel();
         lookupCts?.Dispose();
@@ -1239,8 +1252,24 @@ public partial class MainWindow : Window
         var started = Stopwatch.GetTimestamp();
         try
         {
+            if (normalizedLines.Count == 0)
+            {
+                var matchingText = $"{value.Track.Title} · {(settings.EnglishLanguage ? "Matching lyrics…" : "正在匹配歌词…")}";
+                taskbarOverlay.UpdateLyric(matchingText, null, 0, false);
+                floatingOverlay.UpdateLyric(matchingText, null, 0, false);
+            }
+
             var result = await engine.FindAsync(value.Track, ct);
             if (ct.IsCancellationRequested || closed) return;
+
+            lastLookupDiagnostics = string.Join(
+                Environment.NewLine,
+                result.Sources.Select(source =>
+                    $"{source.Provider}: {source.Status} ({source.Error ?? "none"}), {source.ElapsedMs:0} ms")
+                .Concat([
+                    $"Decision.Reason: {result.Decision.Reason}",
+                    $"Decision.Rejected: {string.Join("; ", result.Decision.Rejected.Select(pair => $"{pair.Key}={pair.Value}"))}"
+                ]));
 
             activeCandidate = result.Decision.Winner;
             var outcome = result.Decision.Reason == "instrumental_recording" ? "instrumental"
@@ -1254,15 +1283,26 @@ public partial class MainWindow : Window
             normalizedLines = activeCandidate?.Document.Normalized ?? [];
             activeLineIndex = -1;
 
+            var displayTrack = string.IsNullOrWhiteSpace(value.Track.Artist)
+                ? value.Track.Title
+                : $"{value.Track.Title} — {value.Track.Artist}";
+
             if (activeCandidate is not null)
             {
-                DockSourceTag.Text = $"{activeCandidate.Provider}";
-                DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {(settings.EnglishLanguage ? "Lyrics synced" : "歌词已同步")}";
+                if (value.Track.Duration <= 0 && activeCandidate.Duration > 0)
+                    adoptedCandidateDuration = activeCandidate.Duration;
+
+                DockSourceTag.Text = value.IsEstimatedTimeline
+                    ? $"{activeCandidate.Provider} · {(settings.EnglishLanguage ? "Compat" : "兼容模式")}"
+                    : activeCandidate.Provider;
+                DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {displayTrack} · {(settings.EnglishLanguage ? "Lyrics synced" : "歌词已同步")}";
             }
             else
             {
                 DockSourceTag.Text = "";
-                DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {(settings.EnglishLanguage ? "Instrumental / No synced lyrics" : "暂无同步歌词")}";
+                DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {displayTrack} · {(settings.EnglishLanguage ? "Instrumental / No synced lyrics" : "暂无同步歌词")}";
+                taskbarOverlay.UpdateLyric(displayTrack, null, 0, false);
+                floatingOverlay.UpdateLyric(displayTrack, null, 0, false);
             }
 
             RebuildLyricsLines();
@@ -1354,7 +1394,7 @@ public partial class MainWindow : Window
         if (snapshot is null) return;
 
         var nowPos = ComputeCurrentPositionSeconds();
-        var duration = Math.Max(0, snapshot.Track.Duration);
+        var duration = GetEffectiveDuration(snapshot);
         if (!draggingProgress && duration > 0)
         {
             ProgressSlider.Maximum = duration;
@@ -1398,16 +1438,20 @@ public partial class MainWindow : Window
         if (auditPositionOverride >= 0) return auditPositionOverride;
         if (snapshot is null) return 0;
         var now = DateTimeOffset.UtcNow;
+        var duration = GetEffectiveDuration(snapshot);
         if (now < optimisticSeekHoldUntil)
         {
             var holdElapsed = snapshot.Playing ? (now - optimisticSeekStartedAt).TotalSeconds * snapshot.Rate : 0;
             var holdPos = optimisticSeekPosition + holdElapsed;
-            return snapshot.Track.Duration > 0 ? Math.Clamp(holdPos, 0, snapshot.Track.Duration) : Math.Max(0, holdPos);
+            return duration > 0 ? Math.Clamp(holdPos, 0, duration) : Math.Max(0, holdPos);
         }
         var elapsed = snapshot.Playing ? (now - snapshot.CapturedAt).TotalSeconds * snapshot.Rate : 0;
         var pos = snapshot.Position + elapsed;
-        return snapshot.Track.Duration > 0 ? Math.Clamp(pos, 0, snapshot.Track.Duration) : Math.Max(0, pos);
+        return duration > 0 ? Math.Clamp(pos, 0, duration) : Math.Max(0, pos);
     }
+
+    private double GetEffectiveDuration(PlaybackSnapshot? snap) =>
+        snap is null ? 0 : (snap.Track.Duration > 0 ? snap.Track.Duration : adoptedCandidateDuration ?? 0);
 
     public static double ComputeSeekTargetFromPoint(double clickX, double trackWidth, double duration)
     {
@@ -1535,7 +1579,12 @@ public partial class MainWindow : Window
 
         GeneralHeaderTitle.Text = en ? "General" : "通用";
         PlayerSourceLabel.Text = en ? "Music Player" : "音乐播放器";
-        PlayerSourceDesc.Text = en ? "Auto-detects 36+ desktop players and browser sessions" : "自动覆盖 36+ 主流及开源播放器与浏览器网页端";
+        PlayerSourceDesc.Text = en ? "Auto-detects 36+ players, web tabs, and NetEase/KuGou desktop compatibility mode" : "自动覆盖 36+ 播放器与网页端；支持网易云/酷狗桌面端兼容识别";
+        DiagnosticsLabel.Text = en ? "Playback & Lyrics Diagnostics" : "播放与歌词诊断";
+        DiagnosticsDesc.Text = en
+            ? "Copy the current player session, window compatibility detection, and six-source lyrics matching details for troubleshooting"
+            : "复制当前播放器会话、窗口兼容识别与 6 源歌词匹配详情，便于排查问题";
+        CopyDiagnosticsButton.Content = en ? "Copy Playback Diagnostics" : "复制播放诊断";
         DefaultLaunchLabel.Text = en ? "Default Launch Player" : "默认启动播放器";
         DefaultLaunchDesc.Text = en ? "Opens your preferred player when Play is pressed with no active session" : "当前无活跃播放会话时，点击播放按钮自动拉起指定播放器";
         StopBehaviorLabel.Text = en ? "When Playback Stops" : "播放停止行为";
@@ -1775,7 +1824,7 @@ public partial class MainWindow : Window
 
     private void OnProgressMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        var duration = ProgressSlider.Maximum;
+        var duration = GetEffectiveDuration(snapshot);
         if (duration <= 0) return;
         dragTrackKey = snapshot is null ? "" : $"{snapshot.Track.Title}|{snapshot.Track.Artist}";
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
@@ -1795,7 +1844,7 @@ public partial class MainWindow : Window
     private void OnProgressMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
         if (!draggingProgress || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
-        var duration = ProgressSlider.Maximum;
+        var duration = GetEffectiveDuration(snapshot);
         if (duration <= 0) return;
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
         ProgressSlider.Value = target;
@@ -1806,7 +1855,7 @@ public partial class MainWindow : Window
     private async void OnProgressMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (!draggingProgress) return;
-        var duration = ProgressSlider.Maximum;
+        var duration = GetEffectiveDuration(snapshot);
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
         draggingProgress = false;
         if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
@@ -1822,17 +1871,18 @@ public partial class MainWindow : Window
         if (!draggingProgress) return;
         draggingProgress = false;
         // Involuntary capture loss: restore displayed position cleanly without firing an unintended seek
-        if (snapshot is not null && snapshot.Track.Duration > 0)
+        var duration = GetEffectiveDuration(snapshot);
+        if (snapshot is not null && duration > 0)
         {
             var pos = ComputeCurrentPositionSeconds();
-            ProgressSlider.Value = Math.Clamp(pos, 0, snapshot.Track.Duration);
-            DockTimeText.Text = $"{FormatMmSs(pos)} / {FormatMmSs(snapshot.Track.Duration)}";
+            ProgressSlider.Value = Math.Clamp(pos, 0, duration);
+            DockTimeText.Text = $"{FormatMmSs(pos)} / {FormatMmSs(duration)}";
         }
     }
 
     private async Task CommitProgressSeekAsync(double targetSeconds)
     {
-        var duration = snapshot?.Track.Duration ?? ProgressSlider.Maximum;
+        var duration = GetEffectiveDuration(snapshot);
         var clamped = duration > 0 ? Math.Clamp(targetSeconds, 0, duration) : Math.Max(0, targetSeconds);
         ProgressSlider.Value = clamped;
         DockTimeText.Text = $"{FormatMmSs(clamped)} / {FormatMmSs(duration)}";
@@ -1863,6 +1913,34 @@ public partial class MainWindow : Window
                 optimisticSeekHoldUntil = DateTimeOffset.MinValue;
             }
         }
+    }
+
+    private async void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        var report = await media.BuildDiagnosticsReportAsync();
+        var track = snapshot is null
+            ? "none"
+            : $"{snapshot.Track.Title} — {snapshot.Track.Artist}";
+
+        var diagnostics = $"{report}{Environment.NewLine}{Environment.NewLine}" +
+            $"Snapshot.Track: {track}{Environment.NewLine}" +
+            $"Snapshot.AppId: {snapshot?.AppId ?? "none"}{Environment.NewLine}" +
+            $"Snapshot.IsEstimatedTimeline: {snapshot?.IsEstimatedTimeline.ToString() ?? "none"}{Environment.NewLine}" +
+            $"Lookup:{Environment.NewLine}{lastLookupDiagnostics}";
+
+        try
+        {
+            System.Windows.Clipboard.SetText(diagnostics);
+            InteractionSoundEngine.Play(InteractionSoundCue.Tick);
+            CopyDiagnosticsButton.Content = settings.EnglishLanguage ? "Copied ✓" : "已复制诊断信息 ✓";
+        }
+        catch (ExternalException)
+        {
+            CopyDiagnosticsButton.Content = settings.EnglishLanguage ? "Copy failed" : "复制失败";
+        }
+        await Task.Delay(TimeSpan.FromSeconds(2));
+        if (!closed && IsLoaded)
+            CopyDiagnosticsButton.Content = settings.EnglishLanguage ? "Copy Playback Diagnostics" : "复制播放诊断";
     }
 
     private void OnQuickColorDotClick(object sender, RoutedEventArgs e)

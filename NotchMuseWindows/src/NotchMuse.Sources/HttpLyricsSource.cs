@@ -51,8 +51,22 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
     {
         var all = candidates.Where(c => c.MatcherScore >= 82 &&
             TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null).ToArray();
-        var bound = all.Where(c => TrackMatcher.AlbumMatches(c.Album, track) && Math.Abs(c.Duration - track.Duration) <= 2).ToArray();
+        var bound = all.Where(c => TrackMatcher.AlbumMatches(c.Album, track) &&
+            (track.Duration <= 0 || Math.Abs(c.Duration - track.Duration) <= 2)).ToArray();
         var pool = TrackMatcher.CollapseRecordingDuplicates(track, bound.Length > 0 ? bound : all);
+
+        if (TrackMatcher.AllowsArtistlessLookup(track))
+        {
+            var artists = pool
+                .Where(c => Math.Abs(c.Duration - track.Duration) <= 2)
+                .Select(c => string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order()))
+                .Where(s => s.Length > 0)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray();
+            if (artists.Length >= 2) return [];
+            return pool.OrderBy(c => Math.Abs(c.Duration - track.Duration)).ToArray();
+        }
+
         return pool.Count >= 2 && pool[0].MatcherScore - pool[1].MatcherScore < 6 ? [] : pool;
     }
 

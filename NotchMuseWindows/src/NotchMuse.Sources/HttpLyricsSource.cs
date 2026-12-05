@@ -55,6 +55,13 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
             (track.Duration <= 0 || Math.Abs(c.Duration - track.Duration) <= 2)).ToArray();
         var pool = TrackMatcher.CollapseRecordingDuplicates(track, bound.Length > 0 ? bound : all);
 
+        if (track.EstimatedTimeline && (!double.IsFinite(track.Duration) || track.Duration <= 0))
+            return pool
+                .OrderByDescending(c => TrackMatcher.Normalize(c.Title) == TrackMatcher.Normalize(track.Title))
+                .ThenByDescending(c => c.MatcherScore)
+                .ThenByDescending(c => c.Duration >= 90)
+                .ToArray();
+
         if (TrackMatcher.AllowsArtistlessLookup(track))
         {
             var artists = pool

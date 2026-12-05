@@ -72,7 +72,13 @@ public static class PlayerCatalog
                 return profile?.Id == selection || web == selection;
             }
 
-            return web is not null && web != "bilibili";
+            return (web is not null && web != "bilibili") ||
+                   (!string.IsNullOrWhiteSpace(artist) &&
+                    web != "bilibili" &&
+                    !Regex.IsMatch(
+                        title,
+                        @"(?:\s*[-–—|·•]\s*)(?:YouTube|Bilibili|哔哩哔哩)\s*$",
+                        RegexOptions.IgnoreCase));
         }
 
         var player = Identify(id);

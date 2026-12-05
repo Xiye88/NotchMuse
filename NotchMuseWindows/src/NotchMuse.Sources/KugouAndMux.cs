@@ -34,6 +34,13 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
             .GroupBy(c => (TrackMatcher.Normalize(c.Title), TrackMatcher.Normalize(c.Artist), Math.Round(c.Duration)))
             .Select(g => g.OrderByDescending(c => TrackMatcher.AlbumMatches(c.Album, track)).ThenByDescending(c => c.MatcherScore).First())
             .OrderByDescending(c => TrackMatcher.AlbumMatches(c.Album, track))
+            .ThenByDescending(c => track.EstimatedTimeline && (!double.IsFinite(track.Duration) || track.Duration <= 0)
+                && TrackMatcher.Normalize(c.Title) == TrackMatcher.Normalize(track.Title))
+            .ThenByDescending(c => track.EstimatedTimeline && (!double.IsFinite(track.Duration) || track.Duration <= 0)
+                && c.Duration >= 90)
+            .ThenByDescending(c => track.EstimatedTimeline && (!double.IsFinite(track.Duration) || track.Duration <= 0)
+                ? c.MatcherScore
+                : 0)
             .ThenBy(c => Math.Abs(c.Duration - track.Duration))
             .ToArray();
 
@@ -55,7 +62,8 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
             .Where(x => x.Cand.MatcherScore >= 82 && TrackMatcher.IdentityRejection(track, x.Cand.Title, x.Cand.Artist, x.Cand.Album, x.Cand.Duration) is null)
             .GroupBy(x => (TrackMatcher.Normalize(x.Cand.Title), TrackMatcher.Normalize(x.Cand.Artist), Math.Round(x.Cand.Duration)))
             .Select(g => g.First())
-            .OrderBy(x => Math.Abs(x.Cand.Duration - track.Duration))
+            .OrderByDescending(x => !string.Equals(S(x.Raw["product_from"]), "ugc", StringComparison.OrdinalIgnoreCase))
+            .ThenBy(x => Math.Abs(x.Cand.Duration - (track.Duration > 0 ? track.Duration : song.Duration)))
             .ToArray();
 
         if (TrackMatcher.AllowsArtistlessLookup(track) &&

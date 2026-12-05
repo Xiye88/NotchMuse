@@ -125,10 +125,9 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
             var json = await JsonAsync("https://music.163.com/api/cloudsearch/pc", cancellationToken, content, "https://music.163.com/");
             var cloudCandidates = Rows(json["result"]?["songs"]).Select(r =>
             {
-                var original = r["originSongSimpleData"];
-                var title = string.IsNullOrWhiteSpace(S(original?["name"])) ? S(r["name"]) : S(original?["name"]);
-                var artists = Rows(original?["artists"]).Any() ? Artists(original?["artists"]) : Artists(r["ar"]);
-                var album = string.IsNullOrWhiteSpace(S(original?["albumMeta"]?["name"])) ? S(r["al"]?["name"]) : S(original?["albumMeta"]?["name"]);
+                var title = S(r["name"]);
+                var artists = Artists(r["ar"]);
+                var album = S(r["al"]?["name"]);
                 return Candidate(track, "netease", S(r["id"]), title, artists, album, D(r["dt"]) / 1000, new([]));
             });
             foreach (var song in Ranked(track, cloudCandidates).Take(8))

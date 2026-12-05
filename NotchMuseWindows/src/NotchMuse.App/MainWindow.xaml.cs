@@ -1230,6 +1230,8 @@ public partial class MainWindow : Window
             activeCandidate = null;
             normalizedLines = [];
             activeLineIndex = -1;
+            lastMatchedTrackDuration = 0;
+            RebuildLyricsLines();
         }
 
         if (nextKey == previousKey && (activeCandidate is not null || (lastMatchedTrackDuration > 1.0 && hasValidDuration))) return;

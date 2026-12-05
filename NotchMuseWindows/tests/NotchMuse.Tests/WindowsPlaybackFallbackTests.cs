@@ -1,5 +1,8 @@
+using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
+using System.Text;
 using NotchMuse.Core;
 using NotchMuse.Sources;
 using Xunit;
@@ -202,6 +205,309 @@ public sealed class WindowsPlaybackFallbackTests
 
         Assert.Equal("artist_mismatch",
             TrackMatcher.IdentityRejection(track, candidate.Title, candidate.Artist, candidate.Album, candidate.Duration));
+    }
+
+    [Theory]
+    [InlineData("BEYOND - Amani - 酷狗音乐")]
+    [InlineData("ni - 酷狗音乐 BEYOND - Ama")]
+    [InlineData("音乐 BEYOND - Amani - 酷狗")]
+    [InlineData("酷狗音乐 BEYOND - Amani - ")]
+    [InlineData("酷狗音乐 - BEYOND - Amani")]
+    [InlineData("BEYOND - Amani")]
+    public void KugouMarqueeRotationsParseToTheOriginalTrack(string windowTitle)
+    {
+        var parsed = DesktopWindowTitleParser.TryParse("KuGou.exe", windowTitle);
+
+        Assert.NotNull(parsed);
+        Assert.Equal("kugou", parsed.Platform);
+        Assert.Equal("Amani", parsed.Title);
+        Assert.Equal("BEYOND", parsed.Artist);
+    }
+
+    [Fact]
+    public void KugouIdleTitleIsRejected()
+    {
+        Assert.Null(DesktopWindowTitleParser.TryParse("KuGou.exe", "酷狗音乐"));
+    }
+
+    [Fact]
+    public async Task NetEaseSearchUsesActualCoverMetadataWhenOriginSongDataIsPresent()
+    {
+        using var handler = new NetEaseHandler();
+        using var client = new HttpClient(handler);
+        var source = new NetEaseSource(client);
+        var track = new Track("浪漫主义", "姜云升", "", 216.75, Platform: "netease");
+
+        var candidate = await source.FetchAsync(track, CancellationToken.None);
+
+        Assert.NotNull(candidate);
+        Assert.Equal("1887917182", candidate.Id);
+        Assert.Equal("浪漫主义", candidate.Title);
+        Assert.Equal("姜云升", candidate.Artist);
+        Assert.Equal(216.75, candidate.Duration, 2);
+    }
+
+    [Fact]
+    public void BrowserNetEaseMetadataIsAllowedWhileYouTubeVideosAreRejected()
+    {
+        Assert.True(PlayerCatalog.Allows("MSEdge", "浪漫主义", "姜云升", "auto"));
+        Assert.False(PlayerCatalog.Allows("chrome.exe", "Video - YouTube", "", "auto"));
+        Assert.False(PlayerCatalog.Allows("chrome.exe", "Some Video - YouTube", "Channel", "auto"));
+    }
+
+    [Fact]
+    public async Task EstimatedTimelineNetEaseSelectsExactTitleAcrossMultipleAlbums()
+    {
+        using var handler = new EstimatedTimelineNetEaseHandler();
+        using var client = new HttpClient(handler);
+        var source = new NetEaseSource(client);
+        var track = new Track("Amani", "BEYOND", "", 0, Platform: "kugou", EstimatedTimeline: true);
+
+        var candidate = await source.FetchAsync(track, CancellationToken.None);
+
+        Assert.NotNull(candidate);
+        Assert.Equal("Amani", candidate.Title);
+    }
+
+    [Fact]
+    public async Task KugouSourcePrefersOfficialLyricsOverUgcWhenEstimatedTimeline()
+    {
+        using var handler = new EstimatedTimelineKugouHandler();
+        using var client = new HttpClient(handler);
+        var source = new KugouSource(client);
+        var track = new Track("Amani", "BEYOND", "", 0, Platform: "kugou", EstimatedTimeline: true);
+
+        var candidate = await source.FetchAsync(track, CancellationToken.None);
+
+        Assert.NotNull(candidate);
+        Assert.Equal(LyricsEvidence.TimedLyrics, candidate.Evidence);
+    }
+
+    private sealed class EstimatedTimelineNetEaseHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            if (request.RequestUri?.AbsolutePath.Contains("/cloudsearch/pc", StringComparison.Ordinal) == true)
+            {
+                return Task.FromResult(JsonResponse(
+                    """
+                    {
+                      "result": {
+                        "songs": [
+                          {
+                            "id": 2001,
+                            "name": "Amani",
+                            "dt": 289360,
+                            "ar": [{ "name": "BEYOND" }],
+                            "al": { "name": "Album One" }
+                          },
+                          {
+                            "id": 2002,
+                            "name": "Amani",
+                            "dt": 288160,
+                            "ar": [{ "name": "BEYOND" }],
+                            "al": { "name": "Album Two" }
+                          },
+                          {
+                            "id": 2003,
+                            "name": "Amani(国)",
+                            "dt": 261590,
+                            "ar": [{ "name": "BEYOND" }],
+                            "al": { "name": "Album Three" }
+                          }
+                        ]
+                      }
+                    }
+                    """));
+            }
+
+            return Task.FromResult(JsonResponse(
+                """
+                {
+                  "lrc": {
+                    "lyric": "[00:00.00]第一句歌词\n[00:20.00]第二句歌词"
+                  },
+                  "yrc": { "lyric": "" },
+                  "tlyric": { "lyric": "" }
+                }
+                """));
+        }
+
+        private static HttpResponseMessage JsonResponse(string content) =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(content)
+            };
+    }
+
+    private sealed class EstimatedTimelineKugouHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri?.AbsolutePath ?? "";
+
+            if (path.Contains("/api/v3/search/song", StringComparison.Ordinal))
+            {
+                return Task.FromResult(JsonResponse(
+                    """
+                    {
+                      "data": {
+                        "info": [
+                          {
+                            "hash": "song-hash",
+                            "songname": "Amani",
+                            "singername": "BEYOND",
+                            "album_name": "BEYOND",
+                            "duration": 290.58
+                          }
+                        ]
+                      }
+                    }
+                    """));
+            }
+
+            if (path.Equals("/search", StringComparison.Ordinal))
+            {
+                return Task.FromResult(JsonResponse(
+                    """
+                    {
+                      "candidates": [
+                        {
+                          "id": "ugc-id",
+                          "accesskey": "ugc-key",
+                          "song": "Amani",
+                          "singer": "BEYOND",
+                          "duration": 290580,
+                          "product_from": "ugc"
+                        },
+                        {
+                          "id": "official-id",
+                          "accesskey": "official-key",
+                          "song": "Amani",
+                          "singer": "BEYOND",
+                          "duration": 288210,
+                          "product_from": "官方推荐歌词"
+                        }
+                      ]
+                    }
+                    """));
+            }
+
+            if (path.Contains("/download", StringComparison.Ordinal))
+            {
+                return Task.FromResult(JsonResponse(
+                    $$"""
+                    {
+                      "content": "{{EncodeKrc("[1000,2000]<0,1000,0>Hello<1000,1000,0>world")}}"
+                    }
+                    """));
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
+
+        private static string EncodeKrc(string lyric)
+        {
+            byte[] key =
+            [
+                0x40, 0x47, 0x61, 0x77, 0x5e, 0x32, 0x74, 0x47,
+                0x51, 0x36, 0x31, 0x2d, 0xce, 0xd2, 0x6e, 0x69
+            ];
+
+            using var compressed = new MemoryStream();
+            using (var zlib = new ZLibStream(compressed, CompressionMode.Compress, true))
+                zlib.Write(Encoding.UTF8.GetBytes(lyric));
+
+            var payload = compressed.ToArray();
+            var bytes = new byte[4 + payload.Length];
+            Encoding.ASCII.GetBytes("krc1").CopyTo(bytes, 0);
+            payload.CopyTo(bytes, 4);
+
+            for (var i = 4; i < bytes.Length; i++)
+                bytes[i] ^= key[(i - 4) % key.Length];
+
+            return Convert.ToBase64String(bytes);
+        }
+
+        private static HttpResponseMessage JsonResponse(string content) =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(content)
+            };
+    }
+
+    private sealed class NetEaseHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            if (request.RequestUri?.AbsolutePath.Contains("/cloudsearch/pc", StringComparison.Ordinal) == true)
+            {
+                return Task.FromResult(JsonResponse(
+                    """
+                    {
+                      "result": {
+                        "songs": [
+                          {
+                            "id": 1001,
+                            "name": "浪漫主义小红歌",
+                            "dt": 216750,
+                            "ar": [{ "name": "D.KP" }],
+                            "al": { "name": "Cover Album" },
+                            "originSongSimpleData": {
+                              "name": "浪漫主义",
+                              "artists": [{ "name": "姜云升" }],
+                              "albumMeta": { "name": "浪漫主义" }
+                            }
+                          },
+                          {
+                            "id": 1002,
+                            "name": "浪漫主义(姜云升)",
+                            "dt": 216750,
+                            "ar": [{ "name": "小辉不灰" }],
+                            "al": { "name": "Cover Album" },
+                            "originSongSimpleData": {
+                              "name": "浪漫主义",
+                              "artists": [{ "name": "姜云升" }],
+                              "albumMeta": { "name": "浪漫主义" }
+                            }
+                          },
+                          {
+                            "id": 1887917182,
+                            "name": "浪漫主义",
+                            "dt": 216750,
+                            "ar": [{ "name": "姜云升" }],
+                            "al": { "name": "浪漫主义" }
+                          }
+                        ]
+                      }
+                    }
+                    """));
+            }
+
+            return Task.FromResult(JsonResponse(
+                """
+                {
+                  "pureMusic": false,
+                  "lrc": {
+                    "lyric": "[00:00.00]第一句歌词\n[00:20.00]第二句歌词"
+                  },
+                  "yrc": { "lyric": "" },
+                  "tlyric": { "lyric": "" }
+                }
+                """));
+        }
+
+        private static HttpResponseMessage JsonResponse(string content) =>
+            new(HttpStatusCode.OK)
+            {
+                Content = new StringContent(content)
+            };
     }
 
     private static LyricsCandidate Candidate(

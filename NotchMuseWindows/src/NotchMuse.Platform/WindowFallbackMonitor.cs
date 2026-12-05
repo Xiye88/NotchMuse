@@ -346,6 +346,7 @@ public sealed class DesktopWindowFallbackProbe
     private readonly Dictionary<string, double> positions = new(StringComparer.Ordinal);
     private readonly List<DesktopWindowObservation> observations = [];
     private DesktopFallbackSnapshot? previous;
+    private string lastActiveAudioApps = "";
 
     public DesktopFallbackSnapshot? Probe(string selection)
     {
@@ -368,6 +369,33 @@ public sealed class DesktopWindowFallbackProbe
             }
         }
 
+        var activeAudioProcessNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var processId in audioProcesses)
+        {
+            if (targetsByPid.TryGetValue(processId, out var targetProcessName))
+            {
+                activeAudioProcessNames.Add(targetProcessName);
+                continue;
+            }
+
+            Process? process = null;
+            try
+            {
+                process = Process.GetProcessById(processId);
+                activeAudioProcessNames.Add(process.ProcessName);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException)
+            {
+            }
+            finally
+            {
+                process?.Dispose();
+            }
+        }
+
+        bool IsAudioActive(int pid, string processName) =>
+            audioProcesses.Contains(pid) || activeAudioProcessNames.Contains(processName);
+
         var candidates = new List<(int ProcessId, string ProcessName, string ClassName, string Title, bool IsVisible, ParsedDesktopTrack Track)>();
         if (targetsByPid.Count > 0)
         {
@@ -381,7 +409,7 @@ public sealed class DesktopWindowFallbackProbe
                         return true;
 
                     var title = ReadWindowText(window);
-                    if (title.Length == 0)
+                    if (title.Trim().Length == 0)
                         return true;
 
                     var className = ReadWindowClass(window);
@@ -402,10 +430,11 @@ public sealed class DesktopWindowFallbackProbe
 
         lock (probeLock)
         {
+            lastActiveAudioApps = string.Join(",", activeAudioProcessNames.OrderBy(name => name));
             observations.Clear();
             var selected = candidates
                 .Where(candidate => MatchesSelection(candidate.Track.Platform, selection))
-                .OrderByDescending(candidate => audioProcesses.Contains(candidate.ProcessId))
+                .OrderByDescending(candidate => IsAudioActive(candidate.ProcessId, candidate.ProcessName))
                 .ThenByDescending(candidate => candidate.IsVisible)
                 .ThenBy(candidate => candidate.ProcessName, StringComparer.OrdinalIgnoreCase)
                 .FirstOrDefault();
@@ -417,7 +446,7 @@ public sealed class DesktopWindowFallbackProbe
             }
 
             var identity = $"{selected.Track.Platform}|{selected.Track.Title}|{selected.Track.Artist}";
-            var isPlaying = audioProcesses.Contains(selected.ProcessId);
+            var isPlaying = IsAudioActive(selected.ProcessId, selected.ProcessName);
             var now = DateTimeOffset.UtcNow;
 
             if (isPlaying)
@@ -478,13 +507,14 @@ public sealed class DesktopWindowFallbackProbe
         lock (probeLock)
         {
             if (observations.Count == 0)
-                return ["Desktop fallback observations: none"];
+                return [$"Desktop fallback observations: none ActiveAudioApps={lastActiveAudioApps}"];
 
             return observations.Select(observation =>
                 $"DesktopFallback App={observation.ProcessName} PID={observation.ProcessId} " +
                 $"Class={observation.WindowClass} WindowTitle={observation.WindowTitle} " +
                 $"Platform={observation.Platform} Title={observation.Title} Artist={observation.Artist} " +
-                $"Playing={observation.IsPlaying} Position={observation.Position:F2}s").ToArray();
+                $"Playing={observation.IsPlaying} Position={observation.Position:F2}s " +
+                $"ActiveAudioApps={lastActiveAudioApps}").ToArray();
         }
     }
 
@@ -503,7 +533,7 @@ public sealed class DesktopWindowFallbackProbe
     {
         var buffer = new StringBuilder(512);
         _ = GetWindowText(window, buffer, buffer.Capacity);
-        return buffer.ToString().Trim();
+        return buffer.ToString();
     }
 
     private static string ReadWindowClass(IntPtr window)

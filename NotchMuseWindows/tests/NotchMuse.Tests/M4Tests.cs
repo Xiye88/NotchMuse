@@ -368,6 +368,28 @@ public sealed class M4Tests
         Assert.True(UpdateService.IsNewer("0.9.0", info));
     }
 
+    [Theory]
+    [InlineData("NotchMuse-Windows-Setup.exe", "NotchMuse-Windows-win-x64-portable.zip")]
+    [InlineData("NotchMuse-Setup.exe", "NotchMuse-Windows-win-x64-portable.zip")]
+    [InlineData("NotchMuse-Windows-win-x64-portable.zip", "NotchMuse-Windows-win-x64-portable.exe")]
+    [InlineData("NotchMuse-Windows-win-x64-portable.exe", "source.zip")]
+    [InlineData("NotchMuse-Windows-Setup.exe", "NotchMuse-Setup.exe")]
+    public void UpdateServicePrefersSupportedReleaseAssets(string preferred, string fallback)
+    {
+        var json = $$"""
+        {
+          "tag_name": "v1.0.0",
+          "assets": [
+            { "name": "{{fallback}}", "browser_download_url": "https://example.com/{{fallback}}" },
+            { "name": "{{preferred}}", "browser_download_url": "https://example.com/{{preferred}}" }
+          ]
+        }
+        """;
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var info = UpdateService.ParseReleaseJson(doc.RootElement);
+        Assert.Equal($"https://example.com/{preferred}", info.DownloadUrl);
+    }
+
     [Fact]
     public void LowColorContrastDetectorFlagsNearIdenticalGradientEnds()
     {

@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Reflection;
 using System.Text.Json;
 using System.Net.Http;
 using NotchMuse.Core;
@@ -17,10 +18,12 @@ public sealed record AnnouncementInfo(
     IReadOnlyList<string>? HighlightsZh = null,
     IReadOnlyList<string>? HighlightsEn = null);
 
-public sealed class UpdateService(HttpClient client)
+public sealed class UpdateService(HttpClient client, Action? onUpdateCheck = null)
 {
     private const string LatestUrl = "https://api.github.com/repos/Xiye88/NotchMuse/releases/latest";
     private const string AnnouncementFeedUrl = "https://notchmuse.com/announcements.json";
+    internal static string CurrentVersion { get; } = typeof(UpdateService).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
 
     public static readonly AnnouncementInfo FallbackAnnouncement = new(
         "v0.9.0",
@@ -108,6 +111,7 @@ public sealed class UpdateService(HttpClient client)
 
     public async Task<ReleaseInfo?> GetLatestAsync(CancellationToken cancellationToken)
     {
+        onUpdateCheck?.Invoke();
         using var request = new HttpRequestMessage(HttpMethod.Get, LatestUrl);
         request.Headers.UserAgent.Add(new ProductInfoHeaderValue("NotchMuse-Windows", "0.9"));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
@@ -135,6 +139,7 @@ public sealed class UpdateService(HttpClient client)
         if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
         {
             string? setupAsset = null;
+            string? portableZip = null;
             string? portableAsset = null;
             foreach (var asset in assets.EnumerateArray())
             {
@@ -142,7 +147,14 @@ public sealed class UpdateService(HttpClient client)
                 var assetName = asset.TryGetProperty("name", out var an) && an.ValueKind == JsonValueKind.String ? an.GetString() ?? "" : "";
                 var browserUrl = asset.TryGetProperty("browser_download_url", out var bu) && bu.ValueKind == JsonValueKind.String ? bu.GetString() : null;
                 if (string.IsNullOrWhiteSpace(browserUrl)) continue;
-                if (assetName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                if (assetName.Equals("NotchMuse-Windows-Setup.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    setupAsset = browserUrl;
+                    break;
+                }
+                if (assetName.Equals("NotchMuse-Windows-win-x64-portable.zip", StringComparison.OrdinalIgnoreCase))
+                    portableZip ??= browserUrl;
+                else if (assetName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                 {
                     if (assetName.Contains("Setup", StringComparison.OrdinalIgnoreCase))
                         setupAsset ??= browserUrl;
@@ -150,7 +162,7 @@ public sealed class UpdateService(HttpClient client)
                         portableAsset ??= browserUrl;
                 }
             }
-            downloadUrl = setupAsset ?? portableAsset;
+            downloadUrl = setupAsset ?? portableZip ?? portableAsset;
         }
 
         return new ReleaseInfo(tag, name, body, htmlUrl, downloadUrl);

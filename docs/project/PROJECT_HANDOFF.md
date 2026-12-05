@@ -1,5 +1,11 @@
 # NotchMuse Current Handoff
 
+## Windows and web tools pre-release work — 2026-12-05
+
+Local candidate on `main` at `64d91ef` in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1`. Candidate version is 0.9.0 and the checked-in macOS appcast lists Build 110. Deliverable A is in place. The Windows overlay uses Win32 monitor work areas, the updater prefers Setup and supports both portable names, and the release workflow packages the Setup EXE and portable ZIP with SHA-256 checksums.
+
+All six projects built in Release with 0 warnings and 0 errors. The two VPS unittest suites passed 25 tests, and 19 updater and analytics xUnit cases passed on macOS using a portable test host. The 67.160213 MB portable ZIP was built and checked locally, and the release workflow passed actionlint. Next verification on a Windows runner covers the full WPF suite and the actual Inno Setup installer, including launch and checksums for both packages.
+
 ## Download mirror — 2026-12-05
 
 Deployed `https://dl.notchmuse.com` download mirror (Cloudflare Edge Cache 30d + HK VPS origin `/var/lib/notchmuse/downloads/v0.9.0/`) and switched all 38 website HTML pages in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1` (`main`). Checked-in `appcast.xml` (v0.9.0 Build 110) and `llms.txt` remain unchanged.

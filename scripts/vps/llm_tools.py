@@ -371,8 +371,79 @@ def _translation(data, length, notes):
     }
 
 
+# Keep each Traditional row aligned with its Simplified counterpart.
+_CJK_PAIRS = (
+    ("倫陳鄧傑張學劉楊黃許蕭盧韋禮蘇華樂愛夢說聽開關這為裡點風",
+     "伦陈邓杰张学刘杨黄许萧卢韦礼苏华乐爱梦说听开关这为里点风"),
+    ("雲飛車門問間時記憶詞譯電視劇國語粵臺灣寫給經過還從來後見",
+     "云飞车门问间时记忆词译电视剧国语粤台湾写给经过还从来后见"),
+    ("讓誰總無會對錯頭臉淚聲響離別歲遠邊動靜長紅藍綠葉鳥魚馬龍",
+     "让谁总无会对错头脸泪声响离别岁远边动静长红蓝绿叶鸟鱼马龙"),
+    ("書畫詩調節韻溫熱傷難歡憂獨單雙萬億兩個們麼樣種條隻場陣層",
+     "书画诗调节韵温热伤难欢忧独单双万亿两个们么样种条只场阵层"),
+    ("頁號碼線網體氣實際現當將應該須願覺認識瞭釋懷戀牽掛尋擁撫",
+     "页号码线网体气实际现当将应该须愿觉认识了释怀恋牵挂寻拥抚"),
+    ("觸擊燒滅墜飄蕩轉換變發產創設備裝飾環繞圍橋鎮鄉島嶺廳樓簾",
+     "触击烧灭坠飘荡转换变发产创设备装饰环绕围桥镇乡岛岭厅楼帘"),
+    ("燈燭鏡鐘錶機艦鐵鋼銀銅寶鑽絲紙筆鈴訊郵遞傳達連斷續終結恆",
+     "灯烛镜钟表机舰铁钢银铜宝钻丝纸笔铃讯邮递传达连断续终结恒"),
+    ("暫緩輕淺寬濃鹹鮮麗醜惡虛滿殘齊亂雜淨髒濁晝曉東內頂側蹤跡",
+     "暂缓轻浅宽浓咸鲜丽丑恶虚满残齐乱杂净脏浊昼晓东内顶侧踪迹"),
+    ("標誌錄檔專輯壇獎項評論讚賞薦選擇決計劃約諾話談訴講讀彈戲",
+     "标志录档专辑坛奖项评论赞赏荐选择决计划约诺话谈诉讲读弹戏"),
+    ("藝術習練試驗證據權責義務業績錢財窮貧貴賤買賣價費贈質數額",
+     "艺术习练试验证据权责义务业绩钱财穷贫贵贱买卖价费赠质数额"),
+    ("勢運緣歸與嗎幾處進翹課著園謙妳廣題癒遊綜裏週鬱儀偉寧盜盡",
+     "势运缘归与吗几处进翘课着园谦你广题愈游综里周郁仪伟宁盗尽"),
+    ("縱針緊級龐鞏羅馮蔣鍾鄭鄺蘭貝彥齡燦髮護霧薔豔餘輪鞦韆竊廢",
+     "纵针紧级庞巩罗冯蒋钟郑邝兰贝彦龄灿发护雾蔷艳余轮秋千窃废"),
+    ("敵紛請繽閃傘佈殺夠縮豎參撐攔攜撥擺搶搖擬嚐嘗嚇嘆歎壓墻牆",
+     "敌纷请缤闪伞布杀够缩竖参撑拦携拨摆抢摇拟尝尝吓叹叹压墙墙"),
+    ("穩牀瘋瘓癡痺療瘡疊厭艱艷礙礦礎隱險陰陽陸顫顧顯觀親規覓覽",
+     "稳床疯痪痴痹疗疮叠厌艰艳碍矿础隐险阴阳陆颤顾显观亲规觅览"),
+    ("謎譜誠謝謊謠誤詳討訓訪貪賭賽贏負賴賬帳資贖償優僅佔倉儉儺",
+     "谜谱诚谢谎谣误详讨训访贪赌赛赢负赖账帐资赎偿优仅占仓俭傩"),
+    ("僑倆侶傾係嚮踐躍蹺躋蹣躊趨趙趕逕迴邏遙遲邁遼鄰鄒鄔酈醫醬",
+     "侨俩侣倾系向践跃跷跻蹒踌趋赵赶迳回逻遥迟迈辽邻邹邬郦医酱"),
+    ("醞醃釀鈍釣鈕銳鎖錦鍵鑑鏈鏟鑰閱閉閑閒鬧鬥鬆鬚鯨鯉鮫鯊鱗鳳",
+     "酝腌酿钝钓钮锐锁锦键鉴链铲钥阅闭闲闲闹斗松须鲸鲤鲛鲨鳞凤"),
+    ("鳴鴻鴿鴉鷹鷗鶴麥黴黨鼕齒齋啟喚喬嗇嘍嘩噴嚕嗚員囑團圓圖壞",
+     "鸣鸿鸽鸦鹰鸥鹤麦霉党冬齿斋启唤乔啬喽哗喷噜呜员嘱团圆图坏"),
+    ("報壯壘塵墊壩堅執墾強彆彎帶幣帥師幃廟廚廬廂廈廁歐獻獅獄獲",
+     "报壮垒尘垫坝坚执垦强别弯带币帅师帏庙厨庐厢厦厕欧献狮狱获"),
+    ("獵孫嫵嬌媽姍姪娛婁婭媼寵審寢峽巖崗巒崢嶄裏彿縫織繩纖纏緞",
+     "猎孙妩娇妈姗侄娱娄娅媪宠审寝峡岩岗峦峥崭里佛缝织绳纤缠缎"),
+    ("緯統紹縷絕絢組維綱純綺緑沖灑灘滬濕潛漲漸滾漿澤瀏漢淵濰滯",
+     "纬统绍缕绝绚组维纲纯绮绿冲洒滩沪湿潜涨渐滚浆泽浏汉渊潍滞"),
+    ("瀟瀾瀰溝準燻燙爍爐煙熒營燼燾爭爾牘犧獸瑪瓊璽瑋琺甦畢疇畝",
+     "潇澜弥沟准熏烫烁炉烟荧营烬焘争尔牍牺兽玛琼玺玮珐苏毕畴亩"),
+    ("睜睪瞞瞇眾睏禪禱祕祿祐稱積穀竇竄窩窺竅競籃籠籤籬籌筍範築",
+     "睁睾瞒眯众困禅祷秘禄佑称积谷窦窜窝窥窍竞篮笼签篱筹笋范筑"),
+    ("簡簽糧糾紀紗納綿綢緋緬繡繼纓繳罷罰罈羨聯聖職聰肅腦腫膽膚",
+     "简签粮纠纪纱纳绵绸绯缅绣继缨缴罢罚坛羡联圣职聪肃脑肿胆肤"),
+    ("腳腸臟緻興舉舊舖苧茲菸蔔蓮蔥薑藥藪藹蘊蘋蘿蟬蟲蝕螢蛻螞蝦",
+     "脚肠脏致兴举旧铺苎兹烟卜莲葱姜药薮蔼蕴苹萝蝉虫蚀萤蜕蚂虾"),
+    ("蠟蠶補製褲複復襯襪襖襲襬賦踴辦載輝輩輸辭辯辮憐憫憤憊慚慣",
+     "蜡蚕补制裤复复衬袜袄袭摆赋踊办载辉辈输辞辩辫怜悯愤惫惭惯"),
+    ("態慮懶懲懼徑徵慟恥悅悶悵懇懸驚慶慘矇濛飢飯飲餓館餅養餵飽",
+     "态虑懒惩惧径征恸耻悦闷怅恳悬惊庆惨蒙蒙饥饭饮饿馆饼养喂饱"),
+    ("饋餡餃駛駕駒駐騰騎騙驕驅驢驟霽霑靈靄靦厲堯昇紋纔纍繫傚捲",
+     "馈馅饺驶驾驹驻腾骑骗骄驱驴骤霁沾灵霭腼厉尧升纹才累系效卷"),
+    ("剝劍劑勁勸勵冊則剛刪嚴俠俁偽僕儂儷輿蕓麴発顏監檸隨編棄樸",
+     "剥剑剂劲劝励册则刚删严侠俣伪仆侬俪舆芸曲发颜监柠随编弃朴"),
+    ("欄櫃櫻櫚櫥樹楓槍槳構橫橢檢檣桿檯櫟鑼",
+     "栏柜樱榈橱树枫枪桨构横椭检樯杆台栎锣"),
+)
+_CJK_SIMPLIFIED = str.maketrans("".join(trad for trad, _ in _CJK_PAIRS),
+                               "".join(simp for _, simp in _CJK_PAIRS))
+
+
+def simplify_cjk(text):
+    return text.translate(_CJK_SIMPLIFIED)
+
+
 def search_text(text):
-    return " ".join(re.findall(r"[^\W_]+", norm(text)))
+    return " ".join(re.findall(r"[^\W_]+", simplify_cjk(norm(text))))
 
 
 def _cjk(text):
@@ -430,7 +501,7 @@ def _lyric_match(snippet, row):
         # Locate the matching characters in the catalog excerpt for safe UI highlighting.
         original = original[:500]
         normalized_chars = [(char, index) for index, raw in enumerate(original)
-                            for char in norm(raw) if char.isalnum()]
+                            for char in simplify_cjk(norm(raw)) if char.isalnum()]
         if not normalized_chars:
             continue
         match = SequenceMatcher(None, "".join(char for char, _ in normalized_chars),
@@ -446,12 +517,6 @@ def _lyric_match(snippet, row):
 
 def _identity(row):
     return tuple(search_text(_short(row.get(key))) for key in ("trackName", "artistName"))
-
-
-def _best_album(rows, album):
-    return next((row for row in rows if search_text(row.get("albumName") or "") == search_text(album)), None) or (
-        rows[0] if rows else {}
-    )
 
 
 def _song_result(lrc, itunes, match):
@@ -482,6 +547,24 @@ class Catalog:
         self.itunes = itunes_search
 
     @staticmethod
+    def _artist_compatible(source_artist, row_artist):
+        source, row = search_text(source_artist), search_text(row_artist)
+        return bool(source and row) and (source == row or
+            (len(source) >= 2 and source in row) or (len(row) >= 2 and row in source))
+
+    @classmethod
+    def _matching_tracks(cls, rows, title_norm, artist):
+        return [row for row in rows or [] if search_text(_short(row.get("trackName"))) == title_norm
+                and cls._artist_compatible(artist, _short(row.get("artistName")))]
+
+    @classmethod
+    def _best_album(cls, rows, title_norm, artist, album):
+        matches = cls._matching_tracks(rows, title_norm, artist)
+        album_norm = search_text(album)
+        return next((row for row in matches if search_text(_short(row.get("albumName"))) == album_norm),
+                    matches[0] if matches else {})
+
+    @staticmethod
     def available(pool, calls):
         futures = [pool.submit(call) for call in calls]
         results = []
@@ -501,10 +584,14 @@ class Catalog:
             if not results:
                 # iTunes matches metadata. Use it only to seed a fresh lyric lookup.
                 seeds, = self.available(pool, [lambda: self.itunes(probes[-1])])
-                identities = list(dict.fromkeys(_identity(row) for row in seeds or [] if all(_identity(row))))[:4]
+                identities = {}
+                for row in seeds or []:
+                    identity = _identity(row)
+                    if all(identity):
+                        identities.setdefault(identity, (row["trackName"], row["artistName"]))
                 hits = self.available(pool, [
                     lambda title=title, artist=artist: self.lrclib(track_name=title, artist_name=artist)
-                    for title, artist in identities
+                    for title, artist in list(identities.values())[:4]
                 ])
                 results = self._rank(snippet, hits)
             covers = self.available(pool, [
@@ -512,8 +599,8 @@ class Catalog:
                 for row, _ in results
             ])
         tracks = [
-            _song_result(row, _best_album([c for c in cover or [] if _identity(c) == _identity(row)],
-                                         row.get("albumName") or ""), match)
+            _song_result(row, self._best_album(cover, search_text(row["trackName"]), row["artistName"],
+                                              row.get("albumName") or ""), match)
             for (row, match), cover in zip(results, covers)
         ]
         query = search_text(snippet)
@@ -553,11 +640,8 @@ class Catalog:
         if replies and all(reply is None for reply in replies):
             raise ToolError(502, "upstream_unavailable")
         results = []
-        for (identity, (_, _, album)), lyrics, covers in zip(pairs.items(), replies[::2], replies[1::2]):
-            lyric_matches = [row for row in lyrics or [] if _identity(row) == identity]
-            metadata = [row for row in covers or [] if _identity(row) == identity]
-            if not lyric_matches and not metadata:
-                continue
+        for ((title_norm, _), (_, artist, album)), lyrics, covers in zip(pairs.items(), replies[::2], replies[1::2]):
+            lyric_matches = self._matching_tracks(lyrics, title_norm, artist)
             candidates = [(row, _lyric_match(snippet, row)) for row in lyric_matches]
             if candidates:
                 lrc, match = max(candidates, key=lambda item: (item[1][0],
@@ -565,7 +649,10 @@ class Catalog:
                     bool(item[0].get("syncedLyrics"))))
             else:
                 lrc, match = {}, (0, "", 0, 0)
-            results.append(_song_result(lrc, _best_album(metadata, lrc.get("albumName") or album), match))
+            metadata = self._best_album(covers, title_norm, lrc.get("artistName") or artist,
+                                        lrc.get("albumName") or album)
+            if lrc or metadata:
+                results.append(_song_result(lrc, metadata, match))
         return sorted(results, key=lambda row: row["confidence"] or 0, reverse=True)
 
 
@@ -683,8 +770,12 @@ class LLMTools:
                     "(one string per line in input order). Do not reproduce numbering or timestamps. "
                 )
                 if notes:
-                    system += ("Add meaning with summary (string), mood (array of short labels), and culturalNotes "
-                               "(array of useful idiom or culture explanations), in the target language.")
+                    system += (
+                        'Always populate meaning with non-empty fields in the target language, using this JSON shape: '
+                        '{"detectedLang":"en","translations":["..."],"meaning":{"summary":"1-2 concise sentences",'
+                        '"mood":["mood1","mood2"],"culturalNotes":["useful idiom/culture note"]}}. '
+                        'Replace the examples with actual content, keeping one translation per input line.'
+                    )
                 content = "\n".join(f"{i}. {line}" for i, line in enumerate(originals, 1))
                 payload, provider, model = self._generate(config, limits, tool, ip, start, system, content, 8192,
                                                           lambda data: _translation(data, len(lines), notes))

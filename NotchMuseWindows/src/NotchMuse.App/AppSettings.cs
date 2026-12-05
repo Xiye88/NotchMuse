@@ -90,6 +90,9 @@ public sealed class AppSettings
     public bool InteractionSoundsEnabled { get; set; } = true;
     public bool AutoUpdateEnabled { get; set; } = true;
     public bool MinimizeToTrayOnClose { get; set; } = true;
+    public bool AnonymousAnalyticsEnabled { get; set; } = true;
+    public Guid? AnonymousAnalyticsId { get; set; }
+    public bool HasLaunched { get; set; }
     public double? FloatingLeft { get; set; }
     public double? FloatingTop { get; set; }
 

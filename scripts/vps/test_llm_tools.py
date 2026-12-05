@@ -19,7 +19,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from llm_tools import Catalog, LLMTools, ToolError, _lyric_match, canonical_translation_key
+from llm_tools import Catalog, LLMTools, ToolError, _lyric_match, canonical_translation_key, simplify_cjk
 import site_server
 
 HERE = Path(__file__).resolve().parent
@@ -203,6 +203,25 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(canonical_translation_key("", "artist", 181, ["First line", "The second line."], "ja", False),
                          f"text:{digest[:32]}|ja|notes=0")
 
+    def test_notes_prompt_includes_non_empty_json_example_for_fast_model(self):
+        self.config["tools"]["lyrics_translator"]["primary"] = {
+            "provider": "deepseek", "model": "deepseek-flash", "free_tier": True}
+        self.save_config()
+        response = self.post()
+        prompt = self.mock.calls[-1][3]["messages"][0]["content"]
+        self.assertIn("Japanese", prompt)
+        self.assertIn("non-empty fields in the target language", prompt)
+        example, _ = json.JSONDecoder().raw_decode(prompt[prompt.index("{"):])
+        self.assertEqual(set(example), {"detectedLang", "translations", "meaning"})
+        self.assertEqual(set(example["meaning"]), {"summary", "mood", "culturalNotes"})
+        self.assertTrue(all(example["meaning"].values()))
+        self.assertTrue(all(response["meaning"].values()))
+
+        response = self.post(TRANSLATE | {"includeNotes": False})
+        prompt = self.mock.calls[-1][3]["messages"][0]["content"]
+        self.assertNotIn("culturalNotes", prompt)
+        self.assertEqual(response["meaning"], {"summary": "", "mood": [], "culturalNotes": []})
+
     def test_cache_and_lossless_timestamps_with_changes(self):
         first = self.post()
         self.assertFalse(first["cached"])
@@ -309,6 +328,38 @@ class ToolTests(unittest.TestCase):
         self.assertTrue(self.service.find_song_by_lyrics({"snippet": " HERE   COMES THE SUN "}, "192.0.2.74")["cached"])
         self.assertFalse(self.mock.calls)
         self.assertEqual(self.rows("SELECT expires_at-created_at, hit_count FROM song_finder_cache"), [(7 * 86400, 1)])
+
+    def test_catalog_bridges_chinese_scripts_and_bilingual_artist_names(self):
+        self.assertEqual(simplify_cjk("周杰倫、陳奕迅、薛之謙：故事的小黃花 / Jay Chou"),
+                         "周杰伦、陈奕迅、薛之谦：故事的小黄花 / Jay Chou")
+        title = "故事的小黃花"
+        snippet = "故事的小黄花"
+        lrc = {"trackName": title, "artistName": "周杰倫", "albumName": "葉惠美",
+               "plainLyrics": f"那年{title}，隨風飄蕩"}
+        cover = {"trackName": title, "artistName": "Jay Chou 周杰伦", "albumName": "叶惠美",
+                 "artworkUrl": COVER}
+        wrong_album = cover | {"albumName": "Live", "artworkUrl": "wrong-album"}
+        wrong_title = cover | {"trackName": f"{title} (Live)", "artworkUrl": "wrong-title"}
+        catalog = Catalog(lambda **_: [lrc], lambda _: [wrong_title, wrong_album, cover])
+        for artist in ("周杰伦", "周杰倫 (Jay Chou)", "Jay Chou 周杰伦"):
+            with self.subTest(artist=artist):
+                row, = catalog.verify(snippet, [{"title": snippet, "artist": artist}])
+                self.assertEqual((row["title"], row["artist"], row["album"]), (title, "周杰倫", "葉惠美"))
+                self.assertEqual((row["verification"], row["confidence"]), ("verified_lyrics", 1))
+                self.assertEqual(row["excerpt"][row["matchStart"]:row["matchEnd"]], title)
+                self.assertEqual(row["artworkUrl"], COVER)
+        row, = catalog.free_search(snippet)
+        self.assertEqual(row["artworkUrl"], COVER)
+
+    def test_catalog_rejects_mismatched_titles_and_short_artist_fragments(self):
+        title = "故事的小黃花"
+        wrong_title = {"trackName": title + " (Live)", "artistName": "周杰倫 (Jay Chou)",
+                       "plainLyrics": title, "artworkUrl": COVER}
+        catalog = Catalog(lambda **_: [wrong_title], lambda _: [wrong_title])
+        self.assertEqual(catalog.verify("故事的小黄花", [{"title": title, "artist": "周杰伦"}]), [])
+        for artist in ("周", "", "陳奕迅"):
+            with self.subTest(artist=artist):
+                self.assertFalse(Catalog._artist_compatible(artist, "周杰倫 (Jay Chou)"))
 
     def test_layer_two_rejects_fabrications_and_returns_honest_empty(self):
         key = "private approximate words from a fixture"

@@ -10,7 +10,7 @@ namespace NotchMuse.App;
 
 public partial class AnnouncementWindow : Window
 {
-    private const string CurrentVersion = "0.9.0";
+    private static string CurrentVersion => UpdateService.CurrentVersion;
     private readonly bool english;
     private readonly UpdateService? updateService;
     private AnnouncementInfo announcement;

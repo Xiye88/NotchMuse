@@ -17,7 +17,6 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Forms = System.Windows.Forms;
 
 namespace NotchMuse.App;
 
@@ -29,6 +28,7 @@ public partial class MainWindow : Window
     private const uint ModAlt = 0x0001;
     private const uint ModControl = 0x0002;
     private const uint WmHotkey = 0x0312;
+    private const uint VkL = 0x4C;
 
     [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
     [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hwnd, int id);
@@ -44,13 +44,16 @@ public partial class MainWindow : Window
     private readonly HttpClient client = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(12) };
     private readonly LyricsEngine engine;
     private readonly UpdateService updateService;
-    private readonly Forms.NotifyIcon tray;
+    private readonly AppAnalytics analytics;
+    private readonly bool analyticsTestMode;
+    private Win32TrayIcon? tray;
     private readonly TaskbarLyricsWindow taskbarOverlay = new();
     private readonly FloatingLyricsWindow floatingOverlay = new();
     private readonly DispatcherTimer frameTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly DispatcherTimer fullscreenTimer = new() { Interval = TimeSpan.FromMilliseconds(1500) };
     private readonly DispatcherTimer appearanceSyncTimer = new() { Interval = TimeSpan.FromMilliseconds(55) };
     private readonly DispatcherTimer updateCheckTimer = new() { Interval = TimeSpan.FromHours(6) };
+    private readonly DispatcherTimer analyticsHeartbeatTimer = new() { Interval = TimeSpan.FromMinutes(30) };
 
     private readonly List<DesktopPreviewCard> previewCards = [];
     private readonly List<SweepLyricLineControl> lyricLineControls = [];
@@ -60,6 +63,7 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource windowCts = new();
     private CancellationTokenSource? lookupCts;
     private PlaybackSnapshot? snapshot;
+    private string? lastPlayingAppId;
     private LyricsCandidate? activeCandidate;
     private IReadOnlyList<LyricLine> normalizedLines = [];
     private int activeLineIndex = -1;
@@ -73,6 +77,7 @@ public partial class MainWindow : Window
     private bool initializing = true;
     private bool closed;
     private bool forceExit;
+    private bool appLaunchRecorded;
     private bool trayMinimizeHintShown;
     private bool draggingProgress;
     private string dragTrackKey = "";
@@ -145,14 +150,17 @@ public partial class MainWindow : Window
     {
         auditMode = isAuditMode;
         engine = LyricsEngine.Create(client);
-        updateService = new UpdateService(client);
-        tray = new Forms.NotifyIcon { Icon = CreateTrayIcon(), Visible = !isAuditMode, Text = "NotchMuse" };
+        analyticsTestMode = Environment.GetCommandLineArgs().Skip(1)
+            .Any(arg => arg.StartsWith("--", StringComparison.Ordinal))
+            || AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "testhost");
+        analytics = new AppAnalytics(UpdateService.CurrentVersion, GetOrCreateAnalyticsId,
+            settings.AnonymousAnalyticsEnabled, isAuditMode, analyticsTestMode);
+        updateService = new UpdateService(client, () => Capture("update_checked"));
 
         InitializeComponent();
         InteractionSoundEngine.Enabled = settings.InteractionSoundsEnabled;
         BuildDynamicControls();
         WireOverlays();
-        SetupTrayMenu();
         SyncControlsFromSettings();
 
         frameTimer.Tick += (_, _) => OnAnimationTick();
@@ -167,6 +175,7 @@ public partial class MainWindow : Window
         {
             if (settings.AutoUpdateEnabled) await RefreshReleaseInfoAsync(checkUpdates: true);
         };
+        analyticsHeartbeatTimer.Tick += (_, _) => Capture("app_active_heartbeat");
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         Closing += OnWindowClosing;
@@ -175,13 +184,19 @@ public partial class MainWindow : Window
         initializing = false;
     }
 
-    private static System.Drawing.Icon CreateTrayIcon()
+    private Guid GetOrCreateAnalyticsId()
     {
-        var executable = Environment.ProcessPath;
-        return executable is not null
-            ? System.Drawing.Icon.ExtractAssociatedIcon(executable) ?? System.Drawing.SystemIcons.Application
-            : System.Drawing.SystemIcons.Application;
+        if (settings.AnonymousAnalyticsId is { } existing && existing != Guid.Empty) return existing;
+        var id = Guid.NewGuid();
+        settings.AnonymousAnalyticsId = id;
+        settings.Save();
+        return id;
     }
+
+    private void Capture(string eventName, Dictionary<string, object>? properties = null) =>
+        _ = analytics.CaptureAsync(eventName, properties);
+
+    private void CaptureFeature(string feature) => Capture("feature_used", new() { ["feature"] = feature });
 
     private void BuildDynamicControls()
     {
@@ -262,26 +277,28 @@ public partial class MainWindow : Window
         };
     }
 
-    private void SetupTrayMenu()
+    private Win32TrayIcon CreateTrayIcon()
     {
-        var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("任务栏左下角", null, (_, _) => Dispatcher.Invoke(() => { overlaysEnabled = true; SelectDisplayMode(LyricsDisplayMode.Taskbar); }));
-        menu.Items.Add("顶部悬浮岛", null, (_, _) => Dispatcher.Invoke(() => { overlaysEnabled = true; SelectDisplayMode(LyricsDisplayMode.TopIsland); }));
-        menu.Items.Add("桌面自由悬浮", null, (_, _) => Dispatcher.Invoke(() => { overlaysEnabled = true; SelectDisplayMode(LyricsDisplayMode.FreeFloat); }));
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("锁定 / 解锁鼠标穿透 (Ctrl+Alt+L)", null, (_, _) => Dispatcher.Invoke(ToggleOverlayLock));
-        menu.Items.Add("时间偏移 −0.5s", null, (_, _) => Dispatcher.Invoke(() => ChangeOffset(-0.5)));
-        menu.Items.Add("时间偏移重置", null, (_, _) => Dispatcher.Invoke(() => ChangeOffset(-settings.TimeOffsetSeconds)));
-        menu.Items.Add("时间偏移 +0.5s", null, (_, _) => Dispatcher.Invoke(() => ChangeOffset(0.5)));
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("打开主窗口", null, (_, _) => Dispatcher.Invoke(BringMainToFront));
-        menu.Items.Add("退出 NotchMuse", null, (_, _) => Dispatcher.Invoke(() => { forceExit = true; Close(); }));
-        tray.ContextMenuStrip = menu;
-        tray.DoubleClick += (_, _) => Dispatcher.Invoke(BringMainToFront);
-        tray.MouseClick += (_, e) =>
+        return new Win32TrayIcon(BringMainToFront,
+        [
+            ("任务栏左下角", () => ShowMode(LyricsDisplayMode.Taskbar)),
+            ("顶部悬浮岛", () => ShowMode(LyricsDisplayMode.TopIsland)),
+            ("桌面自由悬浮", () => ShowMode(LyricsDisplayMode.FreeFloat)),
+            ("", null),
+            ("锁定 / 解锁鼠标穿透 (Ctrl+Alt+L)", ToggleOverlayLock),
+            ("时间偏移 −0.5s", () => ChangeOffset(-0.5)),
+            ("时间偏移重置", () => ChangeOffset(-settings.TimeOffsetSeconds)),
+            ("时间偏移 +0.5s", () => ChangeOffset(0.5)),
+            ("", null),
+            ("打开主窗口", BringMainToFront),
+            ("退出 NotchMuse", () => Dispatcher.InvokeAsync(() => { forceExit = true; Close(); }))
+        ]);
+
+        void ShowMode(LyricsDisplayMode mode)
         {
-            if (e.Button == Forms.MouseButtons.Left) Dispatcher.Invoke(BringMainToFront);
-        };
+            overlaysEnabled = true;
+            SelectDisplayMode(mode);
+        }
     }
 
     private void BringMainToFront()
@@ -302,9 +319,10 @@ public partial class MainWindow : Window
 
         if (!auditMode)
         {
+            tray ??= CreateTrayIcon();
             hwndSource = HwndSource.FromHwnd(windowHandle);
             hwndSource?.AddHook(WindowMessageHook);
-            RegisterHotKey(windowHandle, HotkeyId, ModControl | ModAlt, (uint)Forms.Keys.L);
+            _ = RegisterHotKey(windowHandle, HotkeyId, ModControl | ModAlt, VkL);
         }
 
         ApplyLanguage();
@@ -314,6 +332,9 @@ public partial class MainWindow : Window
 
         if (!auditMode)
         {
+            if (!analyticsHeartbeatTimer.IsEnabled && analytics.IsEnabled)
+                analyticsHeartbeatTimer.Start();
+            RecordAppLaunch();
             media.Changed += OnMediaChanged;
             media.Error += OnMediaError;
             frameTimer.Start();
@@ -331,6 +352,19 @@ public partial class MainWindow : Window
                 DockSourceTag.Text = ex.Message;
             }
         }
+    }
+
+    private void RecordAppLaunch()
+    {
+        if (appLaunchRecorded || analyticsTestMode) return;
+        appLaunchRecorded = true;
+        var firstLaunch = !settings.HasLaunched;
+        if (firstLaunch)
+        {
+            settings.HasLaunched = true;
+            settings.Save();
+        }
+        Capture("app_launched", new() { ["is_first_launch"] = firstLaunch });
     }
 
     private void SyncControlsFromSettings()
@@ -358,6 +392,7 @@ public partial class MainWindow : Window
         InteractionSoundsToggle.IsChecked = settings.InteractionSoundsEnabled;
         AutoUpdateToggle.IsChecked = settings.AutoUpdateEnabled;
         CloseToTrayToggle.IsChecked = settings.MinimizeToTrayOnClose;
+        AnonymousAnalyticsToggle.IsChecked = settings.AnonymousAnalyticsEnabled;
         FloatingSingleLineRadio.IsChecked = !settings.FloatingDoubleLine;
         FloatingDoubleLineRadio.IsChecked = settings.FloatingDoubleLine;
         OverlayLockToggle.IsChecked = settings.OverlayLocked;
@@ -452,9 +487,9 @@ public partial class MainWindow : Window
         var en = settings.EnglishLanguage;
         DisplayScreenCombo.Items.Add(new ComboBoxItem { Tag = "Primary", Content = en ? "Primary Display (Default)" : "主显示器（默认）" });
         var idx = 1;
-        foreach (var screen in Forms.Screen.AllScreens)
+        foreach (var screen in Win32DesktopInterop.GetMonitors())
         {
-            var suffix = screen.Primary ? (en ? " · Primary" : " · 主屏") : "";
+            var suffix = screen.IsPrimary ? (en ? " · Primary" : " · 主屏") : "";
             DisplayScreenCombo.Items.Add(new ComboBoxItem
             {
                 Tag = screen.DeviceName,
@@ -985,6 +1020,7 @@ public partial class MainWindow : Window
         {
             InteractionMotion.Rebound(row, 0.97);
             InteractionSoundEngine.Play(InteractionSoundCue.Tick);
+            if (page == "Lyrics" && page != activePage) CaptureFeature("vinyl_studio");
             NavigateTo(page);
         }
     }
@@ -1029,6 +1065,17 @@ public partial class MainWindow : Window
     // =========================================================================
     public void SelectDisplayMode(LyricsDisplayMode nextMode)
     {
+        if (settings.DisplayMode != nextMode)
+        {
+            var mode = nextMode switch
+            {
+                LyricsDisplayMode.Taskbar => "taskbar",
+                LyricsDisplayMode.TopIsland => "top_island",
+                LyricsDisplayMode.FreeFloat => "free_float",
+                _ => "unknown"
+            };
+            Capture("display_mode_changed", new() { ["mode"] = mode });
+        }
         settings.DisplayMode = nextMode;
         settings.Save();
         UpdateNavVisuals();
@@ -1108,7 +1155,7 @@ public partial class MainWindow : Window
                                  string.Equals(className, "Shell_TrayWnd", StringComparison.OrdinalIgnoreCase) ||
                                  string.Equals(className, "Shell_SecondaryTrayWnd", StringComparison.OrdinalIgnoreCase);
 
-            var primary = Forms.Screen.PrimaryScreen?.Bounds;
+            var primary = Win32DesktopInterop.GetPrimaryMonitor()?.Bounds;
             if (!isDesktopShell && primary is not null)
             {
                 isFullscreen = rect.Left <= primary.Value.Left &&
@@ -1148,6 +1195,11 @@ public partial class MainWindow : Window
         if (closed) return;
         var previousKey = snapshot is null ? "" : $"{snapshot.Track.Title}|{snapshot.Track.Artist}";
         snapshot = value;
+        if (value is { Playing: true } && value.AppId != lastPlayingAppId)
+        {
+            lastPlayingAppId = value.AppId;
+            Capture("player_active", new() { ["player_name"] = PlayerCatalog.Identify(value.AppId)?.Id ?? "system_media" });
+        }
         if (value is not null && DateTimeOffset.UtcNow < optimisticSeekHoldUntil &&
             Math.Abs(value.Position - optimisticSeekPosition) < 2.2)
         {
@@ -1184,12 +1236,21 @@ public partial class MainWindow : Window
         var ct = lookupCts.Token;
 
         DockSourceTag.Text = settings.EnglishLanguage ? "Matching lyrics…" : "正在匹配歌词…";
+        var started = Stopwatch.GetTimestamp();
         try
         {
             var result = await engine.FindAsync(value.Track, ct);
             if (ct.IsCancellationRequested || closed) return;
 
             activeCandidate = result.Decision.Winner;
+            var outcome = result.Decision.Reason == "instrumental_recording" ? "instrumental"
+                : activeCandidate is null ? "miss" : "hit";
+            Capture("lyrics_match_result", new()
+            {
+                ["outcome"] = outcome,
+                ["provider"] = activeCandidate?.Provider ?? "none",
+                ["latency_ms"] = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds
+            });
             normalizedLines = activeCandidate?.Document.Normalized ?? [];
             activeLineIndex = -1;
 
@@ -1483,6 +1544,10 @@ public partial class MainWindow : Window
         GeneralStartupDesc.Text = en ? "Start with Windows in low-memory tray mode" : "随 Windows 自动启动，保持低内存常驻托盘";
         CloseToTrayLabel.Text = en ? "Minimize to Tray on Close" : "关闭时最小化到托盘";
         CloseToTrayDesc.Text = en ? "Keep lyrics running in the bottom-right tray when closed; turn off to exit directly" : "开启后点关闭缩到右下角托盘图标继续显示歌词；关闭后直接退出程序";
+        AnonymousAnalyticsLabel.Text = en ? "Anonymous usage analytics" : "匿名使用统计";
+        AnonymousAnalyticsDesc.Text = en
+            ? "Shares anonymous version, feature usage, and lyrics match stats only. Never sends song titles or lyrics."
+            : "仅收集版本号、功能使用与歌词命中率等匿名数据，绝不上传歌名、歌词或个人信息";
         ThemeModeLabel.Text = en ? "Theme Mode" : "外观模式";
         ThemeModeDesc.Text = en ? "Light uses Braun Warm Alabaster, Dark uses Vinyl Hi-Fi" : "浅色采用 Braun 暖雪花石，深色采用黑胶 Hi-Fi 暗灰";
         ThemeSystemRadio.Content = en ? "System" : "跟随系统";
@@ -1502,7 +1567,7 @@ public partial class MainWindow : Window
         AutoUpdateLabel.Text = en ? "Automatic Updates (Recommended)" : "自动更新（推荐开启）";
         AutoUpdateDesc.Text = en ? "Checks on launch & every 6h and alerts you in the bottom-left banner" : "启动与运行期间自动检测新版，发现更新后在左下角即时提醒下载";
         VersionTitleLabel.Text = en ? "Version" : "版本信息";
-        VersionValueLabel.Text = en ? "Version v0.9.0" : "当前版本：v0.9.0";
+        VersionValueLabel.Text = en ? $"Version v{UpdateService.CurrentVersion}" : $"当前版本：v{UpdateService.CurrentVersion}";
         CheckUpdateButton.Content = availableUpdate is not null
             ? (en ? $"Download {availableUpdate.TagName}" : $"下载新版 {availableUpdate.TagName}")
             : (en ? "Check for Updates" : "检查更新");
@@ -1550,21 +1615,18 @@ public partial class MainWindow : Window
     private void MinimizeToSystemTray()
     {
         Hide();
-        if (!trayMinimizeHintShown && !auditMode)
+        if (!trayMinimizeHintShown && tray is not null)
         {
-            trayMinimizeHintShown = true;
             var en = settings.EnglishLanguage;
-            tray.ShowBalloonTip(
-                2200,
+            trayMinimizeHintShown = tray.ShowBalloonTip(
                 "NotchMuse",
-                en ? "Minimized to system tray. Click the tray icon to reopen." : "已缩小到右下角托盘继续运行，点击托盘图标可随时恢复主窗口",
-                Forms.ToolTipIcon.None);
+                en ? "Minimized to system tray. Click the tray icon to reopen." : "已缩小到右下角托盘继续运行，点击托盘图标可随时恢复主窗口");
         }
     }
 
     private void OnCloseToTrayClick(object sender, RoutedEventArgs e)
     {
-        if (ShouldMinimizeToTrayOnClose(settings.MinimizeToTrayOnClose, auditMode, forceExit))
+        if (tray?.IsVisible == true && ShouldMinimizeToTrayOnClose(settings.MinimizeToTrayOnClose, auditMode, forceExit))
         {
             MinimizeToSystemTray();
         }
@@ -1577,7 +1639,7 @@ public partial class MainWindow : Window
 
     private void OnWindowClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        if (ShouldMinimizeToTrayOnClose(settings.MinimizeToTrayOnClose, auditMode, forceExit))
+        if (tray?.IsVisible == true && ShouldMinimizeToTrayOnClose(settings.MinimizeToTrayOnClose, auditMode, forceExit))
         {
             e.Cancel = true;
             MinimizeToSystemTray();
@@ -1588,6 +1650,17 @@ public partial class MainWindow : Window
     {
         if (initializing) return;
         settings.MinimizeToTrayOnClose = CloseToTrayToggle.IsChecked == true;
+        settings.Save();
+        InteractionSoundEngine.Play(InteractionSoundCue.Tick);
+    }
+
+    private void OnAnonymousAnalyticsChanged(object sender, RoutedEventArgs e)
+    {
+        if (initializing) return;
+        settings.AnonymousAnalyticsEnabled = AnonymousAnalyticsToggle.IsChecked == true;
+        analytics.IsEnabled = settings.AnonymousAnalyticsEnabled;
+        if (analytics.IsEnabled) analyticsHeartbeatTimer.Start();
+        else analyticsHeartbeatTimer.Stop();
         settings.Save();
         InteractionSoundEngine.Play(InteractionSoundCue.Tick);
     }
@@ -1637,6 +1710,7 @@ public partial class MainWindow : Window
 
     private void OnSponsorClick(object sender, RoutedEventArgs e)
     {
+        Capture("support_window_opened");
         InteractionMotion.Rebound(SponsorIconBtn, 0.92);
         InteractionSoundEngine.Play(InteractionSoundCue.Tick);
         var dialog = new SupportWindow(settings.EnglishLanguage, client) { Owner = this };
@@ -1647,6 +1721,7 @@ public partial class MainWindow : Window
 
     private void OnAnnouncementClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
+        Capture("announcement_opened");
         InteractionMotion.Rebound(AnnouncementCapsule, 0.96);
         InteractionSoundEngine.Play(InteractionSoundCue.Tick);
         AnnouncementUnreadDot.Visibility = Visibility.Collapsed;
@@ -1873,22 +1948,8 @@ public partial class MainWindow : Window
         SelectAccentColors(settings.AccentHex, hex);
     }
 
-    private static bool TryPickColorFromDialog(System.Windows.Media.Color current, out string hex)
-    {
-        using var dialog = new Forms.ColorDialog
-        {
-            FullOpen = true,
-            Color = System.Drawing.Color.FromArgb(current.R, current.G, current.B)
-        };
-        if (dialog.ShowDialog() != Forms.DialogResult.OK)
-        {
-            hex = "";
-            return false;
-        }
-        var c = dialog.Color;
-        hex = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
-        return true;
-    }
+    private bool TryPickColorFromDialog(Color current, out string hex) =>
+        Win32DesktopInterop.TryPickColor(windowHandle, current, out hex);
 
     private void OnAppearanceSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -1951,15 +2012,7 @@ public partial class MainWindow : Window
     private void OnPickCustomCapsuleColor(object sender, RoutedEventArgs e)
     {
         var current = ThemeManager.ParseColor(settings.CapsuleCustomHex, System.Windows.Media.Color.FromRgb(62, 62, 68));
-        using var dialog = new Forms.ColorDialog
-        {
-            FullOpen = true,
-            Color = System.Drawing.Color.FromArgb(current.R, current.G, current.B)
-        };
-        if (dialog.ShowDialog() != Forms.DialogResult.OK) return;
-
-        var c = dialog.Color;
-        var hex = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+        if (!TryPickColorFromDialog(current, out var hex)) return;
         initializing = true;
         settings.CapsuleCustomHex = hex;
         settings.CapsulePreset = CapsuleBackgroundPreset.Custom;
@@ -1975,7 +2028,9 @@ public partial class MainWindow : Window
     private void ChangeOffset(double delta)
     {
         InteractionSoundEngine.Play(InteractionSoundCue.Dial);
-        settings.TimeOffsetSeconds = Math.Round(Math.Clamp(settings.TimeOffsetSeconds + delta, -10, 10), 1);
+        var offset = Math.Round(Math.Clamp(settings.TimeOffsetSeconds + delta, -10, 10), 1);
+        if (offset != settings.TimeOffsetSeconds) CaptureFeature("lrc_offset");
+        settings.TimeOffsetSeconds = offset;
         settings.Save();
         UpdateOffsetReadout();
     }
@@ -2131,6 +2186,7 @@ public partial class MainWindow : Window
     {
         if (initializing) return;
         settings.BilingualEnabled = BilingualToggle.IsChecked == true;
+        CaptureFeature("bilingual_lyrics");
         settings.Save();
         foreach (var ctrl in lyricLineControls) ctrl.SetShowBilingual(settings.BilingualEnabled);
     }
@@ -2179,7 +2235,7 @@ public partial class MainWindow : Window
         {
             var latest = await updateService.GetLatestAsync(windowCts.Token);
             if (closed || !IsLoaded) return;
-            if (latest is not null && UpdateService.IsNewer("0.9.0", latest))
+            if (latest is not null && UpdateService.IsNewer(UpdateService.CurrentVersion, latest))
             {
                 availableUpdate = latest;
                 latestReleaseUrl = string.IsNullOrWhiteSpace(latest.HtmlUrl) ? latestReleaseUrl : latest.HtmlUrl;
@@ -2245,7 +2301,7 @@ public partial class MainWindow : Window
             var latest = await updateService.GetLatestAsync(windowCts.Token);
             if (closed || latest is null || string.IsNullOrWhiteSpace(latest.TagName)) return;
             latestReleaseUrl = string.IsNullOrWhiteSpace(latest.HtmlUrl) ? latestReleaseUrl : latest.HtmlUrl;
-            var hasNewer = UpdateService.IsNewer("0.9.0", latest);
+            var hasNewer = UpdateService.IsNewer(UpdateService.CurrentVersion, latest);
             await Dispatcher.InvokeAsync(() =>
             {
                 if (closed || !IsLoaded) return;
@@ -2265,6 +2321,7 @@ public partial class MainWindow : Window
     // =========================================================================
     private void OnShareClick(object sender, RoutedEventArgs e)
     {
+        CaptureFeature("share_card");
         var start = Math.Max(0, activeLineIndex - 1);
         var slice = normalizedLines.Skip(start).Take(10).Select(l => l.Text).ToArray();
         if (slice.Length == 0)
@@ -2400,15 +2457,16 @@ public partial class MainWindow : Window
         fullscreenTimer.Stop();
         appearanceSyncTimer.Stop();
         updateCheckTimer.Stop();
+        analyticsHeartbeatTimer.Stop();
+        analytics.Dispose();
         if (!auditMode && windowHandle != IntPtr.Zero)
         {
-            UnregisterHotKey(windowHandle, HotkeyId);
+            _ = UnregisterHotKey(windowHandle, HotkeyId);
             hwndSource?.RemoveHook(WindowMessageHook);
         }
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-        tray.Visible = false;
-        tray.Dispose();
+        tray?.Dispose();
         media.Changed -= OnMediaChanged;
         media.Error -= OnMediaError;
         media.Dispose();

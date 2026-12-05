@@ -1,0 +1,58 @@
+name: Windows Release Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Optional Windows package version (for example, 0.9.0)
+        required: false
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore
+        working-directory: NotchMuseWindows
+        run: dotnet restore
+      - name: Test
+        working-directory: NotchMuseWindows
+        run: dotnet test -c Release --no-restore
+      - name: Ensure Inno Setup
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc) -and -not (Get-Command ISCC.exe -CommandType Application -ErrorAction SilentlyContinue)) {
+            choco install innosetup -y
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+      - name: Build Windows packages
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          $version = $env:REQUESTED_VERSION
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $version = $env:GITHUB_REF_NAME -creplace '^v', '' }
+          $versionArgs = @()
+          if ($version) { $versionArgs = @('-Version', $version) }
+          powershell -NoProfile -ExecutionPolicy Bypass -File NotchMuseWindows/scripts/build_release.ps1 -RequireInstaller @versionArgs
+      - name: Log package sizes and checksums
+        working-directory: NotchMuseWindows/artifacts/release
+        run: |
+          Get-Item NotchMuse-Windows-win-x64-portable.zip, NotchMuse-Windows-Setup.exe | Format-Table Name, Length
+          Get-Content SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notchmuse-windows-release
+          if-no-files-found: error
+          path: |
+            NotchMuseWindows/artifacts/release/NotchMuse-Windows-win-x64-portable.zip
+            NotchMuseWindows/artifacts/release/NotchMuse-Windows-Setup.exe
+            NotchMuseWindows/artifacts/release/SHA256SUMS.txt

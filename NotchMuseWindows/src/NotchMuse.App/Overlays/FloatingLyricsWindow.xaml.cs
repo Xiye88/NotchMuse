@@ -8,7 +8,6 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using NotchMuse.App.Themes;
-using Forms = System.Windows.Forms;
 
 namespace NotchMuse.App.Overlays;
 
@@ -745,19 +744,21 @@ public partial class FloatingLyricsWindow : Window
 
     private Rect ResolveScreenWorkArea(string deviceName)
     {
-        var screen = Forms.Screen.AllScreens.FirstOrDefault(s =>
-            string.Equals(s.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) ?? Forms.Screen.PrimaryScreen;
+        var screen = Win32DesktopInterop.GetMonitors().FirstOrDefault(s =>
+            string.Equals(s.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase))
+            ?? Win32DesktopInterop.GetPrimaryMonitor();
         if (screen is null) return SystemParameters.WorkArea;
         var dpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         if (dpiScale <= 0) dpiScale = 1.0;
-        var wa = screen.WorkingArea;
+        var wa = screen.WorkArea;
         return new Rect(wa.Left / dpiScale, wa.Top / dpiScale, wa.Width / dpiScale, wa.Height / dpiScale);
     }
 
     private NativeWindowRect ResolveScreenWorkAreaPixels(string deviceName)
     {
-        var screen = Forms.Screen.AllScreens.FirstOrDefault(s =>
-            string.Equals(s.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase)) ?? Forms.Screen.PrimaryScreen;
+        var screen = Win32DesktopInterop.GetMonitors().FirstOrDefault(s =>
+            string.Equals(s.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase))
+            ?? Win32DesktopInterop.GetPrimaryMonitor();
         if (screen is null)
         {
             var wa = SystemParameters.WorkArea;
@@ -770,7 +771,7 @@ public partial class FloatingLyricsWindow : Window
                 Bottom = (int)Math.Round(wa.Bottom * dpi)
             };
         }
-        var area = screen.WorkingArea;
+        var area = screen.WorkArea;
         return new NativeWindowRect { Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom };
     }
 
@@ -967,10 +968,9 @@ public partial class FloatingLyricsWindow : Window
             Bottom = dragStartRectPx.Bottom + dy
         };
 
-        var screen = Forms.Screen.FromPoint(new System.Drawing.Point(nowPx.X, nowPx.Y))
-            ?? Forms.Screen.PrimaryScreen;
-        var workPx = screen is not null
-            ? new NativeWindowRect { Left = screen.WorkingArea.Left, Top = screen.WorkingArea.Top, Right = screen.WorkingArea.Right, Bottom = screen.WorkingArea.Bottom }
+        var screen = Win32DesktopInterop.GetMonitorAtPoint(nowPx.X, nowPx.Y);
+        var workPx = screen?.WorkArea is { } area
+            ? new NativeWindowRect { Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom }
             : ResolveScreenWorkAreaPixels(activeSettings?.DisplayScreen ?? "Primary");
 
         var dpi = Math.Max(1.0, VisualTreeHelper.GetDpi(this).DpiScaleX);

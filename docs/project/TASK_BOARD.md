@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Windows and web tools pre-release work — 2026-12-05
+
+**Local checks passed. Windows runner verification pending.** Deliverable A, Windows analytics and Win32 interop, updater asset selection, and dual packaging are in place at 0.9.0. The Windows runner still needs to run the full WPF suite and build and smoke-test the installer. [Handoff](PROJECT_HANDOFF.md#windows-and-web-tools-pre-release-work--2026-12-05)
+
 ## Download mirror — 2026-12-05
 
 **Completed** — Added `dl.notchmuse.com` download origin routing with Cloudflare Edge Cache, switched all 38 website HTML pages, updated Windows page trust/checksum notes, and verified locally & live. [Handoff](PROJECT_HANDOFF.md#download-mirror--2026-12-05)

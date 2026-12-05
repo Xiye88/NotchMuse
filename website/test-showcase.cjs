@@ -104,6 +104,7 @@ const launches = process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: proc
   assert.deepEqual(errors, []);
 
   const reduced = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await reduced.emulateMedia({ reducedMotion: 'reduce' });
   const reducedRequests = [];
   reduced.on('request', request => { if (/\.(mp4|webm)(\?|$)/.test(request.url())) reducedRequests.push(request.url()); });
   await reduced.goto(url, { waitUntil: 'networkidle' });

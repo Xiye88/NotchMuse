@@ -195,7 +195,7 @@ async function workflow(browser) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   await interceptAnalytics(context);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await context.route('**/NotchMuse-Windows-win-x64-portable.exe', route =>
+  await context.route('https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe', route =>
     route.fulfill({ headers: { 'Content-Disposition': 'attachment; filename="test-app.exe"' }, body: 'download URL check' }));
   const page = await context.newPage();
   const errors = monitor(page);

@@ -1,9 +1,21 @@
 # Changelog
 
-## Unreleased — Online web tools Phase 1
+## 0.9.1 — macOS Build 111 / Windows 0.9.1
 
-- Add English and Simplified Chinese lyrics search, LRC/TXT/SRT downloads, and a six-template lyric card studio with bilingual layouts and full-resolution PNG exports.
-- Pass selected lyrics between Lyrics Downloader, Lyrics Card Generator and LRC Tools within the browser tab.
+**Released 2026-12-05; Batch 2 4,000-track guard & timeline fixes, slimmed Windows Setup/Portable `.zip`, global CDN, and opt-out crash reporting.**
+
+- Lyrics precision & guard fixes across macOS & Windows: blocked `Instrumental with Background Vocals` false positives (`0/1,549` Batch 2 guards, `0/2,549` combined), preserved CV/featured attribution, added strict same-recording LRCLIB fallbacks, reduced timeline quality alerts (`29 → 25`), and maintained 100% Batch 1 baseline (`15,423/17,000`).
+- Windows upgrades: removed WinForms dependency via native Win32 interop (~11 MB smaller), shipping `NotchMuse-Windows-Setup.exe` and `NotchMuse-Windows-win-x64-portable.zip`, plus updater asset preference and SDK-free anonymous analytics with General opt-out.
+- Reliability & web platform: added SDK-free, path-redacted crash reporting relayed via first-party `/t/crash/`, Cloudflare-cached `dl.notchmuse.com` download mirror, and bilingual Lyrics Translator + Song Finder web tools (`notchmuse.com/tools/`).
+- [Bilingual release notes](docs/releases/v0.9.1/RELEASE_NOTES.en.md).
+
+## 0.9.0 — macOS Build 110 / Windows 0.9.0
+
+**Released 2026-11-28; Vinyl Studio UI, official Windows 11/10 release, and 800-song × 7-platform lyrics precision upgrade.**
+
+- Added Vinyl Studio rotating album-cover workbench, immersive full-song lyrics stage with single-click seek, 3-template Lyrics Share Cards, and official Windows 11/10 companion edition.
+- Crushed instrumental false positives across 7 platforms (`32.5% → 0.0%`, `0/280`) and lifted core studio accuracy above 95%–96%.
+- Added English and Simplified Chinese online web tools (Lyrics Downloader, Lyrics Card Generator, Lyrics Translator, Song Finder) and privacy-safe opt-out anonymous macOS usage analytics. [English release notes](docs/releases/v0.9.0/RELEASE_NOTES.en.md).
 
 ## 0.8.3 — Build 81
 

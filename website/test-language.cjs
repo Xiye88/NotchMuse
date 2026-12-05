@@ -4,12 +4,12 @@ const path = require('node:path');
 const cases = [
   ['index.html', 'en', 'https://notchmuse.com/', '/zh/',
     'NotchMuse — Synced Desktop Lyrics for Mac and Windows',
-    'Synced desktop lyrics for macOS 14+ (Apple Silicon) and Windows 11/10 (portable .exe). Works with 39+ music players. Free and open source.',
+    'Synced desktop lyrics for macOS 14+ (Apple Silicon) and Windows 11/10. Works with 39+ music players. Free and open source.',
     'Synced Desktop Lyrics for Mac and Windows',
     'Follow lyrics in the Mac menu bar, by the notch, or on the Windows taskbar. A click-through overlay keeps lyrics in view on both platforms across 39+ music players.'],
   ['zh/index.html', 'zh-Hans', 'https://notchmuse.com/zh/', '/',
     'NotchMuse｜Mac 与 Windows 同步桌面歌词与菜单栏歌词工具',
-    'NotchMuse 为 macOS 14+（Apple 芯片）和 Windows 11/10（免安装 .exe）提供同步桌面歌词，兼容 39+ 款播放器。免费开源，无需注册。',
+    'NotchMuse 为 macOS 14+（Apple 芯片）和 Windows 11/10 提供同步桌面歌词，兼容 39+ 款播放器。免费开源，无需注册。',
     'Mac 与 Windows 同步桌面歌词',
     '在 Mac 菜单栏、刘海旁或 Windows 任务栏看同步歌词，两端都支持点击穿透的悬浮歌词。兼容 39+ 款音乐播放器。'],
 ];

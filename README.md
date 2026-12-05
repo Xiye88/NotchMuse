@@ -2,7 +2,7 @@
 
 <p align="center"><strong>Native · Lightweight · Free &amp; Open Source</strong></p>
 
-<p align="center">Synced desktop lyrics for macOS 14+ (Apple Silicon) and Windows 11/10 (portable .exe).<br>Works with 39+ music players, including Spotify, Apple Music, NetEase Cloud Music, and QQ Music.</p>
+<p align="center">Synced desktop lyrics for macOS 14+ (Apple Silicon) and Windows 11/10 (Setup .exe &amp; portable .zip).<br>Works with 39+ music players, including Spotify, Apple Music, NetEase Cloud Music, and QQ Music.</p>
 
 <p align="center">
   <a href="https://github.com/Xiye88/NotchMuse/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Xiye88/NotchMuse?label=Stars&amp;color=E86C36&amp;style=flat-square&amp;labelColor=303030"></a>
@@ -19,11 +19,17 @@
   <a href="mailto:support@notchmuse.com"><img src="docs/assets/readme/button-contact.svg" alt="Feedback &amp; Collab" width="180" height="42"></a>
 </p>
 
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#whats-new-v090">What's New</a> · <a href="#macos-showcase">macOS Showcase</a> · <a href="#windows-showcase">Windows Showcase</a> · <a href="#39-supported-players">39+ Players</a> · <a href="#quick-start">Quick Start</a> · <a href="#community--support">Community &amp; Support</a> · <a href="#contact">Contact</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#whats-new-v091">What's New</a> · <a href="#macos-showcase">macOS Showcase</a> · <a href="#windows-showcase">Windows Showcase</a> · <a href="#39-supported-players">39+ Players</a> · <a href="#quick-start">Quick Start</a> · <a href="#community--support">Community &amp; Support</a> · <a href="#contact">Contact</a></p>
 
-<a name="whats-new-v090"></a>
+<a name="whats-new-v091"></a>
 
-## What's New · v0.9.0
+## What's New · v0.9.1
+
+- **Zero guard false positives across 2,549 checks (Batch 1 + Batch 2).** Blocked `Instrumental with Background Vocals` vocal-lyric false positives on both platforms while preserving 100% of Batch 1's **90.72% (15,423/17,000)** match baseline and fixing reversed-timeline sources.
+- **Slimmed Windows Installer & Portable `.zip`.** Removed WinForms runtime dependencies via native Win32 interop (~11 MB smaller) and now ships both `NotchMuse-Windows-Setup.exe` and `NotchMuse-Windows-win-x64-portable.zip`.
+- **Global CDN & Opt-Out Crash Reporting.** Launched Cloudflare-cached `dl.notchmuse.com` alongside SDK-free, path-redacted crash reporting and Windows analytics parity (all controlled via the single **Anonymous Usage Analytics** toggle in Settings → General).
+
+### Highlights from v0.9.0
 
 - **One release for Mac and Windows.** Both platforms share Free Floating lyrics, Vinyl Studio, and the lyrics matching engine. Each also has its own desktop layouts.
 - **Vinyl Studio.** The hi-fi player puts spinning album art next to immersive lyrics. Click a timed line to seek or turn it into a Lyrics Share Card.
@@ -56,7 +62,7 @@
 
 | Feature | macOS 14+ | Windows 11/10 |
 | --- | --- | --- |
-| Download | Apple Silicon DMG | x64 portable .exe |
+| Download | Apple Silicon DMG | x64 Setup .exe & portable .zip |
 | System layouts | Menu Bar · MacBook Notch | Win11 Taskbar · Top Floating Island |
 | Free Floating | Dual-line sweep, 6-key hover bar, 7-color palette, lock and click-through | Dual-line sweep, auto-flipping 6-key hover bar, 7-color palette, lock and click-through |
 | Vinyl Studio | Spinning album vinyl, immersive lyrics, click-to-seek and Lyrics Share Card | Spinning album vinyl, immersive lyrics, click-to-seek and Lyrics Share Card |
@@ -69,7 +75,7 @@ Play music in Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music
 
 ## Quick Start
 
-1. **Get NotchMuse.** On macOS 14+ with Apple Silicon, open the [DMG](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg) and drag NotchMuse to Applications. On Windows 11/10 x64, run the [portable .exe](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.exe) directly.
+1. **Get NotchMuse.** On macOS 14+ with Apple Silicon, open the [DMG](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg) and drag NotchMuse to Applications. On Windows 11/10 x64, run the [Setup installer](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-Setup.exe) or extract the [portable .zip](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.zip).
 2. **Play a song.** Open a supported player and start playback. On Mac, allow Automation if prompted so the app can follow the track. No NotchMuse account is required.
 3. **Choose where lyrics appear.** Pick a system layout or Free Floating in Settings, or open Vinyl Studio to follow the whole song.
 

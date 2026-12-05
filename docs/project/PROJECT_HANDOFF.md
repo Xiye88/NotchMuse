@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## v0.9.1 website downloads — 2026-12-05
+
+Website update in progress on `main` at `9762fe6` in the `web-tools-phase1` worktree. The release targets v0.9.1 / macOS Build 111. The preceding Windows work verified dual packaging in CI. This task updates local website download links and analytics for the installer and portable ZIP. The next step is local Node verification before returning the website changes to the release thread. No implementation blockers identified.
+
 ## Batch 2 Round 2 — 2026-12-05 (Merged for v0.9.1)
 
 已从 `985bb15` 完成双端收尾候选并合入 `main`。Batch 2 人声命中 10,145 → 10,155，守卫误配 5 → 0（Batch 1+2 合计 `0/2,549`），时轴告警 29 → 25。Batch 1 18,000 组原型逐条判定一致，1,000 组守卫零误配。双端黄金向量通过。 [对比报告](../benchmarks/batch2_round2_comparison.md)

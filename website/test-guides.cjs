@@ -42,12 +42,12 @@ for (const suffix of urls) {
   assert.deepEqual(applications[0], {
     '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'NotchMuse',
     url: canonical, inLanguage: zh ? 'zh-Hans' : 'en',
-    operatingSystem: home ? ['macOS 14+ (Apple Silicon)', 'Windows 11/10 (Portable .exe)'] : zh ? 'macOS 14 或更高版本' : 'macOS 14 or later',
+    operatingSystem: home ? ['macOS 14+ (Apple Silicon)', 'Windows 11/10'] : zh ? 'macOS 14 或更高版本' : 'macOS 14 or later',
     applicationCategory: 'MultimediaApplication',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     downloadUrl: home ? [
       'https://dl.notchmuse.com/latest/NotchMuse.dmg',
-      'https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.exe',
+      'https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe',
     ] : 'https://dl.notchmuse.com/latest/NotchMuse.dmg',
     sameAs: 'https://github.com/Xiye88/NotchMuse',
   }, `Verified schema field whitelist: ${suffix}`);
@@ -90,6 +90,7 @@ for (const suffix of urls) {
       await context.route(/https:\/\/www\.pvuv\.ai\/|\/t\/static\/array\.js$/, route => route.fulfill({ contentType: 'application/javascript', body: '' }));
       await context.route('**/NotchMuse.dmg', route => route.fulfill({ contentType: 'application/octet-stream', headers: { 'Content-Disposition': 'attachment; filename="local-test.txt"' }, body: 'Local download routing test' }));
       const page = await context.newPage();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
       page.on('pageerror', error => errors.push(error.message));
       page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
       page.on('request', request => { if (/\.(webm|mp4)(\?|$)/.test(request.url())) media.push(request.url()); });

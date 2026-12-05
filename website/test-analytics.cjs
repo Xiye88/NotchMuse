@@ -5,6 +5,8 @@ const url = (process.env.SHOWCASE_URL || 'http://127.0.0.1:8874').replace(/\/$/,
 const launch = process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {};
 const key = 'notchmuse.analytics-consent';
 const mirror = 'https://dl.notchmuse.com/latest/';
+const installer = 'NotchMuse-Windows-Setup.exe';
+const portableZip = 'NotchMuse-Windows-win-x64-portable.zip';
 const consentState = page => page.evaluate(() =>
   window.dataLayer.filter(item => item[0] === 'consent').at(-1)[2].analytics_storage);
 async function interceptAnalytics(context, onGoogleRequest = () => {}) {
@@ -19,6 +21,35 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
 (async () => {
   const browser = await chromium.launch({ headless: true, ...launch });
   try {
+    const assetContext = await browser.newContext({ reducedMotion: 'reduce' });
+    await interceptAnalytics(assetContext);
+    const assetPage = await assetContext.newPage();
+    await assetPage.goto(url);
+    const assets = ['NotchMuse.dmg', installer, portableZip, 'NotchMuse-Windows-win-x64-portable.exe'];
+    for (const [prefix, version] of [
+      [mirror, await assetPage.locator('body').getAttribute('data-download-version')],
+      ['https://github.com/Xiye88/NotchMuse/releases/latest/download/', await assetPage.locator('body').getAttribute('data-download-version')],
+      ['https://github.com/Xiye88/NotchMuse/releases/download/v0.8.5/', '0.8.5'],
+    ]) {
+      for (const asset of assets) {
+        const href = prefix + asset;
+        const events = await assetPage.evaluate(href => {
+          const link = document.createElement('a');
+          link.href = href;
+          link.dataset.downloadPlacement = 'hero';
+          link.addEventListener('click', event => event.preventDefault());
+          document.body.append(link);
+          const eventOffset = window.dataLayer.length;
+          link.click();
+          link.remove();
+          return window.dataLayer.slice(eventOffset).map(item => [item[1], item[2]]);
+        }, href);
+        assert.deepEqual(events, [['download_click', { app_version: version, placement: 'hero', page_language: 'en' }]], href);
+      }
+    }
+    await assetContext.close();
+    console.log('PASS: four download filenames tracked on the mirror and both GitHub release URL formats');
+
     for (const [suffix, language] of [['/', 'en'], ['/zh/', 'zh-Hans']]) {
       const context = await browser.newContext();
       let googleRequests = 0;
@@ -34,7 +65,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
       page.on('pageerror', error => errors.push(error.message));
       const configs = () => page.evaluate(() => (window.dataLayer || []).filter(item => item[0] === 'config').length);
       const events = () => page.evaluate(() => (window.dataLayer || []).filter(item => item[0] === 'event').map(item => ({ name: item[1], params: item[2] })));
-      const expectedEvent = placement => ({ name: 'download_click', params: { app_version: '0.9.0', placement, page_language: language } });
+      const expectedEvent = placement => ({ name: 'download_click', params: { app_version: '0.9.1', placement, page_language: language } });
       const download = placement => Promise.all([
         page.waitForEvent('download'), page.locator(`[data-download-placement="${placement}"]`).click(),
       ]);
@@ -139,19 +170,32 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
     assert(!(await shared.cookies()).some(cookie => cookie.name.startsWith('_ga')));
     await shared.close();
     console.log('PASS: cross-tab consent and withdrawal update both pages; blocked storage defaults to cookieless mode on reload');
-    const windows = await browser.newContext();
+    const windows = await browser.newContext({ reducedMotion: 'reduce' });
     await interceptAnalytics(windows);
-    await windows.route(mirror + 'NotchMuse-Windows-win-x64-portable.exe', route =>
-      route.fulfill({ headers: { 'Content-Disposition': 'attachment; filename="test-not-a-real-exe.txt"' }, body: 'download navigation test' }));
+    for (const asset of [installer, portableZip]) {
+      await windows.route(mirror + asset, route =>
+        route.fulfill({ headers: { 'Content-Disposition': 'attachment; filename="test-download.txt"' }, body: 'download navigation test' }));
+    }
     const windowsPage = await windows.newPage();
     for (const [suffix, language] of [['/windows/', 'en'], ['/zh/windows/', 'zh-Hans']]) {
       await windowsPage.goto(url + suffix);
-      await Promise.all([windowsPage.waitForEvent('download'), windowsPage.locator('.win-download-card [data-download-placement="hero"]').click()]);
+      const cardActions = windowsPage.locator('.win-download-card .actions');
+      const primary = cardActions.locator('[data-download-placement="hero"]:not(.button-quiet)');
+      const secondary = cardActions.locator('.button-quiet');
+      for (const placement of ['nav', 'footer']) {
+        assert.equal(await windowsPage.locator(`[data-download-placement="${placement}"]`).getAttribute('href'), mirror + installer);
+      }
+      for (const [link, asset] of [[primary, installer], [secondary, portableZip]]) {
+        assert.equal(await link.getAttribute('href', { timeout: 5000 }), mirror + asset);
+        await Promise.all([windowsPage.waitForEvent('download'), link.click()]);
+      }
       const events = await windowsPage.evaluate(() =>
         window.dataLayer.filter(item => item[0] === 'event').map(item => [item[1], item[2]]));
-      assert.deepEqual(events, [['download_click', { app_version: '0.9.0', placement: 'hero', page_language: language }]]);
+      const expectedEvent = ['download_click', { app_version: '0.9.1', placement: 'hero', page_language: language }];
+      assert.deepEqual(events, [expectedEvent, expectedEvent]);
     }
     await windows.close();
+    console.log('PASS: both Windows pages download and track the installer and portable ZIP');
     const noJs = await browser.newContext({ javaScriptEnabled: false });
     for (const [suffix, expected] of [['/', 'Synced Desktop Lyrics for Mac and Windows'], ['/zh/', 'Mac 与 Windows 同步桌面歌词']]) {
       const page = await noJs.newPage();

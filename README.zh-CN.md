@@ -2,7 +2,7 @@
 
 <p align="center"><strong>原生 · 轻量 · 免费开源</strong></p>
 
-<p align="center">适用于 macOS 14+（Apple 芯片）和 Windows 11/10（便携版 .exe）的同步桌面歌词。<br>兼容 39+ 款音乐播放器，从 Spotify、Apple Music 到网易云音乐和 QQ 音乐。</p>
+<p align="center">适用于 macOS 14+（Apple 芯片）和 Windows 11/10（安装版 .exe / 便携版 .zip）的同步桌面歌词。<br>兼容 39+ 款音乐播放器，从 Spotify、Apple Music 到网易云音乐和 QQ 音乐。</p>
 
 <p align="center">
   <a href="https://github.com/Xiye88/NotchMuse/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Xiye88/NotchMuse?label=Stars&amp;color=E86C36&amp;style=flat-square&amp;labelColor=303030"></a>
@@ -19,11 +19,17 @@
   <a href="mailto:support@notchmuse.com"><img src="docs/assets/readme/button-contact.svg" alt="反馈与合作" width="180" height="42"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="#whats-new-v090">版本亮点</a> · <a href="#macos-showcase">macOS 演示</a> · <a href="#windows-showcase">Windows 演示</a> · <a href="#39-supported-players">39+ 款播放器</a> · <a href="#quick-start">快速上手</a> · <a href="#community--support">社区与支持</a> · <a href="#contact">联系方式</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="#whats-new-v091">版本亮点</a> · <a href="#macos-showcase">macOS 演示</a> · <a href="#windows-showcase">Windows 演示</a> · <a href="#39-supported-players">39+ 款播放器</a> · <a href="#quick-start">快速上手</a> · <a href="#community--support">社区与支持</a> · <a href="#contact">联系方式</a></p>
 
-<a name="whats-new-v090"></a>
+<a name="whats-new-v091"></a>
 
-## v0.9.0 版本亮点
+## v0.9.1 版本亮点
+
+- **4,000 首极端曲库守卫零误配（Batch 1+2 合计 `0/2,549`）。** 双端同步拦截含和声伴奏版（`Instrumental with Background Vocals`），修复 CV/客演检索署名与倒退时轴源，Batch 1 保持 **90.72% (`15,423/17,000`)** 零回退。
+- **Windows 安装包瘦身 + 双形态分发。** 移除 WinForms 依赖改用原生 Win32 调用，体积缩小约 11 MB，现同步提供标准安装版 `NotchMuse-Windows-Setup.exe` 与免安装 `NotchMuse-Windows-win-x64-portable.zip`。
+- **全球下载加速与零 SDK 崩溃收集。** 上线 `dl.notchmuse.com` 边缘缓存镜像，并为双端补齐自动脱敏崩溃上报与 Windows 匿名统计总开关（可在「设置 → 通用」随时一键关闭）。
+
+### v0.9.0 核心特性回顾
 
 - **Mac 与 Windows 双端发布。** 两端共用自由悬浮歌词、黑胶工作室与歌词匹配引擎，同时保留各自的桌面歌词布局。
 - **黑胶工作室。** Hi-Fi 播放界面用旋转黑胶展示专辑封面。点击带时间戳的歌词即可跳转进度，也能生成歌词分享卡。
@@ -58,7 +64,7 @@
 
 | 功能 | macOS 14+ | Windows 11/10 |
 | --- | --- | --- |
-| 下载格式 | Apple 芯片版 DMG | x64 便携版 .exe |
+| 下载格式 | Apple 芯片版 DMG | x64 安装版 .exe / 便携版 .zip |
 | 系统栏布局 | 菜单栏 · MacBook 刘海 | Win11 任务栏 · 顶部浮岛 |
 | 自由悬浮 | 双行滚动高亮、六键悬浮工具条、七色调色板、锁定与点击穿透 | 双行滚动高亮、自动翻转六键工具条、七色调色板、锁定与点击穿透 |
 | 黑胶工作室 | 旋转专辑唱片、沉浸歌词、点击跳转、歌词分享卡 | 旋转专辑唱片、沉浸歌词、点击跳转、歌词分享卡 |
@@ -75,7 +81,7 @@
 
 ## 快速上手
 
-1. **下载 NotchMuse。** 使用 Apple 芯片的 macOS 14+ 用户打开 [DMG](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg)，将应用拖入「应用程序」。Windows 11/10 x64 用户直接运行[便携版 .exe](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.exe)。
+1. **下载 NotchMuse。** 使用 Apple 芯片的 macOS 14+ 用户打开 [DMG](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg)，将应用拖入「应用程序」。Windows 11/10 x64 用户可运行[安装版 .exe](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-Setup.exe) 或解压运行[便携版 .zip](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.zip)。
 2. **播放一首歌。** 打开兼容的音乐播放器并开始播放。Mac 如有提示，允许自动化权限以同步曲目。两端都无需注册 NotchMuse 账号。
 3. **选一个歌词位置。** 在设置中切换系统栏或自由悬浮，也可以打开黑胶工作室，从头到尾跟着歌词听。
 

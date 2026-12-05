@@ -107,9 +107,9 @@
     if (!link || !['nav', 'hero', 'footer'].includes(link.dataset.downloadPlacement)) return;
     const url = new URL(link.href);
     const release = url.origin === 'https://github.com' &&
-      url.pathname.match(/^\/Xiye88\/NotchMuse\/releases\/(?:download\/v([^/]+)|latest\/download)\/(?:NotchMuse\.dmg|NotchMuse-Windows-win-x64-portable\.exe)$/);
+      url.pathname.match(/^\/Xiye88\/NotchMuse\/releases\/(?:download\/v([^/]+)|latest\/download)\/(?:NotchMuse\.dmg|NotchMuse-Windows-Setup\.exe|NotchMuse-Windows-win-x64-portable\.(?:zip|exe))$/);
     const mirror = url.origin === 'https://dl.notchmuse.com' &&
-      /^\/latest\/(?:NotchMuse\.dmg|NotchMuse-Windows-win-x64-portable\.exe)$/.test(url.pathname);
+      /^\/latest\/(?:NotchMuse\.dmg|NotchMuse-Windows-Setup\.exe|NotchMuse-Windows-win-x64-portable\.(?:zip|exe))$/.test(url.pathname);
     if (!release && !mirror) return;
     const version = (release && release[1]) || document.body.dataset.downloadVersion;
     if (!version && !mirror) return;

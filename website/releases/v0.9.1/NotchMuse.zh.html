@@ -1,0 +1,197 @@
+<!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires updating signatures in appcasts that reference this file! This will involve re-running generate_appcast or sign_update.
+-->
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NotchMuse v0.9.1 更新说明</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0b0b0d;
+      --card: #161618;
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
+      --accent: #ff8a36;
+      --accent-soft: rgba(255, 138, 54, 0.14);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f5f5f7;
+        --card: #ffffff;
+        --border: rgba(0, 0, 0, 0.08);
+        --text: #1d1d1f;
+        --muted: #6e6e73;
+        --accent: #e06d1b;
+        --accent-soft: rgba(224, 109, 27, 0.10);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 22px 28px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro SC", "PingFang SC", sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .lang-radio { position: absolute; opacity: 0; pointer-events: none; }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .title-group h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600;
+    }
+    .lang-switch {
+      display: inline-flex; padding: 2px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border);
+      user-select: none; -webkit-user-select: none;
+    }
+    .lang-switch label {
+      display: inline-block; color: var(--muted); font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    }
+    #lang-zh:checked ~ .wrap label[for="lang-zh"],
+    #lang-en:checked ~ .wrap label[for="lang-en"] { background: var(--accent); color: #ffffff; }
+    #panel-zh, #panel-en { display: none; }
+    #lang-zh:checked ~ .wrap #panel-zh,
+    #lang-en:checked ~ .wrap #panel-en { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px; margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+    ul { margin: 0; padding-left: 18px; }
+    li { margin-bottom: 6px; }
+    .metrics {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px; margin: 10px 0 12px;
+    }
+    .metric {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
+    .metric strong { color: var(--accent); }
+    .qr-box { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .qr-box img {
+      width: 124px; height: 124px; border-radius: 10px;
+      background: #fff; padding: 4px; border: 1px solid var(--border);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <input class="lang-radio" type="radio" name="release-lang" id="lang-en">
+  <input class="lang-radio" type="radio" name="release-lang" id="lang-zh" checked>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>NotchMuse v0.9.1</h1>
+        <span class="badge">Build 111 · macOS 14+ &amp; Windows 11/10</span>
+      </div>
+      <div class="lang-switch" role="tablist" aria-label="Language">
+        <label for="lang-en" id="btn-en">English</label>
+        <label for="lang-zh" id="btn-zh">中文</label>
+      </div>
+    </div>
+
+    <div id="panel-en">
+      <div class="card">
+        <h2>1. Lyrics Matching &amp; Guard Fixes (4,000-Track Batch 2 Audit)</h2>
+        <div class="metrics">
+          <div class="metric"><span>Combined Guard FP (B1 + B2)</span><strong>0 / 2,549 (0.0%)</strong></div>
+          <div class="metric"><span>Batch 1 Zero Regression</span><strong>15,423 / 17,000</strong></div>
+          <div class="metric"><span>Timeline Quality Alerts</span><strong>29 → 25</strong></div>
+          <div class="metric"><span>Shared Cross-Platform Rules</span><strong>Mac + Windows</strong></div>
+        </div>
+        <ul>
+          <li><strong>Background-vocals instrumental guard</strong>: Blocks vocal lyrics from appearing on tracks tagged <em>Instrumental with Background Vocals</em> / <em>BGV</em> across both platforms.</li>
+          <li><strong>Attribution &amp; timeline protection</strong>: Preserves CV/featured-artist queries, adds strict same-recording LRCLIB fallbacks, and prefers clean timelines over reversed timestamps.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>2. Slimmed Windows Installer, Portable <code>.zip</code> &amp; Global CDN</h2>
+        <ul>
+          <li><strong>Installer + Portable <code>.zip</code></strong>: Removed WinForms overhead via native Win32 interop (~11 MB smaller) and now ships both <code>NotchMuse-Windows-Setup.exe</code> and <code>NotchMuse-Windows-win-x64-portable.zip</code> at <a href="https://notchmuse.com/windows/">notchmuse.com/windows</a>.</li>
+          <li><strong>Global download CDN</strong>: Added Cloudflare-cached <code>dl.notchmuse.com</code> with resume support for faster, more reliable installer downloads.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>3. Privacy-Safe Stability &amp; Crash Reporting</h2>
+        <ul>
+          <li><strong>SDK-free crash reporting</strong>: Both macOS and Windows now capture fatal exceptions/signals locally, redact home paths automatically, and relay via NotchMuse's first-party server—respecting the <em>Anonymous Usage Analytics</em> toggle in <em>Settings → General</em>.</li>
+          <li><strong>Windows analytics parity</strong>: Added the same lightweight, opt-out anonymous telemetry switch already available on macOS (never collects track names or audio).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Community &amp; Feedback</h2>
+        <div class="qr-box">
+          <img src="https://notchmuse.com/assets/qq-group-qr.png" alt="NotchMuse QQ User Group 1137981671 QR Code">
+          <div style="flex:1; min-width:220px;">
+            <p style="margin:0 0 8px;">Scan to join <strong>QQ User Group 1137981671</strong> (<a href="https://qm.qq.com/q/J6W0oSPtu0">Join directly</a>) for feedback and release updates.</p>
+            <p style="margin:0 0 6px;">Feedback &amp; collaboration: <a href="mailto:support@notchmuse.com">support@notchmuse.com</a></p>
+            <p style="margin:0;">Issues &amp; releases: <a href="https://github.com/Xiye88/NotchMuse">github.com/Xiye88/NotchMuse</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-zh">
+      <div class="card">
+        <h2>1. 歌词引擎 4,000 首极端曲库质检与守卫加固</h2>
+        <div class="metrics">
+          <div class="metric"><span>Batch 1+2 守卫误配率</span><strong>0 / 2,549 (0.0%)</strong></div>
+          <div class="metric"><span>Batch 1 人声零回退</span><strong>15,423 / 17,000</strong></div>
+          <div class="metric"><span>歌词时轴错乱告警</span><strong>29 → 25</strong></div>
+          <div class="metric"><span>双端规则完全一致</span><strong>Mac + Windows</strong></div>
+        </div>
+        <ul>
+          <li><strong>伴奏含和声版拦截</strong>：Mac 与 Windows 同步拦截「Instrumental with Background Vocals / BGV」伴奏误贴人声歌词。</li>
+          <li><strong>署名检索与坏时轴规避</strong>：保留 CV/客演发行署名、增强同录音 LRCLIB 回退，并在同录音候选中自动避开时间戳倒退或重叠的歌词源。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>2. Windows 安装包瘦身、双形态分发与全球加速镜像</h2>
+        <ul>
+          <li><strong>安装版 + 便携压缩包</strong>：移除多余 WinForms 依赖改用原生 Win32 调用，包体积缩小约 11 MB，现同步提供标准安装版 <code>Setup.exe</code> 与免安装 <code>portable.zip</code>（前往 <a href="https://notchmuse.com/zh/windows/">notchmuse.com/zh/windows</a> 下载）。</li>
+          <li><strong>全球 CDN 下载加速</strong>：启用 Cloudflare 边缘缓存下载域名 <code>dl.notchmuse.com</code>，支持断点续传，降低网络中断重试概率。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>3. 双端零 SDK 崩溃收集与隐私可控统计</h2>
+        <ul>
+          <li><strong>崩溃自动排障</strong>：Mac 与 Windows 均接入零第三方臃肿 SDK 的轻量崩溃收集，自动脱敏本机用户路径后仅发往自有中继，帮助更快定位闪退。</li>
+          <li><strong>隐私随时可控</strong>：Windows 端补齐与 Mac 一致的匿名使用统计与「设置 → 通用」总开关，关闭后立即停止一切事件与崩溃上报，绝不收集歌名或音频。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>社区交流与反馈</h2>
+        <div class="qr-box">
+          <img src="https://notchmuse.com/assets/qq-group-qr.png" alt="NotchMuse QQ 用户交流群 1137981671 二维码">
+          <div style="flex:1; min-width:220px;">
+            <p style="margin:0 0 8px;">扫码加入 <strong>QQ 用户交流群 1137981671</strong>（<a href="https://qm.qq.com/q/J6W0oSPtu0">点击直达加群</a>），直接交流反馈与获取新版本动态。</p>
+            <p style="margin:0 0 6px;">反馈与商务合作：<a href="mailto:support@notchmuse.com">support@notchmuse.com</a></p>
+            <p style="margin:0;">GitHub 仓库：<a href="https://github.com/Xiye88/NotchMuse">github.com/Xiye88/NotchMuse</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

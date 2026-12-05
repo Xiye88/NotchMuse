@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## v0.9.1 website downloads — 2026-12-05
+
+- **Completed — releasing v0.9.1.** Updated public pages, download analytics, and website tests for `NotchMuse-Windows-Setup.exe` and `NotchMuse-Windows-win-x64-portable.zip`.
+
 ## Batch 2 Round 2 — 2026-12-05
 
 - **已合入 `main` 准备发布 `v0.9.1`** — Batch 2 新增 10 组命中，守卫误配归零（Batch 1+2 合计 `0/2,549`），时轴告警减少 4 组。Batch 1 无回退，双端测试通过。 [对比报告](../benchmarks/batch2_round2_comparison.md)

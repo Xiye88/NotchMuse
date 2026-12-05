@@ -62,6 +62,61 @@ enum SelfTests {
         print("Anonymous analytics payload and opt-out tests passed")
     }
 
+    @MainActor
+    private static func testCrashReporter() {
+        let sanitized = CrashReporter.sanitize("/Users/carlos/Library/Application Support/NotchMuse /home/alice/cache")
+        check(sanitized.contains("/Users/<redacted>/Library") && sanitized.contains("/home/<redacted>/cache"),
+              "crash sanitizer redacts Unix home directories")
+
+        let signalPayload = CrashReporter.parsePendingCrashLog(
+            "SIGNAL SIGSEGV\nNotchMuse + 0x1a4c\n/Users/carlos/Library/Application Support/NotchMuse/main.swift:12",
+            appVersion: "0.9.0", build: "110", osVersion: "macOS 14", arch: "arm64",
+            distinctID: "mac_00000000-0000-4000-8000-000000000001")
+        let signalJSON = (try? JSONSerialization.jsonObject(with: signalPayload ?? Data())) as? [String: Any] ?? [:]
+        check(signalJSON["kind"] as? String == "signal" && signalJSON["exception_type"] as? String == "SIGSEGV" &&
+              (signalJSON["frames"] as? [String])?.first == "NotchMuse + 0x1a4c" &&
+              (signalJSON["distinct_id"] as? String)?.hasPrefix("mac_") == true,
+              "crash parser preserves signal type and allowlisted identity")
+        check((signalJSON["frames"] as? [String])?.contains(where: { $0.contains("<redacted>") }) == true,
+              "crash parser redacts signal frames")
+
+        let timestamp = "2026-12-05T08:09:10Z"
+        let exceptionPayload = CrashReporter.parsePendingCrashLog(
+            "kind=uncaught_exception\nexception_type=NSInvalidArgumentException\nmessage=private user input\ntimestamp=\(timestamp)\nemail=alice@example.com\n/Users/carlos/Library/Logs/NotchMuse.swift:44",
+            appVersion: "0.9.0", build: "110", osVersion: "macOS 14", arch: "arm64", distinctID: nil)
+        let exceptionJSON = (try? JSONSerialization.jsonObject(with: exceptionPayload ?? Data())) as? [String: Any] ?? [:]
+        let exceptionFrames = exceptionJSON["frames"] as? [String] ?? []
+        check(exceptionJSON["kind"] as? String == "uncaught_exception" &&
+              exceptionJSON["timestamp_utc"] as? String == timestamp &&
+              !exceptionJSON.keys.contains("email") && !exceptionFrames.contains(where: { $0.contains("email=") }) &&
+              exceptionFrames.contains(where: { $0.contains("<redacted>") }),
+              "crash parser keeps timestamp and omits arbitrary fields")
+
+        let oversized = CrashReporter.buildPayload(
+            kind: "non_fatal", exceptionType: "NSError", message: String(repeating: "message ", count: 100),
+            frames: Array(repeating: String(repeating: "/Users/carlos/Library/frame ", count: 40), count: 80),
+            timestampUTC: timestamp, appVersion: "0.9.0", build: "110", osVersion: "macOS 14", arch: "arm64",
+            distinctID: "mac_00000000-0000-4000-8000-000000000001")
+        let oversizedJSON = (try? JSONSerialization.jsonObject(with: oversized ?? Data())) as? [String: Any] ?? [:]
+        check((oversized?.count ?? Int.max) <= 32 * 1024 && (oversizedJSON["frames"] as? [String])?.count == 40,
+              "crash payload respects byte and frame caps")
+        check(CrashReporter.buildPayload(kind: "invalid", exceptionType: "NSError", message: "", frames: [],
+                                         timestampUTC: nil, appVersion: "0.9.0", build: "110", osVersion: "macOS 14",
+                                         arch: "arm64", distinctID: "mac_00000000-0000-4000-8000-000000000001") == nil,
+              "crash payload rejects unknown kinds")
+        check(CrashReporter.buildPayload(kind: "signal", exceptionType: "SIGSEGV", message: "", frames: [],
+                                         timestampUTC: nil, appVersion: "0.9.0", build: "110", osVersion: "macOS 14",
+                                         arch: "arm64", distinctID: "private-id")?.contains(Data("private-id".utf8)) == false,
+              "crash payload rejects invalid identities")
+
+        let pending = FileManager.default.temporaryDirectory.appendingPathComponent("notchmuse-pending-\(UUID().uuidString).log")
+        try? Data("private crash".utf8).write(to: pending)
+        let reporter = CrashReporter(pendingURL: pending)
+        check(reporter.consumePendingLog(isEnabled: false) == nil && !FileManager.default.fileExists(atPath: pending.path),
+              "crash opt-out deletes pending records")
+        print("Crash reporter parsing, privacy and payload tests passed")
+    }
+
     private static func testInteractionSounds() {
         func read<T: FixedWidthInteger>(_ type: T.Type, from data: Data, at offset: Int) -> T {
             data.withUnsafeBytes { T(littleEndian: $0.loadUnaligned(fromByteOffset: offset, as: type)) }
@@ -225,6 +280,7 @@ enum SelfTests {
         testLocalization()
         testInteractionSounds()
         testAnonymousAnalytics()
+        testCrashReporter()
         testSlimOverlayScroller()
         testImmersiveSeekFeedback()
         SettingsWindowController.testPreviewCardLayout()

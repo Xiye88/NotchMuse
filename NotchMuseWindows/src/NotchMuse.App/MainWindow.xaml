@@ -780,7 +780,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                                 <TextBlock x:Name="AnonymousAnalyticsLabel" Text="匿名使用统计" FontSize="13.5" FontWeight="Medium"/>
-                                <TextBlock x:Name="AnonymousAnalyticsDesc" Text="仅收集版本号、功能使用与歌词命中率等匿名数据，绝不上传歌名、歌词或个人信息" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="AnonymousAnalyticsDesc" Text="分享匿名使用统计和崩溃报告，绝不上传歌名或歌词。" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                             <CheckBox x:Name="AnonymousAnalyticsToggle" Grid.Column="1" VerticalAlignment="Center"
                                       AutomationProperties.LabeledBy="{Binding ElementName=AnonymousAnalyticsLabel}"

@@ -1546,8 +1546,8 @@ public partial class MainWindow : Window
         CloseToTrayDesc.Text = en ? "Keep lyrics running in the bottom-right tray when closed; turn off to exit directly" : "开启后点关闭缩到右下角托盘图标继续显示歌词；关闭后直接退出程序";
         AnonymousAnalyticsLabel.Text = en ? "Anonymous usage analytics" : "匿名使用统计";
         AnonymousAnalyticsDesc.Text = en
-            ? "Shares anonymous version, feature usage, and lyrics match stats only. Never sends song titles or lyrics."
-            : "仅收集版本号、功能使用与歌词命中率等匿名数据，绝不上传歌名、歌词或个人信息";
+            ? "Shares anonymous usage statistics and crash reports. Never sends song titles or lyrics."
+            : "分享匿名使用统计和崩溃报告，绝不上传歌名或歌词。";
         ThemeModeLabel.Text = en ? "Theme Mode" : "外观模式";
         ThemeModeDesc.Text = en ? "Light uses Braun Warm Alabaster, Dark uses Vinyl Hi-Fi" : "浅色采用 Braun 暖雪花石，深色采用黑胶 Hi-Fi 暗灰";
         ThemeSystemRadio.Content = en ? "System" : "跟随系统";

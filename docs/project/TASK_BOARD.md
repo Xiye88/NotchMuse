@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Crash reporting — 2026-12-05
+
+**Verified locally — deploying to VPS & CI.** Implemented VPS `/t/crash/` relay + SQLite deduplication + optional Sentry forwarding, macOS `CrashSignalSupport`/`CrashReporter.swift`, and Windows `CrashReporter.cs` at `0.9.0`. [Handoff](PROJECT_HANDOFF.md#crash-reporting--2026-12-05)
+
 ## Windows and web tools pre-release work — 2026-12-05
 
 **Local checks passed. Windows runner verification pending.** Deliverable A, Windows analytics and Win32 interop, updater asset selection, and dual packaging are in place at 0.9.0. The Windows runner still needs to run the full WPF suite and build and smoke-test the installer. [Handoff](PROJECT_HANDOFF.md#windows-and-web-tools-pre-release-work--2026-12-05)

@@ -1,5 +1,14 @@
 # NotchMuse Current Handoff
 
+## Crash reporting — 2026-12-05
+
+Implemented SDK-free, privacy-safe dual-platform Crash Reporting on `main` (version kept at `0.9.0`, macOS Build `110`) relayed via first-party `POST https://notchmuse.com/t/crash/`:
+- **VPS backend** (`scripts/vps/crash_ingest.py`, `scripts/vps/crash_report.py`, `scripts/vps/site_server.py`): strict schema validation (`<= 32 KB`), Unix/Windows home-path PII redaction, per-IP rate limiting (hashed IP, 10/hr), deduplicated SQLite WAL grouping (`crashes.sqlite`), and hot-reloadable optional Sentry v7 Envelope forwarding (`/etc/notchmuse/sentry-config.json`).
+- **macOS** (`MenuBarLyrics/Sources/CrashSignalSupport/`, `CrashReporter.swift`, `AppDelegate.swift`, `SettingsWindowController.swift`): async-signal-safe C `sigaction` capture (`SIGABRT`/`SIGSEGV`/`SIGBUS`/`SIGILL`/`SIGTRAP`) + `NSSetUncaughtExceptionHandler` + startup flush + opt-out cleanup.
+- **Windows** (`NotchMuseWindows/src/NotchMuse.Core/CrashReporter.cs`, `App.xaml.cs`, `MainWindow.xaml/.cs`, `CrashReporterTests.cs`): `AppDomain` / `Dispatcher` / `UnobservedTask` capture + startup flush + opt-out cleanup.
+
+Verified locally: Python (`test_llm_tools.py` 15, `test_downloads.py` 10, `test_crash_ingest.py` 4), macOS Swift build + `NotchMuse --full-self-test`, and Windows Release 6-project build (`0 Warning(s), 0 Error(s)`) + portable xUnit (`18/18 PASS`). Next: VPS deploy, live smoke test, and GitHub Actions `CI` + `Windows CI`.
+
 ## Windows and web tools pre-release work — 2026-12-05
 
 Local candidate on `main` at `64d91ef` in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1`. Candidate version is 0.9.0 and the checked-in macOS appcast lists Build 110. Deliverable A is in place. The Windows overlay uses Win32 monitor work areas, the updater prefers Setup and supports both portable names, and the release workflow packages the Setup EXE and portable ZIP with SHA-256 checksums.

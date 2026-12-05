@@ -258,7 +258,7 @@
 "Double Line" = "双行";
 
 "Anonymous Usage Analytics" = "匿名使用统计";
-"Helps improve NotchMuse. Never collects song titles, artists, or audio." = "帮助改进 NotchMuse，绝不收集歌名、歌手或音频内容。";
+"Shares anonymous usage and crash statistics. Never sends song titles or lyrics." = "分享匿名使用和崩溃统计，绝不上传歌名或歌词。";
 "Interaction Sounds" = "交互微音效";
 "PNG copied" = "已复制 PNG";
 "PNG saved" = "已保存 PNG";

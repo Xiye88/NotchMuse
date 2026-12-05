@@ -29,6 +29,10 @@ final class AppAnalytics {
         }
     }
 
+    var existingDistinctID: String? {
+        defaults.string(forKey: Self.idKey).flatMap(UUID.init(uuidString:)).map { "mac_\($0.uuidString)" }
+    }
+
     // Keep arbitrary properties out of the wire format. Player, provider and mode
     // strings come from built-in source and mode identifiers at the call sites.
     static func buildPayload(event: String, properties: [String: Any] = [:], distinctID: String) -> Data? {

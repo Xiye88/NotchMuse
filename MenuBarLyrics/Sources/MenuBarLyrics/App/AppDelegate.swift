@@ -11,6 +11,7 @@ import AppKit
         UserDefaults.standard.set(true, forKey: launchKey)
         AppAnalytics.shared.capture("app_launched", properties: ["is_first_launch": firstLaunch])
         AppAnalytics.shared.startHeartbeat()
+        CrashReporter.shared.installAndFlushIfNeeded()
         AppPreferences.restorePreviewMenuBarIfNeeded(in: .standard,
             isPreview: Bundle.main.object(forInfoDictionaryKey: "NotchMusePreview") as? Bool == true)
         AppAppearanceController.apply()

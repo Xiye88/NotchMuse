@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from crash_ingest import CrashError, admit_crash, crash_ingest
 from llm_tools import Catalog, LLMTools, ToolError
 
 RELEASE_DIR = os.environ.get("NOTCHMUSE_RELEASE_DIR", "/opt/notchmuse-site/releases/20261201-posthog-d05b8d1")
@@ -36,6 +37,8 @@ except Exception:
 _LOG_LOCK = threading.Lock()
 
 TOOLS_PREFIX = "/api/tools/"
+CRASH_PATHS = ("/t/crash", "/t/crash/")
+MAX_CRASH_BYTES = 32 * 1024
 USER_AGENT = "NotchMuse-WebTools/1.0 (+https://notchmuse.com)"
 LRCLIB = "https://lrclib.net/api"
 ITUNES = "https://itunes.apple.com/search"
@@ -263,6 +266,10 @@ class SiteHandler(SimpleHTTPRequestHandler):
     def parse_request(self):
         if not super().parse_request():
             return False
+        if self.path.partition("?")[0] in CRASH_PATHS and self.command != "POST":
+            self.close_connection = True
+            self._crash_response(405, error="method_not_allowed")
+            return False
         if self._is_download_host() and self.command not in ("GET", "HEAD"):
             self._download_empty(405, (("Allow", "GET, HEAD"),))
             return False
@@ -445,15 +452,52 @@ class SiteHandler(SimpleHTTPRequestHandler):
         self.send_error(405)
 
     def do_POST(self):
+        path = self.path.partition("?")[0]
+        if path in CRASH_PATHS:
+            return self._serve_crash()
         if self.path.startswith("/t/"):
             self._proxy_posthog("POST")
             return
-        path = self.path.partition("?")[0]
         if path in (TOOLS_PREFIX + "lyrics-translate", TOOLS_PREFIX + "song-finder"):
             return self._serve_llm_tool(path)
         if path.startswith(TOOLS_PREFIX):
             return self._tool_error(405, "method_not_allowed")
         self.send_error(405)
+
+    def _crash_response(self, status, **fields):
+        self._send_json(status, {"ok": status == 202, **fields}, cache_control="no-store")
+
+    def _serve_crash(self):
+        # A rejected request can leave unread bytes on the connection.
+        self.close_connection = True
+        try:
+            admit_crash(client_ip(self.headers, self.client_address[0]))
+            lengths = self.headers.get_all("Content-Length", ())
+            if (len(lengths) != 1 or not re.fullmatch(r"[0-9]+", lengths[0])
+                    or self.headers.get("Transfer-Encoding") is not None):
+                raise CrashError(400, "invalid_crash_payload")
+            digits = lengths[0].lstrip("0") or "0"
+            if len(digits) > 5 or int(digits) > MAX_CRASH_BYTES:
+                raise CrashError(413, "input_too_large")
+            length = int(digits)
+            if not length or self.headers.get_content_type() != "application/json":
+                raise CrashError(400, "invalid_crash_payload")
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                raise ValueError
+            body = json.loads(raw.decode("utf-8"))
+            # Reject lone surrogate escapes before forwarding or hashing input.
+            json.dumps(body, ensure_ascii=False).encode("utf-8")
+            fingerprint = crash_ingest(body)
+        except CrashError as error:
+            return self._crash_response(error.status, error=error.code)
+        except (ValueError, RecursionError):
+            return self._crash_response(400, error="invalid_crash_payload")
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except (OSError, sqlite3.Error):
+            return self._crash_response(503, error="crash_ingest_unavailable")
+        return self._crash_response(202, fingerprint=fingerprint)
 
     def _serve_llm_tool(self, path):
         try:
@@ -489,6 +533,9 @@ class SiteHandler(SimpleHTTPRequestHandler):
         sys.stderr.write("HTTP request error\n")
 
     def log_request(self, code="-", size="-"):
+        if getattr(self, "path", "").partition("?")[0] in CRASH_PATHS:
+            sys.stderr.write(f"crash API {code} {size}\n")
+            return
         if self.path.startswith(TOOLS_PREFIX):
             # Never put query strings or returned lyrics into the access log.
             sys.stderr.write(f"tools API {code} {size}\n")

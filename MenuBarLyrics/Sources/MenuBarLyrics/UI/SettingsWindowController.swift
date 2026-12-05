@@ -993,7 +993,7 @@ final class SettingsWindowController: NSWindowController {
         let generalGrid = grid(generalRows)
         generalPage.addArrangedSubview(card(content: cardBody(title: "General", subtitle: "Player and system behavior.", grid: generalGrid, trailing: resetButton(for: .general)), showTopDivider: false))
         let analyticsTitle = L10n.text("Anonymous Usage Analytics")
-        let analyticsDescription = L10n.text("Helps improve NotchMuse. Never collects song titles, artists, or audio.")
+        let analyticsDescription = L10n.text("Shares anonymous usage and crash statistics. Never sends song titles or lyrics.")
         anonymousAnalyticsSwitch.setAccessibilityLabel(analyticsTitle)
         anonymousAnalyticsSwitch.setAccessibilityHelp(analyticsDescription)
         let analyticsRow = NSStackView(views: [label(analyticsTitle), anonymousAnalyticsSwitch])
@@ -1999,6 +1999,7 @@ final class SettingsWindowController: NSWindowController {
 
     @objc private func anonymousAnalyticsChanged() {
         AppAnalytics.shared.isEnabled = anonymousAnalyticsSwitch.state == .on
+        CrashReporter.shared.installAndFlushIfNeeded()
     }
 
     @objc private func interactionSoundsChanged() {

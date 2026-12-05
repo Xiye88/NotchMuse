@@ -12,11 +12,12 @@ let package = Package(
     ],
     targets: [
         .target(name: "LyricsCore"),
+        .target(name: "CrashSignalSupport"),
         .executableTarget(
             name: "MenuBarLyrics",
-            dependencies: ["LyricsCore", .product(name: "Sparkle", package: "Sparkle")],
+            dependencies: ["LyricsCore", "CrashSignalSupport", .product(name: "Sparkle", package: "Sparkle")],
             path: ".",
-            exclude: ["Sources/LyricsCore", "Tests", "Vendor", "Resources/en.lproj", "Resources/zh-Hans.lproj",
+            exclude: ["Sources/LyricsCore", "Sources/CrashSignalSupport", "Tests", "Vendor", "Resources/en.lproj", "Resources/zh-Hans.lproj",
                       "Resources/AppIcon.icns", "Resources/NotchMuse.entitlements",
                       "Resources/SettingsPreviewWallpaper.png",
                       "Resources/mediaremote-watchdog.sh"],

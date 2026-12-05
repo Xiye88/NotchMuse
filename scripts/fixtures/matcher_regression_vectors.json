@@ -41,6 +41,31 @@
       "artist": "Frank Ocean",
       "expectedArtist": "Frank Ocean",
       "expectedTitle": "Dear April"
+    },
+    {
+      "name": "local dotted feature and fullwidth sequence",
+      "title": "01。 40mP - からくりピエロ？ feat.初音ミク.flac",
+      "artist": "",
+      "expectedArtist": "40mP, 初音ミク",
+      "expectedTitle": "からくりピエロ？",
+      "lookupTitle": "からくりピエロ？ feat.初音ミク",
+      "lookupArtist": "40mP"
+    },
+    {
+      "name": "browser retains character CV credits",
+      "title": "スーパーウルトラハイパーミラクルロマンチック",
+      "artist": "敷島魅零(CV:井口裕香)&処女まもり(CV:井澤美香子)",
+      "expectedArtist": "敷島魅零(CV:井口裕香)&処女まもり(CV:井澤美香子)",
+      "expectedTitle": "スーパーウルトラハイパーミラクルロマンチック",
+      "youtube": true
+    },
+    {
+      "name": "browser verified numeric artist",
+      "title": "164 - 天ノ弱",
+      "artist": "164 - Topic",
+      "expectedArtist": "164",
+      "expectedTitle": "天ノ弱",
+      "youtube": true
     }
   ],
   "browser": [
@@ -499,6 +524,82 @@
           "duration": 221
         }
       ]
+    },
+    {
+      "name": "compact featured alias deduplicates",
+      "queryContains": "Hatsune Miku",
+      "title": "からくりピエロ？",
+      "artist": "40mP feat.初音ミク, Hatsune Miku",
+      "duration": 201,
+      "video": false,
+      "candidates": [
+        {
+          "title": "からくりピエロ?",
+          "artist": "40mP/初音ミク",
+          "duration": 201
+        }
+      ],
+      "winner": 0
+    },
+    {
+      "name": "fullwidth compact feature deduplicates",
+      "title": "愛言葉。",
+      "artist": "ラマーズP feat．初音ミク, Hatsune Miku",
+      "duration": 201,
+      "video": false,
+      "candidates": [
+        {
+          "title": "愛言葉.",
+          "artist": "ラマーズP feat 初音ミク",
+          "duration": 201
+        }
+      ],
+      "winner": 0
+    },
+    {
+      "name": "fullwidth character CV credit agrees",
+      "title": "スーパーウルトラハイパーミラクルロマンチック",
+      "artist": "敷島魅零(CV:井口裕香)&処女まもり(CV:井澤美香子)",
+      "duration": 201,
+      "video": false,
+      "candidates": [
+        {
+          "title": "スーパーウルトラハイパーミラクルロマンチック",
+          "artist": "敷島魅零（CV：井口裕香）＆処女まもり（CV：井澤美香子）",
+          "duration": 201
+        }
+      ],
+      "winner": 0
+    },
+    {
+      "name": "character CV rejects different actor",
+      "title": "スーパーウルトラハイパーミラクルロマンチック",
+      "artist": "敷島魅零(CV:井口裕香)&処女まもり(CV:井澤美香子)",
+      "duration": 201,
+      "video": false,
+      "candidates": [
+        {
+          "title": "スーパーウルトラハイパーミラクルロマンチック",
+          "artist": "敷島魅零（CV：井口裕香）＆処女まもり（CV：花澤香菜）",
+          "duration": 201
+        }
+      ],
+      "winner": null
+    },
+    {
+      "name": "artist token prefix remains literal",
+      "title": "Title",
+      "artist": "Featuringwood",
+      "duration": 201,
+      "video": false,
+      "candidates": [
+        {
+          "title": "Title",
+          "artist": "uringwood",
+          "duration": 201
+        }
+      ],
+      "winner": null
     }
   ],
   "soda": {
@@ -725,7 +826,9 @@
         [146, "world in silence"],
         [160, "All the"],
         [161, "roads remember sunlight"]
-      ]
+      ],
+      "batch2Monotonic": [[12, "original line with distinct words 0"], [25, "original line with distinct words 1"], [38, "original line with distinct words 2"], [51, "original line with distinct words 3"], [64, "original line with distinct words 4"], [77, "original line with distinct words 5"], [90, "original line with distinct words 6"], [103, "original line with distinct words 7"], [116, "original line with distinct words 8"], [130, "original line with distinct words 9"], [146, "original line with distinct words 10"], [165, "original line with distinct words 11"]],
+      "batch2Backward": [[165, "original line with distinct words 11"], [146, "original line with distinct words 10"], [130, "original line with distinct words 9"], [116, "original line with distinct words 8"], [103, "original line with distinct words 7"], [90, "original line with distinct words 6"], [77, "original line with distinct words 5"], [64, "original line with distinct words 4"], [51, "original line with distinct words 3"], [38, "original line with distinct words 2"], [25, "original line with distinct words 1"], [12, "original line with distinct words 0"]]
     },
     "cases": [
       {"name": "karaoke-ready", "title": "...Ready for It? (Karaoke Version)", "artist": "Taylor Swift", "duration": 207.18, "winner": null,
@@ -900,7 +1003,52 @@
         "candidates": [
           {"provider": "LRCLIB", "platform": "lrclib", "duration": 499.2, "document": "vocals"}
         ]
+      },
+      {
+        "name": "same recording prefers monotonic timeline",
+        "title": "Golden Example",
+        "artist": "Example Singer",
+        "duration": 180,
+        "album": "Golden Release",
+        "winner": "LRCLIB",
+        "candidates": [
+          {
+            "provider": "NetEase",
+            "platform": "apple",
+            "duration": 180,
+            "album": "Golden Release",
+            "document": "batch2Backward"
+          },
+          {
+            "provider": "LRCLIB",
+            "platform": "lrclib",
+            "duration": 180,
+            "album": "Golden Release",
+            "document": "batch2Monotonic"
+          }
+        ]
       }
     ]
-  }
+  },
+  "instrumentalTitles": [
+    {"title": "Dear John (Instrumental with Background Vocals)", "blocked": true},
+    {"title": "Track [Backing Track with Backing Vocals]", "blocked": true},
+    {"title": "Track - Instrumental with BGV", "blocked": true},
+    {"title": "歌曲（帶有和聲的伴奏）", "blocked": true},
+    {"title": "歌曲（带和声伴奏）", "blocked": true},
+    {"title": "Track (with Backing Vocals)", "blocked": false},
+    {"title": "Instrumental with Background Vocals in the title of a vocal song", "blocked": false}
+  ],
+  "lrclibFallback": [
+    {
+      "name": "unsynced preferred upload falls back within the recording",
+      "response": "[{\"id\": 1, \"trackName\": \"Golden Example\", \"artistName\": \"Example Singer\", \"albumName\": \"Golden Release\", \"duration\": 180, \"syncedLyrics\": \"untimed text\"}, {\"id\": 2, \"trackName\": \"Golden Example\", \"artistName\": \"Example Singer\", \"albumName\": \"Golden Release\", \"duration\": 180.4, \"syncedLyrics\": \"[0:12.00]An original test line at 12\\n[0:36.00]An original test line at 36\\n[1:00.00]An original test line at 60\\n[1:24.00]An original test line at 84\\n[1:48.00]An original test line at 108\\n[2:12.00]An original test line at 132\\n[2:36.00]An original test line at 156\"}]",
+      "winner": "2"
+    },
+    {
+      "name": "unsynced preferred upload never substitutes a different release",
+      "response": "[{\"id\": 1, \"trackName\": \"Golden Example\", \"artistName\": \"Example Singer\", \"albumName\": \"Golden Release\", \"duration\": 180, \"syncedLyrics\": \"untimed text\"}, {\"id\": 2, \"trackName\": \"Golden Example\", \"artistName\": \"Example Singer\", \"albumName\": \"Other Release\", \"duration\": 180.4, \"syncedLyrics\": \"[0:12.00]An original test line at 12\\n[0:36.00]An original test line at 36\\n[1:00.00]An original test line at 60\\n[1:24.00]An original test line at 84\\n[1:48.00]An original test line at 108\\n[2:12.00]An original test line at 132\\n[2:36.00]An original test line at 156\"}]",
+      "winner": null
+    }
+  ]
 }

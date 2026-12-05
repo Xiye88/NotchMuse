@@ -3,13 +3,14 @@ import LyricsCore
 
 enum LyricsPrecisionTests {
     struct Vectors: Decodable {
-        struct Player: Decodable { let name, title, artist, expectedArtist, expectedTitle: String }
+        struct Player: Decodable { let name, title, artist, expectedArtist, expectedTitle: String; let youtube: Bool?; let lookupTitle, lookupArtist: String? }
         struct Browser: Decodable { let name, title, artist, album: String; let duration: Double; let blocked: Bool }
         struct Candidate: Decodable { let title, artist: String; let duration: Double }
         struct Match: Decodable {
             let name, title, artist: String
             let duration: Double
             let video: Bool
+            let queryContains: String?
             let candidates: [Candidate]
             let winner: Int?
         }
@@ -48,6 +49,10 @@ enum LyricsPrecisionTests {
             let documents: [String: [Line]]
             let cases: [Case]
         }
+        struct InstrumentalTitle: Decodable { let title: String; let blocked: Bool }
+        struct LrclibFallback: Decodable { let name, response: String; let winner: String? }
+        let lrclibFallback: [LrclibFallback]
+        let instrumentalTitles: [InstrumentalTitle]
         let selection: Selection
         let round3: Round3
         let soda: Soda
@@ -61,8 +66,14 @@ enum LyricsPrecisionTests {
         var failures: [String] = []
         for row in vectors.players {
             let actual = MediaRemoteMetadataSanitizer.sanitize(title: row.title, artist: row.artist, album: nil,
-                                                               isBrowserOrYouTube: false)
-            if actual?.title != row.expectedTitle || actual?.artist != row.expectedArtist { failures.append(row.name) }
+                                                               isBrowserOrYouTube: row.youtube ?? false)
+            if actual?.title != row.expectedTitle || actual?.artist != row.expectedArtist ||
+                actual?.lyricsLookup?.title != row.lookupTitle || actual?.lyricsLookup?.artist != row.lookupArtist {
+                failures.append(row.name)
+            }
+        }
+        for row in vectors.instrumentalTitles {
+            if LyricsSelection.isExplicitInstrumental(row.title) != row.blocked { failures.append(row.title) }
         }
         for row in vectors.browser {
             let event = MediaRemoteEvent(bundleIdentifier: "com.google.Chrome", playing: true, title: row.title,
@@ -75,8 +86,17 @@ enum LyricsPrecisionTests {
             let candidates = row.candidates.map {
                 TrackMatcher.Candidate(title: $0.title, artists: [$0.artist], durationMs: Int(($0.duration * 1000).rounded()))
             }
+            if let term = row.queryContains, !TrackMatcher.chineseSearchQuery(for: track).contains(term) {
+                failures.append("\(row.name): source query spelling")
+            }
             let actual = TrackMatcher.diagnostics(for: track, candidates: candidates)
             if actual.selectedIndex != row.winner { failures.append("\(row.name): \(actual.rejectReason)") }
+        }
+        for row in vectors.lrclibFallback {
+            let reference = SpotifyTrack(name: "Golden Example", artist: "Example Singer", album: "Golden Release", duration: 180)
+            let candidate = try LRCLIBLyricsSource().parseCandidate(Data(row.response.utf8), for: reference)
+            let chosen = candidate.flatMap { $0.document.lines.isEmpty ? nil : $0.sourceTrackID }
+            if chosen != row.winner { failures.append(row.name) }
         }
         let circuit = SodaMusicLyricsSource.EmptyResponseCircuit()
         for (index, status) in vectors.soda.httpStatuses.enumerated() {

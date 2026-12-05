@@ -1,13 +1,23 @@
 # NotchMuse Current Handoff
 
-## Crash reporting — 2026-12-05
+## Batch 2 Round 2 — 2026-12-05 (Merged for v0.9.1)
+
+已从 `985bb15` 完成双端收尾候选并合入 `main`。Batch 2 人声命中 10,145 → 10,155，守卫误配 5 → 0（Batch 1+2 合计 `0/2,549`），时轴告警 29 → 25。Batch 1 18,000 组原型逐条判定一致，1,000 组守卫零误配。双端黄金向量通过。 [对比报告](../benchmarks/batch2_round2_comparison.md)
+
+## Batch 2 Round 1 — 2026-12-04
+
+`codex/lyrics-batch2-4000-v1` 基于 `bb2b310`。已冻结 4,000 首、20,000 条原型曲库和 400 首守卫，按 iTunes ID 及规范化标题和歌手核验与 Batch 1 零重叠。所有 Batch 2 HTTP 快照、回放和日志位于本地 `.build/lyrics-batch2/`。
+
+五片共冻结 4,000 首。20,000 条原型与 4,000 条原始元数据对照逐条回放一致，联网和缺包均为 0。人声命中 10,145/18,000（56.4%），125 组命中触发质量告警。400 首守卫误配 5/2,000 组，451 组待判定。保留首轮 398 首检查点，歌词采集的 14 次 HTTP 5xx 均为 LRCMux 503。 [全量报告](../benchmarks/batch2_4000_baseline_report.md) · [机器可读汇总](../benchmarks/batch2_4000_summary.json)
+
+## Crash reporting & Sentry relay — 2026-12-05
 
 Implemented SDK-free, privacy-safe dual-platform Crash Reporting on `main` (version kept at `0.9.0`, macOS Build `110`) relayed via first-party `POST https://notchmuse.com/t/crash/`:
-- **VPS backend** (`scripts/vps/crash_ingest.py`, `scripts/vps/crash_report.py`, `scripts/vps/site_server.py`): strict schema validation (`<= 32 KB`), Unix/Windows home-path PII redaction, per-IP rate limiting (hashed IP, 10/hr), deduplicated SQLite WAL grouping (`crashes.sqlite`), and hot-reloadable optional Sentry v7 Envelope forwarding (`/etc/notchmuse/sentry-config.json`).
+- **VPS backend** (`scripts/vps/crash_ingest.py`, `scripts/vps/crash_report.py`, `scripts/vps/site_server.py`, `scripts/vps/dau_report.py`): strict schema validation (`<= 32 KB`), Unix/Windows home-path PII redaction, per-IP rate limiting (hashed IP, 10/hr), deduplicated SQLite WAL grouping (`crashes.sqlite`), Sentry Cloud DSN live-wired in `/etc/notchmuse/sentry-config.json` & verified (`NOTCHMUSE-1` forwarded & resolved), and weekly WAU/retention/duration telemetry active via `/t/capture/`.
 - **macOS** (`MenuBarLyrics/Sources/CrashSignalSupport/`, `CrashReporter.swift`, `AppDelegate.swift`, `SettingsWindowController.swift`): async-signal-safe C `sigaction` capture (`SIGABRT`/`SIGSEGV`/`SIGBUS`/`SIGILL`/`SIGTRAP`) + `NSSetUncaughtExceptionHandler` + startup flush + opt-out cleanup.
 - **Windows** (`NotchMuseWindows/src/NotchMuse.Core/CrashReporter.cs`, `App.xaml.cs`, `MainWindow.xaml/.cs`, `CrashReporterTests.cs`): `AppDomain` / `Dispatcher` / `UnobservedTask` capture + startup flush + opt-out cleanup.
 
-Verified locally: Python (`test_llm_tools.py` 15, `test_downloads.py` 10, `test_crash_ingest.py` 4), macOS Swift build + `NotchMuse --full-self-test`, and Windows Release 6-project build (`0 Warning(s), 0 Error(s)`) + portable xUnit (`18/18 PASS`). Next: VPS deploy, live smoke test, and GitHub Actions `CI` + `Windows CI`.
+Verified locally and live: Python (`37/37 PASS`), macOS Swift build + `NotchMuse --full-self-test`, GitHub Actions `Windows CI` (`148/148 PASS`), and macOS `CI` PASS.
 
 ## Windows and web tools pre-release work — 2026-12-05
 

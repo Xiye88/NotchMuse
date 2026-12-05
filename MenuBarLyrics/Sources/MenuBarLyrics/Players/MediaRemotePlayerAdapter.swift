@@ -94,6 +94,7 @@ enum MediaRemoteMetadataSanitizer {
         let title: String
         let artist: String
         let album: String
+        let lyricsLookup: PlayerLyricsLookup?
     }
 
     private static let trailingSitePatterns = [
@@ -128,8 +129,10 @@ enum MediaRemoteMetadataSanitizer {
     ]
 
     private static let nonMusicPage = #"(?i)(?:^|\s+[-–—|:]\s*)(?:zoom meeting|google meet|microsoft teams|netflix|twitch)\s*$"#
-    private static let audioExtension = #"(?i)\.(?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$"#
-    private static let trackNumber = #"^\s*\d{1,3}\s*(?:[.)_]\s*|\s+-\s+)"#
+    private static let audioExtension = #"(?i)[.．](?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$"#
+    private static let localFeature = try! NSRegularExpression(
+        pattern: #"(?i)\s+(?:feat|ft)[.．]([^\s()（）\[\]][^()（）\[\]]*)\s*$"#)
+    private static let trackNumber = #"^\s*\d{1,3}\s*(?:[.．。)）_]\s*|\s+-\s+)"#
 
     static func sanitize(
         title rawTitle: String,
@@ -143,7 +146,8 @@ enum MediaRemoteMetadataSanitizer {
         let album = (rawAlbum ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
         let withoutExtension = title.replacingOccurrences(of: audioExtension, with: "", options: .regularExpression)
-        if isLocalFile || withoutExtension != title {
+        let fromFile = isLocalFile || withoutExtension != title
+        if fromFile {
             title = withoutExtension.replacingOccurrences(of: trackNumber, with: "", options: .regularExpression)
         }
         guard !title.isEmpty else { return nil }
@@ -205,10 +209,21 @@ enum MediaRemoteMetadataSanitizer {
             }
         }
 
+        var lyricsLookup: PlayerLyricsLookup?
+        if fromFile, let credit = localFeature.firstMatch(in: title, range: NSRange(title.startIndex..., in: title)),
+           let suffix = Range(credit.range, in: title), let guest = Range(credit.range(at: 1), in: title) {
+            // Keep the credited recording's catalog spelling for lookup.
+            if !artist.isEmpty { lyricsLookup = PlayerLyricsLookup(title: title, artist: artist) }
+            let featured = String(title[guest]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !featured.isEmpty && !TrackMatcher.artistKeys([featured]).group.isSubset(of: TrackMatcher.artistKeys([artist]).group) {
+                artist = artist.isEmpty ? featured : "\(artist), \(featured)"
+            }
+            title.removeSubrange(suffix)
+        }
         title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         artist = artist.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, !artist.isEmpty else { return nil }
-        return SanitizedMetadata(title: title, artist: artist, album: album)
+        return SanitizedMetadata(title: title, artist: artist, album: album, lyricsLookup: lyricsLookup)
     }
 
     static func isLikelyNonMusicBrowserEvent(_ event: MediaRemoteEvent) -> Bool {
@@ -227,7 +242,7 @@ enum MediaRemoteMetadataSanitizer {
             if let matchingArtist {
                 guard sameArtist(matchingArtist, cleanYouTubeArtist(lhs)) else { continue }
             }
-            guard !lhs.isEmpty, !lhs.allSatisfy(\.isNumber) else { continue }
+            guard !lhs.isEmpty, (matchingArtist != nil || !lhs.allSatisfy(\.isNumber)) else { continue }
             let rhs = parts.dropFirst().joined(separator: separator).trimmingCharacters(in: .whitespacesAndNewlines)
             if !lhs.isEmpty && !rhs.isEmpty { return (lhs, rhs) }
         }
@@ -290,7 +305,7 @@ enum MediaRemoteMetadataSanitizer {
 
     private static func cleanYouTubeArtist(_ raw: String) -> String {
         var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        value = value.replacingOccurrences(of: #"\s*[\(（][^\(\)（）]+[\)）]\s*$"#, with: "", options: .regularExpression)
+        value = value.replacingOccurrences(of: #"(?i)\s*[\(（](?!\s*cv\s*[:：])[^\(\)（）]+[\)）]\s*$"#, with: "", options: .regularExpression)
         if let regex = try? NSRegularExpression(pattern: #"^([\p{Han}·\s]{2,12})\s+[A-Za-z][A-Za-z0-9\s.'-]{1,24}$"#),
            let match = regex.firstMatch(in: value, range: NSRange(value.startIndex..., in: value)),
            let r1 = Range(match.range(at: 1), in: value) {
@@ -475,7 +490,8 @@ final class MediaRemotePlayerAdapter: @unchecked Sendable, MusicPlayerAdapter {
             playerSource: source,
             nativeTrackID: event.contentItemIdentifier ?? event.uniqueIdentifier?.rawValue,
             isrc: nil,
-            versionHints: TrackVersionHint.detect(title: sanitized.title, album: sanitized.album)
+            versionHints: TrackVersionHint.detect(title: sanitized.title, album: sanitized.album),
+            lyricsLookup: sanitized.lyricsLookup
         )
         return event.playing ? .playing(track) : .paused(track)
     }

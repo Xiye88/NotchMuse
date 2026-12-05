@@ -75,10 +75,25 @@ public struct LyricsMetadata: Equatable, Sendable {
 public struct TimedLyricDocument: Equatable, Sendable {
     public let lines: [LyricLine]
     public let metadata: LyricsMetadata
+    public let hasBackwardStarts: Bool
 
-    public init(lines: [LyricLine], metadata: LyricsMetadata = LyricsMetadata()) {
-        self.lines = lines.filter { $0.time.isFinite }.sorted { $0.time < $1.time }
+    public init(lines: [LyricLine], metadata: LyricsMetadata = LyricsMetadata(), hasBackwardStarts: Bool? = nil) {
+        let valid = lines.filter { $0.time.isFinite }
+        self.hasBackwardStarts = hasBackwardStarts ?? Self.backwardStarts(valid)
+        self.lines = valid.sorted { $0.time < $1.time }
         self.metadata = metadata
+    }
+
+    fileprivate static func backwardStarts(_ lines: [LyricLine]) -> Bool {
+        zip(lines, lines.dropFirst()).contains { $0.time - $1.time > 0.25 }
+    }
+
+    public var hasTimingAnomaly: Bool {
+        if hasBackwardStarts { return true }
+        let overlaps = zip(lines, lines.dropFirst()).filter {
+            !$0.endTimeIsEstimated && ($0.endTime ?? $0.time) - $1.time > 0.25
+        }.count
+        return overlaps >= 3 && overlaps * 4 >= lines.count
     }
 
     /// Compatibility with providers returning arrays; bake the document offset in once.
@@ -95,8 +110,10 @@ public enum LyricParser {
     public static func parse(_ lrc: String) -> [LyricLine] { parseDocument(lrc).normalizedLines }
 
     public static func parseDocument(_ lrc: String, provider: String? = nil) -> TimedLyricDocument {
-        TimedLyricDocument(lines: lrc.split(whereSeparator: \.isNewline).flatMap(parseLine),
-                           metadata: LyricsMetadata(provider: provider, lyricOffset: offset(in: lrc)))
+        let rows = lrc.split(whereSeparator: \.isNewline).map(parseLine)
+        return TimedLyricDocument(lines: rows.flatMap { $0 },
+                                  metadata: LyricsMetadata(provider: provider, lyricOffset: offset(in: lrc)),
+                                  hasBackwardStarts: TimedLyricDocument.backwardStarts(rows.compactMap(\.first)))
     }
 
     public static func offset(in text: String) -> TimeInterval {
@@ -108,10 +125,16 @@ public enum LyricParser {
     }
 
     /// KRC token times are relative to the line; YRC token times are absolute milliseconds.
-    public static func parseKRC(_ text: String) -> [LyricLine] { parseTimedText(text, tokenPattern: #"<(\d+),(\d+),\d+>"#, relative: true) }
-    public static func parseYRC(_ text: String) -> [LyricLine] { parseTimedText(text, tokenPattern: #"\((\d+),(\d+),\d+\)"#, relative: false) }
+    public static func parseKRC(_ text: String) -> [LyricLine] { parseKRCDocument(text).normalizedLines }
+    public static func parseYRC(_ text: String) -> [LyricLine] { parseYRCDocument(text).normalizedLines }
+    public static func parseKRCDocument(_ text: String) -> TimedLyricDocument {
+        parseTimedText(text, tokenPattern: #"<(\d+),(\d+),\d+>"#, relative: true)
+    }
+    public static func parseYRCDocument(_ text: String) -> TimedLyricDocument {
+        parseTimedText(text, tokenPattern: #"\((\d+),(\d+),\d+\)"#, relative: false)
+    }
 
-    private static func parseTimedText(_ text: String, tokenPattern: String, relative: Bool) -> [LyricLine] {
+    private static func parseTimedText(_ text: String, tokenPattern: String, relative: Bool) -> TimedLyricDocument {
         let lineRegex = try! NSRegularExpression(pattern: #"^\[(\d+),(\d+)\](.*)$"#)
         let tokenRegex = try! NSRegularExpression(pattern: tokenPattern)
         let lines: [LyricLine] = text.split(whereSeparator: \.isNewline).compactMap { raw in
@@ -139,7 +162,7 @@ public enum LyricParser {
             guard !content.isEmpty else { return nil }
             return LyricLine(time: start / 1000, text: content, endTime: (start + duration) / 1000, segments: segments)
         }
-        return TimedLyricDocument(lines: lines, metadata: LyricsMetadata(lyricOffset: offset(in: text))).normalizedLines
+        return TimedLyricDocument(lines: lines, metadata: LyricsMetadata(lyricOffset: offset(in: text)))
     }
 
     private static let enhancedTokenRegex = try! NSRegularExpression(pattern: #"<(\d+:\d+(?:\.\d+)?)>"#)

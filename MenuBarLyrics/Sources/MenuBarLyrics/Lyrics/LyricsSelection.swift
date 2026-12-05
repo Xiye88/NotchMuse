@@ -293,14 +293,31 @@ enum LyricsSelection {
             if ao != bo { return ao < bo }
             return a.candidate.elapsed < b.candidate.elapsed
         }
-        guard let selected = ranked.first else {
+        guard let preferred = ranked.first else {
             return Decision(winner: nil, tier: nil, reason: candidates.isEmpty ? "no_candidates" : "rejected", rejected: rejected)
+        }
+        let selected = preferred.candidate.document.hasTimingAnomaly ? ranked.dropFirst().first { peer in
+            peer.tier == preferred.tier && !peer.candidate.document.hasTimingAnomaly &&
+            sameRecordingTimeline(preferred.candidate, peer.candidate)
+        } ?? preferred : preferred
+        if selected.candidate.provider != preferred.candidate.provider {
+            rejected[preferred.candidate.provider] = "timeline_order_or_overlap"
         }
         for candidate in candidates where candidate.provider != selected.candidate.provider && rejected[candidate.provider] == nil {
             rejected[candidate.provider] = conflicting[candidate.provider].map { "\($0)_lower_identity" } ?? "lower_rank"
         }
         let tier = selected.tier == 3 ? (albumMatches(selected.candidate, context: context) ? "C strong metadata" : "C corroborated metadata") : [1: "A exact platform", 2: "B exact ISRC"][selected.tier]
         return Decision(winner: selected.candidate, tier: tier, reason: "selected", rejected: rejected)
+    }
+
+    private static func sameRecordingTimeline(_ a: LyricsCandidate, _ b: LyricsCandidate) -> Bool {
+        let title = TrackMatcher.parsedTitle(a.sourceTitle)
+        let other = TrackMatcher.parsedTitle(b.sourceTitle)
+        let artists = TrackMatcher.artistKeys([a.sourceArtist] + TrackMatcher.titleCollaborators(in: a.sourceTitle)).group
+        return title.name == other.name && title.versions == other.versions &&
+            !artists.isEmpty && artists == TrackMatcher.artistKeys([b.sourceArtist] + TrackMatcher.titleCollaborators(in: b.sourceTitle)).group &&
+            a.sourceDuration.map { x in b.sourceDuration.map { $0 > 0 && x > 0 && abs(x - $0) <= 3 } ?? false } == true &&
+            timelinesAgree(a, b) && disagreement(a, b) == nil
     }
 
     /// Browser duration can include video credits. A full timed document from
@@ -485,7 +502,8 @@ enum LyricsSelection {
             return line
         }
         guard !lines.isEmpty else { return candidate }
-        let repaired = LyricsCandidate(document: TimedLyricDocument(lines: lines, metadata: candidate.document.metadata),
+        let repaired = LyricsCandidate(document: TimedLyricDocument(lines: lines, metadata: candidate.document.metadata,
+                                                                         hasBackwardStarts: candidate.document.hasBackwardStarts),
             provider: candidate.provider, sourcePlatform: candidate.sourcePlatform, sourceTrackID: candidate.sourceTrackID,
             sourceTitle: candidate.sourceTitle, sourceArtist: candidate.sourceArtist, sourceAlbum: candidate.sourceAlbum,
             sourceDuration: candidate.sourceDuration, sourceISRC: candidate.sourceISRC, matcherScore: candidate.matcherScore,
@@ -563,7 +581,7 @@ enum LyricsSelection {
     }
 
     static func isExplicitInstrumental(_ title: String) -> Bool {
-        title.range(of: #"(?i)(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?=\s*(?:$|[)\]）】–—-]))|(?:伴奏|[纯純]音[乐樂])(?:版)?(?=\s*(?:$|[)\]）】–—-]))"#,
+        title.range(of: #"(?i)(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?:\s+with\s+(?:(?:background|backing)\s+vocals?|bgv))?(?=\s*(?:$|[)\]）】–—-]))|(?:伴奏(?:版)?(?:\s*[带帶含](?:有)?和[声聲])?|[纯純]音[乐樂](?:版)?)(?=\s*(?:$|[)\]）】–—-]))"#,
                     options: .regularExpression) != nil
     }
 

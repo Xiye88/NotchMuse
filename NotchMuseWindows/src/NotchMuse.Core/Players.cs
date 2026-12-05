@@ -97,10 +97,10 @@ public static class MediaMetadataSanitizer
     {
         var title = track.Title.Trim();
         var artist = track.Artist.Trim();
-        var withoutExtension = Regex.Replace(title, @"\.(?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$", "", RegexOptions.IgnoreCase);
+        var withoutExtension = Regex.Replace(title, @"[.．](?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$", "", RegexOptions.IgnoreCase);
         var local = title != withoutExtension || track.Platform is "foobar" or "vlc" or "mpv" or "potplayer" or "aimp" or "musicbee" or "vox";
         if (local)
-            title = Regex.Replace(withoutExtension, @"^\s*\d{1,3}\s*(?:[.)_]\s*|\s+-\s+)", "").Trim();
+            title = Regex.Replace(withoutExtension, @"^\s*\d{1,3}\s*(?:[.．。)）_]\s*|\s+-\s+)", "").Trim();
         var web = WebPlatform(title);
         var youtube = track.IsMusicVideo || track.Platform == "youtube" || web == "youtube";
 
@@ -145,7 +145,7 @@ public static class MediaMetadataSanitizer
         if (youtube)
         {
             // 1. Prefer verified "Artist - Title" split first so titles containing "-" stay intact!
-            if (expectedArtists.Count > 0 && SplitArtistTitle(title, MatchesExpectedArtist) is { } matchedSplit)
+            if (expectedArtists.Count > 0 && SplitArtistTitle(title, MatchesExpectedArtist, allowNumeric: true) is { } matchedSplit)
             {
                 artist = matchedSplit.Artist;
                 title = matchedSplit.Title;
@@ -216,6 +216,20 @@ public static class MediaMetadataSanitizer
             artist = genericSplit.Artist;
             title = genericSplit.Title;
         }
+        var lyricsLookup = track.LyricsLookup;
+        if (local)
+        {
+            var credit = Regex.Match(title, @"\s+(?:feat|ft)[.．]([^\s()（）\[\]][^()（）\[\]]*)\s*$", RegexOptions.IgnoreCase);
+            if (credit.Success)
+            {
+                // Keep the credited recording's catalog spelling for lookup.
+                if (artist.Length > 0) lyricsLookup = new(title, artist);
+                var featured = credit.Groups[1].Value.Trim();
+                if (featured.Length > 0 && !TrackMatcher.ArtistGroup(featured).IsSubsetOf(TrackMatcher.ArtistGroup(artist)))
+                    artist = artist.Length == 0 ? featured : $"{artist}, {featured}";
+                title = title[..credit.Index].Trim();
+            }
+        }
         var collaborators = TrackMatcher.Collaborators(title);
         if (collaborators.Length > 0)
         {
@@ -227,11 +241,12 @@ public static class MediaMetadataSanitizer
             Title = title.Trim(),
             Artist = artist.Trim(),
             Platform = web ?? track.Platform,
-            IsMusicVideo = track.IsMusicVideo || web == "youtube"
+            IsMusicVideo = track.IsMusicVideo || web == "youtube",
+            LyricsLookup = lyricsLookup
         };
     }
 
-    private static (string Artist, string Title)? SplitArtistTitle(string value, Func<string, bool> acceptsArtist)
+    private static (string Artist, string Title)? SplitArtistTitle(string value, Func<string, bool> acceptsArtist, bool allowNumeric = false)
     {
         foreach (var sep in new[] { " - ", " — ", " – ", " _ " })
         {
@@ -239,7 +254,7 @@ public static class MediaMetadataSanitizer
             if (parts.Length < 2) continue;
             var lhs = parts[0].Trim();
             var rhs = string.Join(sep, parts.Skip(1)).Trim();
-            if (lhs.Length > 0 && !lhs.All(char.IsDigit) && rhs.Length > 0 && acceptsArtist(lhs)) return (lhs, rhs);
+            if (lhs.Length > 0 && (allowNumeric || !lhs.All(char.IsDigit)) && rhs.Length > 0 && acceptsArtist(lhs)) return (lhs, rhs);
         }
         return null;
     }
@@ -247,7 +262,7 @@ public static class MediaMetadataSanitizer
     private static string CleanYouTubeArtist(string raw)
     {
         var value = raw.Trim();
-        value = Regex.Replace(value, @"\s*[\(（][^\(\)（）]+[\)）]\s*$", "").Trim();
+        value = Regex.Replace(value, @"\s*[\(（](?!\s*cv\s*[:：])[^\(\)（）]+[\)）]\s*$", "", RegexOptions.IgnoreCase).Trim();
         var hanLatin = Regex.Match(value, @"^([\u4e00-\u9fff·\s]{2,12})\s+[A-Za-z][A-Za-z0-9\s.'-]{1,24}$");
         if (hanLatin.Success) return hanLatin.Groups[1].Value.Trim();
         var latinKorean = Regex.Match(value, @"^([A-Za-z0-9\s.'-]{2,20})\s+[\uac00-\ud7a3\s]{2,}$");

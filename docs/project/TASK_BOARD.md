@@ -1,12 +1,20 @@
 # NotchMuse Task Board
 
-## Crash reporting — 2026-12-05
+## Batch 2 Round 2 — 2026-12-05
 
-**Verified locally — deploying to VPS & CI.** Implemented VPS `/t/crash/` relay + SQLite deduplication + optional Sentry forwarding, macOS `CrashSignalSupport`/`CrashReporter.swift`, and Windows `CrashReporter.cs` at `0.9.0`. [Handoff](PROJECT_HANDOFF.md#crash-reporting--2026-12-05)
+- **已合入 `main` 准备发布 `v0.9.1`** — Batch 2 新增 10 组命中，守卫误配归零（Batch 1+2 合计 `0/2,549`），时轴告警减少 4 组。Batch 1 无回退，双端测试通过。 [对比报告](../benchmarks/batch2_round2_comparison.md)
+
+## Batch 2 Round 1 — 2026-12-04
+
+- **全量基线已验收** — 4,000 首、20,000 条原型、4,000 条原始元数据对照零联网逐条回放。人声命中 10,145/18,000（56.4%），守卫误配 5/2,000 组，451 组待判定，命中质量告警 125 组。 [全量报告](../benchmarks/batch2_4000_baseline_report.md)
+
+## Crash reporting & Sentry — 2026-12-05
+
+**Completed & Live.** Implemented VPS `/t/crash/` relay + SQLite deduplication + live Sentry Cloud DSN forwarding, weekly WAU/retention/duration telemetry, macOS `CrashSignalSupport`/`CrashReporter.swift`, and Windows `CrashReporter.cs`. [Handoff](PROJECT_HANDOFF.md#crash-reporting--sentry-relay--2026-12-05)
 
 ## Windows and web tools pre-release work — 2026-12-05
 
-**Local checks passed. Windows runner verification pending.** Deliverable A, Windows analytics and Win32 interop, updater asset selection, and dual packaging are in place at 0.9.0. The Windows runner still needs to run the full WPF suite and build and smoke-test the installer. [Handoff](PROJECT_HANDOFF.md#windows-and-web-tools-pre-release-work--2026-12-05)
+**Verified on CI (`148/148 PASS`).** Deliverable A, Windows analytics and Win32 interop, updater asset selection, and dual packaging (`Setup.exe` + `portable.zip`) are verified and queued for `v0.9.1`. [Handoff](PROJECT_HANDOFF.md#windows-and-web-tools-pre-release-work--2026-12-05)
 
 ## Download mirror — 2026-12-05
 
@@ -14,11 +22,11 @@
 
 ## Online web tools Phase 2 — 2026-12-04
 
-**Local verification passed** — Backend, bilingual pages, cross-tool handoffs, and analytics checks are ready for Neon review on `feat/web-tools-phase2`. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-2--2026-12-04)
+**Completed & Live** — Backend, bilingual pages, cross-tool handoffs, and analytics checks verified live with Gemma 4. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-2--2026-12-04)
 
 ## Online web tools Phase 1 — 2026-12-04
 
-**Local verification passed** — Both bilingual tools, VPS API, handoffs, private analytics and navigation are ready for review. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-1--2026-12-04)
+**Completed & Live** — Both bilingual tools, VPS API, handoffs, private analytics and navigation live. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-1--2026-12-04)
 
 ## Batch 1 Round 3 终局收尾 — 2026-12-04
 

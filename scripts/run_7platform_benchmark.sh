@@ -158,6 +158,7 @@ swiftc -parse-as-library -O -swift-version 5 \
   "$ROOT/scripts/benchmark_7platforms.swift" \
   "$ROOT/MenuBarLyrics/Tests/LyricsPrecisionTests.swift" \
   "$ROOT/scripts/benchmark_4000.swift" \
+  "$ROOT/scripts/benchmark_lyric_quality.swift" \
   "$ROOT/scripts/benchmark_snapshot_http.swift" \
   "$ROOT/scripts/benchmark_lyrics_http.swift" \
   "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Support/DebugLog.swift" \

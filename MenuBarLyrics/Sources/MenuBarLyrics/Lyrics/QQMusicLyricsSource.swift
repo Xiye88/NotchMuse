@@ -40,14 +40,15 @@ struct QQMusicLyricsSource {
         }
 
         let (data, response) = try await LyricsHTTP.data(for: lyricRequest(songMID: song.mid))
-        let lines = try parseLyrics(LyricsHTTP.validate(data: data, response: response))
-        return makeCandidate(song: song, lines: lines, for: track)
+        let document = try parseLyricDocument(LyricsHTTP.validate(data: data, response: response))
+        return makeCandidate(song: song, lines: document.normalizedLines, for: track,
+                             hasBackwardStarts: document.hasBackwardStarts)
     }
 
-    func makeCandidate(song: QQSong, lines: [LyricLine], for track: SpotifyTrack) -> LyricsCandidate? {
+    func makeCandidate(song: QQSong, lines: [LyricLine], for track: SpotifyTrack, hasBackwardStarts: Bool = false) -> LyricsCandidate? {
         guard !lines.isEmpty else { return nil }
         let match = TrackMatcher.Candidate(title: song.title, artists: song.singer.map(\.name), durationMs: song.interval * 1000)
-        return LyricsCandidate(document: TimedLyricDocument(lines: lines, metadata: LyricsMetadata(provider: "QQ", platformTrackID: song.mid)),
+        return LyricsCandidate(document: TimedLyricDocument(lines: lines, metadata: LyricsMetadata(provider: "QQ", platformTrackID: song.mid), hasBackwardStarts: hasBackwardStarts),
             provider: "QQ", sourcePlatform: "qq", sourceTrackID: song.mid,
             sourceTitle: song.title, sourceArtist: song.singer.map(\.name).joined(separator: ", "), sourceAlbum: song.album?.name,
             sourceDuration: Double(song.interval), sourceISRC: nil, matcherScore: TrackMatcher.score(track, candidate: match))
@@ -199,16 +200,20 @@ struct QQMusicLyricsSource {
     }
 
     func parseLyrics(_ data: Data) throws -> [LyricLine] {
+        try parseLyricDocument(data).normalizedLines
+    }
+
+    private func parseLyricDocument(_ data: Data) throws -> TimedLyricDocument {
         let callback = "MusicJsonCallback_lrc"
         let response = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         guard response.hasPrefix("\(callback)("),
-              let close = response.lastIndex(of: ")") else { return [] }
+              let close = response.lastIndex(of: ")") else { return TimedLyricDocument(lines: []) }
         let start = response.index(response.startIndex, offsetBy: callback.count + 1)
         let payload = try JSONDecoder().decode(LyricResponse.self, from: Data(response[start..<close].utf8))
         guard payload.code == 0,
               let decoded = Data(base64Encoded: payload.lyric),
-              let lrc = String(data: decoded, encoding: .utf8) else { return [] }
-        return LyricParser.parse(lrc)
+              let lrc = String(data: decoded, encoding: .utf8) else { return TimedLyricDocument(lines: []) }
+        return LyricParser.parseDocument(lrc)
     }
 
     private func search(_ query: String, for track: SpotifyTrack) async throws -> QQSong? {

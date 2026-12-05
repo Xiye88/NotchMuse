@@ -5,6 +5,7 @@ struct NetEaseLyricsSource {
     struct LyricPayload: Sendable {
         let lines: [LyricLine]
         let isInstrumental: Bool
+        var hasBackwardStarts = false
 
         var evidence: LyricsCandidate.Evidence { isInstrumental ? .instrumental : .timedLyrics }
     }
@@ -17,7 +18,7 @@ struct NetEaseLyricsSource {
         let songs = try await search(track)
         guard let song = selectedSong(songs, for: track) else { return nil }
         guard let payload = try await lyricPayload(songID: String(song.id)) else { return nil }
-        return makeCandidate(song: song, lines: payload.lines, for: track, evidence: payload.evidence)
+        return makeCandidate(song: song, lines: payload.lines, for: track, evidence: payload.evidence, hasBackwardStarts: payload.hasBackwardStarts)
     }
 
     func selectedSong(_ songs: [Song], for track: SpotifyTrack) -> Song? {
@@ -37,10 +38,10 @@ struct NetEaseLyricsSource {
     }
 
     func makeCandidate(song: Song, lines: [LyricLine], for track: SpotifyTrack,
-                       evidence: LyricsCandidate.Evidence = .timedLyrics) -> LyricsCandidate? {
+                       evidence: LyricsCandidate.Evidence = .timedLyrics, hasBackwardStarts: Bool = false) -> LyricsCandidate? {
         guard !lines.isEmpty || evidence == .instrumental else { return nil }
         let match = TrackMatcher.Candidate(title: song.name, artists: song.artists.map(\.name), durationMs: song.duration)
-        return LyricsCandidate(document: TimedLyricDocument(lines: lines, metadata: LyricsMetadata(provider: "NetEase", platformTrackID: String(song.id))),
+        return LyricsCandidate(document: TimedLyricDocument(lines: lines, metadata: LyricsMetadata(provider: "NetEase", platformTrackID: String(song.id)), hasBackwardStarts: hasBackwardStarts),
             provider: "NetEase", sourcePlatform: "netease", sourceTrackID: String(song.id),
             sourceTitle: song.name, sourceArtist: song.artists.map(\.name).joined(separator: ", "), sourceAlbum: song.album?.name,
             sourceDuration: Double(song.duration) / 1000, sourceISRC: nil, matcherScore: TrackMatcher.score(track, candidate: match), evidence: evidence)
@@ -81,14 +82,16 @@ struct NetEaseLyricsSource {
         guard payload.code == 200 else { return nil }
         if payload.pureMusic == true { return LyricPayload(lines: [], isInstrumental: true) }
         if let yrc = payload.yrc?.lyric {
-            let lines = LyricParser.parseYRC(yrc)
-            if !lines.isEmpty {
-                return LyricPayload(lines: withTranslations(lines, from: payload.tlyric?.lyric), isInstrumental: false)
+            let document = LyricParser.parseYRCDocument(yrc)
+            if !document.lines.isEmpty {
+                return LyricPayload(lines: withTranslations(document.normalizedLines, from: payload.tlyric?.lyric),
+                                    isInstrumental: false, hasBackwardStarts: document.hasBackwardStarts)
             }
         }
         guard let lyric = payload.lrc?.lyric else { return nil }
-        return LyricPayload(lines: withTranslations(LyricParser.parse(lyric), from: payload.tlyric?.lyric),
-                            isInstrumental: false)
+        let document = LyricParser.parseDocument(lyric)
+        return LyricPayload(lines: withTranslations(document.normalizedLines, from: payload.tlyric?.lyric),
+                            isInstrumental: false, hasBackwardStarts: document.hasBackwardStarts)
     }
 
     /// Only mutually unique timestamps within 450ms qualify. Crowded or duplicate

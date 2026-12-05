@@ -72,8 +72,9 @@ struct KugouLyricsSource {
         let downloadData = try await downloadLyricData(id: candidate.id, accessKey: candidate.accessKey)
         let payload = try JSONDecoder().decode(DownloadResponse.self, from: downloadData)
         guard payload.status == 200, let content = payload.content, !content.isEmpty else { return nil }
-        let lines = parseKRC(try decryptKRC(content))
-        return makeCandidate(song: song, lyrics: candidate, lines: lines, for: track)
+        let document = LyricParser.parseKRCDocument(try decryptKRC(content))
+        return makeCandidate(song: song, lyrics: candidate, lines: document.normalizedLines, for: track,
+                             hasBackwardStarts: document.hasBackwardStarts)
     }
 
     private func downloadLyricData(id: String, accessKey: String) async throws -> Data {
@@ -92,12 +93,12 @@ struct KugouLyricsSource {
         throw lastError ?? URLError(.cannotLoadFromNetwork)
     }
 
-    func makeCandidate(song: Song, lyrics: LyricDownloadCandidate, lines: [LyricLine], for track: SpotifyTrack) -> LyricsCandidate? {
+    func makeCandidate(song: Song, lyrics: LyricDownloadCandidate, lines: [LyricLine], for track: SpotifyTrack, hasBackwardStarts: Bool = false) -> LyricsCandidate? {
         guard !lines.isEmpty else { return nil }
         let match = TrackMatcher.Candidate(title: lyrics.title, artists: [lyrics.artist], durationMs: lyrics.durationMs)
         let album = song.album?.trimmingCharacters(in: .whitespacesAndNewlines)
         // Hash identifies the recording; the lyric download ID is not a player song ID.
-        return LyricsCandidate(document: TimedLyricDocument(lines: lines, metadata: LyricsMetadata(provider: "Kugou", platformTrackID: song.hash)),
+        return LyricsCandidate(document: TimedLyricDocument(lines: lines, metadata: LyricsMetadata(provider: "Kugou", platformTrackID: song.hash), hasBackwardStarts: hasBackwardStarts),
             provider: "Kugou", sourcePlatform: "kugou", sourceTrackID: song.hash,
             sourceTitle: lyrics.title, sourceArtist: lyrics.artist, sourceAlbum: album?.isEmpty == false ? album : nil,
             sourceDuration: Double(lyrics.durationMs) / 1000, sourceISRC: nil, matcherScore: TrackMatcher.score(track, candidate: match),

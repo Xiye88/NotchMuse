@@ -19,11 +19,12 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from crash_ingest import CrashError, admit_crash, crash_ingest
 from llm_tools import Catalog, LLMTools, ToolError
 
-RELEASE_DIR = os.environ.get("NOTCHMUSE_RELEASE_DIR", "/opt/notchmuse-site/releases/20261201-posthog-d05b8d1")
+RELEASE_DIR = os.environ.get("NOTCHMUSE_RELEASE_DIR", "/opt/notchmuse-site/releases/20261205-dl-cdn-64d91ef")
 DOWNLOADS_DIR = os.environ.get("NOTCHMUSE_DOWNLOADS_DIR", "/var/lib/notchmuse/downloads")
 PORT = int(os.environ.get("NOTCHMUSE_PORT", "8789"))
 BIND = os.environ.get("NOTCHMUSE_BIND", "127.0.0.1")
 DAU_LOG_PATH = "/var/log/notchmuse-active.jsonl"
+APP_EVENT_LOG_PATH = "/var/log/notchmuse-app-events.jsonl"
 SALT_PATH = "/opt/notchmuse-site/.dau_salt"
 POSTHOG_API = "https://us.i.posthog.com"
 POSTHOG_ASSETS = "https://us-assets.i.posthog.com"
@@ -231,6 +232,11 @@ HOP_BY_HOP = {
     "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
     "te", "trailers", "transfer-encoding", "upgrade", "host", "content-length"
 }
+APP_EVENTS = {
+    "app_launched", "app_active_heartbeat", "player_active", "lyrics_match_result",
+    "display_mode_changed", "feature_used", "update_checked", "announcement_opened",
+    "support_window_opened",
+}
 
 
 def record_anonymous_active(path, headers, client_ip_value):
@@ -238,6 +244,7 @@ def record_anonymous_active(path, headers, client_ip_value):
         return
     now = datetime.now(timezone.utc)
     day = now.strftime("%Y-%m-%d")
+    iso_year, iso_week, _ = now.isocalendar()
     real_ip = client_ip(headers, client_ip_value)
     uid = hashlib.sha256(f"{day}:{DAU_SALT}:{real_ip}".encode("utf-8")).hexdigest()[:12]
     country = (headers.get("CF-IPCountry") or "XX")[:8]
@@ -248,6 +255,7 @@ def record_anonymous_active(path, headers, client_ip_value):
         "path": path,
         "country": country,
         "uid": uid,
+        "wuid": hashlib.sha256(f"{iso_year}-W{iso_week:02d}:{DAU_SALT}:{real_ip}".encode("utf-8")).hexdigest()[:12],
         "ua": ua,
     }
     line = json.dumps(entry, ensure_ascii=False) + "\n"
@@ -257,6 +265,51 @@ def record_anonymous_active(path, headers, client_ip_value):
                 f.write(line)
     except Exception:
         pass
+
+
+def record_app_event(rel, headers, body, now: datetime | None = None):
+    if not body or rel.partition("?")[0].rstrip("/") != "/capture":
+        return
+    country = "XX"
+    for key, value in headers.items():
+        key = key.lower()
+        if key == "content-encoding" and "gzip" in (value or "").lower():
+            return
+        if key == "cf-ipcountry":
+            country = value or "XX"
+    try:
+        payload = json.loads(body.decode("utf-8"))
+    except (ValueError, RecursionError):
+        return
+    if not isinstance(payload, dict):
+        return
+    distinct_id = payload.get("distinct_id")
+    event = payload.get("event")
+    properties = payload.get("properties")
+    if not isinstance(distinct_id, str) or not distinct_id.startswith(("mac_", "win_")):
+        return
+    if not isinstance(event, str) or event not in APP_EVENTS:
+        return
+    if properties is not None and not isinstance(properties, dict):
+        return
+    properties = properties or {}
+    if properties.get("is_preview") is True:
+        return
+
+    now = now if now is not None else datetime.now(timezone.utc)
+    entry = {
+        "ts": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "date": now.strftime("%Y-%m-%d"),
+        "did": hashlib.sha256(f"{DAU_SALT}:{distinct_id}".encode("utf-8")).hexdigest()[:12],
+        "event": event,
+        "platform": "macOS" if distinct_id.startswith("mac_") else "Windows",
+        "version": str(properties.get("app_version") or "unknown")[:32],
+        "country": country[:8],
+    }
+    if event == "app_launched":
+        entry["first"] = bool(properties.get("is_first_launch"))
+    with _LOG_LOCK, open(APP_EVENT_LOG_PATH, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
 class SiteHandler(SimpleHTTPRequestHandler):
@@ -403,6 +456,11 @@ class SiteHandler(SimpleHTTPRequestHandler):
                 self.send_error(413, "Payload Too Large")
                 return
             body = self.rfile.read(length) if length > 0 else b""
+            if rel.partition("?")[0].rstrip("/") == "/capture":
+                try:
+                    record_app_event(rel, self.headers, body)
+                except Exception:
+                    pass
 
         fwd_headers = {}
         for k, v in self.headers.items():

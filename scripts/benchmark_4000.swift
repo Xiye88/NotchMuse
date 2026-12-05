@@ -192,7 +192,7 @@ enum Benchmark4000 {
     static func run(_ args: [String]) async throws {
         if args == ["--help"] { print(usage); return }
         typealias Invalid = Benchmark7Platforms.InvalidInput
-        let allowed = Set(["--mode", "--catalog", "--profiles", "--http-cache", "--rows", "--limit", "--interval", "--concurrency", "--retry-failures", "--workers", "--source-scope", "--quality"])
+        let allowed = Set(["--mode", "--catalog", "--profiles", "--http-cache", "--rows", "--limit", "--interval", "--concurrency", "--retry-failures", "--workers", "--source-scope", "--quality", "--slow-lrcmux"])
         var flags: [String: String] = [:]
         guard args.count.isMultiple(of: 2) else { throw Invalid(usage) }
         for i in stride(from: 0, to: args.count, by: 2) {
@@ -211,6 +211,8 @@ enum Benchmark4000 {
         let inspectQuality = flags["--quality"] == "yes"
         if flags["--quality"] != nil && !inspectQuality { throw Invalid(usage) }
         let retryFailures = flags["--retry-failures"] == "yes"
+        let slowLRCMux = flags["--slow-lrcmux"] == "yes"
+        if flags["--slow-lrcmux"] != nil && (!slowLRCMux || mode != .capture) { throw Invalid(usage) }
         if flags["--retry-failures"] != nil && (mode != .capture || !retryFailures) { throw Invalid(usage) }
         let catalog = try load(catalogFile).map(\.metadata)
         let profileRows = try load(profileFile)
@@ -222,7 +224,8 @@ enum Benchmark4000 {
                       && inputs.allSatisfy { $0.player != nil && $0.metadata.bucket == row.bucket && $0.metadata.language == row.language }
               }) else { throw Invalid("Catalog requires unique IDs and exactly five aligned profiles per recording") }
 
-        try await BenchmarkSnapshotHTTP.shared.configure(mode: mode, root: root, interval: interval, concurrency: concurrency, retryFailures: retryFailures)
+        try await BenchmarkSnapshotHTTP.shared.configure(mode: mode, root: root, interval: interval, concurrency: concurrency,
+                                                         retryFailures: retryFailures, slowLRCMux: slowLRCMux)
         let outputURL = URL(fileURLWithPath: outputPath)
         let progressURL = outputURL.appendingPathExtension("partial")
         try Data().write(to: progressURL, options: .atomic)

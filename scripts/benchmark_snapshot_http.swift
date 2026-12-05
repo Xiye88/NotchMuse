@@ -43,6 +43,8 @@ actor BenchmarkSnapshotHTTP {
     private var mode: Mode?
     private var directory: URL?
     private var perHost = 1.0
+    private static let lrcmuxHost = "api.lrcmux.dev"
+    private var lrcmuxCooldownFile: URL?
     private var active = 0
     private var concurrency = 2
     private var hostReady: [String: Double] = [:]
@@ -59,7 +61,8 @@ actor BenchmarkSnapshotHTTP {
     private var pending: [String: Task<Attempt, Error>] = [:]
     private var issued: Set<String> = []
 
-    func configure(mode: Mode, root: String, interval: Double, concurrency: Int, retryFailures: Bool) throws {
+    func configure(mode: Mode, root: String, interval: Double, concurrency: Int, retryFailures: Bool,
+                   slowLRCMux: Bool = false) throws {
         let url = URL(fileURLWithPath: root, isDirectory: true).appendingPathComponent("v2", isDirectory: true)
         if mode == .capture {
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true,
@@ -68,6 +71,18 @@ actor BenchmarkSnapshotHTTP {
         self.mode = mode
         directory = url
         perHost = interval
+        if mode == .capture && slowLRCMux {
+            let cooldown = url.appendingPathComponent("lrcmux-next-start")
+            lrcmuxCooldownFile = cooldown
+            if FileManager.default.fileExists(atPath: cooldown.path) {
+                let value = try String(contentsOf: cooldown, encoding: .utf8)
+                guard let timestamp = Double(value), timestamp.isFinite else {
+                    throw Failure.corruptSnapshot(cooldown.lastPathComponent)
+                }
+                let remaining = max(0, timestamp - Date().timeIntervalSince1970)
+                hostReady[Self.lrcmuxHost] = ProcessInfo.processInfo.systemUptime + remaining
+            }
+        }
         self.concurrency = concurrency
         self.retryFailures = retryFailures
     }
@@ -145,6 +160,7 @@ actor BenchmarkSnapshotHTTP {
     private func capture(_ original: URLRequest, _ key: RequestKey, host: String, source: String, file: URL) async throws -> Attempt {
         let encoder = PropertyListEncoder()
         let runID = UUID().uuidString
+        let pacedResolver = host == Self.lrcmuxHost ? lrcmuxCooldownFile : nil
         for retry in 0..<3 {
             let attempt: Attempt
             if try await reserve(host, source: source) {
@@ -153,7 +169,7 @@ actor BenchmarkSnapshotHTTP {
                 // Set the interval at dispatch, after reserve() has returned
                 // to the actor. Using only the reservation time can amplify
                 // scheduling jitter into shorter gaps between HTTP starts.
-                hostReady[host] = ProcessInfo.processInfo.systemUptime + perHost
+                hostReady[host] = ProcessInfo.processInfo.systemUptime + (pacedResolver != nil ? 2.8 : perHost)
                 let startedAt = Date()
                 do {
                     let (body, result) = try await session.data(for: request)
@@ -187,17 +203,31 @@ actor BenchmarkSnapshotHTTP {
             }
             let retryable = attempt.urlError.map { !(-99999 ... -99997).contains($0) } ??
                 [408, 429, 500, 502, 503, 504].contains(attempt.status ?? 0)
+            let serverPause = retryAfter(attempt.headers) ?? 0
+            let resolverUnavailable = pacedResolver != nil && attempt.status == 503
+            if resolverUnavailable {
+                let wait = max(retry == 0 ? 30.0 : 60.0, serverPause)
+                hostReady[host] = max(hostReady[host] ?? 0, ProcessInfo.processInfo.systemUptime + wait)
+                let action = retry < 2 ? "retry" : "next_request"
+                fputs("Snapshot HTTP LRCMux=503 attempt=\(retry + 1) \(action)_after=\(wait)s\n", stderr)
+            }
+            if retryable && retry < 2 && !resolverUnavailable {
+                let pause = max(pow(2, Double(retry + 2)), serverPause, attempt.status == 429 ? 60 : 0)
+                hostReady[host] = max(hostReady[host] ?? 0, ProcessInfo.processInfo.systemUptime + pause)
+            }
+            if let pacedResolver, let ready = hostReady[host], attempt.startedAt != nil {
+                let remaining = max(0, ready - ProcessInfo.processInfo.systemUptime)
+                let timestamp = Date().timeIntervalSince1970 + remaining
+                try String(timestamp).write(to: pacedResolver, atomically: true, encoding: .utf8)
+            }
             if !retryable || retry == 2 {
-                if retryable && (attempt.status == 429 || retryAfter(attempt.headers) != nil) {
+                if retryable && !resolverUnavailable && (attempt.status == 429 || retryAfter(attempt.headers) != nil) {
                     hostClosed.insert(host)
                     rateLimitedHosts.insert(host)
                 }
                 try encoder.encode(attempt).write(to: file, options: .atomic)
                 return attempt
             }
-            let pause = max(pow(2, Double(retry + 2)), retryAfter(attempt.headers) ?? 0,
-                            attempt.status == 429 ? 60 : 0)
-            hostReady[host] = max(hostReady[host] ?? 0, ProcessInfo.processInfo.systemUptime + pause)
         }
         preconditionFailure("All HTTP attempts must return or record a terminal result")
     }

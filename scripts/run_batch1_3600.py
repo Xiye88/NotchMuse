@@ -11,6 +11,7 @@ import signal
 import subprocess
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "scripts/fixtures/benchmark_partial_catalog.tsv"
@@ -54,15 +55,21 @@ def new_attempts(cache, since, seen):
             except (FileNotFoundError, OSError):
                 continue
             seen.add(entry.name)
-            yield entry.name, receipt.get("status")
+            requested = receipt.get("requested", {}).get("url", "")
+            host = requested.get("relative", "") if isinstance(requested, dict) else requested
+            yield entry.name, receipt.get("status"), urlparse(host).hostname
 
 
-def quota_error(status, strict):
-    return status == 429 or (strict and status is not None and 500 <= status <= 599)
+def quota_error(status, strict, host=None, *, slow_lrcmux=False):
+    if slow_lrcmux and status == 503 and host == "api.lrcmux.dev":
+        return False
+    if status == 429:
+        return True
+    return strict and status is not None and 500 <= status <= 599
 
 
 def run(benchmark, cache, manifest, output, log, mode, since, seen, *,
-        profiles=VARIANTS, quality=False, strict_transport=False):
+        profiles=VARIANTS, quality=False, strict_transport=False, slow_lrcmux=False):
     with log.open("a", encoding="utf-8") as handle:
         args = [str(benchmark), "--round1", "--mode", mode,
                 "--catalog", str(manifest), "--profiles", str(profiles),
@@ -71,6 +78,8 @@ def run(benchmark, cache, manifest, output, log, mode, since, seen, *,
                 "--concurrency", "2", "--workers", "12"]
         if quality:
             args.extend(["--quality", "yes"])
+        if mode == "capture" and slow_lrcmux:
+            args.extend(["--slow-lrcmux", "yes"])
         if mode == "capture" and not strict_transport:
             # Reuse successful snapshots and preserve prior attempts when retrying.
             # The Swift transport backs off on 5xx. A new 429 pauses the run.
@@ -82,8 +91,8 @@ def run(benchmark, cache, manifest, output, log, mode, since, seen, *,
             try:
                 while proc.poll() is None:
                     if mode == "capture":
-                        rejects = [(name, status) for name, status in new_attempts(cache, since, seen)
-                                   if quota_error(status, strict_transport)]
+                        rejects = [(name, status, host) for name, status, host in new_attempts(cache, since, seen)
+                                   if quota_error(status, strict_transport, host, slow_lrcmux=slow_lrcmux)]
                         if rejects:
                             raise RuntimeError(f"Paused at upstream HTTP response {rejects[0]}; progress retained")
                     try:
@@ -101,8 +110,8 @@ def run(benchmark, cache, manifest, output, log, mode, since, seen, *,
         raise RuntimeError(f"Missing or invalid transport summary in {log}")
     print(summaries[-1], flush=True)
     if mode == "capture":
-        rejects = [(name, status) for name, status in new_attempts(cache, since, seen)
-                   if quota_error(status, strict_transport)]
+        rejects = [(name, status, host) for name, status, host in new_attempts(cache, since, seen)
+                   if quota_error(status, strict_transport, host, slow_lrcmux=slow_lrcmux)]
         if rejects:
             raise RuntimeError(f"Paused before the next shard after upstream response {rejects[0]}")
 
@@ -121,17 +130,26 @@ def main():
 
 
 def execute(benchmark, cache, work, *, catalog_file=CATALOG, profiles=VARIANTS,
-            total=3600, shard_size=600, quality=False, strict_transport=False):
+            total=3600, shard_size=600, quality=False, strict_transport=False,
+            slow_lrcmux=False, upgrade_transport=False):
     header, *lines = catalog_file.read_bytes().rstrip(b"\n").split(b"\n")
     catalog = {line.split(b"\t", 1)[0].decode(): line for line in lines}
     if len(lines) != total or len(catalog) != total:
         raise ValueError(f"Expected {total:,} distinct recordings in {catalog_file}")
-    identity = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (benchmark, catalog_file, profiles)}
+    fixtures = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (catalog_file, profiles)}
+    identity = {**fixtures, "benchmark": hashlib.sha256(benchmark.read_bytes()).hexdigest()}
     record = work / "manifest.json"
     if record.exists():
         manifest = json.loads(record.read_text())
         if manifest["sha256"] != identity:
-            raise RuntimeError("Benchmark or fixtures changed since the first shard")
+            previous = manifest["sha256"]
+            if not upgrade_transport or any(previous.get(name) != digest for name, digest in fixtures.items()):
+                raise RuntimeError("Benchmark or fixtures changed since the first shard")
+            manifest.setdefault("previous_transport_binaries", []).append(previous["benchmark"])
+            manifest["sha256"] = identity
+            pending_manifest = record.with_suffix(".next")
+            pending_manifest.write_text(json.dumps(manifest, indent=2) + "\n")
+            pending_manifest.replace(record)
     else:
         manifest = {"sha256": identity, "started_ns": time.time_ns()}
         record.write_text(json.dumps(manifest, indent=2) + "\n")
@@ -140,7 +158,8 @@ def execute(benchmark, cache, work, *, catalog_file=CATALOG, profiles=VARIANTS,
     # An operator may relaunch after reviewing the frozen HTTP receipt. Count
     # prior attempts in the final audit without treating them as a new incident.
     previous = list(new_attempts(cache, since, seen))
-    if strict_transport and any(quota_error(status, True) for _, status in previous):
+    if strict_transport and any(quota_error(status, True, host, slow_lrcmux=slow_lrcmux)
+                                for _, status, host in previous):
         raise RuntimeError("A frozen HTTP 429/5xx receipt already failed the zero-error capture gate")
     if previous:
         print(f"Resuming with {len(previous)} previously frozen HTTP attempts", flush=True)
@@ -166,7 +185,7 @@ def execute(benchmark, cache, work, *, catalog_file=CATALOG, profiles=VARIANTS,
                 for stale in (part, part.with_suffix(".jsonl.partial")):
                     stale.unlink(missing_ok=True)
                 run(benchmark, cache, pending, part, work / f"{name}.log", "capture", since, seen, profiles=profiles,
-                    quality=quality, strict_transport=strict_transport)
+                    quality=quality, strict_transport=strict_transport, slow_lrcmux=slow_lrcmux)
                 saved.update(read_rows(part))
             if saved.keys() != set(ids):
                 raise RuntimeError(f"{name} lacks complete rows")

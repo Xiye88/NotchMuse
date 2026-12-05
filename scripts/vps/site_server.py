@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from crash_ingest import CrashError, admit_crash, crash_ingest
 from llm_tools import Catalog, LLMTools, ToolError
 
-RELEASE_DIR = os.environ.get("NOTCHMUSE_RELEASE_DIR", "/opt/notchmuse-site/releases/20261205-dl-cdn-64d91ef")
+RELEASE_DIR = os.environ.get("NOTCHMUSE_RELEASE_DIR", "/opt/notchmuse-site/current")
 DOWNLOADS_DIR = os.environ.get("NOTCHMUSE_DOWNLOADS_DIR", "/var/lib/notchmuse/downloads")
 PORT = int(os.environ.get("NOTCHMUSE_PORT", "8789"))
 BIND = os.environ.get("NOTCHMUSE_BIND", "127.0.0.1")
@@ -51,6 +51,7 @@ TOOL_ASSET_PREFIXES = TOOL_ASSET_PATHS + tuple("/zh" + path for path in TOOL_ASS
 DOWNLOAD_VERSION = r"v[0-9]+\.[0-9]+\.[0-9]+"
 DOWNLOAD_FILENAME = r"[A-Za-z0-9._-]+"
 DOWNLOAD_CACHE_CONTROL = "public, max-age=31536000, immutable"
+LEGACY_LATEST_ALIASES = {"NotchMuse-Windows-win-x64-portable.exe": "NotchMuse-Windows-Setup.exe"}
 DOWNLOAD_ATTACHMENTS = {
     ".dmg": "application/x-apple-diskimage",
     ".exe": "application/vnd.microsoft.portable-executable",
@@ -312,6 +313,18 @@ def record_app_event(rel, headers, body, now: datetime | None = None):
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
+def _resolve_download_file(directory, filename):
+    filepath = os.path.realpath(os.path.join(directory, filename))
+    if filepath.startswith(directory + os.sep) and os.path.isfile(filepath):
+        return filepath
+
+
+class SiteServer(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
+            super().handle_error(request, client_address)
+
+
 class SiteHandler(SimpleHTTPRequestHandler):
     def _is_download_host(self):
         return (self.headers.get("Host") or "").split(":")[0].strip().lower() == "dl.notchmuse.com"
@@ -357,20 +370,25 @@ class SiteHandler(SimpleHTTPRequestHandler):
         version, filename = match.groups()
         if filename == "." or ".." in filename:
             return self._download_empty(404)
-        redirect = version == "latest"
-        if redirect:
+        root = os.path.realpath(DOWNLOADS_DIR)
+        if version == "latest":
             version = self._latest_download_version()
             if version is None:
                 return self._send_json(503, {"ok": False, "error": "download_version_unavailable"},
                                        cache_control="no-store")
-
-        root = os.path.realpath(DOWNLOADS_DIR)
-        filepath = os.path.realpath(os.path.join(root, version, filename))
-        if not filepath.startswith(root + os.sep) or not os.path.isfile(filepath):
-            return self._download_empty(404)
-        if redirect:
+            directory = os.path.join(root, version)
+            filepath = _resolve_download_file(directory, filename)
+            if filepath is None and filename in LEGACY_LATEST_ALIASES:
+                filename = LEGACY_LATEST_ALIASES[filename]
+                filepath = _resolve_download_file(directory, filename)
+            if filepath is None:
+                return self._download_empty(404)
             return self._download_empty(302, (("Location", f"/{version}/{filename}"),
                                               ("Cache-Control", "public, max-age=300")))
+
+        filepath = _resolve_download_file(root, os.path.join(version, filename))
+        if filepath is None:
+            return self._download_empty(404)
 
         try:
             source = open(filepath, "rb")
@@ -723,4 +741,4 @@ class SiteHandler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     os.chdir(RELEASE_DIR)
-    ThreadingHTTPServer((BIND, PORT), SiteHandler).serve_forever()
+    SiteServer((BIND, PORT), SiteHandler).serve_forever()

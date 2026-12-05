@@ -15,6 +15,7 @@ BODY = b"0123456789"
 VERSION = "/v0.9.0"
 DMG = "NotchMuse.dmg"
 EXE = "NotchMuse-Windows-win-x64-portable.exe"
+SETUP = "NotchMuse-Windows-Setup.exe"
 IMMUTABLE = "public, max-age=31536000, immutable"
 
 
@@ -41,12 +42,12 @@ class DownloadTests(unittest.TestCase):
         self.dau_log = root / "active.jsonl"
         self.enterContext(patch.object(site_server, "DOWNLOADS_DIR", str(downloads)))
         self.enterContext(patch.object(site_server, "DAU_LOG_PATH", str(self.dau_log)))
-        server = self.enterContext(ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=root)))
-        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        self.server = self.enterContext(site_server.SiteServer(("127.0.0.1", 0), partial(QuietHandler, directory=root)))
+        thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
         self.addCleanup(thread.join)
-        self.addCleanup(server.shutdown)
-        self.base = f"http://127.0.0.1:{server.server_port}"
+        self.addCleanup(self.server.shutdown)
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
         self.opener = build_opener(ProxyHandler({}), site_server.NoRedirect())
 
     def request(self, path, method="GET", host="dl.notchmuse.com", **headers):
@@ -92,6 +93,48 @@ class DownloadTests(unittest.TestCase):
                 self.assertEqual(headers.get_all("Cache-Control"), ["public, max-age=300"])
                 self.assertEqual(headers["X-Robots-Tag"], "noindex")
                 self.assertEqual(headers["Content-Length"], "0")
+
+    def test_legacy_latest_alias_redirect(self):
+        downloads = self.latest.parent
+        version = downloads / VERSION.lstrip("/")
+        setup = version / SETUP
+        setup.write_bytes(BODY)
+        path = f"/latest/{EXE}"
+
+        status, headers, _ = self.request(path)
+        self.assertEqual((status, headers["Location"]), (302, f"{VERSION}/{EXE}"))
+
+        (version / EXE).unlink()
+        for method in ("GET", "HEAD"):
+            with self.subTest(method=method):
+                status, headers, body = self.request(path, method)
+                self.assertEqual((status, body), (302, b""))
+                self.assertEqual(headers["Location"], f"{VERSION}/{SETUP}")
+                self.assertEqual(headers.get_all("Cache-Control"), ["public, max-age=300"])
+                self.assertEqual(headers["Content-Length"], "0")
+
+        setup.unlink()
+        self.assertEqual(self.request(path)[0], 404)
+        outside = downloads / SETUP
+        outside.write_bytes(BODY)
+        setup.symlink_to(outside)
+        self.assertEqual(self.request(path)[0], 404)
+
+    def test_server_error_reporting(self):
+        address = ("127.0.0.1", 12345)
+        with patch.object(ThreadingHTTPServer, "handle_error") as report:
+            for error in (BrokenPipeError, ConnectionResetError):
+                with self.subTest(error=error):
+                    try:
+                        raise error
+                    except error:
+                        self.server.handle_error(None, address)
+                    report.assert_not_called()
+            try:
+                raise RuntimeError
+            except RuntimeError:
+                self.server.handle_error(None, address)
+            report.assert_called_once_with(None, address)
 
     def test_versioned_files(self):
         for filename, mime, attachment in (

@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## VPS download compatibility — 2026-12-05
+
+Local maintenance verified on `main` at `18dd978` for v0.9.1 / macOS Build 111. The VPS defaults to `/opt/notchmuse-site/current`, redirects the legacy Windows latest URL to Setup when the requested file is absent, and suppresses broken-pipe and connection-reset tracebacks. All 39 VPS unit tests passed. The crash-ingest tests emit the same Python 3.14 resource warnings at the base commit. No implementation blockers. Next phase is release-thread review.
+
 ## v0.9.1 website downloads — 2026-12-05
 
 Website update in progress on `main` at `9762fe6` in the `web-tools-phase1` worktree. The release targets v0.9.1 / macOS Build 111. The preceding Windows work verified dual packaging in CI. This task updates local website download links and analytics for the installer and portable ZIP. The next step is local Node verification before returning the website changes to the release thread. No implementation blockers identified.

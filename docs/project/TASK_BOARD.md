@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## VPS download compatibility — 2026-12-05
+
+**Verified locally.** Release path, legacy Windows redirect, and disconnect handling passed all 39 VPS unit tests. [Handoff](PROJECT_HANDOFF.md#vps-download-compatibility--2026-12-05)
+
 ## v0.9.1 website downloads — 2026-12-05
 
 - **Completed — releasing v0.9.1.** Updated public pages, download analytics, and website tests for `NotchMuse-Windows-Setup.exe` and `NotchMuse-Windows-win-x64-portable.zip`.

@@ -1,12 +1,36 @@
 namespace NotchMuse.Core;
 
 public sealed record Track(string Title, string Artist, string Album, double Duration,
-    bool IsMusicVideo = false, string Platform = "unknown", string? NativeId = null, string? Isrc = null);
+    bool IsMusicVideo = false, string Platform = "unknown", string? NativeId = null, string? Isrc = null,
+    LocalLyricsLookup? LyricsLookup = null);
+public sealed record LocalLyricsLookup(string Title, string Artist);
 public sealed record LyricWord(double Start, double End, string Text);
 public sealed record LyricLine(double Start, string Text, double? End = null,
     IReadOnlyList<LyricWord>? Words = null, string? Translation = null);
-public sealed record LyricDocument(IReadOnlyList<LyricLine> Lines, double Offset = 0)
+public sealed record LyricDocument(IReadOnlyList<LyricLine> Lines, double Offset = 0, bool? RawBackwardStarts = null)
 {
+    internal static bool BackwardStarts(IEnumerable<double> starts)
+    {
+        var previous = double.NegativeInfinity;
+        foreach (var start in starts)
+        {
+            if (previous - start > .25) return true;
+            previous = start;
+        }
+        return false;
+    }
+
+    public bool HasTimingAnomaly
+    {
+        get
+        {
+            if (RawBackwardStarts ?? BackwardStarts(Lines.Select(line => line.Start))) return true;
+            var sorted = Lines.OrderBy(line => line.Start).ToArray();
+            var overlaps = sorted.Zip(sorted.Skip(1)).Count(pair => (pair.First.End ?? pair.First.Start) - pair.Second.Start > .25);
+            return overlaps >= 3 && overlaps * 4 >= sorted.Length;
+        }
+    }
+
     public IReadOnlyList<LyricLine> Normalized => Lines.Select(l => l with
     {
         Start = l.Start - Offset, End = l.End - Offset,

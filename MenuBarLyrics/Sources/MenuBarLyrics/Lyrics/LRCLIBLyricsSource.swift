@@ -52,10 +52,21 @@ struct LRCLIBLyricsSource {
                 sourceTitle: row.trackName, sourceArtist: row.artistName, sourceAlbum: row.albumName,
                 sourceDuration: row.duration, matcherScore: TrackMatcher.score(track, candidate: row.candidate))
         }
+        var untimedDuplicates: Set<Int> = []
         for group in Dictionary(grouping: contenders, by: { metadataKey(for: $0, track: track) }).values {
             for i in group.indices {
                 for j in group.indices where j > i {
                     let a = candidate(group[i]), b = candidate(group[j])
+                    let album = normalize(a.sourceAlbum ?? "")
+                    let sameRelease = !album.isEmpty && album == normalize(b.sourceAlbum ?? "") &&
+                        TrackMatcher.parsedTitle(a.sourceTitle).versions == TrackMatcher.parsedTitle(b.sourceTitle).versions &&
+                        abs((a.sourceDuration ?? 0) - (b.sourceDuration ?? 0)) <= 1
+                    if sameRelease && a.document.lines.isEmpty != b.document.lines.isEmpty {
+                        if let id = a.document.lines.isEmpty ? group[i].id : group[j].id {
+                            untimedDuplicates.insert(id)
+                            continue
+                        }
+                    }
                     let identical = a.document.normalizedLines == b.document.normalizedLines && abs((a.sourceDuration ?? 0) - (b.sourceDuration ?? 0)) <= 1
                     let comparable = a.document.lines.count >= 5 && b.document.lines.count >= 5 &&
                         abs((a.sourceDuration ?? 0) - track.duration) <= 2 && abs((b.sourceDuration ?? 0) - track.duration) <= 2 &&
@@ -70,7 +81,7 @@ struct LRCLIBLyricsSource {
 
         var indices = [MetadataKey: Int]()
         var unique = [Result]()
-        for result in usable {
+        for result in usable where result.id.map({ !untimedDuplicates.contains($0) }) ?? true {
             let key = metadataKey(for: result, track: track)
             if let index = indices[key] {
                 if TrackMatcher.score(track, candidate: result.candidate) > TrackMatcher.score(track, candidate: unique[index].candidate) {
@@ -84,11 +95,8 @@ struct LRCLIBLyricsSource {
         guard let index = TrackMatcher.bestMatchIndex(for: track, candidates: unique.map(\.candidate), provider: "LRCLIB"),
               let lyrics = unique[index].syncedLyrics,
               !hasSuspiciousKana(lyrics, for: track) else { return nil }
-        let selected = unique[index]
-        return LyricsCandidate(document: LyricParser.parseDocument(lyrics, provider: "LRCLIB"),
-            provider: "LRCLIB", sourcePlatform: "lrclib", sourceTrackID: selected.id.map(String.init),
-            sourceTitle: selected.trackName, sourceArtist: selected.artistName, sourceAlbum: selected.albumName,
-            sourceDuration: selected.duration, sourceISRC: nil, matcherScore: TrackMatcher.score(track, candidate: selected.candidate))
+        let selected = candidate(unique[index])
+        return selected.document.lines.isEmpty ? nil : selected
     }
 
     private func hasUnmarkedScriptConflict(_ results: [Result], track: SpotifyTrack) -> Bool {

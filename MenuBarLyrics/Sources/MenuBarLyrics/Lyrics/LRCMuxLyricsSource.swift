@@ -46,7 +46,7 @@ struct LRCMuxLyricsSource {
             LyricLine(time: Double(line.start) / 1000, text: line.text, endTime: Double(line.end) / 1000,
                       segments: (line.words ?? []).map { LyricSegment(time: Double($0.start) / 1000, endTime: Double($0.end) / 1000, text: $0.text) },
                       endTimeIsEstimated: synthesizedEnd)
-        }.sorted { $0.time < $1.time }
+        }
         guard !lines.isEmpty else { return nil }
         let platform = payload.meta.source.id.lowercased()
         let sourceID = sourceTrackID(url: payload.meta.source.url, platform: platform)

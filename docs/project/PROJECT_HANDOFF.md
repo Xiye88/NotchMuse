@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## Batch 2 Round 2 — 2026-12-05
+
+已从 `985bb15` 完成双端收尾候选。Batch 2 人声命中 10,145 → 10,155，守卫误配 5 → 0，时轴告警 29 → 25。Batch 1 18,000 组原型逐条判定一致，1,000 组守卫零误配。双端黄金向量通过。等待 v0.9.1 合入验收。 [对比报告](../benchmarks/batch2_round2_comparison.md)
+
 ## Batch 2 Round 1 — 2026-12-04
 
 `codex/lyrics-batch2-4000-v1` 基于 `bb2b310`。已冻结 4,000 首、20,000 条原型曲库和 400 首守卫，按 iTunes ID 及规范化标题和歌手核验与 Batch 1 零重叠。所有 Batch 2 HTTP 快照、回放和日志位于本地 `.build/lyrics-batch2/`。

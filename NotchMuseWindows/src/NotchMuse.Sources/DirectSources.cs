@@ -43,12 +43,22 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
         var usable = bound.Length > 0 ? bound : candidates;
         var topScore = usable.Length > 0 ? usable.Max(c => c.MatcherScore) : 0;
         var contenders = usable.Where(c => c.MatcherScore >= 82 && topScore - c.MatcherScore < 6).ToArray();
+        var untimedDuplicates = new HashSet<LyricsCandidate>();
         foreach (var group in contenders.GroupBy(c => (TrackMatcher.ParseTitle(c.Title).Name, string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order()))))
         {
             var items = group.ToArray();
             for (var i = 0; i < items.Length; i++)
             for (var j = i + 1; j < items.Length; j++)
             {
+                var a = items[i]; var b = items[j];
+                var album = TrackMatcher.Normalize(a.Album ?? "");
+                if (album.Length > 0 && album == TrackMatcher.Normalize(b.Album ?? "") &&
+                    TrackMatcher.ParseTitle(a.Title).Versions.SetEquals(TrackMatcher.ParseTitle(b.Title).Versions) &&
+                    Math.Abs(a.Duration - b.Duration) <= 1 && (a.Document.Lines.Count == 0) != (b.Document.Lines.Count == 0))
+                {
+                    untimedDuplicates.Add(a.Document.Lines.Count == 0 ? a : b);
+                    continue;
+                }
                 var sameDuration = Math.Abs(items[i].Duration - items[j].Duration) <= 2;
                 if (!(sameDuration && LyricsSelection.TimelinesAgree(items[i], items[j])))
                 {
@@ -57,14 +67,15 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
             }
         }
         // Deduplicate by (title, artist) keeping best score/closest duration just like Mac LRCLIBLyricsSource
-        var unique = usable.Where(c => c.MatcherScore >= 82 && TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null)
+        var unique = usable.Where(c => !untimedDuplicates.Contains(c) && c.MatcherScore >= 82 && TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null)
             .GroupBy(c => (TrackMatcher.ParseTitle(c.Title).Name, string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order())))
             .Select(g => g.OrderByDescending(c => TrackMatcher.AlbumMatches(c.Album, track))
                 .ThenByDescending(c => c.MatcherScore)
                 .ThenBy(c => Math.Abs(c.Duration - track.Duration))
                 .First())
             .ToArray();
-        return Rank(track, unique);
+        var selected = Rank(track, unique);
+        return selected?.Document.Lines.Count > 0 ? selected : null;
     }
 }
 

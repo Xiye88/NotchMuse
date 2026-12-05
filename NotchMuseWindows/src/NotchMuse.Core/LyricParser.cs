@@ -25,6 +25,7 @@ public static partial class LyricParser
         var offsetMatch = OffsetTag().Match(text);
         var offset = offsetMatch.Success ? double.Parse(offsetMatch.Groups[1].Value, CultureInfo.InvariantCulture) / 1000 : 0;
         var lines = new List<LyricLine>();
+        var primaryStarts = new List<double>();
         foreach (var row in text.Replace("\r", "").Split('\n'))
         {
             var stamps = Stamp().Matches(row);
@@ -32,6 +33,7 @@ public static partial class LyricParser
             // Only bracket timestamps preceding the vocal body represent repeated lines.
             var bodyStart = stamps[0].Index + stamps[0].Length;
             var starts = new List<double> { Time(stamps[0]) };
+            primaryStarts.Add(starts[0]);
             foreach (Match next in stamps.Cast<Match>().Skip(1))
             {
                 if (next.Index != bodyStart) break;
@@ -55,7 +57,7 @@ public static partial class LyricParser
                 lines.Add(new(start, plain, wordStamps.Count > 1 ? Time(wordStamps[^1]) + delta : null, shifted));
             }
         }
-        return new(lines.OrderBy(l => l.Start).ToArray(), offset);
+        return new(lines.OrderBy(l => l.Start).ToArray(), offset, LyricDocument.BackwardStarts(primaryStarts));
     }
 
     public static LyricDocument ParseRich(string text, bool krc)
@@ -81,6 +83,6 @@ public static partial class LyricParser
                 lines.Add(new(start, string.Concat(words.Select(w => w.Text)), start + duration, valid ? words : null));
             }
         }
-        return new(lines.OrderBy(l => l.Start).ToArray());
+        return new(lines.OrderBy(l => l.Start).ToArray(), RawBackwardStarts: LyricDocument.BackwardStarts(lines.Select(l => l.Start)));
     }
 }

@@ -47,6 +47,8 @@ public static partial class TrackMatcher
         artist = Regex.Replace(artist, @"^\s*(?:dato['’](?:\s+sri)?|datuk(?:\s+seri)?|tan\s+sri)\s+", "", RegexOptions.IgnoreCase);
         artist = Regex.Replace(artist, @"\s+[（(][^()（）]+[)）]\s*$", "");
         var key = Normalize(artist.Replace("JC 陈咏桐", "JC", StringComparison.OrdinalIgnoreCase));
+        // Identity aliases do not change source query spelling.
+        if (key == "hatsunemiku") return Normalize("初音ミク");
         return Aliases.TryGetValue(key, out var mapped) ? Normalize(mapped) : key;
     }
 
@@ -55,7 +57,7 @@ public static partial class TrackMatcher
         .Select(m => m.Groups[1].Value.Trim()).Where(s => s.Length > 0).ToArray();
 
     public static HashSet<string> ArtistGroup(string value) => Regex.Split(
-        Regex.Replace(value, @"\s+[xX]\s+|\b(?:feat\.?|ft\.?|featuring)\s*", ",", RegexOptions.IgnoreCase), @"[,;&/×、]")
+        Regex.Replace(value, @"\s+[xX]\s+|(?<![\p{L}\p{N}])(?:featuring\s+|(?:feat|ft)(?:[.．]\s*|\s+))", ",", RegexOptions.IgnoreCase), @"[,，;&＆/×、]")
         .Select(ArtistKey).Where(s => s.Length > 0).ToHashSet(StringComparer.Ordinal);
 
     public static (string Name, HashSet<string> Versions) ParseTitle(string title)

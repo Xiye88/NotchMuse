@@ -34,6 +34,8 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
             ct.ThrowIfCancellationRequested();
             return new(LyricsSelection.Select([], track), []);
         }
+        if (track.LyricsLookup is { } lookup)
+            track = track with { Title = lookup.Title, Artist = lookup.Artist, LyricsLookup = null };
         lock (cacheLock)
             if (!force && cache.TryGetValue(track, out var hit) && hit.Expires > DateTimeOffset.UtcNow)
                 return hit.Result with { Cached = true };

@@ -417,15 +417,15 @@ enum TrackMatcher {
             $0.replacingOccurrences(of: "薛之謙", with: "薛之谦")
                 .replacingOccurrences(of: "JC 陈咏桐", with: "JC", options: .caseInsensitive)
                 .replacingOccurrences(of: #"\s+[xX]\s+"#, with: ",", options: .regularExpression)
-                .replacingOccurrences(of: #"\b(feat\.?|ft\.?|featuring)\b"#, with: ",", options: [.regularExpression, .caseInsensitive])
+                .replacingOccurrences(of: #"(?<![\p{L}\p{N}])(?:featuring\s+|(?:feat|ft)(?:[.．]\s*|\s+))"#, with: ",", options: [.regularExpression, .caseInsensitive])
         }
         let members = cleaned.flatMap {
-            $0.components(separatedBy: CharacterSet(charactersIn: ",;/×、"))
+            $0.components(separatedBy: CharacterSet(charactersIn: ",，;/×、"))
                 .map(normalizeArtist)
                 .filter { !$0.isEmpty }
         }
         let group = Set(cleaned.flatMap {
-            $0.components(separatedBy: CharacterSet(charactersIn: ",&;/×、"))
+            $0.components(separatedBy: CharacterSet(charactersIn: ",，&＆;/×、"))
                 .map(normalizeArtist)
                 .filter { !$0.isEmpty }
         })
@@ -438,7 +438,8 @@ enum TrackMatcher {
                                   with: "", options: .regularExpression)
             .replacingOccurrences(of: #"(?i)\s+[（(][^()（）]+[)）]\s*$"#, with: "", options: .regularExpression)
         let key = normalize(cleaned)
-        return artistAliases[key] ?? key
+        // Identity aliases do not change source query spelling.
+        return key == "hatsunemiku" ? "初音ミク" : artistAliases[key] ?? key
     }
 
     private static func artistsMatch(source: Set<String>, candidate: Set<String>) -> Bool {

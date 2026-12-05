@@ -20,10 +20,15 @@ public sealed class PrecisionVectorsTests
         using var fixture = Load();
         foreach (var row in fixture.RootElement.GetProperty("players").EnumerateArray())
         {
-            var actual = MediaMetadataSanitizer.Clean(new Track(Text(row, "title"), Text(row, "artist"), "", 200), splitGeneric: true);
+            var youtube = row.TryGetProperty("youtube", out var video) && video.GetBoolean();
+            var actual = MediaMetadataSanitizer.Clean(new Track(Text(row, "title"), Text(row, "artist"), "", 200, IsMusicVideo: youtube), splitGeneric: true);
             Assert.Equal(Text(row, "expectedTitle"), actual.Title);
             Assert.Equal(Text(row, "expectedArtist"), actual.Artist);
+            Assert.Equal(row.TryGetProperty("lookupTitle", out var query) ? query.GetString() : null, actual.LyricsLookup?.Title);
+            Assert.Equal(row.TryGetProperty("lookupArtist", out var credit) ? credit.GetString() : null, actual.LyricsLookup?.Artist);
         }
+        foreach (var row in fixture.RootElement.GetProperty("instrumentalTitles").EnumerateArray())
+            Assert.Equal(row.GetProperty("blocked").GetBoolean(), LyricsSelection.IsExplicitInstrumental(Text(row, "title")));
         foreach (var row in fixture.RootElement.GetProperty("browser").EnumerateArray())
             Assert.Equal(row.GetProperty("blocked").GetBoolean(),
                 MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(Text(row, "title"), row.GetProperty("duration").GetDouble()));
@@ -45,6 +50,8 @@ public sealed class PrecisionVectorsTests
                 return new LyricsCandidate("test", "test", index.ToString(), title, artist, null, duration,
                     new LyricDocument([]), TrackMatcher.Score(track, title, artist, duration));
             }).ToArray();
+            if (row.TryGetProperty("queryContains", out var term))
+                Assert.Contains(term.GetString()!, TrackMatcher.SearchQuery(track));
             var winner = Probe.Choose(track, candidates);
             var expected = row.GetProperty("winner");
             Assert.True((expected.ValueKind == JsonValueKind.Null ? winner is null : winner?.Id == expected.GetInt32().ToString()),
@@ -127,6 +134,26 @@ public sealed class PrecisionVectorsTests
                 failures.Add($"{name}: timeline comparison");
         }
         Assert.True(failures.Count == 0, string.Join("\n", failures));
+    }
+
+    [Fact]
+    public async Task LrclibFallbackVectors()
+    {
+        using var fixture = Load();
+        foreach (var row in fixture.RootElement.GetProperty("lrclibFallback").EnumerateArray())
+        {
+            using var client = new HttpClient(new FrozenResponse(Text(row, "response")));
+            var track = new Track("Golden Example", "Example Singer", "Golden Release", 180);
+            var result = await new LrclibSource(client).FetchAsync(track, CancellationToken.None);
+            Assert.True((result is not null && result.Document.Lines.Count > 0 ? result.Id : null) ==
+                row.GetProperty("winner").GetString(), Text(row, "name"));
+        }
+    }
+
+    private sealed class FrozenResponse(string body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(body) });
     }
 
     private sealed class Probe(HttpClient client) : HttpLyricsSource(client)

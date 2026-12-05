@@ -178,7 +178,7 @@ public static class LyricsSelection
     }
 
     public static bool IsExplicitInstrumental(string title) => Regex.IsMatch(title,
-        @"(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?=\s*(?:$|[)\]）】–—-]))|(?:伴奏|[纯純]音[乐樂])(?:版)?(?=\s*(?:$|[)\]）】–—-]))",
+        @"(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?:\s+with\s+(?:(?:background|backing)\s+vocals?|bgv))?(?=\s*(?:$|[)\]）】–—-]))|(?:伴奏(?:版)?(?:\s*[带帶含](?:有)?和[声聲])?|[纯純]音[乐樂](?:版)?)(?=\s*(?:$|[)\]）】–—-]))",
         RegexOptions.IgnoreCase);
 
     private static bool IsExplicitLive(string title) => Regex.IsMatch(title,
@@ -300,7 +300,8 @@ public static class LyricsSelection
         var repaired = lines.Where(l => l.Start <= ceiling).Select(l => l.End is { } end &&
             (!double.IsFinite(end) || end < l.Start || end > t.Duration + (t.IsMusicVideo ? 20 : 8))
             ? l with { End = null, Words = null } : l).ToArray();
-        return repaired.Length == 0 ? c : c with { Document = new(repaired) };
+        return repaired.Length == 0 ? c : c with { Document = new(repaired, RawBackwardStarts: c.Document.RawBackwardStarts ??
+            LyricDocument.BackwardStarts(c.Document.Lines.Select(line => line.Start))) };
     }
 
     private static int Tier(LyricsCandidate c, Track t)
@@ -671,7 +672,7 @@ public static class LyricsSelection
             }
         }
 
-        var winner = eligible
+        var ranked = eligible
             .OrderBy(x => x.EffectiveTier)
             .ThenByDescending(x => x.Candidate.Platform == track.Platform)
             .ThenByDescending(x => track.IsMusicVideo && track.Platform == "youtube" && x.EffectiveTier >= 3 &&
@@ -680,9 +681,31 @@ public static class LyricsSelection
             .ThenByDescending(x => x.Candidate.Document.Lines.Sum(l => l.Words?.Count ?? 0))
             .ThenByDescending(x => x.Candidate.MatcherScore)
             .ThenBy(x => SourceRank(x.Candidate.Provider))
-            .First()
-            .Candidate;
-
+            .ToArray();
+        var top = ranked[0];
+        var winner = top.Candidate;
+        if (winner.Document.HasTimingAnomaly)
+        {
+            var clean = ranked.Skip(1).FirstOrDefault(peer =>
+                peer.EffectiveTier == top.EffectiveTier && !peer.Candidate.Document.HasTimingAnomaly &&
+                SameRecordingTimeline(top.Candidate, peer.Candidate)).Candidate;
+            if (clean is not null)
+            {
+                rejected[winner.Provider] = "timeline_order_or_overlap";
+                winner = clean;
+            }
+        }
         return new(winner, "selected", rejected);
+    }
+
+    private static bool SameRecordingTimeline(LyricsCandidate a, LyricsCandidate b)
+    {
+        var title = TrackMatcher.ParseTitle(a.Title);
+        var other = TrackMatcher.ParseTitle(b.Title);
+        var artists = TrackMatcher.ArtistGroup(a.Artist + "," + string.Join(',', TrackMatcher.Collaborators(a.Title)));
+        return title.Name == other.Name && title.Versions.SetEquals(other.Versions) &&
+            artists.Count > 0 && artists.SetEquals(TrackMatcher.ArtistGroup(b.Artist + "," + string.Join(',', TrackMatcher.Collaborators(b.Title)))) &&
+            a.Duration > 0 && b.Duration > 0 && Math.Abs(a.Duration - b.Duration) <= 3 &&
+            TimelinesAgree(a, b) && Disagreement(a, b) is null;
     }
 }

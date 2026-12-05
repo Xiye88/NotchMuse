@@ -312,6 +312,11 @@ enum TrackVersionHint: String, Equatable, Sendable {
     }
 }
 
+struct PlayerLyricsLookup: Equatable, Sendable {
+    let title: String
+    let artist: String
+}
+
 struct NowPlayingTrack: Equatable, Sendable {
     let title: String
     let artist: String
@@ -323,11 +328,12 @@ struct NowPlayingTrack: Equatable, Sendable {
     let nativeTrackID: String?
     let isrc: String?
     let versionHints: [TrackVersionHint]?
+    var lyricsLookup: PlayerLyricsLookup? = nil
 
     var spotifyTrack: SpotifyTrack {
         SpotifyTrack(
-            name: title,
-            artist: artist,
+            name: lyricsLookup?.title ?? title,
+            artist: lyricsLookup?.artist ?? artist,
             album: album,
             duration: duration,
             nativeTrackID: nativeTrackID,

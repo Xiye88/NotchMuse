@@ -15,19 +15,15 @@ public static class DesktopWindowTitleParser
         var process = Path.GetFileNameWithoutExtension(processName).Trim().ToLowerInvariant();
         var raw = Regex.Replace(windowTitle, @"^[▶▸►▷⏸●•♪♫🎵🎶]+", "");
 
-        if (process == "kugou")
+        if (process.StartsWith("kugou", StringComparison.Ordinal))
             return ParseKugou(raw);
 
         var value = raw.Trim();
         if (value.Length == 0) return null;
 
-        return process switch
-        {
-            "cloudmusic" => ParseNetEase(value),
-            "qqmusic" => ParseQq(value),
-            "kwmusic" => ParseKuwo(value),
-            _ => null
-        };
+        if (process.StartsWith("cloudmusic", StringComparison.Ordinal)) return ParseNetEase(value);
+        if (process.StartsWith("qqmusic", StringComparison.Ordinal)) return ParseQq(value);
+        return process.StartsWith("kwmusic", StringComparison.Ordinal) ? ParseKuwo(value) : null;
     }
 
     private static ParsedDesktopTrack? ParseNetEase(string value)
@@ -66,29 +62,27 @@ public static class DesktopWindowTitleParser
 
         const string marker = "酷狗音乐";
 
-        // Case 1: Full "酷狗音乐" marker appears inside the scrolled title
-        var markerStart = raw.IndexOf(marker, StringComparison.Ordinal);
-        if (markerStart >= 0)
-        {
-            var markerEnd = markerStart + marker.Length;
-            var after = raw[markerEnd..].TrimStart(' ', '-', '–', '—');
-            var before = raw[..markerStart].TrimEnd(' ', '-', '–', '—');
-            var circular = (after + before).Trim(' ', '-', '–', '—');
-            if (HasSeparator(circular) && !circular.Contains(marker, StringComparison.Ordinal))
-                return circular;
-        }
-
-        // Case 2: "酷狗音乐" itself is split across the wrap seam (e.g. "音乐 BEYOND - Amani - 酷狗")
+        // The end holds the marker's prefix and the start holds its suffix.
         for (var k = 1; k < marker.Length; k++)
         {
             var tail = marker[..k];
             var head = marker[k..];
             if (trimmed.EndsWith(tail, StringComparison.Ordinal) && trimmed.StartsWith(head, StringComparison.Ordinal))
             {
-                var middle = trimmed[head.Length..^tail.Length].Trim(' ', '-', '–', '—');
+                var middle = TrimMarkerSeparators(trimmed[head.Length..^tail.Length]);
                 if (HasSeparator(middle) && !middle.Contains(marker, StringComparison.Ordinal))
                     return middle;
             }
+        }
+
+        var markerStart = raw.IndexOf(marker, StringComparison.Ordinal);
+        if (markerStart >= 0)
+        {
+            var after = raw[(markerStart + marker.Length)..].TrimStart().TrimStart('-', '–', '—').TrimStart();
+            var before = raw[..markerStart].TrimEnd().TrimEnd('-', '–', '—').TrimEnd();
+            var circular = TrimMarkerSeparators(after + before);
+            if (HasSeparator(circular) && !circular.Contains(marker, StringComparison.Ordinal))
+                return circular;
         }
 
         var fallback = trimmed;
@@ -96,6 +90,8 @@ public static class DesktopWindowTitleParser
         fallback = Regex.Replace(fallback, @"\s*[-–—]\s*酷狗音乐\s*$", "", RegexOptions.IgnoreCase);
         return fallback.Trim();
     }
+
+    private static string TrimMarkerSeparators(string title) => title.Trim().Trim('-', '–', '—').Trim();
 
     private static ParsedDesktopTrack? ParseQq(string value)
     {

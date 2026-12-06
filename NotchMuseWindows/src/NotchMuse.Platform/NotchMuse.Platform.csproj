@@ -1,1 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../NotchMuse.Core/NotchMuse.Core.csproj" /></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><UseWPF>true</UseWPF></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../NotchMuse.Core/NotchMuse.Core.csproj" /></ItemGroup>
+</Project>

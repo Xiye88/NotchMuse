@@ -26,7 +26,9 @@ public sealed record DesktopFallbackSnapshot(
     string ProcessName,
     string WindowClass,
     string WindowTitle,
-    DateTimeOffset CapturedAt);
+    DateTimeOffset CapturedAt,
+    double Duration = 0,
+    bool HasRealTimeline = false);
 
 public sealed class WasapiAudioSessionProbe
 {
@@ -38,79 +40,94 @@ public sealed class WasapiAudioSessionProbe
         var result = new HashSet<int>();
 
         IMMDeviceEnumerator? enumerator = null;
-        IMMDevice? device = null;
-        IAudioSessionManager2? manager = null;
-        IAudioSessionEnumerator? sessions = null;
-
+        IMMDeviceCollection? devices = null;
         try
         {
             var enumeratorType = Type.GetTypeFromCLSID(MmDeviceEnumeratorClsid);
-            if (enumeratorType is null)
-                return result;
+            if (enumeratorType is null) return result;
 
             enumerator = Activator.CreateInstance(enumeratorType) as IMMDeviceEnumerator;
-            if (enumerator is null ||
-                enumerator.GetDefaultAudioEndpoint(EDataFlow.Render, ERole.Multimedia, out device) != 0 ||
-                device is null)
-                return result;
+            if (enumerator is null) return result;
 
+            if (enumerator.EnumAudioEndpoints(EDataFlow.Render, 1, out devices) == 0 &&
+                devices is not null && devices.GetCount(out var count) == 0 && count > 0)
+            {
+                for (uint index = 0; index < count; index++)
+                {
+                    IMMDevice? device = null;
+                    try
+                    {
+                        if (devices.Item(index, out device) == 0 && device is not null)
+                            ReadAudioSessions(device, result);
+                    }
+                    catch (Exception ex) when (IsAudioProbeFailure(ex)) { }
+                    finally { ReleaseComObject(device); }
+                }
+            }
+            else
+            {
+                IMMDevice? device = null;
+                try
+                {
+                    if (enumerator.GetDefaultAudioEndpoint(EDataFlow.Render, ERole.Multimedia, out device) == 0 &&
+                        device is not null)
+                        ReadAudioSessions(device, result);
+                }
+                finally { ReleaseComObject(device); }
+            }
+        }
+        catch (Exception ex) when (IsAudioProbeFailure(ex)) { }
+        finally
+        {
+            ReleaseComObject(devices);
+            ReleaseComObject(enumerator);
+        }
+
+        return result;
+    }
+
+    private static void ReadAudioSessions(IMMDevice device, HashSet<int> result)
+    {
+        object? managerObject = null;
+        IAudioSessionEnumerator? sessions = null;
+        try
+        {
             var sessionManagerIid = AudioSessionManager2Iid;
-            if (device.Activate(in sessionManagerIid, CLSCTX.InprocServer, IntPtr.Zero, out var managerObject) != 0)
-                return result;
-
-            manager = managerObject as IAudioSessionManager2;
-            if (manager is null || manager.GetSessionEnumerator(out sessions) != 0 || sessions is null)
-                return result;
-
-            if (sessions.GetCount(out var count) != 0)
-                return result;
+            if (device.Activate(in sessionManagerIid, CLSCTX.InprocServer, IntPtr.Zero, out managerObject) != 0 ||
+                managerObject is not IAudioSessionManager2 manager ||
+                manager.GetSessionEnumerator(out sessions) != 0 || sessions is null ||
+                sessions.GetCount(out var count) != 0)
+                return;
 
             for (var index = 0; index < count; index++)
             {
                 IAudioSessionControl? control = null;
                 try
                 {
-                    if (sessions.GetSession(index, out control) != 0 || control is null)
-                        continue;
-
-                    if (control.GetState(out var state) != 0 || state != AudioSessionState.Active)
-                        continue;
-
-                    if (control is not IAudioSessionControl2 control2)
-                        continue;
-
-                    if (control2.GetProcessId(out var processId) != 0 || processId == 0)
+                    if (sessions.GetSession(index, out control) != 0 || control is not IAudioSessionControl2 control2 ||
+                        control.GetState(out var state) != 0 || state != AudioSessionState.Active ||
+                        control2.GetProcessId(out var processId) != 0 || processId is 0 or > int.MaxValue)
                         continue;
 
                     if (control is IAudioMeterInformation meter &&
-                        meter.GetPeakValue(out var peak) == 0 &&
-                        peak <= 0.0001f)
+                        meter.GetPeakValue(out var peak) == 0 && peak <= 0.00001f)
                         continue;
 
-                    result.Add(checked((int)processId));
+                    result.Add((int)processId);
                 }
-                catch (Exception ex) when (ex is COMException or InvalidOperationException or NotSupportedException)
-                {
-                }
-                finally
-                {
-                    ReleaseComObject(control);
-                }
+                catch (Exception ex) when (IsAudioProbeFailure(ex)) { }
+                finally { ReleaseComObject(control); }
             }
-        }
-        catch (Exception ex) when (ex is COMException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException)
-        {
         }
         finally
         {
             ReleaseComObject(sessions);
-            ReleaseComObject(manager);
-            ReleaseComObject(device);
-            ReleaseComObject(enumerator);
+            ReleaseComObject(managerObject);
         }
-
-        return result;
     }
+
+    private static bool IsAudioProbeFailure(Exception ex) =>
+        ex is COMException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException;
 
     private static void ReleaseComObject(object? value)
     {
@@ -158,7 +175,7 @@ public sealed class WasapiAudioSessionProbe
     private interface IMMDeviceEnumerator
     {
         [PreserveSig]
-        int EnumAudioEndpoints(EDataFlow dataFlow, uint stateMask, out object? devices);
+        int EnumAudioEndpoints(EDataFlow dataFlow, uint stateMask, out IMMDeviceCollection? devices);
 
         [PreserveSig]
         int GetDefaultAudioEndpoint(EDataFlow dataFlow, ERole role, out IMMDevice? device);
@@ -171,6 +188,18 @@ public sealed class WasapiAudioSessionProbe
 
         [PreserveSig]
         int UnregisterEndpointNotificationCallback(IntPtr client);
+    }
+
+    [ComImport]
+    [Guid("0BD7A1BE-7A1A-44DB-8397-C0AEBCA11B99")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMMDeviceCollection
+    {
+        [PreserveSig]
+        int GetCount(out uint count);
+
+        [PreserveSig]
+        int Item(uint index, out IMMDevice? device);
     }
 
     [ComImport]
@@ -337,15 +366,17 @@ public sealed class WasapiAudioSessionProbe
     }
 }
 
-public sealed class DesktopWindowFallbackProbe
+public sealed class DesktopWindowFallbackProbe : IDisposable
 {
     private static readonly string[] TargetProcesses = ["cloudmusic", "KuGou", "QQMusic", "kwmusic"];
     private readonly WasapiAudioSessionProbe audioProbe = new();
+    private readonly DesktopProgressUiaProbe uiaProbe = new();
     private readonly object probeLock = new();
     private readonly Dictionary<string, DateTimeOffset> silenceSince = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, double> positions = new(StringComparer.Ordinal);
     private readonly List<DesktopWindowObservation> observations = [];
     private DesktopFallbackSnapshot? previous;
+    private bool localSeekOverride;
+    private bool disposed;
     private string lastActiveAudioApps = "";
 
     public DesktopFallbackSnapshot? Probe(string selection)
@@ -357,8 +388,8 @@ public sealed class DesktopWindowFallbackProbe
             try
             {
                 var processName = process.ProcessName;
-                if (TargetProcesses.Any(name => name.Equals(processName, StringComparison.OrdinalIgnoreCase)))
-                    targetsByPid[process.Id] = processName;
+                if (TargetProcess(processName) is { } targetName)
+                    targetsByPid[process.Id] = targetName;
             }
             catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
             {
@@ -382,7 +413,8 @@ public sealed class DesktopWindowFallbackProbe
             try
             {
                 process = Process.GetProcessById(processId);
-                activeAudioProcessNames.Add(process.ProcessName);
+                if (TargetProcess(process.ProcessName) is { } targetName)
+                    activeAudioProcessNames.Add(targetName);
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NotSupportedException or UnauthorizedAccessException)
             {
@@ -396,7 +428,7 @@ public sealed class DesktopWindowFallbackProbe
         bool IsAudioActive(int pid, string processName) =>
             audioProcesses.Contains(pid) || activeAudioProcessNames.Contains(processName);
 
-        var candidates = new List<(int ProcessId, string ProcessName, string ClassName, string Title, bool IsVisible, ParsedDesktopTrack Track)>();
+        var candidates = new List<(nint Window, int ProcessId, string ProcessName, string ClassName, string Title, bool IsVisible, ParsedDesktopTrack Track)>();
         if (targetsByPid.Count > 0)
         {
             EnumWindows((window, lParam) =>
@@ -419,7 +451,7 @@ public sealed class DesktopWindowFallbackProbe
 
                     var parsed = DesktopWindowTitleParser.TryParse(processName, title);
                     if (parsed is not null)
-                        candidates.Add((pid, processName, className, title, IsWindowVisible(window), parsed));
+                        candidates.Add((window, pid, processName, className, title, IsWindowVisible(window), parsed));
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or OverflowException)
                 {
@@ -430,6 +462,7 @@ public sealed class DesktopWindowFallbackProbe
 
         lock (probeLock)
         {
+            if (disposed) return null;
             lastActiveAudioApps = string.Join(",", activeAudioProcessNames.OrderBy(name => name));
             observations.Clear();
             var selected = candidates
@@ -442,37 +475,42 @@ public sealed class DesktopWindowFallbackProbe
             if (selected.Track is null)
             {
                 previous = null;
+                localSeekOverride = false;
+                uiaProbe.SetTarget(null, 0, "");
+                silenceSince.Clear();
                 return null;
             }
 
             var identity = $"{selected.Track.Platform}|{selected.Track.Title}|{selected.Track.Artist}";
-            var isPlaying = IsAudioActive(selected.ProcessId, selected.ProcessName);
+            var sameTrack = SameTrack(previous, selected.Track);
+            if (!sameTrack)
+            {
+                localSeekOverride = false;
+                silenceSince.Clear();
+            }
+
+            uiaProbe.SetTarget(identity, selected.Window, selected.ProcessName);
+            var hasTimeline = uiaProbe.TryGetProgress(out var currentSec, out var totalSec, out var uiaAdvancing) &&
+                currentSec >= 0 && totalSec > 0;
+            var duration = hasTimeline ? totalSec : 0;
+            var isPlaying = IsAudioActive(selected.ProcessId, selected.ProcessName) || uiaAdvancing;
             var now = DateTimeOffset.UtcNow;
 
-            if (isPlaying)
-            {
+            if (isPlaying || hasTimeline)
                 silenceSince.Remove(identity);
-            }
-            else if (!silenceSince.TryGetValue(identity, out var started))
+            else
             {
-                silenceSince[identity] = now;
-                if (previous is { } old && SameTrack(old, selected.Track))
-                    isPlaying = old.IsPlaying;
-            }
-            else if ((now - started).TotalSeconds < 1.8 &&
-                     previous is { } prior &&
-                     SameTrack(prior, selected.Track))
-            {
-                isPlaying = prior.IsPlaying;
+                if (silenceSince.TryAdd(identity, now) ||
+                    (now - silenceSince[identity]).TotalSeconds < 1.8)
+                    isPlaying = sameTrack && previous!.IsPlaying;
             }
 
-            var position = positions.TryGetValue(identity, out var oldPosition) ? oldPosition : 0;
-            if (!SameTrack(previous, selected.Track))
-                position = 0;
-            else if (isPlaying && previous is { } previousSnapshot)
-                position += Math.Max(0, (now - previousSnapshot.CapturedAt).TotalSeconds);
-
-            positions[identity] = position;
+            var position = sameTrack ? previous!.Position : 0;
+            if (hasTimeline && !localSeekOverride)
+                position = currentSec;
+            else if (sameTrack && previous!.IsPlaying)
+                position += Math.Max(0, (now - previous.CapturedAt).TotalSeconds);
+            if (hasTimeline) position = Math.Min(position, duration);
 
             observations.Add(new DesktopWindowObservation(
                 selected.ProcessName,
@@ -495,7 +533,9 @@ public sealed class DesktopWindowFallbackProbe
                 selected.ProcessName,
                 selected.ClassName,
                 selected.Title,
-                now);
+                now,
+                duration,
+                hasTimeline);
 
             previous = snapshot;
             return snapshot;
@@ -507,16 +547,43 @@ public sealed class DesktopWindowFallbackProbe
         lock (probeLock)
         {
             if (observations.Count == 0)
-                return [$"Desktop fallback observations: none ActiveAudioApps={lastActiveAudioApps}"];
+                return [$"Desktop fallback observations: none ActiveAudioApps={lastActiveAudioApps} UiaProgress={uiaProbe.DescribeStatus()}"];
 
             return observations.Select(observation =>
                 $"DesktopFallback App={observation.ProcessName} PID={observation.ProcessId} " +
                 $"Class={observation.WindowClass} WindowTitle={observation.WindowTitle} " +
                 $"Platform={observation.Platform} Title={observation.Title} Artist={observation.Artist} " +
                 $"Playing={observation.IsPlaying} Position={observation.Position:F2}s " +
-                $"ActiveAudioApps={lastActiveAudioApps}").ToArray();
+                $"ActiveAudioApps={lastActiveAudioApps} UiaProgress={uiaProbe.DescribeStatus()}").ToArray();
         }
     }
+
+    public void ApplyLocalSeek(double seconds)
+    {
+        lock (probeLock)
+        {
+            if (previous is null || !double.IsFinite(seconds)) return;
+            localSeekOverride = true;
+            previous = previous with
+            {
+                Position = previous.Duration > 0 ? Math.Clamp(seconds, 0, previous.Duration) : Math.Max(0, seconds),
+                CapturedAt = DateTimeOffset.UtcNow
+            };
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (probeLock)
+        {
+            disposed = true;
+            previous = null;
+            uiaProbe.Dispose();
+        }
+    }
+
+    private static string? TargetProcess(string processName) =>
+        TargetProcesses.FirstOrDefault(name => processName.StartsWith(name, StringComparison.OrdinalIgnoreCase));
 
     private static bool MatchesSelection(string platform, string selection) =>
         selection.Equals("all", StringComparison.OrdinalIgnoreCase) ||

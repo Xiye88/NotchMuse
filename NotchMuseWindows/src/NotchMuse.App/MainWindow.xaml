@@ -358,18 +358,23 @@
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}"
                                                TextTrimming="CharacterEllipsis"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <DockPanel Margin="0,2,0,0">
+                                        <Button x:Name="SwitchLyricsButton"
+                                                DockPanel.Dock="Right" Content="换词 ▾" Visibility="Collapsed"
+                                                Click="OnSwitchLyricsClick" FontSize="10.5" Padding="6,1"
+                                                Margin="6,0,0,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
                                         <TextBlock x:Name="DockTimeText"
                                                    Text="00:00 / 00:00"
-                                                   FontSize="11"
+                                                   FontSize="11" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                                         <TextBlock x:Name="DockSourceTag"
                                                    Text=""
-                                                   FontSize="10.5"
+                                                   FontSize="10.5" VerticalAlignment="Center"
                                                    Margin="8,0,0,0"
                                                    Foreground="{DynamicResource AccentBrush}"
+                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                                                    TextTrimming="CharacterEllipsis"/>
-                                    </StackPanel>
+                                    </DockPanel>
                                 </StackPanel>
 
                                 <!-- Center: Prev + Soda Frosted Pill Play/Pause + Next -->

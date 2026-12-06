@@ -8,11 +8,14 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
 {
     public abstract string Name { get; }
     public abstract Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken);
-    protected async Task<JsonNode> JsonAsync(string url, CancellationToken ct, HttpContent? content = null, string? referer = null,
+    internal virtual Task<LyricsCandidate?> FetchBestEffortAsync(Track track, CancellationToken ct) => FetchAsync(track, ct);
+
+    protected internal async Task<JsonNode> JsonAsync(string url, CancellationToken ct, HttpContent? content = null, string? referer = null,
         string? userAgent = null, Action<HttpStatusCode, int>? observe = null)
     {
         using var request = new HttpRequestMessage(content is null ? HttpMethod.Get : HttpMethod.Post, url) { Content = content };
-        request.Headers.UserAgent.ParseAdd(userAgent ?? "NotchMuse/0.9.0 (Windows)");
+        request.Headers.TryAddWithoutValidation("User-Agent", userAgent ??
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36");
         if (referer is not null) request.Headers.Referrer = new Uri(referer);
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) observe?.Invoke(response.StatusCode, 0);
@@ -79,4 +82,29 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
 
     protected LyricsCandidate Candidate(Track track, string platform, string id, string title, string artist, string? album, double duration, LyricDocument doc) =>
         new(Name, platform, id, title, artist, album, duration, doc, TrackMatcher.Score(track, title, artist, duration));
+
+    protected static IReadOnlyList<LyricsCandidate> BestEffortRanked(Track track,
+        IEnumerable<LyricsCandidate> candidates, int minScore = 55) =>
+        candidates.Select(candidate => (Candidate: candidate, Score: BestEffortLyricsMatcher.Score(track, candidate)))
+            .Where(item => item.Score > 0 && item.Score >= minScore)
+            .OrderByDescending(item => item.Score)
+            .ThenByDescending(item => item.Candidate.MatcherScore)
+            .Select(item => item.Candidate)
+            .ToArray();
+
+    protected static LyricDocument WithTranslations(LyricDocument document, string rawTranslation)
+    {
+        if (string.IsNullOrWhiteSpace(rawTranslation)) return document;
+        var translations = LyricParser.Parse(rawTranslation).Normalized;
+        var original = document.Normalized;
+        return document with
+        {
+            Lines = document.Lines.Select(line =>
+            {
+                var matches = translations.Where(t => Math.Abs(t.Start - (line.Start - document.Offset)) <= .45).ToArray();
+                return matches.Length == 1 && original.Count(o => Math.Abs(o.Start - matches[0].Start) <= .45) == 1
+                    ? line with { Translation = matches[0].Text } : line;
+            }).ToArray()
+        };
+    }
 }

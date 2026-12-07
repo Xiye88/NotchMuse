@@ -1,5 +1,12 @@
 # NotchMuse Current Handoff
 
+## Cloudflare Geo-Scoped Analytics Consent Banner — 2026-12-07
+
+Updated `website/analytics.js`, `website/test-analytics.cjs`, `website/test-guides.cjs`, and `website/test-showcase.cjs` on branch `feat/geo-consent-banner` (branched from `origin/main` at `13df688`):
+
+- Automatically shows `[data-analytics-consent]` ONLY when `/cdn-cgi/trace` reports `loc=` in the 32 EEA/UK/CH countries (`sessionStorage` key `notchmuse.geo-region`), keeping the UI clean without a bottom popup for non-EEA visitors while preserving the footer `[data-analytics-settings]` opt-out control worldwide.
+- Updated `test-analytics.cjs`, `test-guides.cjs`, and `test-showcase.cjs` with explicit `loc=DE` (EEA) and `loc=US` (non-EEA) assertions.
+
 ## GA4 Consent Mode v2 Realtime Fix — 2026-12-07
 
 Updated `website/analytics.js`, `website/test-analytics.cjs`, and `website/test-guides.cjs` on branch `feat/ga4-realtime-consent` (branched from `origin/main` at `00fbb40`):

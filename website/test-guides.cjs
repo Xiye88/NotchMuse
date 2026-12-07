@@ -152,6 +152,8 @@ for (const suffix of [
         return route.fulfill({ contentType: 'application/javascript', body: 'window.__localGATest = true;' });
       });
       await context.route(/https:\/\/www\.pvuv\.ai\/|\/t\/static\/array\.js$/, route => route.fulfill({ contentType: 'application/javascript', body: '' }));
+      await context.route('**/cdn-cgi/trace', route =>
+        route.fulfill({ status: 200, contentType: 'text/plain', body: 'loc=DE\n' }));
       await context.route('**/NotchMuse.dmg', route => route.fulfill({ contentType: 'application/octet-stream', headers: { 'Content-Disposition': 'attachment; filename="local-test.txt"' }, body: 'Local download routing test' }));
       const page = await context.newPage();
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -194,6 +196,7 @@ for (const suffix of [
       }
       assert.deepEqual(media, [], 'Reduced motion uses posters only');
       await page.goto(base + `/${slug}/`, { waitUntil: 'networkidle' });
+      await page.locator('[data-consent-reject]').waitFor({ state: 'visible' });
       await page.locator('[data-consent-reject]').click();
       await Promise.all([page.waitForEvent('download'), page.locator('[data-download-placement="hero"]').click()]);
       assert.equal(google.length, 3, 'Refusal keeps the existing cookieless tag');
@@ -243,6 +246,8 @@ for (const suffix of [
       if (route.request().resourceType() === 'stylesheet') return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
       return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
     });
+    await context.route('**/cdn-cgi/trace', route =>
+      route.fulfill({ status: 200, contentType: 'text/plain', body: 'loc=US\n' }));
     const guidePage = await context.newPage();
     const guideErrors = [];
     guidePage.on('pageerror', error => guideErrors.push(error.message));
@@ -251,6 +256,7 @@ for (const suffix of [
       guideErrors.length = 0;
       const response = await guidePage.goto(base + suffix, { waitUntil: 'networkidle' });
       assert.equal(response.status(), 200, `HTTP status: ${suffix}`);
+      if (suffix === '/guides/') assert(await guidePage.locator('[data-analytics-consent]').isHidden(), 'Non-EEA consent banner stays hidden on /guides/');
       assert.deepEqual(guideErrors, [], `Page errors: ${suffix}`);
       assert.equal(await guidePage.locator('h1').count(), 1, `Single h1: ${suffix}`);
       assert(await guidePage.locator('img:not([loading="lazy"]):visible').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)), `Visible images: ${suffix}`);

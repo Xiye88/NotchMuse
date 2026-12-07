@@ -18,13 +18,15 @@ async function regionalConsentEntry(page) {
   assert.equal(entry.ad_storage, 'denied');
   return entry.analytics_storage;
 }
-async function interceptAnalytics(context, onGoogleRequest = () => {}) {
+async function interceptAnalytics(context, onGoogleRequest = () => {}, geoLoc = 'DE') {
   await context.route(/https:\/\/[^/]*(?:google-analytics|googletagmanager|analytics\.google)\.com\//, route => {
     onGoogleRequest();
     return route.fulfill({ contentType: 'application/javascript', body: 'window.__gaTestLoaded = true;' });
   });
   await context.route(/https:\/\/www\.pvuv\.ai\/|\/t\/static\/array\.js$/, route =>
     route.fulfill({ contentType: 'application/javascript', body: '' }));
+  await context.route('**/cdn-cgi/trace', route =>
+    route.fulfill({ status: 200, contentType: 'text/plain', body: `loc=${geoLoc}\n` }));
 }
 
 (async () => {
@@ -81,6 +83,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
         page.waitForEvent('download'), page.locator(`[data-download-placement="${placement}"]`).click(),
       ]);
       await page.goto(url + suffix, { waitUntil: 'networkidle' });
+      await page.locator('[data-analytics-consent]').waitFor({ state: 'visible' });
       assert.equal(await page.locator('html').getAttribute('lang'), language, 'Legacy language storage cannot change the URL language');
       assert.equal(googleRequests, 1);
       assert.equal(await configs(), 1);
@@ -140,6 +143,40 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
       console.log(`PASS: ${language} regional consent defaults, exact mirror download events, cookie withdrawal, static language links`);
       await context.close();
     }
+
+    for (const suffix of ['/', '/zh/']) {
+      const context = await browser.newContext();
+      await interceptAnalytics(context, undefined, 'US');
+      await context.addCookies(['_ga', '_ga_JDBTS8BRKT'].map(name => ({ name, value: 'test', url: url + '/' })));
+      const page = await context.newPage();
+      const banner = page.locator('[data-analytics-consent]');
+      const settings = page.locator('.site-footer [data-analytics-settings]');
+      const close = page.locator('[data-consent-close]');
+
+      await page.goto(url + suffix, { waitUntil: 'networkidle' });
+      assert.equal(await banner.isVisible(), false);
+      assert.equal(await consentState(page), 'granted');
+      assert.equal(await regionalConsentEntry(page), 'denied');
+
+      await settings.click();
+      assert.equal(await banner.isVisible(), true);
+      assert.equal(await close.isVisible(), true);
+      await close.click();
+      assert.equal(await banner.isVisible(), false);
+      assert.equal(await consentState(page), 'granted');
+
+      await settings.click();
+      await page.locator('[data-consent-reject]').click();
+      assert.equal(await consentState(page), 'denied');
+      assert(!(await context.cookies()).some(cookie => cookie.name.startsWith('_ga')));
+      assert.equal(await banner.isVisible(), false);
+      await page.reload({ waitUntil: 'networkidle' });
+      assert.equal(await consentState(page), 'denied');
+      assert.equal(await banner.isVisible(), false);
+      await context.close();
+      console.log(`PASS: ${suffix} non-EEA banner stays hidden, Settings can be dismissed, and refusal persists`);
+    }
+
     const blocked = await browser.newContext();
     await interceptAnalytics(blocked);
     await blocked.addInitScript(() => {
@@ -148,6 +185,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
     });
     const blockedPage = await blocked.newPage();
     await blockedPage.goto(url);
+    await blockedPage.locator('[data-analytics-consent]').waitFor({ state: 'visible' });
     await blockedPage.locator('[data-consent-reject]').click();
     await blockedPage.locator('.site-footer [data-analytics-settings]').click();
     await blockedPage.locator('[data-consent-accept]').click();
@@ -158,6 +196,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
     await blockedPage.locator('[data-consent-reject]').click();
     assert.equal(await consentState(blockedPage), 'denied');
     await blockedPage.reload();
+    await blockedPage.locator('[data-analytics-consent]').waitFor({ state: 'visible' });
     assert.equal(await blockedPage.locator('[data-analytics-consent]').isVisible(), true, 'Unavailable storage resets to no consent after withdrawal reload');
     assert.equal(await consentState(blockedPage), 'granted');
     await blocked.close();

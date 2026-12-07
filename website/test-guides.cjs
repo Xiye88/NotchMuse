@@ -174,8 +174,9 @@ for (const suffix of [
         assert.equal(await page.locator('.guide-figure .demo-poster').evaluate(img => img.complete && img.naturalWidth > 0), true);
         const schemas = await page.locator('head script[type="application/ld+json"]').allTextContents();
         assert.equal(schemas.map(JSON.parse).find(item => item['@type'] === 'BreadcrumbList').itemListElement[1].item, 'https://notchmuse.com' + suffix);
-        assert.equal(google.length, zh ? 2 : 1, 'One cookieless tag per page');
-        assert.equal(await page.evaluate(() => window.dataLayer.find(item => item[0] === 'consent')[2].analytics_storage), 'denied');
+        assert.equal(google.length, zh ? 2 : 1, 'One analytics tag per page');
+        assert.equal(await page.evaluate(() => window.dataLayer.find(item => item[0] === 'consent' && !item[2]?.region)[2].analytics_storage), 'granted');
+        assert.equal(await page.evaluate(() => window.dataLayer.find(item => item[0] === 'consent' && item[2]?.region)[2].analytics_storage), 'denied');
         for (const width of [360, 768, 1440]) {
           await page.setViewportSize({ width, height: 1000 });
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -196,12 +197,12 @@ for (const suffix of [
       await page.locator('[data-consent-reject]').click();
       await Promise.all([page.waitForEvent('download'), page.locator('[data-download-placement="hero"]').click()]);
       assert.equal(google.length, 3, 'Refusal keeps the existing cookieless tag');
-      assert.equal(await page.evaluate(() => window.dataLayer.filter(item => item[0] === 'consent').at(-1)[2].analytics_storage), 'denied');
+      assert.equal(await page.evaluate(() => window.dataLayer.filter(item => item[0] === 'consent' && !item[2]?.region).at(-1)[2].analytics_storage), 'denied');
       await page.locator('[data-analytics-settings]').click();
       await page.locator('[data-consent-accept]').click();
       await page.waitForFunction(() => window.__localGATest);
       assert.equal(google.length, 3, 'Granting consent does not reload the tag');
-      assert.equal(await page.evaluate(() => window.dataLayer.filter(item => item[0] === 'consent').at(-1)[2].analytics_storage), 'granted');
+      assert.equal(await page.evaluate(() => window.dataLayer.filter(item => item[0] === 'consent' && !item[2]?.region).at(-1)[2].analytics_storage), 'granted');
       await Promise.all([page.waitForEvent('download'), page.locator('[data-download-placement="hero"]').click()]);
       const events = await page.evaluate(() => (window.dataLayer || []).filter(item => item[0] === 'event' && item[1] === 'download_click').map(item => item[2]));
       assert.equal(events.length, 2, 'One download event per click in both consent states');

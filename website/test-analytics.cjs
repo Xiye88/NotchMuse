@@ -9,7 +9,15 @@ const mirror = 'https://dl.notchmuse.com/latest/';
 const installer = 'NotchMuse-Windows-Setup.exe';
 const portableZip = 'NotchMuse-Windows-win-x64-portable.zip';
 const consentState = page => page.evaluate(() =>
-  window.dataLayer.filter(item => item[0] === 'consent').at(-1)[2].analytics_storage);
+  window.dataLayer.filter(item => item[0] === 'consent' && !item[2]?.region).at(-1)[2].analytics_storage);
+async function regionalConsentEntry(page) {
+  const entry = await page.evaluate(() =>
+    window.dataLayer.find(item => item[0] === 'consent' && item[1] === 'default' && Array.isArray(item[2]?.region))?.[2]);
+  assert(entry, 'Regional consent default exists');
+  for (const region of ['DE', 'FR', 'GB']) assert(entry.region.includes(region), `Regional default includes ${region}`);
+  assert.equal(entry.ad_storage, 'denied');
+  return entry.analytics_storage;
+}
 async function interceptAnalytics(context, onGoogleRequest = () => {}) {
   await context.route(/https:\/\/[^/]*(?:google-analytics|googletagmanager|analytics\.google)\.com\//, route => {
     onGoogleRequest();
@@ -61,6 +69,8 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
         return route.fulfill({ contentType: 'application/octet-stream', headers: { 'Content-Disposition': 'attachment; filename="test-not-a-real-dmg.txt"' }, body: 'download navigation test' });
       });
       await context.addInitScript(() => localStorage.setItem('notchmuse-language', 'zh-Hans'));
+      const analyticsCookie = { name: '_ga', value: 'test', url: url + '/' };
+      await context.addCookies([analyticsCookie]);
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
@@ -74,14 +84,19 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
       assert.equal(await page.locator('html').getAttribute('lang'), language, 'Legacy language storage cannot change the URL language');
       assert.equal(googleRequests, 1);
       assert.equal(await configs(), 1);
-      assert.equal(await consentState(page), 'denied');
+      assert.equal(await consentState(page), 'granted');
+      assert.equal(await regionalConsentEntry(page), 'denied');
+      assert((await context.cookies()).some(cookie => cookie.name === '_ga'), 'Initial load preserves the analytics cookie');
       await download('hero');
       assert.deepEqual(await events(), [expectedEvent('hero')]);
       await page.locator('[data-consent-reject]').click();
+      assert(!(await context.cookies()).some(cookie => cookie.name.startsWith('_ga')), 'Refusal immediately clears analytics cookies');
+      await context.addCookies([analyticsCookie]);
       await page.reload({ waitUntil: 'networkidle' });
       assert.equal(googleRequests, 2, 'One cookieless tag per page after refusal');
       assert.equal(await consentState(page), 'denied');
       assert.equal(await page.evaluate(k => localStorage.getItem(k), key), 'denied');
+      assert(!(await context.cookies()).some(cookie => cookie.name.startsWith('_ga')), 'Saved refusal clears analytics cookies on reload');
       await download('nav');
       assert.deepEqual(await events(), [expectedEvent('nav')]);
       await page.locator('.site-footer [data-analytics-settings]').click();
@@ -122,7 +137,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
       assert.equal(googleRequests, 4);
       assert.equal(await consentState(page), 'denied', 'Refusal persists across both language URLs');
       assert.deepEqual(errors, []);
-      console.log(`PASS: ${language} cookieless mode, consent, exact mirror download events, cookie withdrawal, static language links`);
+      console.log(`PASS: ${language} regional consent defaults, exact mirror download events, cookie withdrawal, static language links`);
       await context.close();
     }
     const blocked = await browser.newContext();
@@ -144,7 +159,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
     assert.equal(await consentState(blockedPage), 'denied');
     await blockedPage.reload();
     assert.equal(await blockedPage.locator('[data-analytics-consent]').isVisible(), true, 'Unavailable storage resets to no consent after withdrawal reload');
-    assert.equal(await consentState(blockedPage), 'denied');
+    assert.equal(await consentState(blockedPage), 'granted');
     await blocked.close();
 
     const shared = await browser.newContext();
@@ -157,12 +172,13 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
     assert.equal(sharedRequests, 2);
     await firstTab.locator('[data-consent-accept]').click();
     assert.equal(await consentState(firstTab), 'granted');
-    await secondTab.waitForFunction(() => window.dataLayer.filter(item => item[0] === 'consent').at(-1)[2].analytics_storage === 'granted');
+    await secondTab.waitForFunction(() => window.dataLayer.filter(item => item[0] === 'consent' && item[1] === 'update').at(-1)?.[2].analytics_storage === 'granted');
+    assert.equal(await consentState(secondTab), 'granted');
     assert.equal(sharedRequests, 2, 'Cross-tab consent keeps each existing tag');
     await secondTab.evaluate(() => { document.cookie = '_ga=cross-tab; Path=/'; document.cookie = '_ga_JDBTS8BRKT=cross-tab; Path=/'; });
     await firstTab.locator('.site-footer [data-analytics-settings]').click();
     await firstTab.locator('[data-consent-reject]').click();
-    await secondTab.waitForFunction(() => window.dataLayer.filter(item => item[0] === 'consent').at(-1)[2].analytics_storage === 'denied');
+    await secondTab.waitForFunction(() => window.dataLayer.filter(item => item[0] === 'consent' && item[1] === 'update').at(-1)?.[2].analytics_storage === 'denied');
     assert.equal(sharedRequests, 2, 'Cross-tab withdrawal keeps each existing tag');
     for (const tab of [firstTab, secondTab]) {
       assert.equal(await tab.evaluate(k => localStorage.getItem(k), key), 'denied');
@@ -170,7 +186,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}) {
     }
     assert(!(await shared.cookies()).some(cookie => cookie.name.startsWith('_ga')));
     await shared.close();
-    console.log('PASS: cross-tab consent and withdrawal update both pages; blocked storage defaults to cookieless mode on reload');
+    console.log('PASS: cross-tab consent and withdrawal update both pages; blocked storage restores the global consent default on reload');
     const windows = await browser.newContext({ reducedMotion: 'reduce' });
     await interceptAnalytics(windows);
     for (const asset of [installer, portableZip]) {

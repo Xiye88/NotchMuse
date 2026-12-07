@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## GA4 Consent Mode v2 Realtime Fix — 2026-12-07
+
+- **COMPLETED (`feat/ga4-realtime-consent`)**: Default `analytics_storage: 'granted'` outside EEA/UK/CH, preserve `region` `'denied'` default inside EEA/UK/CH, only wipe `_ga*` cookies when `choice === 'denied'`, and update `website/test-analytics.cjs` & `website/test-guides.cjs` (all 4 Playwright suites passing).
+
 ## Issue #1 Batch 1 Windows Taskbar Guide Publication — 2026-12-07
 
 - **PUBLISHED (`feat/seo-guides-batch1-win-taskbar`, `Refs #1`, `Refs #2`)**: Promoted `/guides/spotify-taskbar-lyrics-windows/` from draft to live `website/` per user override (reusing Nov 28, 2026 Win11 capture + source-grounded behavior), updated `/guides/` (`4` guides), `/windows/`, `how-to-keep-spotify-lyrics-on-screen/`, `sitemap.xml` (`43` URLs), `llms.txt`, and `website/test-guides.cjs`, and removed `docs/drafts/guides/spotify-taskbar-lyrics-windows.html`.

@@ -1,5 +1,12 @@
 # NotchMuse Current Handoff
 
+## GA4 Consent Mode v2 Realtime Fix — 2026-12-07
+
+Updated `website/analytics.js`, `website/test-analytics.cjs`, and `website/test-guides.cjs` on branch `feat/ga4-realtime-consent` (branched from `origin/main` at `00fbb40`):
+
+- Set non-EEA/UK/CH default `analytics_storage: 'granted'` (keeping `ad_storage`, `ad_user_data`, and `ad_personalization` `'denied'`), while preserving `analytics_storage: 'denied'` default via `region` for EEA, UK, and Switzerland (`DE`, `FR`, `GB`, etc.).
+- Fixed `clearAnalyticsCookies()` so `_ga*` cookies are only cleared when `choice === 'denied'`, preventing GA4 Realtime client IDs from being wiped on default-granted loads.
+
 ## Issue #1 Batch 1 Windows Taskbar Guide Publication — 2026-12-07
 
 Published the 4th Batch 1 guide directly per user instruction ("不用录屏，直接上线") on branch `feat/seo-guides-batch1-win-taskbar` (branched from `origin/main` at `63b686e`, preserving live tool/PVUV fixes):

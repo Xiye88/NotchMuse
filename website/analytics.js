@@ -3,6 +3,7 @@
   window.notchMuseAnalyticsInitialized = true;
   const measurementId = 'G-JDBTS8BRKT';
   const storageKey = 'notchmuse.analytics-consent';
+  const eeaRegions = ['AT', 'BE', 'BG', 'CH', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IS', 'IT', 'LI', 'LT', 'LU', 'LV', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
   const banner = document.querySelector('[data-analytics-consent]');
   const close = document.querySelector('[data-consent-close]');
   const chinese = document.documentElement.lang === 'zh-Hans';
@@ -14,8 +15,8 @@
 
   const update = () => {
     const status = chinese
-      ? { granted: '当前选择：已同意统计。', denied: '当前选择：已拒绝统计。', unknown: '当前选择：尚未同意，仅启用无 Cookie 统计。' }
-      : { granted: 'Current choice: analytics allowed.', denied: 'Current choice: analytics rejected.', unknown: 'Current choice: not agreed; cookieless mode only.' };
+      ? { granted: '当前选择：已同意统计。', denied: '当前选择：已拒绝统计。', unknown: '当前选择：默认启用基础访问统计（非欧洲地区），可随时拒绝。' }
+      : { granted: 'Current choice: analytics allowed.', denied: 'Current choice: analytics rejected.', unknown: 'Current choice: default analytics active outside EEA/UK; opt out anytime.' };
     document.querySelectorAll('[data-analytics-status]').forEach(element => {
       element.textContent = status[choice || 'unknown'];
     });
@@ -43,13 +44,27 @@
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('consent', 'default', {
-      analytics_storage: 'denied',
+      analytics_storage: 'granted',
       ad_storage: 'denied',
       ad_user_data: 'denied',
       ad_personalization: 'denied',
     });
+    window.gtag('consent', 'default', {
+      analytics_storage: 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      region: eeaRegions,
+    });
     if (choice === 'granted') {
       window.gtag('consent', 'update', { analytics_storage: 'granted' });
+    } else if (choice === 'denied') {
+      window.gtag('consent', 'update', {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
     }
     window.gtag('js', new Date());
     window.gtag('config', measurementId, {
@@ -79,7 +94,7 @@
     try { localStorage.setItem(storageKey, choice); } catch {}
     load();
     applyConsent(choice);
-    if (choice !== 'granted') clearAnalyticsCookies();
+    if (choice === 'denied') clearAnalyticsCookies();
     update();
     settingsTrigger?.focus();
   };
@@ -120,6 +135,6 @@
     });
   });
   load();
-  if (choice !== 'granted') clearAnalyticsCookies();
+  if (choice === 'denied') clearAnalyticsCookies();
   update();
 })();

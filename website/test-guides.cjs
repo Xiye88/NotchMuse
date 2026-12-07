@@ -27,6 +27,7 @@ const publishedGuidePages = [
   { suffix: '/guides/how-to-see-lyrics-on-spotify-desktop/', schemaType: 'Article' },
   { suffix: '/guides/spotify-lyrics-not-showing/', schemaType: 'Article' },
   { suffix: '/guides/how-to-keep-spotify-lyrics-on-screen/', schemaType: 'Article' },
+  { suffix: '/guides/spotify-taskbar-lyrics-windows/', schemaType: 'Article' },
 ];
 const publishedGuidePaths = publishedGuidePages.map(page => page.suffix);
 const batch1ProductPaths = [
@@ -91,25 +92,6 @@ for (const suffix of urls) {
     }
   }
 }
-const websiteHtml = [];
-function collectHtmlFiles(directory) {
-  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-    if (entry.name === 'node_modules') continue;
-    const entryPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) collectHtmlFiles(entryPath);
-    else if (entry.isFile() && entry.name.endsWith('.html')) websiteHtml.push(entryPath);
-  }
-}
-collectHtmlFiles(__dirname);
-
-const legacySlug = 'spotify-taskbar-lyrics-windows';
-const llms = fs.readFileSync(path.join(__dirname, 'llms.txt'), 'utf8');
-assert.equal((llms.match(new RegExp(legacySlug, 'g')) || []).length, 0);
-for (const file of websiteHtml) {
-  const html = fs.readFileSync(file, 'utf8');
-  assert.equal((html.match(new RegExp(legacySlug, 'g')) || []).length, 0, `Legacy slug: ${file}`);
-}
-
 function readPage(suffix) {
   return fs.readFileSync(path.join(__dirname, suffix, 'index.html'), 'utf8');
 }
@@ -279,6 +261,7 @@ for (const suffix of [
         if (output && suffix === '/guides/' && width === 360) await guidePage.screenshot({ path: path.join(output, 'guides-hub-mobile.png'), fullPage: true });
         if (output && suffix === '/guides/how-to-see-lyrics-on-spotify-desktop/' && width === 1440) await guidePage.screenshot({ path: path.join(output, 'guide-spotify-desktop.png'), fullPage: true });
         if (output && suffix === '/windows/' && width === 1440) await guidePage.screenshot({ path: path.join(output, 'windows-desktop.png'), fullPage: true });
+        if (output && suffix === '/guides/spotify-taskbar-lyrics-windows/' && width === 1440) await guidePage.screenshot({ path: path.join(output, 'guide-windows-taskbar-desktop.png'), fullPage: true });
       }
     }
 
@@ -288,10 +271,10 @@ for (const suffix of [
     assert.equal(await guidePage.locator('.bencho-count').textContent(), '0');
     assert.equal(await guidePage.locator('[data-guide-empty-state]').getAttribute('hidden'), null);
     await guidePage.locator('[data-guide-filter="spotify"]').click();
-    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 3);
-    assert.equal(await guidePage.locator('.bencho-count').textContent(), '3');
+    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 4);
+    assert.equal(await guidePage.locator('.bencho-count').textContent(), '4');
     await guidePage.locator('[data-guide-filter="all"]').click();
-    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 3);
+    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 4);
     assert(await guidePage.locator('[data-guide-empty-state]').isHidden());
     await context.close();
     console.log('PASS: Batch 1 guides & product pages');

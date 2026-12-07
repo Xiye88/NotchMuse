@@ -54,6 +54,7 @@
   let source = {};
   let controller;
   let result;
+  let cooldownTimer;
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -64,8 +65,24 @@
 
   function setBusy(busy) {
     loading.hidden = !busy;
-    submit.disabled = busy;
+    submit.disabled = busy || cooldownTimer !== undefined;
     form.setAttribute('aria-busy', String(busy));
+  }
+
+  function clearCooldown() {
+    if (cooldownTimer === undefined) return;
+    clearTimeout(cooldownTimer);
+    cooldownTimer = undefined;
+  }
+
+  function startCooldown() {
+    clearCooldown();
+    const timer = setTimeout(() => {
+      if (cooldownTimer !== timer) return;
+      cooldownTimer = undefined;
+      setBusy(false);
+    }, 10000);
+    cooldownTimer = timer;
   }
 
   function countInput() {
@@ -151,6 +168,7 @@
   function invalidate() {
     controller?.abort();
     controller = null;
+    clearCooldown();
     result = null;
     selected.clear();
     status.textContent = '';
@@ -200,10 +218,13 @@
       if (controller !== current) return;
       status.textContent = tools.errorMessage(error.message, messages.failed);
       tools.track('tool_error', { action: 'translate', error_code: error.message });
+      if (error.message === 'rate_limited') startCooldown();
     } finally {
       if (controller === current) setBusy(false);
     }
   });
+
+  window.addEventListener('unload', clearCooldown);
 
   for (const field of [input, target, notes]) field.addEventListener('input', invalidate);
   for (const field of [title, artist]) field.addEventListener('input', () => {

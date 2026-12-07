@@ -19,7 +19,8 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from llm_tools import Catalog, LLMTools, ToolError, _lyric_match, canonical_translation_key, simplify_cjk
+import llm_tools
+from llm_tools import Catalog, LLMTools, ToolError, _lyric_match, _translation, canonical_translation_key, simplify_cjk
 import site_server
 
 HERE = Path(__file__).resolve().parent
@@ -276,6 +277,48 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(self.error("rate_limited", lambda: self.post(different)), 429)
         self.assertFalse(self.post(different, "192.0.2.80")["cached"])
         self.assertEqual(len(self.mock.calls), 2)
+
+    def test_long_translation_chunks_once_per_request_and_caches_merged_result(self):
+        self.config["rate_limits"]["per_min"] = 1
+        self.save_config()
+        lyrics = "\n".join(f"Line {index}" for index in range(65))
+        data = TRANSLATE | {"lyrics": lyrics}
+        result = self.post(data)
+        self.assertFalse(result["cached"])
+        self.assertEqual(len(result["lines"]), 65)
+        self.assertEqual([line["original"] for line in result["lines"]],
+                         [f"Line {index}" for index in range(65)])
+        self.assertEqual([line["translation"] for line in result["lines"]],
+                         [f"訳文 {index}" for index in range(1, 41)] +
+                         [f"訳文 {index}" for index in range(1, 26)])
+        self.assertEqual(len(self.mock.calls), 2)
+        self.assertIn("exactly 40 strings in input order", self.mock.calls[0][3]["systemInstruction"]["parts"][0]["text"])
+        self.assertIn("exactly 25 strings in input order", self.mock.calls[1][3]["systemInstruction"]["parts"][0]["text"])
+        self.assertTrue(self.post(data)["cached"])
+        self.assertEqual(len(self.mock.calls), 2)
+        self.assertEqual(self.error("rate_limited", lambda: self.post(TRANSLATE)), 429)
+
+    def test_invalid_translation_response_retries_on_fallback(self):
+        self.config["tools"]["lyrics_translator"]["fallback"] = {
+            "provider": "deepseek", "model": "deepseek-flash", "free_tier": True}
+        self.save_config()
+        calls = []
+
+        def provider_call(provider, model, key, system, content, max_output, extra_body=None):
+            calls.append(model)
+            if model == "gemini-2.5-flash-lite":
+                return json.dumps({"detectedLang": "en", "translations": []}), (1, 1, 0)
+            return json.dumps({"detectedLang": "en", "translations": ["first", "second"]}), (1, 1, 0)
+
+        with patch.object(llm_tools, "provider_call", side_effect=provider_call):
+            result = self.post()
+        self.assertEqual(calls, ["gemini-2.5-flash-lite", "deepseek-flash"])
+        self.assertEqual(result["provider"], "deepseek")
+        self.assertEqual([line["translation"] for line in result["lines"]], ["first", "second"])
+
+    def test_dict_indexed_translation_is_normalized(self):
+        payload = _translation({"translations": {"2": "second", "1": "first"}}, 2, False)
+        self.assertEqual(payload["lines"], ["first", "second"])
 
     def test_input_limits_and_bad_translation_count(self):
         for data, code in (

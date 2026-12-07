@@ -1,5 +1,16 @@
 # NotchMuse Current Handoff
 
+## Web tools translation, cooldown and PVUV follow-up — 2026-12-07
+
+Implementation is in progress on branch `feat/seo-guides-batch1` at `79f2cfa` in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1`. The candidate remains v0.9.1 / macOS Build 111. This bounded follow-up updates the VPS LLM translator for chunked requests and clean fallback parsing, adds 429 cooldown feedback to the two LLM-backed pages, and restores PVUV tags on the eight bilingual tool pages.
+
+Current status: IN_PROGRESS / local candidate only.
+Completed: project state review and target-file inspection.
+Pending confirmation: backend unit tests, JavaScript syntax/language checks, and final diff review.
+Key files: `scripts/vps/llm_tools.py`, `scripts/vps/test_llm_tools.py`, `website/tools/tools-common.js`, `website/lyrics-translator/lyrics-translator.js`, `website/song-finder-by-lyrics/song-finder-by-lyrics.js`, and eight tool `index.html` files.
+Next step: implement the requested changes, run the listed verification commands, and report the local result. No public release or deployment is part of this task.
+Do not repeat: prior Phase 2 verification before these new changes.
+
 ## Issue #1 & #2 Batch 1 SEO Release — 2026-12-07
 
 Implemented on branch `feat/seo-guides-batch1` (branched from `main` at `3e1c0ba`) in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1`, keeping `MenuBarLyrics/` and `NotchMuseWindows/` completely untouched.

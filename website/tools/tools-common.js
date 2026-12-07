@@ -204,7 +204,7 @@
 
   function errorMessage(code, fallback) {
     const messages = {
-      rate_limited: ['Rate limit exceeded. Please try again later.', '请求过于频繁，请稍后重试。'],
+      rate_limited: ['Rate limit reached (up to 6/min or 30/hour). Please wait a moment before trying again.', '已达到免费频率上限（每分钟 6 次 / 每小时 30 次），请稍等片刻后再试。'],
       daily_limit_reached: ['Daily request limit reached. Try again tomorrow (UTC).', '已达到每日调用上限，请在 UTC 次日重试。'],
       budget_exceeded: ['Daily or monthly budget limit reached. Please try again later.', '已达到每日或每月预算上限，请稍后重试。'],
       llm_not_configured: ['The translation and song recovery engine is not configured yet.', '翻译和歌曲推测服务尚未配置。'],

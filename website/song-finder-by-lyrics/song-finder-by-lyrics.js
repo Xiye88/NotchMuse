@@ -42,6 +42,7 @@
   const submit = form.querySelector('[type=submit]');
   let controller;
   let transferring = false;
+  let cooldownTimer;
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -52,6 +53,27 @@
 
   function count() {
     $('finder-count').textContent = messages.count(Array.from(input.value).length);
+  }
+
+  function setBusy(busy) {
+    loading.hidden = !busy;
+    submit.disabled = busy || cooldownTimer !== undefined;
+  }
+
+  function clearCooldown() {
+    if (cooldownTimer === undefined) return;
+    clearTimeout(cooldownTimer);
+    cooldownTimer = undefined;
+  }
+
+  function startCooldown() {
+    clearCooldown();
+    const timer = setTimeout(() => {
+      if (cooldownTimer !== timer) return;
+      cooldownTimer = undefined;
+      setBusy(false);
+    }, 10000);
+    cooldownTimer = timer;
   }
 
   async function send(event, item, targetTool) {
@@ -159,9 +181,9 @@
     controller?.abort();
     const current = controller = new AbortController();
     status.textContent = messages.searching;
-    loading.hidden = false;
+    setBusy(true);
     results.replaceChildren();
-    results.hidden = initial.hidden = submit.disabled = true;
+    results.hidden = initial.hidden = true;
     tools.track('tool_start', { action: 'find_song' });
     try {
       const data = await tools.post('song-finder', { snippet, langHint: language.value }, { signal: current.signal });
@@ -175,16 +197,21 @@
       if (controller !== current) return;
       status.textContent = error.message === 'invalid_input' ? messages.badInput : tools.errorMessage(error.message, messages.failed);
       tools.track('tool_error', { action: 'find_song', error_code: error.message });
+      if (error.message === 'rate_limited') startCooldown();
     } finally {
       if (controller === current) {
-        loading.hidden = true;
-        submit.disabled = false;
+        setBusy(false);
       }
     }
   }
 
   form.addEventListener('submit', event => { event.preventDefault(); search(event); });
-  input.addEventListener('input', count);
+  input.addEventListener('input', () => {
+    clearCooldown();
+    if (loading.hidden) setBusy(false);
+    count();
+  });
+  window.addEventListener('unload', clearCooldown);
   for (const chip of document.querySelectorAll('[data-finder-sample]')) {
     chip.addEventListener('click', event => {
       [input.value, language.value] = samples[chip.dataset.finderSample];

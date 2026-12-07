@@ -13,6 +13,10 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Verify website analytics tags (GA4 + PostHog + PVUV)
+        run: node website/check-analytics-tags.cjs
+      - name: Run LLM tools unit tests
+        run: python3 -m unittest scripts/vps/test_llm_tools.py
       - name: Install pinned DMG build runner
         run: |
           python3 -m venv "$RUNNER_TEMP/notchmuse-packaging"

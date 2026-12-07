@@ -195,7 +195,8 @@
       if (data.results.length) tools.playSound('landed', event);
     } catch (error) {
       if (controller !== current) return;
-      status.textContent = error.message === 'invalid_input' ? messages.badInput : tools.errorMessage(error.message, messages.failed);
+      if (error.message === 'invalid_input') status.textContent = messages.badInput;
+      else tools.setStatus(status, tools.errorMessage(error.message, messages.failed, error.detail));
       tools.track('tool_error', { action: 'find_song', error_code: error.message });
       if (error.message === 'rate_limited') startCooldown();
     } finally {
@@ -211,7 +212,7 @@
     if (loading.hidden) setBusy(false);
     count();
   });
-  window.addEventListener('unload', clearCooldown);
+  window.addEventListener('pagehide', clearCooldown);
   for (const chip of document.querySelectorAll('[data-finder-sample]')) {
     chip.addEventListener('click', event => {
       [input.value, language.value] = samples[chip.dataset.finderSample];

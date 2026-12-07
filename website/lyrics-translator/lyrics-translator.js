@@ -216,7 +216,7 @@
       draw();
     } catch (error) {
       if (controller !== current) return;
-      status.textContent = tools.errorMessage(error.message, messages.failed);
+      tools.setStatus(status, tools.errorMessage(error.message, messages.failed, error.detail));
       tools.track('tool_error', { action: 'translate', error_code: error.message });
       if (error.message === 'rate_limited') startCooldown();
     } finally {
@@ -224,7 +224,7 @@
     }
   });
 
-  window.addEventListener('unload', clearCooldown);
+  window.addEventListener('pagehide', clearCooldown);
 
   for (const field of [input, target, notes]) field.addEventListener('input', invalidate);
   for (const field of [title, artist]) field.addEventListener('input', () => {

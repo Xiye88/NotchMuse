@@ -11,6 +11,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import hashlib
+import ipaddress
 import json
 import math
 import os
@@ -62,11 +63,12 @@ CREATE INDEX IF NOT EXISTS finder_expiry ON song_finder_cache(expires_at);
 
 
 class ToolError(Exception):
-    def __init__(self, status, code, retryable=False):
+    def __init__(self, status, code, retryable=False, detail=None):
         super().__init__(code)
         self.status = status
         self.code = code
         self.retryable = retryable
+        self.detail = detail
 
 
 def norm(text):
@@ -219,7 +221,9 @@ class Store:
                 WHERE date_utc = ? AND tool_name = ?
                 """, (day, tool)).fetchone()[0]
             if request_id is None and calls >= daily_limit:
-                raise ToolError(429, "daily_limit_reached")
+                raise ToolError(429, "daily_limit_reached", detail={
+                    "window": "global_day", "contactEmail": "support@notchmuse.com",
+                })
             # Reserve in the same write transaction as the checks, so concurrent requests
             # cannot all spend the same remaining budget. Expire abandoned reservations.
             recent = datetime.fromtimestamp(time.time() - 120, timezone.utc).isoformat(timespec="milliseconds")
@@ -245,13 +249,31 @@ class Store:
                 """, (*usage, cost, reference, elapsed(start), error is None, error, row))
 
 
+def _ip_whitelisted(ip, whitelist):
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    for entry in whitelist:
+        if not isinstance(entry, str) or not entry.strip():
+            continue
+        try:
+            if address in ipaddress.ip_network(entry, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 class RateWindows:
     def __init__(self):
         self.hits = {}
         self.lock = threading.Lock()
         self.next_cleanup = 0
 
-    def admit(self, ip, limits):
+    def admit(self, ip, limits, whitelist=()):
+        if _ip_whitelisted(ip, whitelist):
+            return
         now = time.monotonic()
         key = digest(ip)
         with self.lock:
@@ -262,10 +284,17 @@ class RateWindows:
             while hits and hits[0] <= now - DAY:
                 hits.popleft()
             for limit, seconds in (("per_min", 60), ("per_hour", 3600), ("per_day", DAY)):
-                if sum(hit > now - seconds for hit in hits) >= limits[limit]:
+                window_hits = [hit for hit in hits if hit > now - seconds]
+                if len(window_hits) >= limits[limit]:
                     if not hits:
                         self.hits.pop(key, None)
-                    raise ToolError(429, "rate_limited")
+                    retry_after = max(1, math.ceil(window_hits[0] + seconds - now)) if window_hits else seconds
+                    raise ToolError(429, "rate_limited", detail={
+                        "window": limit,
+                        "limits": {"perMin": limits["per_min"], "perHour": limits["per_hour"], "perDay": limits["per_day"]},
+                        "retryAfterSec": retry_after,
+                        "contactEmail": "support@notchmuse.com",
+                    })
             hits.append(now)
 
 
@@ -711,7 +740,8 @@ class LLMTools:
         if not routes:
             raise ToolError(503, "llm_not_configured")
         if not skip_rate_limit:
-            self.rate.admit(ip, defaults["rate_limits"] | config.get("rate_limits", {}))
+            self.rate.admit(ip, defaults["rate_limits"] | config.get("rate_limits", {}),
+                            whitelist=config.get("rate_limit_whitelist") or ())
         budgets = defaults["budgets"] | config.get("budgets", {})
         request_id = None
         for route, provider, key, pricing in routes:
@@ -720,10 +750,10 @@ class LLMTools:
             reserved = 0 if free else _cost(pricing, (max_input, max_output, 0))
             try:
                 row = self.store.reserve(tool, route, budgets, limits["daily_llm_limit"], reserved, request_id)
-            except ToolError:
+            except ToolError as error:
                 if request_id is not None:
                     # The prior failed attempt already accounts for this request.
-                    raise LoggedToolError(503, "budget_exceeded") from None
+                    raise LoggedToolError(error.status, error.code, detail=error.detail) from None
                 raise
             request_id = request_id or row
             usage = (0, 0, 0)
@@ -736,7 +766,7 @@ class LLMTools:
                 self.store.finish(row, usage, 0 if free else reference, reference, start, error.code)
                 if (error.retryable or error.code == "invalid_llm_response") and row == request_id and len(routes) > 1:
                     continue
-                raise LoggedToolError(error.status, error.code) from None
+                raise LoggedToolError(error.status, error.code, detail=error.detail) from None
             reference = _cost(pricing, usage)
             self.store.finish(row, usage, 0 if free else reference, reference, start, None)
             return payload, route["provider"], route["model"]

@@ -19,8 +19,12 @@ import threading
 import unittest
 from unittest.mock import patch
 
+# Allow unittest's root-level module invocation as well as direct script execution.
+if __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 import llm_tools
-from llm_tools import Catalog, LLMTools, ToolError, _lyric_match, _translation, canonical_translation_key, simplify_cjk
+from llm_tools import Catalog, LLMTools, RateWindows, ToolError, _lyric_match, _translation, canonical_translation_key, simplify_cjk
 import site_server
 
 HERE = Path(__file__).resolve().parent
@@ -135,6 +139,46 @@ def serve_mock(config_path):
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+
+
+class RateWindowTests(unittest.TestCase):
+    def test_rate_limit_detail_for_each_window(self):
+        ip = "192.0.2.70"
+        for window, seconds in (("per_min", 60), ("per_hour", 3600), ("per_day", llm_tools.DAY)):
+            with self.subTest(window=window), patch.object(llm_tools.time, "monotonic", return_value=100000) as clock:
+                rate = RateWindows()
+                limits = {"per_min": 8, "per_hour": 60, "per_day": 150} | {window: 1}
+                rate.admit(ip, limits)
+                clock.return_value += 1.25
+                with self.assertRaisesRegex(ToolError, "^rate_limited$") as caught:
+                    rate.admit(ip, limits)
+                self.assertEqual(caught.exception.status, 429)
+                self.assertEqual(caught.exception.detail, {
+                    "window": window,
+                    "limits": {"perMin": limits["per_min"], "perHour": limits["per_hour"], "perDay": limits["per_day"]},
+                    "retryAfterSec": seconds - 1,
+                    "contactEmail": "support@notchmuse.com",
+                })
+                clock.return_value = 100000 + seconds
+                rate.admit(ip, limits)
+
+    def test_whitelist_bypasses_without_counting_and_ignores_malformed_entries(self):
+        rate = RateWindows()
+        limits = {"per_min": 1, "per_hour": 60, "per_day": 150}
+        whitelist = [None, 42, {}, "", "  ", "invalid", "192.0.2.70/99",
+                     "192.0.2.70", "2001:db8::10", "198.51.100.19/24", "2001:db8:1::/48"]
+        for ip in ("192.0.2.70", "2001:db8:0::10", "198.51.100.42", "2001:db8:1::42"):
+            with self.subTest(ip=ip):
+                rate.admit(ip, limits, whitelist)
+                rate.admit(ip, limits, whitelist)
+        self.assertEqual(rate.hits, {})
+
+        for ip in ("192.0.2.71", "2001:db8:2::42", "invalid"):
+            with self.subTest(ip=ip):
+                rate.admit(ip, limits, whitelist)
+                with self.assertRaisesRegex(ToolError, "^rate_limited$") as caught:
+                    rate.admit(ip, limits, whitelist)
+                self.assertEqual(caught.exception.status, 429)
 
 
 class ToolTests(unittest.TestCase):
@@ -266,7 +310,10 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(paid[:3], (110, 30, 20))
         self.assertAlmostEqual(paid[3], expected)
         self.assertEqual(paid[3], paid[4])
-        self.assertEqual(self.error("daily_limit_reached", lambda: self.post(TRANSLATE | {"targetLang": "fr"})), 429)
+        with self.assertRaisesRegex(ToolError, "^daily_limit_reached$") as caught:
+            self.post(TRANSLATE | {"targetLang": "fr"})
+        self.assertEqual(caught.exception.status, 429)
+        self.assertEqual(caught.exception.detail, {"window": "global_day", "contactEmail": "support@notchmuse.com"})
 
     def test_rate_windows_do_not_charge_cache_hits(self):
         self.config["rate_limits"]["per_min"] = 1
@@ -277,6 +324,19 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(self.error("rate_limited", lambda: self.post(different)), 429)
         self.assertFalse(self.post(different, "192.0.2.80")["cached"])
         self.assertEqual(len(self.mock.calls), 2)
+
+    def test_rate_limit_whitelist_hot_reload(self):
+        self.config["rate_limits"]["per_min"] = 1
+        self.save_config()
+        self.assertEqual(self.service.config.get()["rate_limit_whitelist"], [])
+        self.post()
+        different = TRANSLATE | {"targetLang": "de"}
+        self.assertEqual(self.error("rate_limited", lambda: self.post(different)), 429)
+
+        self.config["rate_limit_whitelist"] = ["192.0.2.0/24"]
+        self.save_config()
+        self.assertEqual(self.service.config.get()["rate_limit_whitelist"], ["192.0.2.0/24"])
+        self.assertFalse(self.post(different)["cached"])
 
     def test_long_translation_chunks_once_per_request_and_caches_merged_result(self):
         self.config["rate_limits"]["per_min"] = 1
@@ -423,6 +483,8 @@ class ToolTests(unittest.TestCase):
         self.assertNotIn("192.0.2.74", str(self.rows("SELECT * FROM llm_usage_ledger")))
 
     def test_http_no_store_body_limit_and_private_logs(self):
+        self.config["rate_limits"]["per_min"] = 1
+        self.save_config()
         logs = io.StringIO()
         with patch.object(site_server, "_llm_tools", self.service), redirect_stderr(logs), make_server(site_server.SiteHandler) as server:
             thread = threading.Thread(target=server.serve_forever)
@@ -434,12 +496,26 @@ class ToolTests(unittest.TestCase):
                 with urlopen(Request(url, raw, headers)) as response:
                     self.assertEqual(response.status, 200)
                     self.assertEqual(response.headers["Cache-Control"], "no-store")
+                raw = json.dumps(TRANSLATE | {"lyrics": "another private-body-marker"}).encode()
+                with self.assertRaises(HTTPError) as caught:
+                    urlopen(Request(url, raw, headers))
+                with caught.exception as response:
+                    self.assertEqual(response.code, 429)
+                    self.assertEqual(response.headers["Cache-Control"], "no-store")
+                    payload = json.load(response)
+                    self.assertEqual(payload["ok"], False)
+                    self.assertEqual(payload["error"], "rate_limited")
+                    self.assertEqual(payload["detail"]["window"], "per_min")
+                    self.assertEqual(payload["detail"]["limits"], {"perMin": 1, "perHour": 60, "perDay": 150})
+                    self.assertGreaterEqual(payload["detail"]["retryAfterSec"], 1)
+                    self.assertEqual(payload["detail"]["contactEmail"], "support@notchmuse.com")
                 for raw, expected in ((b" " * 32769, 413), (b"{broken", 400), (b"[]", 400), (b'{"lyrics":"\\ud800"}', 400)):
                     with self.assertRaises(HTTPError) as caught:
                         urlopen(Request(url, raw, headers))
                     with caught.exception as response:
                         self.assertEqual(response.code, expected)
                         self.assertEqual(response.headers["Cache-Control"], "no-store")
+                        self.assertNotIn("detail", json.load(response))
             finally:
                 server.shutdown()
                 thread.join()

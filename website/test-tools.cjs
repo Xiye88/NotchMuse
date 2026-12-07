@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+require('./check-analytics-tags.cjs').checkAnalyticsTags();
 const { chromium } = require('playwright');
 
 const base = (process.env.TOOLS_BASE_URL || 'http://127.0.0.1:8898').replace(/\/$/, '');
@@ -111,6 +112,11 @@ async function checkPages(browser) {
       assert.equal(response.status(), 200);
       assert.equal(response.headers()['cache-control'], 'no-cache, max-age=0, must-revalidate');
       assert.equal(response.headers()['content-security-policy'], "script-src 'self' https://www.googletagmanager.com https://www.pvuv.ai");
+      for (const src of ['/analytics.js', '/posthog-init.js']) {
+        assert.equal(await page.locator(`script:is([src="${src}"], [src^="${src}?"])`).count(), 1, item.url + ' ' + src);
+      }
+      assert.equal(await page.locator('script[src="https://www.pvuv.ai/f.js"][data-site="f9FFRntt"][data-api="https://in.pvuv.ai"]').count(),
+        1, item.url + ' PVUV');
       assert.deepEqual(apiRequests, [], 'Initial pages make no catalog calls');
       assert.equal(await page.locator('html').getAttribute('lang'), item.lang);
       assert.equal(await page.locator('h1:visible').count(), 1);
@@ -139,8 +145,9 @@ async function checkPages(browser) {
       assert.equal(schemas.find(schema => schema['@type'] === 'BreadcrumbList').itemListElement.at(-1).item, canonical);
       assert.equal(schemas.find(schema => schema['@type'] === 'FAQPage').mainEntity.length, await page.locator('.faq details').count());
       assert.equal(await page.locator('script:not([type="application/ld+json"]):not([src])').count(), 0);
-      const html = await response.text();
-      assert(!/<script\b(?![^>]*(?:type="application\/ld\+json"|src="[^"]+"[^>]*\bdefer\b))[^>]*>/i.test(html));
+      const deferred = await page.evaluate(html =>
+        !new DOMParser().parseFromString(html, 'text/html').querySelector('script[src]:not([defer])'), await response.text());
+      assert(deferred, 'External scripts in the page source are deferred');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow at ' + width);
       if (item.slug === 'lyrics-downloader') {
         assert.equal(await page.locator('[data-song]:visible').count(), 4);
@@ -369,6 +376,39 @@ async function submitTool(page, selector, endpoint) {
   return data;
 }
 
+async function checkRateLimitGuidance(browser) {
+  const context = await browser.newContext();
+  await interceptAnalytics(context);
+  const page = await context.newPage();
+  const email = 'support@notchmuse.com';
+  const limits = { perMin: 2, perHour: 12, perDay: 25 };
+  const cases = [
+    ['/lyrics-translator/', 'lyrics-translate', 'translator', 'lyrics', 'translation', 'rate_limited', 'per_min',
+      /2\/min, 12\/hour, and 25\/day.*wait 1 minute or come back in 1 hour.*whitelist/],
+    ['/song-finder-by-lyrics/', 'song-finder', 'finder', 'snippet', 'finder', 'rate_limited', 'per_hour',
+      /Hourly free limit reached.*come back in 1 hour.*whitelist/],
+    ['/zh/lyrics-translator/', 'lyrics-translate', 'translator', 'lyrics', 'translation', 'rate_limited', 'per_day',
+      /今日免费调用上限.*每天 25 次.*明天.*白名单/],
+    ['/zh/song-finder-by-lyrics/', 'song-finder', 'finder', 'snippet', 'finder', 'daily_limit_reached', 'global_day',
+      /全站免费调用额度已达上限.*UTC 次日.*白名单/]
+  ];
+  for (const [url, endpoint, form, input, statusId, error, window, expected] of cases) {
+    await page.route('**/api/tools/' + endpoint, route => route.fulfill({
+      status: 429, json: { ok: false, error, detail: { window, limits, contactEmail: email } }
+    }), { times: 1 });
+    await page.goto(base + url);
+    await page.locator(`#${form}-${input}`).fill('A line of lyrics for the rate-limit test');
+    await page.locator(`#${form}-form [type=submit]`).click();
+    const status = page.locator(`#${statusId}-status`);
+    const link = status.locator(`a[href="mailto:${email}"]`);
+    await link.waitFor();
+    assert.equal(await link.textContent(), email);
+    assert.match(await status.textContent(), expected);
+  }
+  await context.close();
+  console.log('PASS: both LLM tools show bilingual 429 guidance with a support email link');
+}
+
 async function phaseTwoWorkflow(browser) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   await interceptAnalytics(context);
@@ -569,6 +609,7 @@ async function checkNoJS(browser) {
   try {
     await checkPages(browser);
     await checkNoJS(browser);
+    await checkRateLimitGuidance(browser);
     await phaseTwoWorkflow(browser);
     await checkAPI(browser, await workflow(browser));
   } finally {

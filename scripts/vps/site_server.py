@@ -598,7 +598,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
             action = service.translate_lyrics if path.endswith("/lyrics-translate") else service.find_song_by_lyrics
             return self._send_json(200, action(body, ip))
         except ToolError as error:
-            return self._tool_error(error.status, error.code)
+            return self._tool_error(error.status, error.code, error.detail)
         except (BrokenPipeError, ConnectionResetError):
             return
         except (OSError, sqlite3.Error, ValueError, TypeError, KeyError, AttributeError, OverflowError):
@@ -629,8 +629,11 @@ class SiteHandler(SimpleHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(data)
 
-    def _tool_error(self, status, error):
-        self._send_json(status, {"ok": False, "error": error})
+    def _tool_error(self, status, error, detail=None):
+        payload = {"ok": False, "error": error}
+        if detail is not None:
+            payload["detail"] = detail
+        self._send_json(status, payload)
 
     def _artwork_image(self, url):
         if not is_artwork_url(url):

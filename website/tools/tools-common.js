@@ -3,6 +3,7 @@
 
   const { toolPillar, toolName } = document.body.dataset;
   const lang = document.documentElement.lang === 'zh-Hans' ? 'zh-Hans' : 'en';
+  const supportEmail = 'support@notchmuse.com';
   const handoffKey = 'notchmuse.tool_handoff.v1';
   const handoffTTL = 15 * 60 * 1000;
   const tools = ['lyrics_downloader', 'lyrics_card_generator', 'lyrics_translator', 'song_finder_by_lyrics'];
@@ -188,7 +189,9 @@
     } catch (error) {
       if (error.name === 'AbortError') throw error;
     }
-    throw new Error(enums.error_code.includes(data?.error) ? data.error : 'network');
+    const err = new Error(enums.error_code.includes(data?.error) ? data.error : 'network');
+    err.detail = data?.detail || null;
+    throw err;
   }
 
   function request(endpoint, params, options) {
@@ -202,10 +205,31 @@
     });
   }
 
-  function errorMessage(code, fallback) {
+  function errorMessage(code, fallback, detail) {
+    const email = detail?.contactEmail || supportEmail;
+    if (code === 'rate_limited') {
+      const perMin = detail?.limits?.perMin ?? 8;
+      const perHour = detail?.limits?.perHour ?? 60;
+      const perDay = detail?.limits?.perDay ?? 150;
+      const win = detail?.window;
+      if (lang === 'en') {
+        const rules = `rules: up to ${perMin}/min, ${perHour}/hour, and ${perDay}/day per IP; cached songs do not count`;
+        const contact = `If you are a real user with higher demand, email ${email} with your use case and we can add you to our whitelist.`;
+        if (win === 'per_min') return `Free rate limit reached (${rules}). Please wait 1 minute or come back in 1 hour to continue. ${contact}`;
+        if (win === 'per_day') return `Daily free limit reached (${rules}). Please try again tomorrow. ${contact}`;
+        return `Hourly free limit reached (${rules}). Please come back in 1 hour to continue. ${contact}`;
+      }
+      const rules = `规则：单 IP 每分钟 ${perMin} 次、每小时 ${perHour} 次、每天 ${perDay} 次`;
+      const contact = `如你是真实高频用户、有更多需求，欢迎发邮件至 ${email} 说明使用场景，我们可以为你单独添加白名单。`;
+      if (win === 'per_min') return `已达到免费频率上限（${rules}，相同歌词命中缓存不计次）。请稍等 1 分钟后再试，或过 1 小时后再来继续；${contact}`;
+      if (win === 'per_day') return `已达到今日免费调用上限（${rules}，命中缓存不计次）。请明天再来继续尝试；${contact}`;
+      return `已达到本小时免费调用上限（${rules}，相同歌词命中缓存不计次）。请过 1 小时后再来继续尝试；${contact}`;
+    }
     const messages = {
-      rate_limited: ['Rate limit reached (up to 6/min or 30/hour). Please wait a moment before trying again.', '已达到免费频率上限（每分钟 6 次 / 每小时 30 次），请稍等片刻后再试。'],
-      daily_limit_reached: ['Daily request limit reached. Try again tomorrow (UTC).', '已达到每日调用上限，请在 UTC 次日重试。'],
+      daily_limit_reached: [
+        `Global daily request limit reached. Please try again tomorrow (UTC), or email ${email} if you need higher access.`,
+        `今日全站免费调用额度已达上限，请在明天（UTC 次日）重试；如有高频需求，可发邮件至 ${email} 联系我们申请白名单。`
+      ],
       budget_exceeded: ['Daily or monthly budget limit reached. Please try again later.', '已达到每日或每月预算上限，请稍后重试。'],
       llm_not_configured: ['The translation and song recovery engine is not configured yet.', '翻译和歌曲推测服务尚未配置。'],
       llm_unavailable: ['The language service is temporarily unavailable. Please try again.', '语言服务暂时不可用，请重试。'],
@@ -213,6 +237,20 @@
       input_too_large: ['The input exceeds the size limit.', '输入超出长度限制。']
     };
     return messages[code]?.[lang === 'en' ? 0 : 1] || fallback;
+  }
+
+  function setStatus(node, text) {
+    node.replaceChildren();
+    for (const [index, chunk] of text.split(supportEmail).entries()) {
+      if (index) {
+        const link = document.createElement('a');
+        link.href = `mailto:${supportEmail}`;
+        link.textContent = supportEmail;
+        link.style.textDecoration = 'underline';
+        node.append(link);
+      }
+      if (chunk) node.append(document.createTextNode(chunk));
+    }
   }
 
   // Bencho positions the pill from aria-selected. Keep the same state for keyboard and pointer.
@@ -242,7 +280,7 @@
 
   window.NotchMuseTools = {
     track, handoff, parseLrc, lrcToSrt, stripLrcTimestamps, formatDuration,
-    downloadTextFile, downloadBlob, fileStem, toast, playSound, artworkProxy, request, post, errorMessage, selectTab
+    downloadTextFile, downloadBlob, fileStem, toast, playSound, artworkProxy, request, post, errorMessage, setStatus, selectTab
   };
 
   if (toolPillar) {

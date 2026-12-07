@@ -22,6 +22,7 @@
   "pricing_per_million_usd": {
     "@cf/google/gemma-4-26b-a4b-it": {"input": 0.0, "cached_input": 0.0, "output": 0.0},
     "@cf/meta/llama-3.1-8b-instruct-fast": {"input": 0.0, "cached_input": 0.0, "output": 0.0},
+    "@cf/mistralai/mistral-small-3.1-24b-instruct": {"input": 0.0, "cached_input": 0.0, "output": 0.0},
     "gemini-flash-lite-latest": {"input": 0.10, "cached_input": 0.01, "output": 0.40},
     "gemini-2.5-flash-lite": {"input": 0.10, "cached_input": 0.01, "output": 0.40},
     "gemini-3.5-flash-lite": {"input": 0.30, "cached_input": 0.03, "output": 2.50},
@@ -43,6 +44,7 @@
       "max_chars": 300
     }
   },
-  "rate_limits": {"per_min": 6, "per_hour": 30, "per_day": 60},
+  "rate_limits": {"per_min": 8, "per_hour": 60, "per_day": 150},
+  "rate_limit_whitelist": [],
   "budgets": {"daily_usd": 1.0, "monthly_usd": 15.0}
 }

@@ -1,5 +1,6 @@
 // Local integration tests: Google requests are intercepted; no live GA data is sent.
 const assert = require('node:assert/strict');
+require('./check-analytics-tags.cjs').checkAnalyticsTags();
 const { chromium } = require('playwright');
 const url = (process.env.SHOWCASE_URL || 'http://127.0.0.1:8874').replace(/\/$/, '');
 const launch = process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : {};

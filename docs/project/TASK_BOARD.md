@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Cloudflare Geo-Scoped Analytics Consent Banner — 2026-12-07
+
+- **COMPLETED (`feat/geo-consent-banner`)**: Scoped automatic `[data-analytics-consent]` popup to EEA/UK/CH visitors via `/cdn-cgi/trace` (`loc=`) + `sessionStorage` cache while keeping footer `[data-analytics-settings]` accessible globally, and updated `test-analytics.cjs`, `test-guides.cjs`, and `test-showcase.cjs`.
+
 ## GA4 Consent Mode v2 Realtime Fix — 2026-12-07
 
 - **COMPLETED (`feat/ga4-realtime-consent`)**: Default `analytics_storage: 'granted'` outside EEA/UK/CH, preserve `region` `'denied'` default inside EEA/UK/CH, only wipe `_ga*` cookies when `choice === 'denied'`, and update `website/test-analytics.cjs` & `website/test-guides.cjs` (all 4 Playwright suites passing).

@@ -4,12 +4,16 @@
   const measurementId = 'G-JDBTS8BRKT';
   const storageKey = 'notchmuse.analytics-consent';
   const eeaRegions = ['AT', 'BE', 'BG', 'CH', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GB', 'GR', 'HR', 'HU', 'IE', 'IS', 'IT', 'LI', 'LT', 'LU', 'LV', 'MT', 'NL', 'NO', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
+  const geoStorageKey = 'notchmuse.geo-region';
+  const eeaRegionSet = new Set(eeaRegions);
   const banner = document.querySelector('[data-analytics-consent]');
   const close = document.querySelector('[data-consent-close]');
   const chinese = document.documentElement.lang === 'zh-Hans';
   let choice;
   let started = false;
   let settingsTrigger;
+  let requiresBanner = false;
+  let bannerOpenedManually = false;
   try { choice = localStorage.getItem(storageKey); } catch {}
   if (!['granted', 'denied'].includes(choice)) choice = null;
 
@@ -20,8 +24,32 @@
     document.querySelectorAll('[data-analytics-status]').forEach(element => {
       element.textContent = status[choice || 'unknown'];
     });
-    if (banner) banner.hidden = choice !== null;
-    if (close) close.hidden = choice === null;
+    if (banner) banner.hidden = !(bannerOpenedManually || (choice === null && requiresBanner));
+    if (close) close.hidden = choice === null && requiresBanner;
+  };
+
+  const detectGeo = () => {
+    let cachedGeo = null;
+    try { cachedGeo = sessionStorage.getItem(geoStorageKey); } catch {}
+    if (cachedGeo === 'eea') {
+      requiresBanner = true;
+      return;
+    }
+    if (cachedGeo === 'other') {
+      requiresBanner = false;
+      return;
+    }
+    if (!banner || choice !== null || typeof window.fetch !== 'function') return;
+    window.fetch('/cdn-cgi/trace', { cache: 'no-store' })
+      .then(response => (response.ok ? response.text() : ''))
+      .then(text => {
+        const match = text.match(/^loc=([A-Z]{2})$/m);
+        if (!match) return;
+        requiresBanner = eeaRegionSet.has(match[1]);
+        try { sessionStorage.setItem(geoStorageKey, requiresBanner ? 'eea' : 'other'); } catch {}
+        update();
+      })
+      .catch(() => {});
   };
 
   const applyConsent = next => {
@@ -95,6 +123,7 @@
     load();
     applyConsent(choice);
     if (choice === 'denied') clearAnalyticsCookies();
+    bannerOpenedManually = false;
     update();
     settingsTrigger?.focus();
   };
@@ -105,12 +134,16 @@
     button.hidden = false;
     button.addEventListener('click', () => {
       settingsTrigger = button;
-      if (banner) banner.hidden = false;
-      if (close) close.hidden = choice === null;
+      bannerOpenedManually = true;
+      update();
       document.querySelector('[data-consent-reject]')?.focus();
     });
   });
-  close?.addEventListener('click', () => { if (banner) banner.hidden = true; settingsTrigger?.focus(); });
+  close?.addEventListener('click', () => {
+    bannerOpenedManually = false;
+    update();
+    settingsTrigger?.focus();
+  });
   window.addEventListener('storage', event => {
     if (event.key === storageKey && event.newValue !== choice) {
       choose(event.newValue === 'granted' ? 'granted' : 'denied');
@@ -136,5 +169,6 @@
   });
   load();
   if (choice === 'denied') clearAnalyticsCookies();
+  detectGeo();
   update();
 })();

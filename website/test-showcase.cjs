@@ -11,6 +11,8 @@ const launches = process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: proc
   const browser = await chromium.launch({ headless: true, ...launches });
   try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await page.context().route('**/cdn-cgi/trace', route =>
+    route.fulfill({ status: 200, contentType: 'text/plain', body: 'loc=US\n' }));
   const errors = [];
   const media = new Set();
   page.on('pageerror', error => errors.push(error.message));
@@ -104,6 +106,8 @@ const launches = process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: proc
   assert.deepEqual(errors, []);
 
   const reduced = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await reduced.context().route('**/cdn-cgi/trace', route =>
+    route.fulfill({ status: 200, contentType: 'text/plain', body: 'loc=US\n' }));
   await reduced.emulateMedia({ reducedMotion: 'reduce' });
   const reducedRequests = [];
   reduced.on('request', request => { if (/\.(mp4|webm)(\?|$)/.test(request.url())) reducedRequests.push(request.url()); });

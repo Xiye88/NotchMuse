@@ -1,5 +1,13 @@
 # NotchMuse Current Handoff
 
+## Issue #1 Batch 1 Windows Taskbar Guide Publication — 2026-12-07
+
+Published the 4th Batch 1 guide directly per user instruction ("不用录屏，直接上线") on branch `feat/seo-guides-batch1-win-taskbar` (branched from `origin/main` at `63b686e`, preserving live tool/PVUV fixes):
+
+- Created `website/guides/spotify-taskbar-lyrics-windows/index.html` (source-grounded in `NotchMuseWindows` v0.9.1 and the Nov 28, 2026 Windows 11 Taskbar Mode demo capture; no fabricated Windows 10 recording date) and removed `docs/drafts/guides/spotify-taskbar-lyrics-windows.html`.
+- Updated `website/guides/index.html` (`All (4)`, `Showing 4 of 4 published guides`, 4th guide card), `website/windows/index.html` (linked live taskbar guide in `.guide-meta-bar`, `#troubleshooting`, and `.guide-related`), `website/guides/how-to-keep-spotify-lyrics-on-screen/index.html`, `website/sitemap.xml` (43 URLs), `website/llms.txt`, and `website/test-guides.cjs`.
+- Remaining unverified external hardware scope stays un-claimed (macOS external second monitor & full-screen App Space).
+
 ## Web tools translation, cooldown and PVUV follow-up — 2026-12-07
 
 Implementation is in progress on branch `feat/seo-guides-batch1` at `79f2cfa` in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1`. The candidate remains v0.9.1 / macOS Build 111. This bounded follow-up updates the VPS LLM translator for chunked requests and clean fallback parsing, adds 429 cooldown feedback to the two LLM-backed pages, and restores PVUV tags on the eight bilingual tool pages.

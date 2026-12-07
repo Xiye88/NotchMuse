@@ -44,6 +44,7 @@
 - [How to See Lyrics on Spotify Desktop and Web](https://notchmuse.com/guides/how-to-see-lyrics-on-spotify-desktop/)
 - [Spotify Lyrics Not Showing? How to Check What’s Wrong](https://notchmuse.com/guides/spotify-lyrics-not-showing/)
 - [How to Keep Spotify Lyrics Visible While You Work](https://notchmuse.com/guides/how-to-keep-spotify-lyrics-on-screen/)
+- [How to Show Spotify Lyrics by the Windows Taskbar](https://notchmuse.com/guides/spotify-taskbar-lyrics-windows/)
 
 ## Simplified Chinese Pages (简体中文)
 

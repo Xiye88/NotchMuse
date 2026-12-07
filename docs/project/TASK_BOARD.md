@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Issue #1 Batch 1 Windows Taskbar Guide Publication — 2026-12-07
+
+- **PUBLISHED (`feat/seo-guides-batch1-win-taskbar`, `Refs #1`, `Refs #2`)**: Promoted `/guides/spotify-taskbar-lyrics-windows/` from draft to live `website/` per user override (reusing Nov 28, 2026 Win11 capture + source-grounded behavior), updated `/guides/` (`4` guides), `/windows/`, `how-to-keep-spotify-lyrics-on-screen/`, `sitemap.xml` (`43` URLs), `llms.txt`, and `website/test-guides.cjs`, and removed `docs/drafts/guides/spotify-taskbar-lyrics-windows.html`.
+
 ## Issue #1 & #2 Batch 1 SEO Release — 2026-12-07
 
 - **BATCH 1 COMPLETED (`feat/seo-guides-batch1`, `Refs #1`, `Refs #2`)**: Built `/guides/` hub + 3 published EN guides, kept Windows Taskbar troubleshooting guide as unpublished draft in `docs/drafts/guides/spotify-taskbar-lyrics-windows.html` pending Win 10/recovery recordings, and updated the 5 Batch 1 product pages (`/spotify-lyrics-mac/`, `/zh/spotify-lyrics-mac/`, `/windows/`, `/floating-lyrics-mac/`, `/menu-bar-lyrics/`), `sitemap.xml`, `llms.txt`, and `website/test-guides.cjs`. `test-language.cjs`, `test-guides.cjs`, `test-analytics.cjs`, `test-showcase.cjs`, and `git diff --check` all passed. Issues #1 & #2 remain open for multi-monitor/Win 10 verification and Batch 2/3.

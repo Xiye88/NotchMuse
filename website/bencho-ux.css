@@ -114,6 +114,15 @@
 .bencho-count > span { display: inline-block; }
 .bencho-count-outgoing { position: absolute; inset-inline-end: 0; }
 
+.guide-hub-filters [data-guide-filter],
+.faq summary {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .24s var(--bencho-spring);
+}
+.guide-hub-filters [data-guide-filter]:active,
+.faq summary:active { transform: translateY(1px) scale(.985); transition-duration: .08s; }
+.faq summary:hover { color: var(--bencho-accent); }
+.faq details[open] summary { color: var(--bencho-text); }
+
 #shift-amount { touch-action: pan-y; cursor: ew-resize; }
 #shift-amount:focus:not(.is-scrubbing) { cursor: text; }
 #shift-amount.is-scrubbing { border-color: var(--bencho-accent); cursor: ew-resize; }
@@ -165,4 +174,5 @@
     transform: none;
   }
   .bencho-toast { animation: none; }
+  .guide-hub-filters [data-guide-filter]:active, .faq summary:active { transform: none; }
 }

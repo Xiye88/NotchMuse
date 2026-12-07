@@ -182,5 +182,47 @@
     }
   }
 
+  const guideFilters = document.querySelector('.guide-hub-filters');
+  if (guideFilters) {
+    const cards = [...document.querySelectorAll('[data-guide-card]')];
+    const countNodes = [...document.querySelectorAll('.bencho-count')];
+    const countStatus = document.getElementById('guide-count-status');
+    const emptyState = document.querySelector('[data-guide-empty-state]');
+    const applyGuideFilter = (button, event) => {
+      const filter = button.dataset.guideFilter || 'all';
+      guideFilters.querySelectorAll('[data-guide-filter]').forEach(item => {
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+      let visible = 0;
+      cards.forEach(card => {
+        const categories = (card.dataset.guideCategory || '').split(/\s+/);
+        const show = filter === 'all' || categories.includes(filter);
+        card.hidden = !show;
+        if (show) visible += 1;
+      });
+      countNodes.forEach(node => { node.textContent = String(visible); });
+      if (countStatus && !countStatus.querySelector('.bencho-count')) {
+        countStatus.textContent = `${visible} published guides`;
+      }
+      if (emptyState) emptyState.hidden = visible > 0;
+      play('tick', event);
+    };
+    guideFilters.addEventListener('click', event => {
+      const button = event.target.closest('[data-guide-filter]');
+      if (button) applyGuideFilter(button, event);
+    });
+    const initial = guideFilters.querySelector('[data-guide-filter][aria-pressed="true"]') || guideFilters.querySelector('[data-guide-filter]');
+    if (initial) applyGuideFilter(initial, null);
+  }
+
+  document.querySelectorAll('.faq summary').forEach(summary => {
+    summary.addEventListener('click', event => {
+      if (!motion.matches) summary.animate([
+        { transform: 'scale(1)' }, { transform: 'scale(.985)' }, { transform: 'scale(1)' }
+      ], { duration: 210, easing: 'cubic-bezier(.24,1.48,.52,1)' });
+      play('tick', event);
+    });
+  });
+
   window.benchoUX = { play, prepareSound, toast, shake, motion };
 })();

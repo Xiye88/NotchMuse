@@ -4,27 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b101a">
-  <title>Spotify Mac 桌面悬浮与菜单栏歌词浮层｜NotchMuse</title>
-  <meta name="description" content="在 Mac 桌面与刘海旁实时显示 Spotify 同步歌词。原生浮层不遮挡操作，无需登录 Spotify 账号，轻巧省心，免费支持 macOS 14+ Apple 芯片。">
+  <title>Spotify 歌词显示软件 Mac 版 — 菜单栏与桌面浮层 | NotchMuse</title>
+  <meta name="description" content="在 Mac 上用 Spotify 听歌时，把同步歌词显示在菜单栏、刘海附近或桌面浮层中。无需 Spotify 账号，支持 macOS 14+ Apple 芯片。">
   <link rel="canonical" href="https://notchmuse.com/zh/spotify-lyrics-mac/">
   <link rel="alternate" hreflang="en" href="https://notchmuse.com/spotify-lyrics-mac/">
   <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/spotify-lyrics-mac/">
   <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/spotify-lyrics-mac/">
-  <meta property="og:title" content="Spotify Mac 桌面悬浮与菜单栏歌词浮层｜NotchMuse">
-  <meta property="og:description" content="在 Mac 桌面与刘海旁实时显示 Spotify 同步歌词。原生浮层不遮挡操作，无需登录 Spotify 账号，轻巧省心，免费支持 macOS 14+ Apple 芯片。">
+  <meta property="og:title" content="Spotify 歌词显示软件 Mac 版 — 菜单栏与桌面浮层 | NotchMuse">
+  <meta property="og:description" content="在 Mac 上用 Spotify 听歌时，把同步歌词显示在菜单栏、刘海附近或桌面浮层中。无需 Spotify 账号，支持 macOS 14+ Apple 芯片。">
   <meta property="og:url" content="https://notchmuse.com/zh/spotify-lyrics-mac/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NotchMuse">
   <meta property="og:image" content="https://notchmuse.com/assets/media/notch-poster.webp">
   <meta property="og:image:alt" content="NotchMuse 配合 Spotify 的真实录屏：歌词从顶部移动到 Dock 上方。">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Spotify Mac 桌面悬浮与菜单栏歌词浮层｜NotchMuse">
-  <meta name="twitter:description" content="在 Mac 桌面与刘海旁实时显示 Spotify 同步歌词。原生浮层不遮挡操作，无需登录 Spotify 账号，轻巧省心，免费支持 macOS 14+ Apple 芯片。">
+  <meta name="twitter:title" content="Spotify 歌词显示软件 Mac 版 — 菜单栏与桌面浮层 | NotchMuse">
+  <meta name="twitter:description" content="在 Mac 上用 Spotify 听歌时，把同步歌词显示在菜单栏、刘海附近或桌面浮层中。无需 Spotify 账号，支持 macOS 14+ Apple 芯片。">
   <meta name="twitter:image" content="https://notchmuse.com/assets/media/notch-poster.webp">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
   <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
-  <link rel="stylesheet" href="/style.css?v=16">
-  <link rel="stylesheet" href="/guides.css?v=4">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "NotchMuse", "item": "https://notchmuse.com/zh/"}, {"@type": "ListItem", "position": 2, "name": "Spotify 桌面歌词", "item": "https://notchmuse.com/zh/spotify-lyrics-mac/"}]}</script>
   <script type="application/ld+json">
 {
@@ -49,7 +50,7 @@
           data-api="https://in.pvuv.ai"></script>
   <script defer src="/posthog-init.js"></script>
 </head>
-<body class="guide-page">
+<body class="guide-page" data-download-version="0.9.1">
   <a class="skip-link" href="#guide-content">跳到正文</a>
   <header class="site-header wrap">
     <a class="brand" href="/zh/" aria-label="NotchMuse 首页"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
@@ -63,31 +64,33 @@
   <main>
     <nav class="guide-breadcrumb wrap" aria-label="当前位置"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">Spotify 桌面歌词</span></nav>
     <section class="guide-hero wrap">
-      <div><p class="eyebrow">跟随音乐，也跟随你的习惯</p><h1>工作时，也能看到 Spotify 歌词。</h1><p class="lead">配合 Spotify 桌面客户端，在菜单栏、刘海附近或 Dock 上方跟随当前歌词；使用其他 Mac 应用时，也能随时看一眼。</p>
+      <div><p class="eyebrow">跟随音乐，也跟随你的习惯</p><h1>Mac 上用 Spotify 听歌，工作时也能看见歌词</h1><p class="lead">配合 Spotify 桌面客户端，在菜单栏、刘海附近或 Dock 上方跟随当前歌词；使用其他 Mac 应用时，也能随时看一眼。</p>
         <div class="actions"><a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">下载 Mac 版 <span aria-hidden="true">↗</span></a><a class="button button-quiet" href="#guide-content">查看使用说明</a></div>
-        <p class="fine">NotchMuse v0.8.5 · macOS 14+ · Apple 芯片</p>
+        <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple 芯片</p>
       </div>
-      <figure class="guide-figure"><div class="live-demo" data-demo><img class="demo-poster" src="/assets/media/notch-poster.webp" width="1920" height="1080" alt="NotchMuse 配合 Spotify 的真实录屏：歌词从顶部移动到 Dock 上方。"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source data-src="/assets/media/notch-demo.webm" type="video/webm"><source data-src="/assets/media/notch-demo.mp4" type="video/mp4"></video></div><figcaption>NotchMuse 配合 Spotify 的真实录屏：歌词从顶部移动到 Dock 上方。</figcaption></figure>
+      <figure class="guide-figure"><div class="live-demo" data-demo><img class="demo-poster" src="/assets/media/notch-poster.webp" width="1280" height="720" alt="NotchMuse 配合 Spotify 的真实录屏：歌词从顶部移动到 Dock 上方。"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"><source data-src="/assets/media/notch-demo.webm" type="video/webm"><source data-src="/assets/media/notch-demo.mp4" type="video/mp4"></video></div><figcaption>NotchMuse 配合 Spotify 的真实录屏：歌词从顶部移动到 Dock 上方。</figcaption></figure>
     </section>
     <div class="wrap"><p class="cross-os-banner"><span>正在使用 Windows？NotchMuse Windows 版同样提供点击穿透悬浮与任务栏歌词。</span><a href="/zh/windows/">查看 NotchMuse Windows 版 →</a></p></div>
     <div class="guide-layout wrap">
       <article id="guide-content" class="guide-content" tabindex="-1">
-        <section id="native" class="guide-section"><h2>先看看 Spotify 自带歌词</h2><p>如果你只想在 Spotify 内阅读歌词，可以先播放一首歌，再点击桌面客户端底部的歌词按钮。歌词是否可用，取决于歌曲和设备。</p><p>当你希望在写作、浏览网页或处理其他工作时继续看到歌词，NotchMuse 提供独立、紧凑的显示区域。它读取桌面播放器的播放信息，再通过第三方歌词服务匹配歌曲。</p></section><section id="setup" class="guide-section"><h2>设置 Spotify 悬浮歌词</h2><ol><li>安装 NotchMuse，在 Mac 上打开 Spotify 桌面客户端并播放歌曲。</li><li>打开 NotchMuse 设置，保留“自动检测”；如果同时运行多个播放器，也可以手动选择 Spotify。</li><li>macOS 请求权限时，允许 NotchMuse 通过“自动化”读取 Spotify 当前曲目和播放进度。</li><li>选择“刘海模式”显示浮层，再调整位置和宽度；希望只占菜单栏空间时，选择“菜单栏”。</li></ol><p>如果曾拒绝权限，可前往“系统设置”→“隐私与安全性”→“自动化”检查。菜单栏左侧布局还需要“辅助功能”权限，并非每种歌词位置都需要它。</p></section><section id="placement" class="guide-section"><h2>选择适合工作习惯的位置</h2><div class="guide-options"><div><h3>菜单栏</h3><p>让当前歌词留在屏幕顶部，尽量少占桌面空间。位置与权限说明见<a href="/zh/menu-bar-lyrics/">菜单栏歌词指南</a>。</p></div><div><h3>独立浮层</h3><p>在“刘海模式”中把歌词放在顶部或 Dock 上方，再调整宽度、颜色和背景。具体效果见<a href="/zh/macbook-notch-lyrics/">刘海与 Dock 歌词指南</a>。</p></div></div></section><section id="missing" class="guide-section"><h2>没有歌词或匹配不对时</h2><p>先确认歌曲正在 Mac 桌面客户端播放，且 NotchMuse 选择了正确的播放器。如果曲目信息不更新，检查“自动化”权限；如果曲目信息会更新，但不显示歌词，可以换一首歌，区分播放器读取问题和歌曲匹配缺失。</p><p>Spotify 自带歌词与 NotchMuse 使用的歌词服务彼此独立，一方有歌词不保证另一方也能匹配。悬浮歌词不能保证修复所有“Spotify 不显示歌词”的情况；本指南也不承诺支持 Spotify 网页播放器。</p></section>
-        <section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>它会替代 Spotify 吗？</summary><p>不会。音乐仍由 Spotify 播放，NotchMuse 负责额外的歌词显示。</p></details><details><summary>可以只在菜单栏显示吗？</summary><p>可以，在 NotchMuse 设置中选择“菜单栏”。左侧布局需要“辅助功能”权限。</p></details><details><summary>每首 Spotify 歌曲都有同步歌词吗？</summary><p>不保证。歌词覆盖与同步效果取决于歌词服务返回的匹配结果。</p></details></section>
+        <div class="guide-meta-bar"><span><strong>核验日期</strong>2026 年 12 月 7 日</span><span><strong>实测环境</strong>macOS 26.5.2 · Spotify 1.3.11.2657</span><span><strong>应用版本</strong>NotchMuse v0.9.1 (Build 111)</span></div>
+        <section id="native" class="guide-section"><h2>先看看 Spotify 自带歌词</h2><p>如果你只想在 Spotify 内阅读歌词，可以先播放一首歌，再点击桌面客户端底部的歌词按钮。歌词是否可用，取决于歌曲和设备。</p><p>当你希望在写作、浏览网页或处理其他工作时继续看到歌词，NotchMuse 提供独立、紧凑的显示区域。它读取桌面播放器的播放信息，再通过第三方歌词服务匹配歌曲。</p></section><section id="setup" class="guide-section"><h2>设置 Spotify 悬浮歌词</h2><ol><li>安装 NotchMuse，在 Mac 上打开 Spotify 桌面客户端并播放歌曲。</li><li>打开 NotchMuse 设置，保留“自动检测”；如果同时运行多个播放器，也可以手动选择 Spotify。</li><li>macOS 请求权限时，允许 NotchMuse 通过“自动化”读取 Spotify 当前曲目和播放进度。</li><li>选择“刘海模式”显示浮层，再调整位置和宽度；希望只占菜单栏空间时，选择“菜单栏”。</li></ol><p>如果曾拒绝权限，可前往“系统设置”→“隐私与安全性”→“自动化”检查。菜单栏左侧布局还需要“辅助功能”权限，并非每种歌词位置都需要它。</p></section><section id="comparison" class="guide-section"><h2>四种 Spotify 歌词显示方式怎么选</h2><div class="guide-table-scroll"><table><thead><tr><th>方式</th><th>显示区域</th><th>切窗可见性</th><th>点击穿透</th><th>翻译支持</th><th>macOS 权限</th></tr></thead><tbody><tr><th>Spotify 原生歌词</th><td>Spotify 窗口内</td><td>切到其他应用后不可见</td><td>不适用</td><td>仅限 Spotify 歌词目录</td><td>无需额外权限</td></tr><tr><th>悬浮 / 刘海浮层</th><td>顶部、刘海、Dock 上方或自由位置</td><td>普通窗口上方持续显示</td><td>锁定后可点击穿透</td><td>支持可用的双语歌词</td><td>自动化</td></tr><tr><th>菜单栏模式</th><td>右侧或左侧菜单栏</td><td>占用窄菜单栏区域</td><td>无需点击穿透</td><td>支持可用的翻译匹配</td><td>自动化，左侧布局另需辅助功能</td></tr><tr><th>双语歌词</th><td>浮层中的双行歌词</td><td>可在其他应用旁查看</td><td>沿用浮层控制</td><td>原文与译文成对显示</td><td>自动化</td></tr></tbody></table></div></section><section id="placement" class="guide-section"><h2>选择适合工作习惯的位置</h2><div class="guide-options"><div><h3>菜单栏</h3><p>让当前歌词留在屏幕顶部，尽量少占桌面空间。位置与权限说明见<a href="/zh/menu-bar-lyrics/">菜单栏歌词指南</a>。</p></div><div><h3>独立浮层</h3><p>在“刘海模式”中把歌词放在顶部或 Dock 上方，再调整宽度、颜色和背景。具体效果见<a href="/zh/floating-lyrics-mac/">桌面悬浮歌词指南</a>，也可以查看<a href="/zh/macbook-notch-lyrics/">刘海与 Dock 歌词指南</a>。</p></div></div></section><section id="missing" class="guide-section"><h2>没有歌词或匹配不对时</h2><p>先确认歌曲正在 Mac 桌面客户端播放，且 NotchMuse 选择了正确的播放器。如果曲目信息不更新，检查“自动化”权限；如果曲目信息会更新，但不显示歌词，可以换一首歌，区分播放器读取问题和歌曲匹配缺失。</p><p>Spotify 自带歌词与 NotchMuse 使用的歌词服务彼此独立，一方有歌词不保证另一方也能匹配。悬浮歌词不能保证修复所有“Spotify 不显示歌词”的情况；本指南也不承诺支持 Spotify 网页播放器。</p></section>
+        <section id="download" class="guide-section"><h2>下载 Mac 版</h2><p>提供 macOS 14+ Apple 芯片 DMG，免登录、免 Spotify 账号。应用通过 Sparkle 自动检查更新。下载后可用 <a href="https://dl.notchmuse.com/latest/SHA256SUMS.txt">SHA-256 校验文件（SHA256SUMS.txt）</a>核对文件。首次打开未公证版本时，macOS 可能显示确认提示，请在系统设置中允许打开。Windows 版请看 <a href="/zh/windows/">Windows 版下载页</a>。</p></section><section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>它会替代 Spotify 吗？</summary><p>不会。音乐仍由 Spotify 播放，NotchMuse 负责额外的歌词显示。</p></details><details><summary>可以只在菜单栏显示吗？</summary><p>可以，在 NotchMuse 设置中选择“菜单栏”。左侧布局需要“辅助功能”权限。</p></details><details><summary>每首 Spotify 歌曲都有同步歌词吗？</summary><p>不保证。歌词覆盖与同步效果取决于歌词服务返回的匹配结果。</p></details></section>
         
         
       </article>
-      <aside class="guide-toc" aria-label="本页目录"><p class="eyebrow">本页目录</p><a href="#native">先看看 Spotify 自带歌词</a><a href="#setup">设置 Spotify 悬浮歌词</a><a href="#placement">选择适合工作习惯的位置</a><a href="#missing">没有歌词或匹配不对时</a><a href="#questions">常见问题</a></aside>
+      <aside class="guide-toc" aria-label="本页目录"><p class="eyebrow">本页目录</p><a href="#native">先看看 Spotify 自带歌词</a><a href="#setup">设置 Spotify 悬浮歌词</a><a href="#comparison">四种 Spotify 歌词显示方式</a><a href="#placement">选择适合工作习惯的位置</a><a href="#missing">没有歌词或匹配不对时</a><a href="#download">下载 Mac 版</a><a href="#questions">常见问题</a></aside>
     </div>
-    <section class="section wrap guide-related" aria-labelledby="related-title"><p class="eyebrow">继续了解</p><h2 id="related-title">找到适合你的歌词显示方式。</h2><div class="guide-card-grid"><a class="guide-card" href="/zh/menu-bar-lyrics/"><h3>Mac 菜单栏歌词<span aria-hidden="true">↗</span></h3><p>了解位置、宽度与所需权限。</p></a><a class="guide-card" href="/zh/apple-music-desktop-lyrics-mac/"><h3>Apple Music 桌面歌词<span aria-hidden="true">↗</span></h3><p>比较原生歌词、MiniPlayer 与浮层。</p></a><a class="guide-card" href="/zh/macbook-notch-lyrics/"><h3>MacBook 刘海歌词<span aria-hidden="true">↗</span></h3><p>把歌词安排在顶部或 Dock 上方。</p></a><a class="guide-card" href="/zh/soda-music-lyrics-mac/"><h3>汽水音乐 Mac 桌面歌词<span aria-hidden="true">↗</span></h3><p>在刘海旁或顶部菜单栏实时显示汽水音乐歌词。</p></a></div></section>
-    <section class="closing"><div class="wrap"><p class="eyebrow">让音乐融入你的节奏</p><h2>在你的 Mac 上试试看。</h2><a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">下载 Mac 版 <span aria-hidden="true">↗</span></a><p class="fine">NotchMuse v0.8.5 · macOS 14+ · Apple 芯片</p></div></section>
+    <section class="section wrap guide-related" aria-labelledby="related-title"><p class="eyebrow">继续了解</p><h2 id="related-title">找到适合你的歌词显示方式。</h2><div class="guide-card-grid"><a class="guide-card" href="/zh/menu-bar-lyrics/"><h3>Mac 菜单栏歌词<span aria-hidden="true">↗</span></h3><p>了解位置、宽度与所需权限。</p></a><a class="guide-card" href="/zh/floating-lyrics-mac/"><h3>Mac 桌面悬浮歌词<span aria-hidden="true">↗</span></h3><p>自由摆放歌词并开启点击穿透。</p></a><a class="guide-card" href="/zh/macbook-notch-lyrics/"><h3>MacBook 刘海歌词<span aria-hidden="true">↗</span></h3><p>把歌词安排在顶部或 Dock 上方。</p></a><a class="guide-card" href="/zh/apple-music-desktop-lyrics-mac/"><h3>Apple Music 桌面歌词<span aria-hidden="true">↗</span></h3><p>比较原生歌词、MiniPlayer 与浮层。</p></a></div></section>
+    <section class="closing"><div class="wrap"><p class="eyebrow">让音乐融入你的节奏</p><h2>在你的 Mac 上试试看。</h2><a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">下载 Mac 版 <span aria-hidden="true">↗</span></a><p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple 芯片</p></div></section>
   </main>
   <footer class="site-footer wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="页脚导航"><a href="/zh/#guides">使用指南</a><a href="https://github.com/Xiye88/NotchMuse">GitHub</a><a href="/zh/#privacy">隐私</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button></nav><p>© NotchMuse · 让每一天的音乐体验更自在。</p></footer>
   <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
     <div><strong id="consent-title">允许官网统计吗？</strong><p>经你同意，Google Analytics 统计访问和下载按钮点击。选择不会影响应用或下载。<a href="/zh/#privacy">隐私说明</a></p></div>
     <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝统计</button><button type="button" class="button button-small" data-consent-accept>同意统计</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div>
   </aside>
-  <script src="/analytics.js?v=1" defer></script>
-  <script src="/showcase.js?v=1" defer></script>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/showcase.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
 </body>
 </html>

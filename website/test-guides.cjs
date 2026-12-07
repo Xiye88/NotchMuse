@@ -22,8 +22,23 @@ const urls = ['/', '/zh/', ...topics.flatMap(slug => [`/${slug}/`, `/zh/${slug}/
 const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
 const otherPages = new Set(['windows', 'compatible-players', 'lrc-tools', 'lyrics-downloader', 'lyrics-translator', 'song-finder-by-lyrics', 'lyrics-card-generator']
   .flatMap(slug => ['/' + slug + '/', '/zh/' + slug + '/']));
+const publishedGuidePages = [
+  { suffix: '/guides/', schemaType: 'CollectionPage' },
+  { suffix: '/guides/how-to-see-lyrics-on-spotify-desktop/', schemaType: 'Article' },
+  { suffix: '/guides/spotify-lyrics-not-showing/', schemaType: 'Article' },
+  { suffix: '/guides/how-to-keep-spotify-lyrics-on-screen/', schemaType: 'Article' },
+];
+const publishedGuidePaths = publishedGuidePages.map(page => page.suffix);
+const batch1ProductPaths = [
+  '/spotify-lyrics-mac/',
+  '/zh/spotify-lyrics-mac/',
+  '/windows/',
+  '/floating-lyrics-mac/',
+  '/menu-bar-lyrics/',
+];
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
-assert.deepEqual(sitemapPaths.filter(url => !otherPages.has(url)), urls);
+assert.equal(sitemapPaths.length, urls.length + otherPages.size + publishedGuidePaths.length);
+assert.deepEqual(sitemapPaths.filter(url => !otherPages.has(url)), [...urls, ...publishedGuidePaths]);
 const titles = new Set();
 const descriptions = new Set();
 for (const suffix of urls) {
@@ -75,6 +90,73 @@ for (const suffix of urls) {
       assert(text.includes(`id="${url.hash.slice(1)}"`), `Missing anchor ${suffix}: ${match[1]}`);
     }
   }
+}
+const websiteHtml = [];
+function collectHtmlFiles(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name === 'node_modules') continue;
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) collectHtmlFiles(entryPath);
+    else if (entry.isFile() && entry.name.endsWith('.html')) websiteHtml.push(entryPath);
+  }
+}
+collectHtmlFiles(__dirname);
+
+const legacySlug = 'spotify-taskbar-lyrics-windows';
+const llms = fs.readFileSync(path.join(__dirname, 'llms.txt'), 'utf8');
+assert.equal((llms.match(new RegExp(legacySlug, 'g')) || []).length, 0);
+for (const file of websiteHtml) {
+  const html = fs.readFileSync(file, 'utf8');
+  assert.equal((html.match(new RegExp(legacySlug, 'g')) || []).length, 0, `Legacy slug: ${file}`);
+}
+
+function readPage(suffix) {
+  return fs.readFileSync(path.join(__dirname, suffix, 'index.html'), 'utf8');
+}
+function assertGuideTocAnchors(suffix, html) {
+  for (const aside of html.matchAll(/<aside\b[^>]*class="[^"]*\bguide-toc\b[^"]*"[\s\S]*?<\/aside>/gi)) {
+    for (const link of aside[0].matchAll(/href="#([^"]+)"/g)) {
+      assert(html.includes(`id="${link[1]}"`), `Missing guide TOC anchor ${suffix}: #${link[1]}`);
+    }
+  }
+}
+function assertNoZhLinks(suffix, html) {
+  for (const match of html.matchAll(/<a\b[^>]*href="\/zh\/[^"]*"[^>]*>/gi)) {
+    assert(match[0].includes('id="language-toggle"'), `Unexpected EN/ZH link ${suffix}: ${match[0]}`);
+  }
+}
+
+for (const page of publishedGuidePages) {
+  const { suffix, schemaType } = page;
+  const html = readPage(suffix);
+  const schemas = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  assert.equal(schemas.filter(item => item['@type'] === 'BreadcrumbList').length, 1, `Breadcrumb schema: ${suffix}`);
+  assert.equal(schemas.filter(item => item['@type'] === schemaType).length, 1, `Page schema: ${suffix}`);
+  const canonical = `https://notchmuse.com${suffix}`;
+  const pageSchema = schemas.find(item => item['@type'] === schemaType);
+  assert.equal(pageSchema.url, canonical, `Page schema URL: ${suffix}`);
+  assert(html.includes(`<link rel="canonical" href="${canonical}">`), `Canonical: ${suffix}`);
+  assert(html.includes(`<meta property="og:title" content="`), `OG title: ${suffix}`);
+  assert(html.includes(`<meta property="og:description" content="`), `OG description: ${suffix}`);
+  assert(html.includes(`<meta property="og:url" content="${canonical}">`), `OG URL: ${suffix}`);
+  assertGuideTocAnchors(suffix, html);
+  const guideNavLink = '<a href="/guides/" aria-current="page">';
+  assert.equal(html.includes(guideNavLink), suffix === '/guides/', `Header guide navigation: ${suffix}`);
+}
+
+for (const suffix of batch1ProductPaths) {
+  assertGuideTocAnchors(suffix, readPage(suffix));
+}
+
+assert(!/href="\/guides(?:\/|")/i.test(readPage('/zh/spotify-lyrics-mac/')), 'ZH product page contains guide links');
+for (const suffix of [
+  '/windows/',
+  '/floating-lyrics-mac/',
+  '/menu-bar-lyrics/',
+  '/spotify-lyrics-mac/',
+  ...publishedGuidePaths,
+]) {
+  assertNoZhLinks(suffix, readPage(suffix));
 }
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH } : { channel: 'chrome' }) });
@@ -169,6 +251,50 @@ for (const suffix of urls) {
       await page.waitForURL(base + target);
       assert.equal(await page.locator('html').getAttribute('lang'), target.startsWith('/zh/') ? 'zh-Hans' : 'en');
     }
+    const guideRuntimePaths = ['/windows/', ...publishedGuidePaths];
+    const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 1000 } });
+    await context.route('**/*', async route => {
+      const requestUrl = new URL(route.request().url());
+      if (requestUrl.origin === new URL(base).origin) return route.continue();
+      if (route.request().resourceType() === 'document') return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body></body></html>' });
+      if (route.request().resourceType() === 'stylesheet') return route.fulfill({ status: 200, contentType: 'text/css', body: '' });
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
+    });
+    const guidePage = await context.newPage();
+    const guideErrors = [];
+    guidePage.on('pageerror', error => guideErrors.push(error.message));
+
+    for (const suffix of guideRuntimePaths) {
+      guideErrors.length = 0;
+      const response = await guidePage.goto(base + suffix, { waitUntil: 'networkidle' });
+      assert.equal(response.status(), 200, `HTTP status: ${suffix}`);
+      assert.deepEqual(guideErrors, [], `Page errors: ${suffix}`);
+      assert.equal(await guidePage.locator('h1').count(), 1, `Single h1: ${suffix}`);
+      assert(await guidePage.locator('img:not([loading="lazy"]):visible').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)), `Visible images: ${suffix}`);
+      for (const width of [360, 1440]) {
+        await guidePage.setViewportSize({ width, height: 1000 });
+        await guidePage.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        assert(await guidePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Overflow: ${suffix} ${width}`);
+        if (output && suffix === '/guides/' && width === 1440) await guidePage.screenshot({ path: path.join(output, 'guides-hub-desktop.png'), fullPage: true });
+        if (output && suffix === '/guides/' && width === 360) await guidePage.screenshot({ path: path.join(output, 'guides-hub-mobile.png'), fullPage: true });
+        if (output && suffix === '/guides/how-to-see-lyrics-on-spotify-desktop/' && width === 1440) await guidePage.screenshot({ path: path.join(output, 'guide-spotify-desktop.png'), fullPage: true });
+        if (output && suffix === '/windows/' && width === 1440) await guidePage.screenshot({ path: path.join(output, 'windows-desktop.png'), fullPage: true });
+      }
+    }
+
+    await guidePage.goto(base + '/guides/', { waitUntil: 'networkidle' });
+    await guidePage.locator('[data-guide-filter="other"]').click();
+    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 0);
+    assert.equal(await guidePage.locator('.bencho-count').textContent(), '0');
+    assert.equal(await guidePage.locator('[data-guide-empty-state]').getAttribute('hidden'), null);
+    await guidePage.locator('[data-guide-filter="spotify"]').click();
+    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 3);
+    assert.equal(await guidePage.locator('.bencho-count').textContent(), '3');
+    await guidePage.locator('[data-guide-filter="all"]').click();
+    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 3);
+    assert(await guidePage.locator('[data-guide-empty-state]').isHidden());
+    await context.close();
+    console.log('PASS: Batch 1 guides & product pages');
     await noJS.close();
     console.log('PASS: ' + urls.length + ' pages readable with JavaScript disabled; metadata, download links, internal links, schemas and sitemap valid');
   } finally { await browser.close(); }

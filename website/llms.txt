@@ -1,13 +1,13 @@
 # NotchMuse
 
-> NotchMuse is a free, lightweight native desktop lyrics app for macOS (Swift/AppKit) and Windows (Preview Coming Soon) that displays live synced lyrics around the MacBook notch, in the menu bar / taskbar, or as a click-through floating desktop overlay across 36+ music players. No account or login is required.
+> NotchMuse is a free, lightweight native desktop lyrics app for macOS (Swift/AppKit) and Windows that displays live synced lyrics around the MacBook notch, in the menu bar / taskbar, or as a click-through floating desktop overlay across 36+ music players. No account or login is required.
 
 ## Core Facts
 
 - **Price & Account**: Free to download and use; no account or login required.
 - **Platforms & Requirements**:
-  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest stable v0.8.5 Build 83).
-  - **Windows**: Windows 11 / Windows 10 (64-bit), target installer < 30 MB (Preview Coming Soon).
+  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest stable v0.9.1 Build 111).
+  - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.1 Installer (.exe) and Portable (.zip).
 - **Supported Players (36+)**: Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music, Soda Music, Kugou, Kuwo, Migu, Bodian, Qianqian, LX Music, YesPlayMusic, AlgerMusicPlayer, Listen 1, SPlayer, TIDAL, Qobuz, Amazon Music, Deezer, Cider, Plexamp, Roon, foobar2000, MusicBee, Audirvana, Swinsian, VOX, Pine Player, Cog, Feishin, Supersonic, SoundCloud, Bandcamp, browser web players, plus manual-only IINA, VLC, and Bilibili.
 - **Display Modes**:
   - **Notch Mode (macOS)**: Dynamic Island–style synced lyrics around the MacBook notch or positioned above the Dock.
@@ -37,6 +37,13 @@
 - [NetEase Cloud Music Lyrics for Mac](https://notchmuse.com/netease-cloud-music-lyrics-mac/): Synced desktop and menu bar lyrics for the NetEase Cloud Music Mac desktop app.
 - [QQ Music Lyrics for Mac](https://notchmuse.com/qq-music-lyrics-mac/): Synced lyrics for the QQ Music Mac desktop app via macOS Now Playing.
 - [Soda Music Lyrics for Mac](https://notchmuse.com/soda-music-lyrics-mac/): Synced lyrics for the Soda Music Mac desktop app in Notch or Status Bar Mode.
+
+## Guides
+
+- [Spotify desktop lyrics guides](https://notchmuse.com/guides/)
+- [How to See Lyrics on Spotify Desktop and Web](https://notchmuse.com/guides/how-to-see-lyrics-on-spotify-desktop/)
+- [Spotify Lyrics Not Showing? How to Check What’s Wrong](https://notchmuse.com/guides/spotify-lyrics-not-showing/)
+- [How to Keep Spotify Lyrics Visible While You Work](https://notchmuse.com/guides/how-to-keep-spotify-lyrics-on-screen/)
 
 ## Simplified Chinese Pages (简体中文)
 

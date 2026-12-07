@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Issue #1 & #2 Batch 1 SEO Release — 2026-12-07
+
+- **BATCH 1 COMPLETED (`feat/seo-guides-batch1`, `Refs #1`, `Refs #2`)**: Built `/guides/` hub + 3 published EN guides, kept Windows Taskbar troubleshooting guide as unpublished draft in `docs/drafts/guides/spotify-taskbar-lyrics-windows.html` pending Win 10/recovery recordings, and updated the 5 Batch 1 product pages (`/spotify-lyrics-mac/`, `/zh/spotify-lyrics-mac/`, `/windows/`, `/floating-lyrics-mac/`, `/menu-bar-lyrics/`), `sitemap.xml`, `llms.txt`, and `website/test-guides.cjs`. `test-language.cjs`, `test-guides.cjs`, `test-analytics.cjs`, `test-showcase.cjs`, and `git diff --check` all passed. Issues #1 & #2 remain open for multi-monitor/Win 10 verification and Batch 2/3.
+
 ## VPS download compatibility — 2026-12-05
 
 **Verified locally.** Release path, legacy Windows redirect, and disconnect handling passed all 39 VPS unit tests. [Handoff](PROJECT_HANDOFF.md#vps-download-compatibility--2026-12-05)

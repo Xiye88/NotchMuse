@@ -1,5 +1,14 @@
 # NotchMuse Current Handoff
 
+## Issue #1 & #2 Batch 1 SEO Release — 2026-12-07
+
+Implemented on branch `feat/seo-guides-batch1` (branched from `main` at `3e1c0ba`) in `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1`, keeping `MenuBarLyrics/` and `NotchMuseWindows/` completely untouched.
+
+- **Issue #1 Batch 1 (Guides Hub & First 3 Published Guides)**: Built `/guides/` (`website/guides/index.html` with Bencho category filters/count/empty state in `bencho-ux.css`/`bencho-ux.js` and `guides.css`), plus three published English guide articles (`/guides/how-to-see-lyrics-on-spotify-desktop/`, `/guides/spotify-lyrics-not-showing/`, `/guides/how-to-keep-spotify-lyrics-on-screen/`), stamped with verified `2026-12-07` `macOS 26.5.2` / `Spotify 1.3.11.2657` / `NotchMuse v0.9.1 (Build 111)` checks and `2026-11-28` Win11 capture scope (single-display regular multitasking only; external second monitor and full-screen app Spaces omitted pending hardware tests).
+- **Held as Unpublished Draft**: `docs/drafts/guides/spotify-taskbar-lyrics-windows.html` is NOT published in `website/`, `sitemap.xml`, `llms.txt`, `/guides/`, or `/windows/` pending live Windows 10 left-aligned taskbar and fresh Win 10/11 v0.9.1 recovery screen recordings.
+- **Issue #2 Batch 1 (5 Product Pages + Hub Wiring)**: Updated `/spotify-lyrics-mac/`, `/zh/spotify-lyrics-mac/` (strictly ZH links, zero `/guides/` exposure), `/windows/`, `/floating-lyrics-mac/`, `/menu-bar-lyrics/`, `website/index.html`, `website/sitemap.xml`, and `website/llms.txt` to v0.9.1 with comparison tables, verified metadata bars, bidirectional EN guide links, and extended `website/test-guides.cjs`.
+- **Verification**: `test-language.cjs`, `test-guides.cjs` (11 EN/ZH product topics + Batch 1 guides & `/windows/` + 24 JS-disabled pages), `test-analytics.cjs`, `test-showcase.cjs`, and `git diff --check` all exited `0` against local Chrome with production CSP headers. Pending verification: external multi-monitor & full-screen macOS tests, live Windows 10/11 taskbar troubleshooting recordings, and Batch 2/3 items on Issues #1 & #2 (`Refs #1`, `Refs #2`; Issues remain open).
+
 ## VPS download compatibility — 2026-12-05
 
 Local maintenance verified on `main` at `18dd978` for v0.9.1 / macOS Build 111. The VPS defaults to `/opt/notchmuse-site/current`, redirects the legacy Windows latest URL to Setup when the requested file is absent, and suppresses broken-pipe and connection-reset tracebacks. All 39 VPS unit tests passed. The crash-ingest tests emit the same Python 3.14 resource warnings at the base commit. No implementation blockers. Next phase is release-thread review.

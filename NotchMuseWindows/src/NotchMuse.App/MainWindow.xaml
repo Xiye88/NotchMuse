@@ -358,23 +358,18 @@
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource TextPrimaryBrush}"
                                                TextTrimming="CharacterEllipsis"/>
-                                    <DockPanel Margin="0,2,0,0">
-                                        <Button x:Name="SwitchLyricsButton"
-                                                DockPanel.Dock="Right" Content="换词 ▾" Visibility="Collapsed"
-                                                Click="OnSwitchLyricsClick" FontSize="10.5" Padding="6,1"
-                                                Margin="6,0,0,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                         <TextBlock x:Name="DockTimeText"
                                                    Text="00:00 / 00:00"
-                                                   FontSize="11" VerticalAlignment="Center"
+                                                   FontSize="11"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                                         <TextBlock x:Name="DockSourceTag"
                                                    Text=""
-                                                   FontSize="10.5" VerticalAlignment="Center"
+                                                   FontSize="10.5"
                                                    Margin="8,0,0,0"
                                                    Foreground="{DynamicResource AccentBrush}"
-                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                                                    TextTrimming="CharacterEllipsis"/>
-                                    </DockPanel>
+                                    </StackPanel>
                                 </StackPanel>
 
                                 <!-- Center: Prev + Soda Frosted Pill Play/Pause + Next -->
@@ -727,20 +722,9 @@
                         <Grid Margin="0,0,0,16">
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock x:Name="PlayerSourceLabel" Text="音乐播放器" FontSize="13.5" FontWeight="Medium"/>
-                                <TextBlock x:Name="PlayerSourceDesc" Text="自动覆盖 36+ 播放器与网页端；支持网易云/酷狗桌面端兼容识别" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                                <TextBlock x:Name="PlayerSourceDesc" Text="自动覆盖 36+ 主流及开源播放器与浏览器网页端" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
                             <ComboBox x:Name="PlayerSourceCombo" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="220" SelectionChanged="OnPlayerSourceChanged"/>
-                        </Grid>
-
-                        <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,0,0,16"/>
-
-                        <!-- Playback & Lyrics Diagnostics -->
-                        <Grid Margin="0,0,0,16">
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <TextBlock x:Name="DiagnosticsLabel" Text="播放与歌词诊断" FontSize="13.5" FontWeight="Medium"/>
-                                <TextBlock x:Name="DiagnosticsDesc" Text="复制当前播放器会话、窗口兼容识别与 6 源歌词匹配详情，便于排查问题" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button x:Name="CopyDiagnosticsButton" Content="复制播放诊断" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="14,7" Click="OnCopyDiagnosticsClick"/>
                         </Grid>
 
                         <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,0,0,16"/>

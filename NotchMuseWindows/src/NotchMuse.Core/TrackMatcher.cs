@@ -107,19 +107,9 @@ public static partial class TrackMatcher
             target.Contains(ArtistKey(parts[1] + " " + parts[0]));
     }
 
-    public static bool AllowsArtistlessLookup(Track track) =>
-        string.IsNullOrWhiteSpace(track.Artist) &&
-        !track.EstimatedTimeline &&
-        double.IsFinite(track.Duration) &&
-        track.Duration >= 30 &&
-        ParseTitle(track.Title).Name.Length >= 2 &&
-        !LyricsSelection.IsExplicitInstrumental(track.Title);
-
     public static string? IdentityRejection(Track track, string title, string artist, string? album, double? duration = null)
     {
-        var delta = duration.HasValue && double.IsFinite(track.Duration) && track.Duration > 0
-            ? Math.Abs(track.Duration - duration.Value)
-            : (double?)null;
+        var delta = duration.HasValue ? Math.Abs(track.Duration - duration.Value) : (double?)null;
         var a = ParseTitle(track.Title); var b = ParseTitle(title);
         if (a.Name != b.Name && delta is <= 3 && !a.Versions.Contains("cover") && !b.Versions.Contains("cover"))
         {
@@ -136,15 +126,8 @@ public static partial class TrackMatcher
         if (andParts.Length > 1 && andParts.All(source.Contains)) candidate = andParts.ToHashSet();
         var subset = source.Count == 1 && candidate.Count >= 2 && source.IsSubsetOf(candidate)
             || track.IsMusicVideo && candidate.Count == 1 && source.Count >= 2 && candidate.IsSubsetOf(source);
-        if (source.Count == 0 && AllowsArtistlessLookup(track))
-        {
-            if (delta is not <= 2.0 || candidate.Count == 0 ||
-                LyricsSelection.IsExplicitInstrumental(title))
-                return "artist_mismatch";
-        }
-        else if (source.Count == 0 || !source.SetEquals(candidate) && !subset &&
-                 !InvertedArtistMatches(artist, source) && !InvertedArtistMatches(track.Artist, candidate))
-            return "artist_mismatch";
+        if (source.Count == 0 || !source.SetEquals(candidate) && !subset &&
+            !InvertedArtistMatches(artist, source) && !InvertedArtistMatches(track.Artist, candidate)) return "artist_mismatch";
         if (!string.IsNullOrWhiteSpace(track.Album) && album is not null &&
             !VersionsCompatible(ParseTitle(track.Title + " " + track.Album).Versions, ParseTitle(title + " " + album).Versions, delta))
             return "album_version_mismatch";
@@ -164,22 +147,6 @@ public static partial class TrackMatcher
 
     public static int Score(Track track, string title, string artist, double duration)
     {
-        var artistlessDelta = double.IsFinite(track.Duration) && double.IsFinite(duration)
-            ? Math.Abs(track.Duration - duration)
-            : double.PositiveInfinity;
-
-        if (AllowsArtistlessLookup(track) && artistlessDelta <= 2.0 &&
-            IdentityRejection(track, title, artist, null, duration) is null)
-            return 55 + 27 + (artistlessDelta <= 1.0 ? 15 : 11);
-
-        if (track.EstimatedTimeline && (!double.IsFinite(track.Duration) || track.Duration <= 0) &&
-            double.IsFinite(duration) && duration >= 15 &&
-            IdentityRejection(track, title, artist, null, null) is null)
-        {
-            var exactArtistMatch = ArtistGroup(track.Artist).SetEquals(ArtistGroup(artist));
-            return 55 + (exactArtistMatch ? 30 : 27) + 11;
-        }
-
         if (!double.IsFinite(duration) || duration <= 0 || !double.IsFinite(track.Duration) || track.Duration <= 0 ||
             Math.Abs(track.Duration - duration) > (track.IsMusicVideo ? 22 : 5) || IdentityRejection(track, title, artist, null, duration) is not null) return 0;
         var source = ArtistGroup(track.Artist + "," + string.Join(',', Collaborators(track.Title)));

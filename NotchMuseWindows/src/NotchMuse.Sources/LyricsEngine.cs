@@ -3,13 +3,11 @@ using NotchMuse.Core;
 
 namespace NotchMuse.Sources;
 
-public sealed record EngineResult(SelectionDecision Decision, IReadOnlyList<SourceResult> Sources, bool Cached = false,
-    IReadOnlyList<LyricsCandidate>? Candidates = null);
+public sealed record EngineResult(SelectionDecision Decision, IReadOnlyList<SourceResult> Sources, bool Cached = false);
 
 public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
 {
-    private static readonly string[] DomesticProviders = ["NetEase", "QQ", "Kugou"];
-    private readonly Dictionary<(Track Track, bool AllowBestEffortFallback), (DateTimeOffset Expires, EngineResult Result)> cache = new();
+    private readonly Dictionary<Track, (DateTimeOffset Expires, EngineResult Result)> cache = new();
     private readonly object cacheLock = new();
 
     public static LyricsEngine Create(HttpClient client) =>
@@ -29,31 +27,28 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
     private static bool IsTransientError(SourceResult r) =>
         r.Status == "error" && r.Error is "request_timeout" or "network_or_tls_failure";
 
-    public async Task<EngineResult> FindAsync(Track track, CancellationToken ct, bool force = false,
-        bool allowBestEffortFallback = false)
+    public async Task<EngineResult> FindAsync(Track track, CancellationToken ct, bool force = false)
     {
         if (LyricsSelection.IsExplicitInstrumental(track.Title))
         {
             ct.ThrowIfCancellationRequested();
-            return new(LyricsSelection.Select([], track), [], Candidates: []);
+            return new(LyricsSelection.Select([], track), []);
         }
         if (track.LyricsLookup is { } lookup)
             track = track with { Title = lookup.Title, Artist = lookup.Artist, LyricsLookup = null };
-        var cacheKey = (track, allowBestEffortFallback);
         lock (cacheLock)
-            if (!force && cache.TryGetValue(cacheKey, out var hit) && hit.Expires > DateTimeOffset.UtcNow)
+            if (!force && cache.TryGetValue(track, out var hit) && hit.Expires > DateTimeOffset.UtcNow)
                 return hit.Result with { Cached = true };
 
         var directSources = sources.Where(s => s.Name != "LRCMux").ToArray();
-        var muxSource = track.Duration > 0 ? sources.FirstOrDefault(s => s.Name == "LRCMux") : null;
+        var muxSource = sources.FirstOrDefault(s => s.Name == "LRCMux");
         var results = new List<SourceResult>(sources.Count);
 
         using var roundCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var pending = directSources.ToDictionary(s => Fetch(s, track, roundCts.Token, allowBestEffortFallback), s => s);
+        var pending = directSources.ToDictionary(s => Fetch(s, track, roundCts.Token), s => s);
         var hasNetEase = directSources.Any(s => s.Name == "NetEase");
         var netEaseDone = !hasNetEase;
         DateTimeOffset? consensusReadyAt = null;
-        DateTimeOffset? domesticGraceEndsAt = null;
         SelectionDecision decision = new(null, "no_verified_candidate", new Dictionary<string, string>());
 
         // Progressive early-exit consensus loop:
@@ -61,11 +56,9 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
         while (pending.Count > 0)
         {
             Task<SourceResult> completed;
-            var graceEndsAt = allowBestEffortFallback ? domesticGraceEndsAt
-                : !netEaseDone ? consensusReadyAt?.AddMilliseconds(600) : null;
-            if (graceEndsAt.HasValue)
+            if (consensusReadyAt.HasValue && !netEaseDone)
             {
-                var remainingGrace = graceEndsAt.Value - DateTimeOffset.UtcNow;
+                var remainingGrace = consensusReadyAt.Value.AddMilliseconds(600) - DateTimeOffset.UtcNow;
                 if (remainingGrace <= TimeSpan.Zero) break;
                 var graceDelay = Task.Delay(remainingGrace, ct);
                 var winnerTask = await Task.WhenAny(pending.Keys.Cast<Task>().Append(graceDelay)).ConfigureAwait(false);
@@ -95,15 +88,6 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
                 if (noHigherTierPossible) break;
             }
 
-            if (allowBestEffortFallback)
-            {
-                if (domesticGraceEndsAt is null && DomesticProviders.All(provider => results.Any(r => r.Provider == provider)) &&
-                    arrivedCandidates.Any(c => c.Document.Normalized.Count > 0 &&
-                        BestEffortLyricsMatcher.Score(track, c, requireLyrics: true) >= 85))
-                    domesticGraceEndsAt = DateTimeOffset.UtcNow.AddMilliseconds(400);
-                continue;
-            }
-
             // Fast-exit B: 2+ independent direct timed sources already agree with zero conflict!
             var validDirect = arrivedCandidates.Where(c =>
                 c.Provider != "LRCMux" && c.Evidence == LyricsEvidence.TimedLyrics &&
@@ -130,17 +114,17 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
         decision = LyricsSelection.Select(collectedCandidates, track);
 
         // Recovery pass: if no winner yet (and NOT confirmed instrumental), retry transient direct timeouts in parallel with LRCMux
-        if (decision.Winner is null && decision.Reason != "instrumental_recording" && domesticGraceEndsAt is null)
+        if (decision.Winner is null && decision.Reason != "instrumental_recording")
         {
             var retryTasks = new List<Task<SourceResult>>();
             var failedProviders = results.Where(IsTransientError).Select(r => r.Provider).ToHashSet(StringComparer.Ordinal);
             foreach (var src in directSources.Where(s => failedProviders.Contains(s.Name)))
             {
-                retryTasks.Add(Fetch(src, track, ct, allowBestEffortFallback));
+                retryTasks.Add(Fetch(src, track, ct));
             }
             if (muxSource is not null)
             {
-                retryTasks.Add(Fetch(muxSource, track, ct, allowBestEffortFallback));
+                retryTasks.Add(Fetch(muxSource, track, ct));
             }
 
             if (retryTasks.Count > 0)
@@ -154,44 +138,32 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
                         results.Add(r);
                     }
                 }
-                collectedCandidates = results.Where(r => r.Candidate is not null).Select(r => r.Candidate!).ToList();
-                decision = LyricsSelection.Select(collectedCandidates, track);
+                decision = LyricsSelection.Select(results.Where(r => r.Candidate is not null).Select(r => r.Candidate!), track);
             }
         }
 
-        if (allowBestEffortFallback && decision.Winner is null && decision.Reason != "instrumental_recording" &&
-            BestEffortLyricsMatcher.SelectBest(track, collectedCandidates, minScore: 60, requireLyrics: true) is { } best)
-            decision = new(best, "best_effort_selected", decision.Rejected);
-
         ct.ThrowIfCancellationRequested();
-        var candidates = collectedCandidates
-            .Where(c => c.Evidence != LyricsEvidence.Instrumental && c.Document.Normalized.Count > 0)
-            .OrderByDescending(c => BestEffortLyricsMatcher.Score(track, c, requireLyrics: true))
-            .DistinctBy(c => (c.Provider, c.Id))
-            .ToArray();
-        var result = new EngineResult(decision, results, Candidates: candidates);
+        var result = new EngineResult(decision, results);
         // Never cache transient network errors as a no-lyrics result.
         if (decision.Winner is not null || decision.Reason == "instrumental_recording" || results.All(r => r.Status != "error"))
         {
             lock (cacheLock)
             {
                 if (cache.Count >= 64) cache.Remove(cache.MinBy(kv => kv.Value.Expires).Key);
-                cache[cacheKey] = (DateTimeOffset.UtcNow.AddMinutes(decision.Winner is null ? 1 : 30), result);
+                cache[track] = (DateTimeOffset.UtcNow.AddMinutes(decision.Winner is null ? 1 : 30), result);
             }
         }
         return result;
     }
 
-    private static async Task<SourceResult> Fetch(ILyricsSource source, Track track, CancellationToken ct, bool allowBestEffortFallback)
+    private static async Task<SourceResult> Fetch(ILyricsSource source, Track track, CancellationToken ct)
     {
         var clock = Stopwatch.StartNew();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(SourceTimeout(source.Name));
         try
         {
-            var candidate = await (allowBestEffortFallback && source is HttpLyricsSource httpSource
-                ? httpSource.FetchBestEffortAsync(track, timeout.Token)
-                : source.FetchAsync(track, timeout.Token)).ConfigureAwait(false);
+            var candidate = await source.FetchAsync(track, timeout.Token).ConfigureAwait(false);
             return new(source.Name, candidate, candidate is null ? "no_candidate" : "candidate", ElapsedMs: clock.Elapsed.TotalMilliseconds);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

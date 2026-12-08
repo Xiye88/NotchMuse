@@ -65,8 +65,6 @@ public partial class MainWindow : Window
     private PlaybackSnapshot? snapshot;
     private string? lastPlayingAppId;
     private LyricsCandidate? activeCandidate;
-    private IReadOnlyList<LyricsCandidate> availableCandidates = [];
-    private readonly Dictionary<string, (string Provider, string? Id)> manualCandidateOverrides = new(StringComparer.Ordinal);
     private IReadOnlyList<LyricLine> normalizedLines = [];
     private int activeLineIndex = -1;
     private string activePage = "Lyrics";
@@ -74,8 +72,6 @@ public partial class MainWindow : Window
     private AnnouncementInfo activeAnnouncement = UpdateService.FallbackAnnouncement;
     private ReleaseInfo? availableUpdate;
     private double lastMatchedTrackDuration;
-    private double? adoptedCandidateDuration;
-    private string lastLookupDiagnostics = "none";
     private HwndSource? hwndSource;
     private IntPtr windowHandle;
     private bool initializing = true;
@@ -1197,9 +1193,7 @@ public partial class MainWindow : Window
     private async void UpdateTrack(PlaybackSnapshot? value)
     {
         if (closed) return;
-        var previousKey = snapshot is null ? null : LyricsTrackKey(snapshot.Track);
-        var wasEstimated = snapshot?.IsEstimatedTimeline;
-        var nextKey = value is null ? null : LyricsTrackKey(value.Track);
+        var previousKey = snapshot is null ? "" : $"{snapshot.Track.Title}|{snapshot.Track.Artist}";
         snapshot = value;
         if (value is { Playing: true } && value.AppId != lastPlayingAppId)
         {
@@ -1213,23 +1207,8 @@ public partial class MainWindow : Window
         }
         UpdateTrackChrome(value);
 
-        if (nextKey != previousKey || value is null)
-        {
-            Interlocked.Increment(ref seekGeneration);
-            optimisticSeekHoldUntil = DateTimeOffset.MinValue;
-            lookupCts?.Cancel();
-            lookupCts?.Dispose();
-            lookupCts = null;
-            lastLookupDiagnostics = "none";
-            availableCandidates = [];
-            if (SwitchLyricsButton.ContextMenu is { } menu) menu.IsOpen = false;
-            SwitchLyricsButton.Visibility = Visibility.Collapsed;
-            DockSourceTag.Text = "";
-        }
-
         if (value is null)
         {
-            adoptedCandidateDuration = null;
             if (settings.StopBehavior == PlayerStopBehavior.Hide)
             {
                 activeCandidate = null;
@@ -1239,160 +1218,57 @@ public partial class MainWindow : Window
             return;
         }
 
+        var nextKey = $"{value.Track.Title}|{value.Track.Artist}";
         var hasValidDuration = double.IsFinite(value.Track.Duration) && value.Track.Duration > 1.0;
-        if (nextKey != previousKey)
-        {
-            adoptedCandidateDuration = null;
-            activeCandidate = null;
-            normalizedLines = [];
-            activeLineIndex = -1;
-            lastMatchedTrackDuration = 0;
-            RebuildLyricsLines();
-        }
-
-        if (nextKey == previousKey)
-        {
-            if (activeCandidate is not null)
-            {
-                if (wasEstimated != value.IsEstimatedTimeline) UpdateLyricsSourceTag();
-                return;
-            }
-            if ((lastMatchedTrackDuration > 1.0 && hasValidDuration) || (lookupCts is not null && !hasValidDuration)) return;
-        }
-        if (!hasValidDuration && !value.IsEstimatedTimeline)
+        if (nextKey == previousKey && (activeCandidate is not null || (lastMatchedTrackDuration > 1.0 && hasValidDuration))) return;
+        if (!hasValidDuration)
         {
             // SMTC often emits MediaPropertiesChanged with Duration=0 right before TimelinePropertiesChanged arrives.
             // Wait briefly for the real duration instead of wasting a rejected lookup!
             DockSourceTag.Text = settings.EnglishLanguage ? "Syncing timeline…" : "等待播放时长…";
             return;
         }
-        if (hasValidDuration)
-            lastMatchedTrackDuration = value.Track.Duration;
+        lastMatchedTrackDuration = value.Track.Duration;
 
         lookupCts?.Cancel();
         lookupCts?.Dispose();
-        var lookup = lookupCts = new CancellationTokenSource();
-        var ct = lookup.Token;
+        lookupCts = new CancellationTokenSource();
+        var ct = lookupCts.Token;
 
         DockSourceTag.Text = settings.EnglishLanguage ? "Matching lyrics…" : "正在匹配歌词…";
         var started = Stopwatch.GetTimestamp();
         try
         {
-            if (normalizedLines.Count == 0)
-            {
-                var matchingText = $"{value.Track.Title} · {(settings.EnglishLanguage ? "Matching lyrics…" : "正在匹配歌词…")}";
-                taskbarOverlay.UpdateLyric(matchingText, null, 0, false);
-                floatingOverlay.UpdateLyric(matchingText, null, 0, false);
-            }
+            var result = await engine.FindAsync(value.Track, ct);
+            if (ct.IsCancellationRequested || closed) return;
 
-            var result = await engine.FindAsync(value.Track, ct, allowBestEffortFallback: true);
-            if (ct.IsCancellationRequested || closed || snapshot is not { } current) return;
-
-            lastLookupDiagnostics = string.Join(
-                Environment.NewLine,
-                result.Sources.Select(source =>
-                    $"{source.Provider}: {source.Status} ({source.Error ?? "none"}), {source.ElapsedMs:0} ms")
-                .Concat([
-                    $"Decision.Reason: {result.Decision.Reason}",
-                    $"Decision.Rejected: {string.Join("; ", result.Decision.Rejected.Select(pair => $"{pair.Key}={pair.Value}"))}"
-                ]));
-
-            availableCandidates = result.Candidates ?? [];
-            SwitchLyricsButton.Visibility = availableCandidates.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-            var candidate = result.Decision.Winner;
-            if (result.Decision.Reason != "instrumental_recording" &&
-                manualCandidateOverrides.TryGetValue(LyricsTrackKey(current.Track), out var preferred) &&
-                (candidate is null || (candidate.Provider, candidate.Id) != preferred))
-                candidate = availableCandidates.FirstOrDefault(c => (c.Provider, c.Id) == preferred) ?? candidate;
-
+            activeCandidate = result.Decision.Winner;
             var outcome = result.Decision.Reason == "instrumental_recording" ? "instrumental"
-                : candidate is null ? "miss" : "hit";
+                : activeCandidate is null ? "miss" : "hit";
             Capture("lyrics_match_result", new()
             {
                 ["outcome"] = outcome,
-                ["provider"] = candidate?.Provider ?? "none",
+                ["provider"] = activeCandidate?.Provider ?? "none",
                 ["latency_ms"] = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds
             });
-            ApplyLyricsCandidate(candidate, current);
+            normalizedLines = activeCandidate?.Document.Normalized ?? [];
+            activeLineIndex = -1;
+
+            if (activeCandidate is not null)
+            {
+                DockSourceTag.Text = $"{activeCandidate.Provider}";
+                DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {(settings.EnglishLanguage ? "Lyrics synced" : "歌词已同步")}";
+            }
+            else
+            {
+                DockSourceTag.Text = "";
+                DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {(settings.EnglishLanguage ? "Instrumental / No synced lyrics" : "暂无同步歌词")}";
+            }
+
+            RebuildLyricsLines();
+            RefreshPreviewCards();
         }
         catch (OperationCanceledException) { }
-        finally
-        {
-            if (lookupCts == lookup)
-            {
-                lookupCts = null;
-                lookup.Dispose();
-            }
-        }
-    }
-
-    private static string LyricsTrackKey(Track track) => $"{track.Title}|{track.Artist}";
-
-    private void ApplyLyricsCandidate(LyricsCandidate? candidate, PlaybackSnapshot value)
-    {
-        activeCandidate = candidate;
-        adoptedCandidateDuration = value.Track.Duration <= 0 && candidate is { Duration: > 0 } ? candidate.Duration : null;
-        normalizedLines = candidate?.Document.Normalized ?? [];
-        activeLineIndex = -1;
-        UpdateLyricsSourceTag();
-
-        var displayTrack = string.IsNullOrWhiteSpace(value.Track.Artist)
-            ? value.Track.Title
-            : $"{value.Track.Title} — {value.Track.Artist}";
-        var status = candidate is not null
-            ? (settings.EnglishLanguage ? "Lyrics synced" : "歌词已同步")
-            : (settings.EnglishLanguage ? "Instrumental / No synced lyrics" : "暂无同步歌词");
-        DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {displayTrack} · {status}";
-        if (candidate is null)
-        {
-            taskbarOverlay.UpdateLyric(displayTrack, null, 0, false);
-            floatingOverlay.UpdateLyric(displayTrack, null, 0, false);
-        }
-
-        RebuildLyricsLines();
-        RefreshPreviewCards();
-    }
-
-    private void UpdateLyricsSourceTag()
-    {
-        DockSourceTag.Text = activeCandidate is null ? "" : snapshot?.IsEstimatedTimeline == true
-            ? $"{activeCandidate.Provider} · {(settings.EnglishLanguage ? "Compat (click lyric)" : "兼容模式(点歌词校准)")}"
-            : activeCandidate.Provider;
-    }
-
-    private void OnSwitchLyricsClick(object sender, RoutedEventArgs e)
-    {
-        if (snapshot is not { } value || availableCandidates.Count <= 1) return;
-        var key = LyricsTrackKey(value.Track);
-        var menu = new ContextMenu { PlacementTarget = SwitchLyricsButton, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        menu.Closed += (_, _) =>
-        {
-            if (SwitchLyricsButton.ContextMenu == menu) SwitchLyricsButton.ContextMenu = null;
-        };
-        foreach (var candidate in availableCandidates)
-        {
-            var identity = (candidate.Provider, candidate.Id);
-            var item = new MenuItem
-            {
-                Header = $"{candidate.Provider} · {candidate.Title} — {candidate.Artist} ({FormatMmSs(candidate.Duration)})",
-                IsCheckable = true,
-                IsChecked = activeCandidate is not null && identity == (activeCandidate.Provider, activeCandidate.Id)
-            };
-            item.Click += (_, _) =>
-            {
-                if (snapshot is not { } current || LyricsTrackKey(current.Track) != key ||
-                    !availableCandidates.Contains(candidate)) return;
-                manualCandidateOverrides[key] = identity;
-                if (activeCandidate is null || identity != (activeCandidate.Provider, activeCandidate.Id))
-                    ApplyLyricsCandidate(candidate, current);
-                InteractionSoundEngine.Play(InteractionSoundCue.Tick);
-            };
-            menu.Items.Add(item);
-        }
-
-        InteractionMotion.Rebound(SwitchLyricsButton, 0.94);
-        SwitchLyricsButton.ContextMenu = menu;
-        menu.IsOpen = true;
     }
 
     private void UpdateTrackChrome(PlaybackSnapshot? value)
@@ -1461,7 +1337,8 @@ public partial class MainWindow : Window
             row.SeekRequested += async target =>
             {
                 InteractionMotion.Rebound(row, 0.94);
-                await CommitProgressSeekAsync(Math.Max(0, target - settings.TimeOffsetSeconds));
+                InteractionSoundEngine.Play(InteractionSoundCue.Step);
+                await media.SeekAsync(Math.Max(0, target - settings.TimeOffsetSeconds));
             };
             lyricLineControls.Add(row);
             LyricsLinesHost.Children.Add(row);
@@ -1477,7 +1354,7 @@ public partial class MainWindow : Window
         if (snapshot is null) return;
 
         var nowPos = ComputeCurrentPositionSeconds();
-        var duration = GetEffectiveDuration(snapshot);
+        var duration = Math.Max(0, snapshot.Track.Duration);
         if (!draggingProgress && duration > 0)
         {
             ProgressSlider.Maximum = duration;
@@ -1521,20 +1398,16 @@ public partial class MainWindow : Window
         if (auditPositionOverride >= 0) return auditPositionOverride;
         if (snapshot is null) return 0;
         var now = DateTimeOffset.UtcNow;
-        var duration = GetEffectiveDuration(snapshot);
         if (now < optimisticSeekHoldUntil)
         {
             var holdElapsed = snapshot.Playing ? (now - optimisticSeekStartedAt).TotalSeconds * snapshot.Rate : 0;
             var holdPos = optimisticSeekPosition + holdElapsed;
-            return duration > 0 ? Math.Clamp(holdPos, 0, duration) : Math.Max(0, holdPos);
+            return snapshot.Track.Duration > 0 ? Math.Clamp(holdPos, 0, snapshot.Track.Duration) : Math.Max(0, holdPos);
         }
         var elapsed = snapshot.Playing ? (now - snapshot.CapturedAt).TotalSeconds * snapshot.Rate : 0;
         var pos = snapshot.Position + elapsed;
-        return duration > 0 ? Math.Clamp(pos, 0, duration) : Math.Max(0, pos);
+        return snapshot.Track.Duration > 0 ? Math.Clamp(pos, 0, snapshot.Track.Duration) : Math.Max(0, pos);
     }
-
-    private double GetEffectiveDuration(PlaybackSnapshot? snap) =>
-        snap is null ? 0 : (snap.Track.Duration > 0 ? snap.Track.Duration : adoptedCandidateDuration ?? 0);
 
     public static double ComputeSeekTargetFromPoint(double clickX, double trackWidth, double duration)
     {
@@ -1621,8 +1494,6 @@ public partial class MainWindow : Window
     private void ApplyLanguage()
     {
         var en = settings.EnglishLanguage;
-        SwitchLyricsButton.Content = en ? "Switch ▾" : "换词 ▾";
-        if (activeCandidate is not null && snapshot is not null) UpdateLyricsSourceTag();
         NavLyricsLabel.Text = en ? "Lyrics" : "歌词";
         NavDisplayLabel.Text = en ? "Display" : "显示";
         NavAppearanceLabel.Text = en ? "Appearance" : "外观";
@@ -1664,12 +1535,7 @@ public partial class MainWindow : Window
 
         GeneralHeaderTitle.Text = en ? "General" : "通用";
         PlayerSourceLabel.Text = en ? "Music Player" : "音乐播放器";
-        PlayerSourceDesc.Text = en ? "Auto-detects 36+ players, web tabs, and NetEase/KuGou desktop compatibility mode" : "自动覆盖 36+ 播放器与网页端；支持网易云/酷狗桌面端兼容识别";
-        DiagnosticsLabel.Text = en ? "Playback & Lyrics Diagnostics" : "播放与歌词诊断";
-        DiagnosticsDesc.Text = en
-            ? "Copy the current player session, window compatibility detection, and six-source lyrics matching details for troubleshooting"
-            : "复制当前播放器会话、窗口兼容识别与 6 源歌词匹配详情，便于排查问题";
-        CopyDiagnosticsButton.Content = en ? "Copy Playback Diagnostics" : "复制播放诊断";
+        PlayerSourceDesc.Text = en ? "Auto-detects 36+ desktop players and browser sessions" : "自动覆盖 36+ 主流及开源播放器与浏览器网页端";
         DefaultLaunchLabel.Text = en ? "Default Launch Player" : "默认启动播放器";
         DefaultLaunchDesc.Text = en ? "Opens your preferred player when Play is pressed with no active session" : "当前无活跃播放会话时，点击播放按钮自动拉起指定播放器";
         StopBehaviorLabel.Text = en ? "When Playback Stops" : "播放停止行为";
@@ -1909,7 +1775,7 @@ public partial class MainWindow : Window
 
     private void OnProgressMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        var duration = GetEffectiveDuration(snapshot);
+        var duration = ProgressSlider.Maximum;
         if (duration <= 0) return;
         dragTrackKey = snapshot is null ? "" : $"{snapshot.Track.Title}|{snapshot.Track.Artist}";
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
@@ -1929,7 +1795,7 @@ public partial class MainWindow : Window
     private void OnProgressMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
         if (!draggingProgress || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
-        var duration = GetEffectiveDuration(snapshot);
+        var duration = ProgressSlider.Maximum;
         if (duration <= 0) return;
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
         ProgressSlider.Value = target;
@@ -1940,7 +1806,7 @@ public partial class MainWindow : Window
     private async void OnProgressMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (!draggingProgress) return;
-        var duration = GetEffectiveDuration(snapshot);
+        var duration = ProgressSlider.Maximum;
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
         draggingProgress = false;
         if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
@@ -1956,18 +1822,17 @@ public partial class MainWindow : Window
         if (!draggingProgress) return;
         draggingProgress = false;
         // Involuntary capture loss: restore displayed position cleanly without firing an unintended seek
-        var duration = GetEffectiveDuration(snapshot);
-        if (snapshot is not null && duration > 0)
+        if (snapshot is not null && snapshot.Track.Duration > 0)
         {
             var pos = ComputeCurrentPositionSeconds();
-            ProgressSlider.Value = Math.Clamp(pos, 0, duration);
-            DockTimeText.Text = $"{FormatMmSs(pos)} / {FormatMmSs(duration)}";
+            ProgressSlider.Value = Math.Clamp(pos, 0, snapshot.Track.Duration);
+            DockTimeText.Text = $"{FormatMmSs(pos)} / {FormatMmSs(snapshot.Track.Duration)}";
         }
     }
 
     private async Task CommitProgressSeekAsync(double targetSeconds)
     {
-        var duration = GetEffectiveDuration(snapshot);
+        var duration = snapshot?.Track.Duration ?? ProgressSlider.Maximum;
         var clamped = duration > 0 ? Math.Clamp(targetSeconds, 0, duration) : Math.Max(0, targetSeconds);
         ProgressSlider.Value = clamped;
         DockTimeText.Text = $"{FormatMmSs(clamped)} / {FormatMmSs(duration)}";
@@ -1989,15 +1854,7 @@ public partial class MainWindow : Window
 
         try
         {
-            var playerSeeked = await media.SeekAsync(clamped);
-            if (!playerSeeked && seekGeneration == myGen)
-            {
-                // The service published its local seek via the dispatcher before returning.
-                await Dispatcher.InvokeAsync(() =>
-                {
-                    if (seekGeneration == myGen) optimisticSeekHoldUntil = DateTimeOffset.MinValue;
-                });
-            }
+            await media.SeekAsync(clamped);
         }
         catch (Exception ex) when (ex is COMException or InvalidOperationException)
         {
@@ -2006,37 +1863,6 @@ public partial class MainWindow : Window
                 optimisticSeekHoldUntil = DateTimeOffset.MinValue;
             }
         }
-    }
-
-    private async void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
-    {
-        var report = await media.BuildDiagnosticsReportAsync();
-        var track = snapshot is null
-            ? "none"
-            : $"{snapshot.Track.Title} — {snapshot.Track.Artist}";
-
-        var diagnostics = $"{report}{Environment.NewLine}{Environment.NewLine}" +
-            $"Snapshot.Track: {track}{Environment.NewLine}" +
-            $"Snapshot.AppId: {snapshot?.AppId ?? "none"}{Environment.NewLine}" +
-            $"Snapshot.IsEstimatedTimeline: {snapshot?.IsEstimatedTimeline.ToString() ?? "none"}{Environment.NewLine}" +
-            $"Snapshot.TimelineMode: {snapshot?.TimelineMode ?? "none"}{Environment.NewLine}" +
-            $"Snapshot.RawRate: {snapshot?.RawRate.ToString(CultureInfo.InvariantCulture) ?? "none"}{Environment.NewLine}" +
-            $"Candidates: {availableCandidates.Count} ({string.Join(", ", availableCandidates.Select(c => c.Provider))}){Environment.NewLine}" +
-            $"Lookup:{Environment.NewLine}{lastLookupDiagnostics}";
-
-        try
-        {
-            System.Windows.Clipboard.SetText(diagnostics);
-            InteractionSoundEngine.Play(InteractionSoundCue.Tick);
-            CopyDiagnosticsButton.Content = settings.EnglishLanguage ? "Copied ✓" : "已复制诊断信息 ✓";
-        }
-        catch (ExternalException)
-        {
-            CopyDiagnosticsButton.Content = settings.EnglishLanguage ? "Copy failed" : "复制失败";
-        }
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        if (!closed && IsLoaded)
-            CopyDiagnosticsButton.Content = settings.EnglishLanguage ? "Copy Playback Diagnostics" : "复制播放诊断";
     }
 
     private void OnQuickColorDotClick(object sender, RoutedEventArgs e)

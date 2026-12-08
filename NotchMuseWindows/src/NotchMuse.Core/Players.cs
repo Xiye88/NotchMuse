@@ -10,7 +10,7 @@ public static class PlayerCatalog
         new("spotify", "Spotify", "主流播放器", ["spotify"]),
         new("apple", "Apple Music", "主流播放器", ["applemusic", "appleinc.applemusic"]),
         new("youtube", "YouTube Music", "主流播放器", ["youtube", "th-ch", "ytmdesktop"]),
-        new("netease", "网易云音乐", "主流播放器", ["cloudmusic", "netease", "1f8b0f94.122165ae053f"]),
+        new("netease", "网易云音乐", "主流播放器", ["cloudmusic", "netease"]),
         new("qq", "QQ 音乐", "主流播放器", ["qqmusic"]),
         new("soda", "汽水音乐", "主流播放器", ["sodamusic", "汽水"]),
         new("kugou", "酷狗音乐", "主流播放器", ["kugou"]),
@@ -48,43 +48,14 @@ public static class PlayerCatalog
     public static bool IsBrowser(string id) => new[] { "msedge", "chrome", "firefox", "brave", "arc.exe", "arc_", "thebrowsercompany.arc" }.Any(s => id.Contains(s, StringComparison.OrdinalIgnoreCase));
     public static PlayerProfile? Identify(string id) => Players.FirstOrDefault(p => p.Tokens.Any(t => id.Contains(t, StringComparison.OrdinalIgnoreCase)));
     public static bool IsBlacklisted(string id) => Blacklist.Any(b => id.Contains(b, StringComparison.OrdinalIgnoreCase));
-    public static bool Allows(string id, string title, string selection) =>
-        Allows(id, title, "", selection);
-
-    public static bool Allows(string id, string title, string artist, string selection)
+    public static bool Allows(string id, string title, string selection)
     {
-        if (IsBlacklisted(id)) return false;
-
-        if (IsBrowser(id))
-        {
-            if (MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(title) ||
-                MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(artist) ||
-                Regex.IsMatch($"{title} {artist}",
-                    @"(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com|netflix\.com|twitch\.tv)",
-                    RegexOptions.IgnoreCase))
-                return false;
-
-            var web = MediaMetadataSanitizer.WebPlatform(title, artist);
-            if (selection == "all") return true;
-            if (selection != "auto")
-            {
-                var profile = Identify(id);
-                return profile?.Id == selection || web == selection;
-            }
-
-            return (web is not null && web != "bilibili") ||
-                   (!string.IsNullOrWhiteSpace(artist) &&
-                    web != "bilibili" &&
-                    !Regex.IsMatch(
-                        title,
-                        @"(?:\s*[-–—|·•]\s*)(?:YouTube|Bilibili|哔哩哔哩)\s*$",
-                        RegexOptions.IgnoreCase));
-        }
-
-        var player = Identify(id);
+        if (IsBlacklisted(id) || IsBrowser(id) && MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(title)) return false;
+        var profile = Identify(id);
         if (selection == "all") return true;
-        if (selection != "auto") return player?.Id == selection;
-        return player is { ManualOnly: false };
+        if (selection != "auto") return profile?.Id == selection || IsBrowser(id) && MediaMetadataSanitizer.WebPlatform(title) == selection;
+        if (profile is { ManualOnly: false }) return true;
+        return IsBrowser(id) && MediaMetadataSanitizer.WebPlatform(title) is { } web && web != "bilibili";
     }
 }
 
@@ -94,25 +65,7 @@ public static class MediaMetadataSanitizer
     [
         ("YouTube Music", "youtube"), ("Spotify", "spotify"), ("Apple Music", "apple"),
         ("网易云音乐", "netease"), ("QQ音乐", "qq"), ("QQ 音乐", "qq"),
-        ("酷狗音乐", "kugou"), ("酷我音乐", "kuwo"),
-        ("SoundCloud", "soundcloud"), ("Bandcamp", "bandcamp"),
-        ("Bilibili", "bilibili"), ("哔哩哔哩", "bilibili")
-    ];
-
-    private static readonly (string Host, string Platform)[] MusicHosts =
-    [
-        ("music.163.com", "netease"),
-        ("y.qq.com", "qq"),
-        ("kugou.com", "kugou"),
-        ("kuwo.cn", "kuwo"),
-        ("music.youtube.com", "youtube"),
-        ("open.spotify.com", "spotify"),
-        ("music.apple.com", "apple"),
-        ("soundcloud.com", "soundcloud"),
-        ("bandcamp.com", "bandcamp"),
-        ("music.douyin.com", "soda"),
-        ("qishui.com", "soda"),
-        ("bilibili.com", "bilibili")
+        ("SoundCloud", "soundcloud"), ("Bandcamp", "bandcamp"), ("Bilibili", "bilibili"), ("哔哩哔哩", "bilibili")
     ];
 
     private static readonly string[] VideoNoisePatterns =
@@ -133,37 +86,8 @@ public static class MediaMetadataSanitizer
         "華納音樂", "华纳音乐", "福茂唱片", "海蝶音乐", "海蝶音樂"
     ];
 
-    public static string? WebPlatform(string title) => WebPlatform(title, "");
-
-    public static string? WebPlatform(string title, string artist)
-    {
-        var combined = $"{title} {artist}";
-        foreach (var (host, platform) in MusicHosts)
-        {
-            if (Regex.IsMatch(combined, $@"(?<![\w.-])(?:https?://)?(?:www\.)?{Regex.Escape(host)}(?:[/:?#\s]|$)",
-                    RegexOptions.IgnoreCase))
-                return platform;
-        }
-
-        foreach (var site in Sites)
-        {
-            var suffix = site.Platform switch
-            {
-                "netease" => @"(?:单曲\s*[-–—]\s*)?网易云音乐",
-                "qq" => @"QQ\s*音乐(?:[-–—].*)?",
-                "kugou" => @"酷狗音乐",
-                "kuwo" => @"酷我音乐",
-                _ => Regex.Escape(site.Suffix)
-            };
-
-            if (Regex.IsMatch(title,
-                    @"(?:\s*[-–—|·•]\s*|^|\s+on\s+)" + suffix + @"\s*$",
-                    RegexOptions.IgnoreCase))
-                return site.Platform;
-        }
-
-        return null;
-    }
+    public static string? WebPlatform(string title) => Sites.FirstOrDefault(s =>
+        Regex.IsMatch(title, @"(?:\s*[-–—|·]\s*|^|\s+on\s+)" + Regex.Escape(s.Suffix) + @"\s*$", RegexOptions.IgnoreCase)).Platform;
 
     public static bool IsLikelyNonMusicBrowserEvent(string title, double duration = 0) =>
         duration > 900 || Regex.IsMatch(title,
@@ -171,31 +95,17 @@ public static class MediaMetadataSanitizer
 
     public static Track Clean(Track track, bool splitGeneric = false)
     {
-        var title = Regex.Replace(track.Title.Trim(), @"^[▶▸►▷⏸●•♪♫🎵🎶\s]+", "");
+        var title = track.Title.Trim();
         var artist = track.Artist.Trim();
-        var web = WebPlatform(title, artist);
-        if (MusicHosts.Any(pair => Regex.IsMatch(artist,
-                $@"^(?:https?://)?(?:www\.)?{Regex.Escape(pair.Host)}(?:[/:?#\s]|$)",
-                RegexOptions.IgnoreCase)))
-            artist = "";
         var withoutExtension = Regex.Replace(title, @"[.．](?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$", "", RegexOptions.IgnoreCase);
         var local = title != withoutExtension || track.Platform is "foobar" or "vlc" or "mpv" or "potplayer" or "aimp" or "musicbee" or "vox";
         if (local)
             title = Regex.Replace(withoutExtension, @"^\s*\d{1,3}\s*(?:[.．。)）_]\s*|\s+-\s+)", "").Trim();
+        var web = WebPlatform(title);
         var youtube = track.IsMusicVideo || track.Platform == "youtube" || web == "youtube";
 
         foreach (var site in Sites)
-        {
-            var suffix = site.Platform switch
-            {
-                "netease" => @"(?:单曲\s*[-–—]\s*)?网易云音乐",
-                "qq" => @"QQ\s*音乐(?:[-–—].*)?",
-                "kugou" => @"酷狗音乐",
-                "kuwo" => @"酷我音乐",
-                _ => Regex.Escape(site.Suffix)
-            };
-            title = Regex.Replace(title, @"\s*(?:[-–—|·•]|\bon)\s*" + suffix + @"\s*$", "", RegexOptions.IgnoreCase);
-        }
+            title = Regex.Replace(title, @"\s*(?:[-–—|·]|\bon)\s*" + Regex.Escape(site.Suffix) + @"\s*$", "", RegexOptions.IgnoreCase);
 
         if (youtube)
         {
@@ -301,12 +211,6 @@ public static class MediaMetadataSanitizer
             if (TrackMatcher.ParseTitle(title).Versions.Count == 0)
                 title = CleanYouTubeTitle(title);
         }
-        else if (string.IsNullOrWhiteSpace(artist) && web is "netease" or "qq" &&
-                 SplitTitleArtistLast(title) is { } webSplit)
-        {
-            title = webSplit.Title;
-            artist = webSplit.Artist;
-        }
         else if (SplitArtistTitle(title, lhs => MatchesExpectedArtist(lhs) || ((splitGeneric || local) && string.IsNullOrWhiteSpace(artist))) is { } genericSplit)
         {
             artist = genericSplit.Artist;
@@ -340,17 +244,6 @@ public static class MediaMetadataSanitizer
             IsMusicVideo = track.IsMusicVideo || web == "youtube",
             LyricsLookup = lyricsLookup
         };
-    }
-
-    private static (string Title, string Artist)? SplitTitleArtistLast(string value)
-    {
-        var match = Regex.Match(value, @"^(.+)\s+[-–—]\s+(.+?)$");
-        if (!match.Success) return null;
-        var lhs = match.Groups[1].Value.Trim();
-        var rhs = match.Groups[2].Value.Trim();
-        if (lhs.Length == 0 || rhs.Length == 0 || lhs.All(char.IsDigit)) return null;
-        if (Regex.IsMatch(rhs, @"^(?:Live|Remix|Remaster(?:ed)?|伴奏|纯音乐|完整版|.*版)$", RegexOptions.IgnoreCase)) return null;
-        return (lhs, rhs);
     }
 
     private static (string Artist, string Title)? SplitArtistTitle(string value, Func<string, bool> acceptsArtist, bool allowNumeric = false)

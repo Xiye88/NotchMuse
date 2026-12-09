@@ -63,6 +63,7 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource windowCts = new();
     private readonly TrackLookupGate trackLookupGate = new();
     private readonly PlaybackClockTracker clockTracker = new();
+    private readonly SeekVerificationTracker seekVerification = new();
     private readonly DiagnosticsRecorder diagnosticsRecorder = new();
     private CancellationTokenSource? lookupCts;
     private PlaybackSnapshot? snapshot;
@@ -89,6 +90,9 @@ public partial class MainWindow : Window
     private double optimisticSeekPosition;
     private DateTimeOffset optimisticSeekStartedAt = DateTimeOffset.MinValue;
     private DateTimeOffset optimisticSeekHoldUntil = DateTimeOffset.MinValue;
+    private string? seekFeedbackStatusNote;
+    private DateTimeOffset lastSmtcPollAt = DateTimeOffset.MinValue;
+    private bool smtcPollInFlight;
     private DateTimeOffset lastSliderTickAt = DateTimeOffset.MinValue;
     private string lastSliderStepKey = "";
     private bool sidebarCollapsed;
@@ -96,6 +100,7 @@ public partial class MainWindow : Window
     private bool auditMode;
     private double auditPositionOverride = -1;
     private double currentLineSweepProgress;
+    private LyricHighlight? currentLineHighlight;
 
     private static readonly (string NameZh, string NameEn, string Hex, string EndHex)[] SolidSwatches =
     [
@@ -1201,6 +1206,7 @@ public partial class MainWindow : Window
     private async void UpdateTrack(PlaybackSnapshot? value)
     {
         if (closed) return;
+        var previouslyCouldSeek = CanSeekMedia;
         snapshot = value;
         var nextKey = TrackKey(value);
         var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(nextKey, value?.Track);
@@ -1208,6 +1214,9 @@ public partial class MainWindow : Window
         {
             CancelPendingLookup();
             seekGeneration++;
+            seekVerification.Cancel();
+            seekFeedbackStatusNote = null;
+            currentLineHighlight = null;
             optimisticSeekHoldUntil = DateTimeOffset.MinValue;
             draggingProgress = false;
             if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
@@ -1247,6 +1256,22 @@ public partial class MainWindow : Window
             lastPlayingAppId = value.AppId;
             Capture("player_active", new() { ["player_name"] = PlayerCatalog.Identify(value.AppId)?.Id ?? "system_media" });
         }
+        if (value is not null && seekVerification.HasPending)
+        {
+            var verified = seekVerification.EvaluateSmtcSample(
+                seekVerification.Generation,
+                nextKey,
+                TrackKey(value),
+                value.RawPositionSeconds,
+                value.RawStartTimeSeconds,
+                value.LastUpdatedTimeUtc,
+                now);
+            if (verified is not null)
+            {
+                ApplySeekVerificationResult(verified, now);
+            }
+        }
+
         if (value is not null && now < optimisticSeekHoldUntil &&
             Math.Abs(value.Position - optimisticSeekPosition) < 2.2)
         {
@@ -1257,7 +1282,8 @@ public partial class MainWindow : Window
         if (value is null) return;
         if (!shouldLookup)
         {
-            if (trackChanged || previousMode != clockTracker.Mode) UpdateLyricsStatus(value);
+            if (trackChanged || previousMode != clockTracker.Mode || previouslyCouldSeek != CanSeekMedia)
+                UpdateLyricsStatus(value);
             return;
         }
 
@@ -1312,7 +1338,7 @@ public partial class MainWindow : Window
 
         UpdateLyricsStatus(value);
         RebuildLyricsLines();
-        if (normalizedLines.Count == 0) ClearOverlayLyrics();
+        ClearOverlayLyrics();
         RefreshPreviewCards();
     }
 
@@ -1329,6 +1355,48 @@ public partial class MainWindow : Window
         floatingOverlay.UpdateLyric("", null, 0, false);
     }
 
+    private void ApplySeekVerificationResult(SeekVerificationResult result, DateTimeOffset now)
+    {
+        diagnosticsRecorder.RecordEvent("seek_verification",
+            $"outcome={result.Outcome} target={result.TargetSeconds:0.###}s observed={result.ObservedPositionSeconds:0.###}s",
+            now);
+
+        switch (result.Outcome)
+        {
+            case SeekOutcome.PlayerVerified:
+                seekFeedbackStatusNote = null;
+                optimisticSeekHoldUntil = DateTimeOffset.MinValue;
+                break;
+
+            case SeekOutcome.PlayerIgnored:
+                optimisticSeekHoldUntil = DateTimeOffset.MinValue;
+                var duration = EffectiveDurationSeconds();
+                var realPosition = clockTracker.CurrentPosition(now, duration);
+                ProgressSlider.Maximum = duration;
+                ProgressSlider.Value = duration > 0 ? Math.Clamp(realPosition, 0, duration) : 0;
+                DockTimeText.Text = $"{FormatMmSs(realPosition)} / {FormatMmSs(duration)}";
+
+                var moment = LyricTimelineEvaluator.Evaluate(
+                    normalizedLines, realPosition + settings.TimeOffsetSeconds);
+                ApplyLyricMoment(moment);
+
+                seekFeedbackStatusNote = settings.EnglishLanguage
+                    ? "Player ignored seek (read-only SMTC timeline)"
+                    : "播放器未响应进度控制（仅支持只读进度）";
+                break;
+
+            case SeekOutcome.LocalCalibrationOnly:
+                seekFeedbackStatusNote = null;
+                break;
+
+            default:
+                return;
+        }
+
+        if (snapshot is { } currentTrack)
+            UpdateLyricsStatus(currentTrack);
+    }
+
     private void UpdateLyricsStatus(PlaybackSnapshot value)
     {
         var en = settings.EnglishLanguage;
@@ -1341,8 +1409,18 @@ public partial class MainWindow : Window
         var status = matching ? matchingLabel : (en ? "Instrumental / No synced lyrics" : "暂无同步歌词");
         if (activeCandidate is not null)
             status = estimated ? estimatedLabel : (en ? "Lyrics synced" : "歌词已同步");
-        if (clockTracker.Mode == ProgressMode.EstimatedLocal && normalizedLines.Count > 0)
-            status = en ? "Estimated sync · Click a lyric line to calibrate" : "估算进度 · 点击歌词行可校准";
+
+        if (!string.IsNullOrEmpty(seekFeedbackStatusNote))
+        {
+            status = $"{status} · {seekFeedbackStatusNote}";
+        }
+        else if (!CanSeekMedia && clockTracker.Mode == ProgressMode.EstimatedLocal && normalizedLines.Count > 0)
+        {
+            status = en
+                ? "Estimated sync (local · click line to calibrate)"
+                : "估算进度（本地估算 · 点击歌词校准）";
+        }
+
         DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {status}";
     }
 
@@ -1421,7 +1499,7 @@ public partial class MainWindow : Window
         }
 
         activeLineIndex = -1;
-        RefreshLyricLineHighlights(forceAll: true);
+        RefreshLyricLineHighlights(forceAll: true, currentProgress: 0);
     }
 
     private void OnAnimationTick()
@@ -1449,7 +1527,23 @@ public partial class MainWindow : Window
         VinylDeck.StepEq(0.033 * settings.AnimationSpeed);
         if (snapshot is null) return;
 
+        var now = DateTimeOffset.UtcNow;
+        if (!auditMode && snapshot is { Playing: true } && !smtcPollInFlight &&
+            now - lastSmtcPollAt >= TimeSpan.FromSeconds(1))
+        {
+            lastSmtcPollAt = now;
+            smtcPollInFlight = true;
+            _ = PollSmtcTimelineSafeAsync();
+        }
+
         var duration = EffectiveDurationSeconds();
+        var timeoutResult = seekVerification.CheckTimeout(now, clockTracker.CurrentPosition(now, duration));
+        if (timeoutResult is { Outcome: SeekOutcome.PlayerIgnored })
+        {
+            ApplySeekVerificationResult(timeoutResult, now);
+            return;
+        }
+
         var nowPos = ComputeCurrentPositionSeconds(duration);
         if (!draggingProgress)
         {
@@ -1461,23 +1555,49 @@ public partial class MainWindow : Window
         if (normalizedLines.Count == 0) return;
 
         var effectiveTime = nowPos + settings.TimeOffsetSeconds;
-        var nextIndex = FindActiveLineIndex(effectiveTime);
-        var lineProgress = ComputeLineSweepProgress(nextIndex, effectiveTime);
+        var moment = LyricTimelineEvaluator.Evaluate(normalizedLines, effectiveTime);
+        ApplyLyricMoment(moment);
+    }
+
+    private async Task PollSmtcTimelineSafeAsync()
+    {
+        try
+        {
+            await media.PollTimelineAsync();
+        }
+        finally
+        {
+            smtcPollInFlight = false;
+        }
+    }
+
+    private void ApplyLyricMoment(LyricMoment? moment)
+    {
+        var nextIndex = moment?.LineIndex ?? -1;
+        var lineProgress = moment?.Progress ?? 0;
+        var lineHighlight = moment?.Highlight;
         currentLineSweepProgress = lineProgress;
+        currentLineHighlight = lineHighlight;
 
         if (nextIndex != activeLineIndex)
         {
+            // A jump can leave the previous active row outside the normal refresh range.
+            var refreshAll = nextIndex >= 0 && Math.Abs(nextIndex - activeLineIndex) > 1;
             activeLineIndex = nextIndex;
-            RefreshLyricLineHighlights(forceAll: false, currentProgress: lineProgress);
-            ScrollActiveLineToCenter();
+            RefreshLyricLineHighlights(forceAll: refreshAll, currentProgress: lineProgress, highlight: lineHighlight);
+            if (activeLineIndex >= 0)
+                ScrollActiveLineToCenter();
             RefreshPreviewCards();
+            if (activeLineIndex < 0)
+                ClearOverlayLyrics();
         }
         else if (activeLineIndex >= 0 && activeLineIndex < lyricLineControls.Count)
         {
-            lyricLineControls[activeLineIndex].UpdateSweepProgress(lineProgress);
+            lyricLineControls[activeLineIndex].UpdateSweepProgress(lineProgress, lineHighlight);
         }
 
-        PushCurrentLyricToOverlays();
+        if (activeLineIndex >= 0)
+            PushCurrentLyricToOverlays();
     }
 
     private void PushCurrentLyricToOverlays()
@@ -1512,58 +1632,28 @@ public partial class MainWindow : Window
         return Math.Clamp(clickX / trackWidth, 0, 1) * duration;
     }
 
-    private int FindActiveLineIndex(double time)
+    private void RefreshLyricLineHighlights(
+        bool forceAll, double? currentProgress = null, LyricHighlight? highlight = null)
     {
-        var found = 0;
-        for (var i = 0; i < normalizedLines.Count; i++)
+        if (currentProgress.HasValue)
         {
-            if (normalizedLines[i].Start <= time) found = i;
-            else break;
-        }
-        return found;
-    }
-
-    private double ComputeLineSweepProgress(int index, double time)
-    {
-        if (index < 0 || index >= normalizedLines.Count) return 0;
-        var line = normalizedLines[index];
-        var start = line.Start;
-        var end = line.End ?? (index + 1 < normalizedLines.Count ? normalizedLines[index + 1].Start : start + 4.0);
-        if (end <= start + 0.15) end = start + 3.2;
-
-        // Word-level precision when timed words are present
-        if (line.Words is { Count: > 0 } words)
-        {
-            var totalChars = Math.Max(1, words.Sum(w => w.Text.Length));
-            double sweptChars = 0;
-            foreach (var w in words)
-            {
-                if (time >= w.End) sweptChars += w.Text.Length;
-                else if (time > w.Start && w.End > w.Start)
-                {
-                    sweptChars += w.Text.Length * ((time - w.Start) / (w.End - w.Start));
-                    break;
-                }
-                else break;
-            }
-            return Math.Clamp(sweptChars / totalChars, 0, 1);
+            currentLineSweepProgress = currentProgress.Value;
+            currentLineHighlight = highlight;
         }
 
-        return Math.Clamp((time - start) / (end - start), 0, 1);
-    }
-
-    private void RefreshLyricLineHighlights(bool forceAll, double? currentProgress = null)
-    {
-        if (currentProgress.HasValue) currentLineSweepProgress = currentProgress.Value;
+        highlight = currentLineHighlight;
         var accentBrush = ThemeManager.CreateLyricAccentBrush(settings);
-        var targetIndex = activeLineIndex < 0 ? 0 : activeLineIndex;
+        var targetIndex = activeLineIndex;
         for (var i = 0; i < lyricLineControls.Count; i++)
         {
-            var distance = Math.Abs(i - targetIndex);
-            var prog = distance == 0 ? currentLineSweepProgress : (i < targetIndex ? 1.0 : 0.0);
+            var distance = targetIndex < 0 ? 1 : Math.Abs(i - targetIndex);
+            var prog = distance == 0 ? currentLineSweepProgress : (targetIndex >= 0 && i < targetIndex ? 1.0 : 0.0);
             if (forceAll || distance <= 4)
             {
-                lyricLineControls[i].ApplyVisualState(distance, prog, settings.FontSize, accentBrush, settings.LyricOpacity, animate: !auditMode && !forceAll);
+                lyricLineControls[i].ApplyVisualState(
+                    distance, prog, settings.FontSize, accentBrush, settings.LyricOpacity,
+                    animate: !auditMode && !forceAll,
+                    highlight: distance == 0 ? highlight : null);
             }
         }
     }
@@ -1936,39 +2026,51 @@ public partial class MainWindow : Window
 
         var duration = EffectiveDurationSeconds();
         var clamped = duration > 0 ? Math.Clamp(targetSeconds, 0, duration) : Math.Max(0, targetSeconds);
-        ProgressSlider.Value = clamped;
-        DockTimeText.Text = $"{FormatMmSs(clamped)} / {FormatMmSs(duration)}";
-
         var request = ++seekGeneration;
         var now = DateTimeOffset.UtcNow;
+        var baselinePos = clockTracker.CurrentPosition(now, duration);
+        DateTimeOffset? baselineUpd = snapshot.LastUpdatedTimeUtc > DateTimeOffset.MinValue.AddDays(1)
+            ? snapshot.LastUpdatedTimeUtc
+            : null;
+
         diagnosticsRecorder.RecordEvent("seek_or_calibrate",
-            $"mode={clockTracker.Mode} target={clamped:0.###}s canSeek={snapshot?.CanSeek == true}",
+            $"mode={clockTracker.Mode} target={clamped:0.###}s canSeek={snapshot.CanSeek}",
             now);
-        if (seekMedia)
+
+        ProgressSlider.Maximum = duration;
+        ProgressSlider.Value = duration > 0 ? clamped : 0;
+        DockTimeText.Text = $"{FormatMmSs(clamped)} / {FormatMmSs(duration)}";
+        InteractionSoundEngine.Play(InteractionSoundCue.Step);
+
+        var moment = LyricTimelineEvaluator.Evaluate(normalizedLines, clamped + settings.TimeOffsetSeconds);
+        ApplyLyricMoment(moment);
+
+        if (!seekMedia)
         {
-            optimisticSeekPosition = clamped;
-            optimisticSeekStartedAt = now;
-            optimisticSeekHoldUntil = now.AddMilliseconds(1100);
-        }
-        else
-        {
+            seekVerification.Cancel();
             optimisticSeekHoldUntil = DateTimeOffset.MinValue;
             clockTracker.CalibrateTo(clamped, now);
+            ApplySeekVerificationResult(
+                new SeekVerificationResult(SeekOutcome.LocalCalibrationOnly, clamped, clamped), now);
+            return;
         }
 
-        InteractionSoundEngine.Play(InteractionSoundCue.Step);
-        if (normalizedLines.Count > 0)
+        optimisticSeekPosition = clamped;
+        optimisticSeekStartedAt = now;
+        optimisticSeekHoldUntil = now.AddMilliseconds(1100);
+        var verifyGen = seekVerification.Begin(clamped, baselinePos, baselineUpd, now);
+
+        var ok = await media.SeekAsync(clamped);
+        if (closed || seekGeneration != request) return;
+        if (seekVerification.Generation != verifyGen || !seekVerification.HasPending) return;
+
+        if (!ok)
         {
-            var eff = clamped + settings.TimeOffsetSeconds;
-            activeLineIndex = FindActiveLineIndex(eff);
-            var prog = ComputeLineSweepProgress(activeLineIndex, eff);
-            RefreshLyricLineHighlights(forceAll: false, currentProgress: prog);
-            ScrollActiveLineToCenter();
+            seekVerification.Cancel();
+            ApplySeekVerificationResult(
+                new SeekVerificationResult(SeekOutcome.PlayerIgnored, clamped, baselinePos),
+                DateTimeOffset.UtcNow);
         }
-
-        if (!seekMedia || await media.SeekAsync(clamped) || closed || seekGeneration != request) return;
-        optimisticSeekHoldUntil = DateTimeOffset.MinValue;
-        clockTracker.CalibrateTo(clamped, DateTimeOffset.UtcNow);
     }
 
     private void OnQuickColorDotClick(object sender, RoutedEventArgs e)
@@ -2338,7 +2440,10 @@ public partial class MainWindow : Window
             string? rejectReason = null;
             if (activeDecision?.Rejected is { } rejected && rejected.TryGetValue(s.Provider, out var reason))
                 rejectReason = reason;
-            return new DiagnosticSourceEntry(s.Provider, s.Status, s.Candidate is not null, s.ElapsedMs, s.Error, rejectReason);
+            return new DiagnosticSourceEntry(
+                s.Provider, s.Status, s.Candidate is not null, s.ElapsedMs, s.Error, rejectReason,
+                MatcherScore: s.Candidate?.MatcherScore,
+                CandidateDuration: s.Candidate?.Duration);
         }).ToArray() ?? [];
 
         return new DiagnosticsSnapshot(
@@ -2374,7 +2479,8 @@ public partial class MainWindow : Window
             WinnerDuration: activeCandidate?.Duration,
             SelectionReason: activeDecision?.Reason,
             EstimatedDuration: activeDecision?.EstimatedDuration,
-            Sources: sources);
+            Sources: sources,
+            SeekStatusNote: seekFeedbackStatusNote);
     }
 
     private void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
@@ -2662,6 +2768,7 @@ public partial class MainWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         closed = true;
+        seekVerification.Cancel();
         if (appearanceSyncTimer.IsEnabled)
         {
             appearanceSyncTimer.Stop();

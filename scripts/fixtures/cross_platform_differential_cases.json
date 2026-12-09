@@ -1,0 +1,1543 @@
+{
+  "cases": [
+    {
+      "id": "soda_studio_multi_agree",
+      "track": {
+        "platform": "soda",
+        "title": "稻香",
+        "artist": "周杰伦",
+        "album": "魔杰座",
+        "duration": 223
+      },
+      "candidates": [
+        {
+          "provider": "NetEase",
+          "title": "稻香",
+          "artist": "周杰伦",
+          "album": "魔杰座",
+          "duration": 223,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "清晨的微风吹过田野"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "远方的山影渐渐清晰"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "沿着小路慢慢向前走"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "把昨日的烦恼留身后"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "屋檐下的雨滴轻轻落"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "熟悉的灯火照亮归途"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "晚风带来远处的歌声"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "我们在路口挥手告别"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "星光落在安静的窗前"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "心中的愿望慢慢发芽"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "等到明天再一起出发"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "让这段旋律陪你回家"
+            }
+          ],
+          "platform": "netease",
+          "id": "netease_soda_studio_multi_agree"
+        },
+        {
+          "provider": "QQ",
+          "title": "稻香",
+          "artist": "周杰伦",
+          "album": "魔杰座",
+          "duration": 223,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "清晨的微风吹过田野"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "远方的山影渐渐清晰"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "沿着小路慢慢向前走"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "把昨日的烦恼留身后"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "屋檐下的雨滴轻轻落"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "熟悉的灯火照亮归途"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "晚风带来远处的歌声"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "我们在路口挥手告别"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "星光落在安静的窗前"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "心中的愿望慢慢发芽"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "等到明天再一起出发"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "让这段旋律陪你回家"
+            }
+          ],
+          "platform": "qq",
+          "id": "qq_soda_studio_multi_agree"
+        },
+        {
+          "provider": "Soda",
+          "title": "稻香",
+          "artist": "周杰伦",
+          "album": "魔杰座",
+          "duration": 223,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "清晨的微风吹过田野"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "远方的山影渐渐清晰"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "沿着小路慢慢向前走"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "把昨日的烦恼留身后"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "屋檐下的雨滴轻轻落"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "熟悉的灯火照亮归途"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "晚风带来远处的歌声"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "我们在路口挥手告别"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "星光落在安静的窗前"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "心中的愿望慢慢发芽"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "等到明天再一起出发"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "让这段旋律陪你回家"
+            }
+          ],
+          "platform": "soda",
+          "id": "soda_soda_studio_multi_agree"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": true,
+        "reason": null,
+        "acceptedProviders": [
+          "NetEase",
+          "QQ",
+          "Soda"
+        ],
+        "selectedLineCount": 12
+      }
+    },
+    {
+      "id": "soda_empty_album_slash_artists",
+      "track": {
+        "platform": "soda",
+        "title": "画沙",
+        "artist": "周杰伦 / 袁咏琳",
+        "album": "",
+        "duration": 250
+      },
+      "candidates": [
+        {
+          "provider": "NetEase",
+          "title": "画沙",
+          "artist": "周杰伦, 袁咏琳",
+          "album": "袁咏琳",
+          "duration": 250,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "海边的微风翻动书页"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "沙上的脚印伸向远方"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "你把小小心愿轻声讲"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "我把温柔回声放心上"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "白色的云朵缓缓经过"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "浪花将旧日故事收藏"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "两个人沿着潮声歌唱"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "夕阳把影子轻轻拉长"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "约好的明天就在前方"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "不让这份期待被遗忘"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "等第一颗星照亮海港"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "再把我们的名字轻唱"
+            }
+          ],
+          "platform": "netease",
+          "id": "netease_soda_empty_album_slash_artists"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": true,
+        "reason": null,
+        "acceptedProviders": [
+          "NetEase"
+        ],
+        "selectedLineCount": 12
+      }
+    },
+    {
+      "id": "soda_live_vs_studio",
+      "track": {
+        "platform": "soda",
+        "title": "稻香 (Live)",
+        "artist": "周杰伦",
+        "album": "",
+        "duration": 235
+      },
+      "candidates": [
+        {
+          "provider": "NetEase",
+          "title": "稻香",
+          "artist": "周杰伦",
+          "album": "魔杰座",
+          "duration": 223,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "清晨的微风吹过田野"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "远方的山影渐渐清晰"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "沿着小路慢慢向前走"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "把昨日的烦恼留身后"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "屋檐下的雨滴轻轻落"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "熟悉的灯火照亮归途"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "晚风带来远处的歌声"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "我们在路口挥手告别"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "星光落在安静的窗前"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "心中的愿望慢慢发芽"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "等到明天再一起出发"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "让这段旋律陪你回家"
+            }
+          ],
+          "platform": "netease",
+          "id": "netease_soda_live_vs_studio"
+        },
+        {
+          "provider": "QQ",
+          "title": "稻香 (Live)",
+          "artist": "周杰伦",
+          "album": "现场演出精选",
+          "duration": 235,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 24.0,
+              "end": 31.0,
+              "text": "清晨的微风吹过田野"
+            },
+            {
+              "start": 40.0,
+              "end": 47.0,
+              "text": "远方的山影渐渐清晰"
+            },
+            {
+              "start": 56.0,
+              "end": 63.0,
+              "text": "沿着小路慢慢向前走"
+            },
+            {
+              "start": 72.0,
+              "end": 79.0,
+              "text": "把昨日的烦恼留身后"
+            },
+            {
+              "start": 88.0,
+              "end": 95.0,
+              "text": "屋檐下的雨滴轻轻落"
+            },
+            {
+              "start": 104.0,
+              "end": 111.0,
+              "text": "熟悉的灯火照亮归途"
+            },
+            {
+              "start": 120.0,
+              "end": 127.0,
+              "text": "晚风带来远处的歌声"
+            },
+            {
+              "start": 136.0,
+              "end": 143.0,
+              "text": "我们在路口挥手告别"
+            },
+            {
+              "start": 152.0,
+              "end": 159.0,
+              "text": "星光落在安静的窗前"
+            },
+            {
+              "start": 168.0,
+              "end": 175.0,
+              "text": "心中的愿望慢慢发芽"
+            },
+            {
+              "start": 184.0,
+              "end": 191.0,
+              "text": "等到明天再一起出发"
+            },
+            {
+              "start": 204.0,
+              "end": 211.0,
+              "text": "让这段旋律陪你回家"
+            }
+          ],
+          "platform": "qq",
+          "id": "qq_soda_live_vs_studio"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": true,
+        "reason": null,
+        "acceptedProviders": [
+          "QQ"
+        ],
+        "rejectedProviders": [
+          "NetEase"
+        ],
+        "selectedTitle": "稻香 (Live)",
+        "selectedDuration": 235,
+        "selectedLineCount": 12
+      }
+    },
+    {
+      "id": "soda_cover_rejected",
+      "track": {
+        "platform": "soda",
+        "title": "晴天",
+        "artist": "周杰伦",
+        "album": "叶惠美",
+        "duration": 269
+      },
+      "candidates": [
+        {
+          "provider": "NetEase",
+          "title": "晴天",
+          "artist": "Cover Artist",
+          "album": "翻唱作品集",
+          "duration": 269,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "操场的风吹起旧书页"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "走廊里回荡轻轻脚步"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "窗外的树影慢慢摇晃"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "那封信还放在抽屉里"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "午后的天空渐渐放晴"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "我们把笑声留在原地"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "还记得转角那间小店"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "纸上的约定没有褪色"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "风筝向着更远处飞去"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "旧时的歌声仍在耳边"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "愿下次相逢依然温暖"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "把晴朗的日子放心间"
+            }
+          ],
+          "platform": "netease",
+          "id": "netease_soda_cover_rejected"
+        }
+      ],
+      "expected": {
+        "matched": false,
+        "selected": false,
+        "reason": "artist_mismatch",
+        "rejectedProviders": [
+          "NetEase"
+        ],
+        "selectedLineCount": 0
+      }
+    },
+    {
+      "id": "soda_unknown_duration_corroborated",
+      "track": {
+        "platform": "soda",
+        "title": "安静",
+        "artist": "周杰伦",
+        "album": "范特西",
+        "duration": 0
+      },
+      "candidates": [
+        {
+          "provider": "QQ",
+          "title": "安静",
+          "artist": "周杰伦",
+          "album": "范特西",
+          "duration": 230,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "夜色轻轻落在钢琴旁"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "指尖停在熟悉的地方"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "房间里只剩温柔回响"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "把未说的话写进乐章"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "窗外的雨声陪着月光"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "旧照片还留一点暖意"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "不知不觉走过这长夜"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "让纷乱心事慢慢停歇"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "风把远方消息送过来"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "我将明日的期待收好"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "等黎明照进这扇小窗"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "再弹一段安静的旋律"
+            }
+          ],
+          "platform": "qq",
+          "id": "qq_soda_unknown_duration_corroborated"
+        },
+        {
+          "provider": "NetEase",
+          "title": "安静",
+          "artist": "周杰伦",
+          "album": "范特西",
+          "duration": 230,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "夜色轻轻落在钢琴旁"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "指尖停在熟悉的地方"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "房间里只剩温柔回响"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "把未说的话写进乐章"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "窗外的雨声陪着月光"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "旧照片还留一点暖意"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "不知不觉走过这长夜"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "让纷乱心事慢慢停歇"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "风把远方消息送过来"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "我将明日的期待收好"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "等黎明照进这扇小窗"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "再弹一段安静的旋律"
+            }
+          ],
+          "platform": "netease",
+          "id": "netease_soda_unknown_duration_corroborated"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": true,
+        "reason": null,
+        "acceptedProviders": [
+          "QQ",
+          "NetEase"
+        ],
+        "selectedDuration": 230,
+        "selectedLineCount": 12
+      }
+    },
+    {
+      "id": "soda_unknown_duration_unverified_short",
+      "track": {
+        "platform": "soda",
+        "title": "短暂的回声",
+        "artist": "Fixture Artist",
+        "album": "",
+        "duration": 0
+      },
+      "candidates": [
+        {
+          "provider": "NetEase",
+          "title": "短暂的回声",
+          "artist": "Fixture Artist",
+          "album": "",
+          "duration": 230,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 17.0,
+              "text": "风吹过"
+            },
+            {
+              "start": 19.0,
+              "end": 21.0,
+              "text": "云飘远"
+            },
+            {
+              "start": 23.0,
+              "end": 25.0,
+              "text": "灯亮了"
+            },
+            {
+              "start": 27.0,
+              "end": 29.0,
+              "text": "雨停了"
+            },
+            {
+              "start": 31.0,
+              "end": 33.0,
+              "text": "路还长"
+            },
+            {
+              "start": 35.0,
+              "end": 37.0,
+              "text": "慢慢走"
+            }
+          ],
+          "platform": "netease",
+          "id": "netease_soda_unknown_duration_unverified_short"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": false,
+        "reason": "insufficient_evidence",
+        "selectedLineCount": 0
+      }
+    },
+    {
+      "id": "soda_timeline_conflict",
+      "track": {
+        "platform": "soda",
+        "title": "七里香",
+        "artist": "周杰伦",
+        "album": "七里香",
+        "duration": 299
+      },
+      "candidates": [
+        {
+          "provider": "QQ",
+          "title": "七里香",
+          "artist": "周杰伦",
+          "album": "七里香",
+          "duration": 299,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "小巷的花香飘过窗台"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "午后的阳光落在纸上"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "你在树下等一阵微风"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "我将心事写成一首歌"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "远处的钟声穿过街道"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "白云把天空轻轻擦亮"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "那些没说完的小故事"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "随着晚霞慢慢被收藏"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "路灯下还有温柔目光"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "一同走过安静的长街"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "等风再次吹开那扇窗"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "熟悉的花香依旧芬芳"
+            }
+          ],
+          "platform": "qq",
+          "id": "qq_soda_timeline_conflict"
+        },
+        {
+          "provider": "NetEase",
+          "title": "七里香",
+          "artist": "周杰伦",
+          "album": "七里香",
+          "duration": 299,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 23.0,
+              "end": 30.0,
+              "text": "小巷的花香飘过窗台"
+            },
+            {
+              "start": 39.0,
+              "end": 46.0,
+              "text": "午后的阳光落在纸上"
+            },
+            {
+              "start": 55.0,
+              "end": 62.0,
+              "text": "你在树下等一阵微风"
+            },
+            {
+              "start": 71.0,
+              "end": 78.0,
+              "text": "我将心事写成一首歌"
+            },
+            {
+              "start": 87.0,
+              "end": 94.0,
+              "text": "远处的钟声穿过街道"
+            },
+            {
+              "start": 103.0,
+              "end": 110.0,
+              "text": "白云把天空轻轻擦亮"
+            },
+            {
+              "start": 119.0,
+              "end": 126.0,
+              "text": "那些没说完的小故事"
+            },
+            {
+              "start": 135.0,
+              "end": 142.0,
+              "text": "随着晚霞慢慢被收藏"
+            },
+            {
+              "start": 151.0,
+              "end": 158.0,
+              "text": "路灯下还有温柔目光"
+            },
+            {
+              "start": 167.0,
+              "end": 174.0,
+              "text": "一同走过安静的长街"
+            },
+            {
+              "start": 183.0,
+              "end": 190.0,
+              "text": "等风再次吹开那扇窗"
+            },
+            {
+              "start": 203.0,
+              "end": 210.0,
+              "text": "熟悉的花香依旧芬芳"
+            }
+          ],
+          "platform": "netease",
+          "id": "netease_soda_timeline_conflict"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": false,
+        "reason": "timeline_conflict",
+        "selectedLineCount": 0
+      }
+    },
+    {
+      "id": "netease_pure_music_veto",
+      "track": {
+        "platform": "apple",
+        "title": "River Flows In You",
+        "artist": "Yiruma",
+        "album": "First Love",
+        "duration": 188
+      },
+      "candidates": [
+        {
+          "provider": "NetEase",
+          "title": "River Flows In You",
+          "artist": "Yiruma",
+          "album": "First Love",
+          "duration": 188,
+          "evidence": "instrumental",
+          "lines": [],
+          "platform": "netease",
+          "id": "netease_netease_pure_music_veto"
+        },
+        {
+          "provider": "QQ",
+          "title": "River Flows In You",
+          "artist": "Yiruma",
+          "album": "First Love",
+          "duration": 188,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "The morning river carries light"
+            },
+            {
+              "start": 29.0,
+              "end": 36.0,
+              "text": "A quiet bridge receives the rain"
+            },
+            {
+              "start": 43.0,
+              "end": 50.0,
+              "text": "The distant hills begin to shine"
+            },
+            {
+              "start": 57.0,
+              "end": 64.0,
+              "text": "We follow paths beside the stream"
+            },
+            {
+              "start": 71.0,
+              "end": 78.0,
+              "text": "The willow leaves are turning gold"
+            },
+            {
+              "start": 85.0,
+              "end": 92.0,
+              "text": "A gentle breeze unfolds the sky"
+            },
+            {
+              "start": 99.0,
+              "end": 106.0,
+              "text": "Our little boat drifts slowly home"
+            },
+            {
+              "start": 113.0,
+              "end": 120.0,
+              "text": "The evening settles on the shore"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "One distant lantern lights the way"
+            },
+            {
+              "start": 141.0,
+              "end": 148.0,
+              "text": "We keep the warmth of yesterday"
+            },
+            {
+              "start": 155.0,
+              "end": 162.0,
+              "text": "The stars reflect upon the waves"
+            },
+            {
+              "start": 169.0,
+              "end": 176.0,
+              "text": "Tomorrow waits beyond the bend"
+            }
+          ],
+          "platform": "qq",
+          "id": "qq_netease_pure_music_veto"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": false,
+        "reason": "instrumental_recording",
+        "selectedLineCount": 0
+      }
+    },
+    {
+      "id": "kugou_ugc_corroborated",
+      "track": {
+        "platform": "kugou",
+        "title": "夜曲",
+        "artist": "周杰伦",
+        "album": "十一月的萧邦",
+        "duration": 226
+      },
+      "candidates": [
+        {
+          "provider": "Kugou",
+          "title": "夜曲",
+          "artist": "周杰伦",
+          "album": "十一月的萧邦",
+          "duration": 226,
+          "evidence": "user_contribution",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "深夜的街灯映着雨水"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "空荡的车站等着归人"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "黑白的琴键留下回声"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "旧日的信笺慢慢泛黄"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "晚风经过寂静的门廊"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "月色落在合上的书旁"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "我把记忆写成小小诗"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "让这段旋律缓缓流淌"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "远方的列车驶过山岗"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "带走心中未散的惆怅"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "直到第一道晨光出现"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "再把新的希望轻轻唱"
+            }
+          ],
+          "platform": "kugou",
+          "id": "kugou_kugou_ugc_corroborated"
+        },
+        {
+          "provider": "QQ",
+          "title": "夜曲",
+          "artist": "周杰伦",
+          "album": "十一月的萧邦",
+          "duration": 226,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "深夜的街灯映着雨水"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "空荡的车站等着归人"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "黑白的琴键留下回声"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "旧日的信笺慢慢泛黄"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "晚风经过寂静的门廊"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "月色落在合上的书旁"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "我把记忆写成小小诗"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "让这段旋律缓缓流淌"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "远方的列车驶过山岗"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "带走心中未散的惆怅"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "直到第一道晨光出现"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "再把新的希望轻轻唱"
+            }
+          ],
+          "platform": "qq",
+          "id": "qq_kugou_ugc_corroborated"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": true,
+        "reason": null,
+        "acceptedProviders": [
+          "Kugou",
+          "QQ"
+        ],
+        "selectedLineCount": 12
+      }
+    },
+    {
+      "id": "kugou_ugc_solo_rejected",
+      "track": {
+        "platform": "soda",
+        "title": "发如雪",
+        "artist": "周杰伦",
+        "album": "十一月的萧邦",
+        "duration": 299
+      },
+      "candidates": [
+        {
+          "provider": "Kugou",
+          "title": "发如雪",
+          "artist": "周杰伦",
+          "album": "十一月的萧邦",
+          "duration": 299,
+          "evidence": "user_contribution",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "古道的落叶铺满石阶"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "城外的微雨打湿衣衫"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "长亭里有人低声吟唱"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "一盏旧灯照着远行人"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "山间的白云缓缓飘散"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "江面的月影轻轻摇晃"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "把一段往事写成书信"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "托晚来的风送到故乡"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "旧桥边依旧杨柳青青"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "等一声问候穿过岁月"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "待到春天再开满山花"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "与故人一同看尽晚霞"
+            }
+          ],
+          "platform": "kugou",
+          "id": "kugou_kugou_ugc_solo_rejected"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": false,
+        "reason": "insufficient_evidence",
+        "selectedLineCount": 0
+      }
+    },
+    {
+      "id": "artist_alias_traditional_kana",
+      "track": {
+        "platform": "soda",
+        "title": "Lemon",
+        "artist": "米津玄師",
+        "album": "",
+        "duration": 255
+      },
+      "candidates": [
+        {
+          "provider": "NetEase",
+          "title": "Lemon",
+          "artist": "Kenshi Yonezu",
+          "album": "Lemon",
+          "duration": 255,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "朝の光が窓を照らして"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "静かな道をひとり歩いた"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "遠くの雲がゆっくり流れ"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "小さな願いを胸にしまう"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "昨日の雨はもうやんでいた"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "並木の影が風に揺れてる"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "交わした言葉を思い出して"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "見慣れた橋を渡ってゆこう"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "夕焼け空に鳥が帰れば"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "明日の地図をそっと開こう"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "夜の向こうで星がまたたく"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "新しい朝を待ち続けよう"
+            }
+          ],
+          "platform": "netease",
+          "id": "netease_artist_alias_traditional_kana"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": true,
+        "reason": null,
+        "acceptedProviders": [
+          "NetEase"
+        ],
+        "selectedArtist": "Kenshi Yonezu",
+        "selectedLineCount": 12
+      }
+    },
+    {
+      "id": "trailing_watermark_repair",
+      "track": {
+        "platform": "soda",
+        "title": "告白气球",
+        "artist": "周杰伦",
+        "album": "周杰伦的床边故事",
+        "duration": 215
+      },
+      "candidates": [
+        {
+          "provider": "QQ",
+          "title": "告白气球",
+          "artist": "周杰伦",
+          "album": "周杰伦的床边故事",
+          "duration": 215,
+          "evidence": "timed_lyrics",
+          "lines": [
+            {
+              "start": 15.0,
+              "end": 22.0,
+              "text": "街角的花店刚刚开门"
+            },
+            {
+              "start": 31.0,
+              "end": 38.0,
+              "text": "清新的香气迎着早晨"
+            },
+            {
+              "start": 47.0,
+              "end": 54.0,
+              "text": "手里的卡片写满期待"
+            },
+            {
+              "start": 63.0,
+              "end": 70.0,
+              "text": "等你从那条小路走来"
+            },
+            {
+              "start": 79.0,
+              "end": 86.0,
+              "text": "彩色的气球飞向蓝天"
+            },
+            {
+              "start": 95.0,
+              "end": 102.0,
+              "text": "温柔的笑意停在眼前"
+            },
+            {
+              "start": 111.0,
+              "end": 118.0,
+              "text": "我们把愿望轻轻说出"
+            },
+            {
+              "start": 127.0,
+              "end": 134.0,
+              "text": "沿着河岸数一数脚步"
+            },
+            {
+              "start": 143.0,
+              "end": 150.0,
+              "text": "傍晚的灯火慢慢亮起"
+            },
+            {
+              "start": 159.0,
+              "end": 166.0,
+              "text": "微风把这份心意传递"
+            },
+            {
+              "start": 175.0,
+              "end": 182.0,
+              "text": "下一次相约就在这里"
+            },
+            {
+              "start": 195.0,
+              "end": 202.0,
+              "text": "让快乐的旋律陪着你"
+            },
+            {
+              "start": 245.0,
+              "end": 252.0,
+              "text": "本歌词由测试音乐平台提供"
+            }
+          ],
+          "platform": "qq",
+          "id": "qq_trailing_watermark_repair"
+        }
+      ],
+      "expected": {
+        "matched": true,
+        "selected": true,
+        "reason": null,
+        "acceptedProviders": [
+          "QQ"
+        ],
+        "repaired": true,
+        "removedLineStarts": [
+          245.0
+        ],
+        "selectedLineCount": 12,
+        "selectedLastLineStart": 195.0,
+        "selectedLastLineEnd": 202.0
+      }
+    }
+  ]
+}

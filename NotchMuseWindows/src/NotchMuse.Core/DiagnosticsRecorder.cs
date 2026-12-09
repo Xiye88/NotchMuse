@@ -24,7 +24,9 @@ public sealed record DiagnosticSourceEntry(
     bool HasCandidate,
     double ElapsedMs,
     string? Error,
-    string? RejectReason);
+    string? RejectReason,
+    int? MatcherScore = null,
+    double? CandidateDuration = null);
 
 public sealed record DiagnosticsSnapshot(
     string AppVersion,
@@ -59,7 +61,8 @@ public sealed record DiagnosticsSnapshot(
     double? WinnerDuration,
     string? SelectionReason,
     double? EstimatedDuration,
-    IReadOnlyList<DiagnosticSourceEntry> Sources);
+    IReadOnlyList<DiagnosticSourceEntry> Sources,
+    string? SeekStatusNote = null);
 
 public sealed class DiagnosticsRecorder
 {
@@ -274,6 +277,8 @@ public sealed class DiagnosticsRecorder
         Write(nameof(snapshot.EffectiveDurationSeconds), snapshot.EffectiveDurationSeconds);
         Write(nameof(snapshot.ProgressMode), snapshot.ProgressMode);
         Write(nameof(snapshot.DurationSource), snapshot.DurationSource);
+        if (snapshot.SeekStatusNote is not null)
+            Write(nameof(snapshot.SeekStatusNote), snapshot.SeekStatusNote);
 
         report.AppendLine().AppendLine("[Track metadata]");
         Write(nameof(snapshot.RawTitle), snapshot.RawTitle);
@@ -305,6 +310,8 @@ public sealed class DiagnosticsRecorder
             Write(nameof(source.ElapsedMs), source.ElapsedMs, "  ");
             Write(nameof(source.Error), source.Error, "  ");
             Write(nameof(source.RejectReason), source.RejectReason, "  ");
+            Write(nameof(source.MatcherScore), source.MatcherScore, "  ");
+            Write(nameof(source.CandidateDuration), source.CandidateDuration, "  ");
         }
 
         return report.ToString();

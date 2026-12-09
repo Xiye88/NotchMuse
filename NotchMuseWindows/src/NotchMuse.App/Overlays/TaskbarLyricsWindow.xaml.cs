@@ -212,7 +212,9 @@ public partial class TaskbarLyricsWindow : Window
 
     public void UpdateLyric(string primary, string? translation, double progress, bool showBilingual, string? nextLine = null)
     {
-        rawPrimaryText = string.IsNullOrWhiteSpace(primary) ? "NotchMuse" : primary.Trim();
+        rawPrimaryText = string.IsNullOrWhiteSpace(primary)
+            ? "NotchMuse"
+            : primary.Trim().Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
         rawTranslationText = string.IsNullOrWhiteSpace(translation) ? null : translation.Trim();
         rawNextLineText = string.IsNullOrWhiteSpace(nextLine) ? null : nextLine.Trim();
         showBilingualActive = showBilingual;

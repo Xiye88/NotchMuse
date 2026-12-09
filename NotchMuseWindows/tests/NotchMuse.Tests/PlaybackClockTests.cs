@@ -426,6 +426,96 @@ public sealed class PlaybackClockTests
                 new("Fallback", "rejected", false, 34, "request failed at https://source-private.example/lyrics", "duration mismatch")
             ]);
 
+    [Fact]
+    public void SeekVerifiesMovedRelativePositionWithinToleranceWithUnchangedTimestamp()
+    {
+        var tracker = new SeekVerificationTracker();
+        var generation = tracker.Begin(60, 20, Now, Now);
+
+        var result = tracker.EvaluateSmtcSample(
+            generation, Identity, Identity, 67.5, 10, Now, Now.AddMilliseconds(200));
+
+        Assert.Equal(new SeekVerificationResult(SeekOutcome.PlayerVerified, 60, 57.5), result);
+        Assert.False(tracker.HasPending);
+        Assert.Equal(generation, tracker.Generation);
+    }
+
+    [Theory]
+    [InlineData(60.0)]
+    [InlineData(22.0)]
+    public void SeekIsIgnoredAtTimeoutWhenSmtcKeepsReportingTheOldPosition(double target)
+    {
+        var tracker = new SeekVerificationTracker();
+        var generation = tracker.Begin(target, 20, Now, Now);
+
+        Assert.Null(tracker.EvaluateSmtcSample(
+            generation, Identity, Identity, 30, 10, Now, Now.AddMilliseconds(1399)));
+        Assert.True(tracker.HasPending);
+
+        var result = tracker.EvaluateSmtcSample(
+            generation, Identity, Identity, 30, 10, Now, Now.AddMilliseconds(1400));
+
+        Assert.Equal(new SeekVerificationResult(SeekOutcome.PlayerIgnored, target, 20), result);
+        Assert.False(tracker.HasPending);
+    }
+
+    [Fact]
+    public void SeekTimeoutUsesLastObservedPositionWhenNoNewSampleArrives()
+    {
+        var tracker = new SeekVerificationTracker();
+        tracker.Begin(60, 20, Now, Now);
+
+        Assert.Null(tracker.CheckTimeout(Now.AddMilliseconds(1399), 20));
+        Assert.True(tracker.HasPending);
+
+        var result = tracker.CheckTimeout(Now.AddMilliseconds(1400), 20);
+
+        Assert.Equal(new SeekVerificationResult(SeekOutcome.PlayerIgnored, 60, 20), result);
+        Assert.False(tracker.HasPending);
+        Assert.Null(tracker.CheckTimeout(Now.AddSeconds(2), 20));
+    }
+
+    [Fact]
+    public void TrackSwitchCancelsPendingSeekAndInvalidatesItsGeneration()
+    {
+        var tracker = new SeekVerificationTracker();
+        var generation = tracker.Begin(60, 20, Now, Now);
+        var nextTrack = Identity with { Title = "七里香" };
+
+        var result = tracker.EvaluateSmtcSample(
+            generation, nextTrack, Identity, 9, 10, Now, Now.AddMilliseconds(100));
+
+        Assert.Equal(new SeekVerificationResult(SeekOutcome.PlayerIgnored, 60, -1), result);
+        Assert.False(tracker.HasPending);
+        Assert.Equal(generation + 1, tracker.Generation);
+        Assert.Null(tracker.EvaluateSmtcSample(
+            generation, Identity, Identity, 70, 10, Now, Now.AddMilliseconds(200)));
+    }
+
+    [Fact]
+    public void OlderGenerationCannotCompleteOrCancelNewerSeek()
+    {
+        var tracker = new SeekVerificationTracker();
+        var firstGeneration = tracker.Begin(60, 20, Now, Now);
+        var secondGeneration = tracker.Begin(90, 20, Now, Now.AddMilliseconds(100));
+        var nextTrack = Identity with { Title = "七里香" };
+        var sampledAt = Now.AddMilliseconds(200);
+
+        Assert.Equal(firstGeneration + 1, secondGeneration);
+        Assert.Null(tracker.EvaluateSmtcSample(
+            firstGeneration, Identity, Identity, 100, 10, sampledAt, sampledAt));
+        Assert.Null(tracker.EvaluateSmtcSample(
+            firstGeneration, Identity, nextTrack, 100, 10, sampledAt, sampledAt));
+        Assert.True(tracker.HasPending);
+        Assert.Equal(secondGeneration, tracker.Generation);
+
+        var result = tracker.EvaluateSmtcSample(
+            secondGeneration, Identity, Identity, 100, 10, sampledAt, sampledAt);
+
+        Assert.Equal(new SeekVerificationResult(SeekOutcome.PlayerVerified, 90, 90), result);
+        Assert.False(tracker.HasPending);
+    }
+
     private static void UpdateWithoutTimeline(PlaybackClockTracker clock, int seconds, string status = "Playing") =>
         clock.UpdateFromSmtc(Identity, status == "Playing", 0, 0, 0, default, null, null, Now.AddSeconds(seconds), status);
 }

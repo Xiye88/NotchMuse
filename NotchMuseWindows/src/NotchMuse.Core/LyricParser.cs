@@ -22,11 +22,12 @@ public static partial class LyricParser
 
     public static LyricDocument Parse(string text)
     {
+        text = text.TrimStart('\uFEFF').Replace("\r", "");
         var offsetMatch = OffsetTag().Match(text);
         var offset = offsetMatch.Success ? double.Parse(offsetMatch.Groups[1].Value, CultureInfo.InvariantCulture) / 1000 : 0;
         var lines = new List<LyricLine>();
         var primaryStarts = new List<double>();
-        foreach (var row in text.Replace("\r", "").Split('\n'))
+        foreach (var row in text.Split('\n'))
         {
             var stamps = Stamp().Matches(row);
             if (stamps.Count == 0) continue;
@@ -62,8 +63,9 @@ public static partial class LyricParser
 
     public static LyricDocument ParseRich(string text, bool krc)
     {
+        text = text.TrimStart('\uFEFF').Replace("\r", "");
         var lines = new List<LyricLine>();
-        foreach (var row in text.Replace("\r", "").Split('\n'))
+        foreach (var row in text.Split('\n'))
         {
             var m = RichLine().Match(row);
             if (!m.Success) continue;

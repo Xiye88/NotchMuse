@@ -202,7 +202,7 @@ public sealed class PrecisionVectorsTests
                     Assert.Equal($"?id={expected}", request.RequestUri.Query.Split('&')[0]);
                 return (kind, path) switch
                 {
-                    ("netease", "/api/cloudsearch/pc") or ("lrclib", "/api/search") or
+                    ("netease", "/api/search/get") or ("lrclib", "/api/search") or
                     ("kugouSong", "/api/v3/search/song") or ("kugouLyrics", "/search") or
                     ("qq", "/splcloud/fcgi-bin/smartbox_new.fcg") => response,
                     ("qq", "/v8/fcg-bin/fcg_play_single_song.fcg") or ("kugouLyrics", "/api/v3/search/song") => Text(row, "detail"),

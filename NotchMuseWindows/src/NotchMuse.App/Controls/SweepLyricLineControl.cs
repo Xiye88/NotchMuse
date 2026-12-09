@@ -1,14 +1,17 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using System.Windows.Media.TextFormatting;
+using NotchMuse.Core;
 
 namespace NotchMuse.App.Controls;
 
 /// <summary>
-/// Centered lyric row with true glyph-clipped left-to-right color sweep (zero horizontal bar)
+/// Centered lyric row with per-visual-line glyph-clipped reading-order sweep
 /// and silky opacity + subtle vertical glide transitions — ZERO abrupt font-size scaling jump!
 /// </summary>
 public sealed class SweepLyricLineControl : Border
@@ -16,12 +19,13 @@ public sealed class SweepLyricLineControl : Border
     private readonly Grid sweepHost = new();
     private readonly TextBlock basePrimary = new();
     private readonly TextBlock sweepPrimary = new();
-    private readonly RectangleGeometry sweepClip = new();
+    private readonly GeometryGroup sweepClip = new() { FillRule = FillRule.Nonzero };
     private readonly TextBlock translationBlock = new();
     private readonly Border timePill = new();
     private readonly TextBlock timeText = new();
     private readonly TranslateTransform glideTransform = new();
 
+    private LyricHighlight? currentHighlight;
     private double sweepProgress;
     private int distanceFromActive = 99;
     private double baseFontSize = 22;
@@ -48,7 +52,6 @@ public sealed class SweepLyricLineControl : Border
         RenderTransform = glideTransform;
 
         var root = new Grid();
-
         var textStack = new StackPanel
         {
             HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
@@ -79,9 +82,7 @@ public sealed class SweepLyricLineControl : Border
         translationBlock.TextWrapping = TextWrapping.Wrap;
         translationBlock.Margin = new Thickness(0, 5, 0, 0);
         translationBlock.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-        translationBlock.Visibility = showBilingual && !string.IsNullOrWhiteSpace(translationText)
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        SetShowBilingual(showBilingual);
         textStack.Children.Add(translationBlock);
 
         // Hover MM:SS Timestamp Pill on the right
@@ -129,16 +130,17 @@ public sealed class SweepLyricLineControl : Border
             : Visibility.Collapsed;
     }
 
-    public void ApplyVisualState(int distance, double progress, double activeFontSize, System.Windows.Media.Brush? customAccentBrush, double lyricOpacity, bool animate = true)
+    public void ApplyVisualState(
+        int distance, double progress, double activeFontSize,
+        System.Windows.Media.Brush? customAccentBrush, double lyricOpacity,
+        bool animate = true, LyricHighlight? highlight = null)
     {
         distanceFromActive = distance;
         sweepProgress = Math.Clamp(progress, 0, 1);
+        currentHighlight = highlight;
         baseFontSize = Math.Clamp(activeFontSize, 14, 34);
 
         var isActive = distance == 0;
-
-        // Uniform stable font size across all lines eliminates jarring block-scaling jumps!
-        // Visual hierarchy is expressed purely through crisp glyph sweep, weight, and smooth opacity/glide.
         var stablePrimarySize = Math.Max(15, baseFontSize * 0.92);
         var stableSubSize = Math.Max(11.5, stablePrimarySize * 0.62);
         var weight = isActive ? FontWeights.Bold : FontWeights.Medium;
@@ -163,7 +165,8 @@ public sealed class SweepLyricLineControl : Border
             var glowColor = customAccentBrush switch
             {
                 SolidColorBrush scb => System.Windows.Media.Color.FromArgb(62, scb.Color.R, scb.Color.G, scb.Color.B),
-                LinearGradientBrush lgb when lgb.GradientStops.Count > 0 => System.Windows.Media.Color.FromArgb(62, lgb.GradientStops[0].Color.R, lgb.GradientStops[0].Color.G, lgb.GradientStops[0].Color.B),
+                LinearGradientBrush lgb when lgb.GradientStops.Count > 0 =>
+                    System.Windows.Media.Color.FromArgb(62, lgb.GradientStops[0].Color.R, lgb.GradientStops[0].Color.G, lgb.GradientStops[0].Color.B),
                 _ => System.Windows.Media.Color.FromArgb(62, 224, 109, 27)
             };
             sweepPrimary.Effect = new DropShadowEffect
@@ -180,12 +183,9 @@ public sealed class SweepLyricLineControl : Border
 
             if (animate && !wasActive)
             {
-                glideTransform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(3.5, 0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
-            }
-            else if (!animate)
-            {
-                glideTransform.BeginAnimation(TranslateTransform.YProperty, null);
-                glideTransform.Y = 0;
+                glideTransform.BeginAnimation(
+                    TranslateTransform.YProperty,
+                    new DoubleAnimation(3.5, 0, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
             }
         }
         else
@@ -202,11 +202,12 @@ public sealed class SweepLyricLineControl : Border
 
             AnimateOpacity(basePrimary, fade * lyricOpacity, animate, duration, ease);
             AnimateOpacity(translationBlock, fade * 0.78 * lyricOpacity, animate, duration, ease);
-            if (!animate)
-            {
-                glideTransform.BeginAnimation(TranslateTransform.YProperty, null);
-                glideTransform.Y = 0;
-            }
+        }
+
+        if (!animate)
+        {
+            glideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            glideTransform.Y = 0;
         }
 
         wasActive = isActive;
@@ -226,25 +227,175 @@ public sealed class SweepLyricLineControl : Border
         }
     }
 
-    public void UpdateSweepProgress(double progress)
+    public void UpdateSweepProgress(double progress, LyricHighlight? highlight = null)
     {
         if (distanceFromActive != 0) return;
         sweepProgress = Math.Clamp(progress, 0, 1);
+        currentHighlight = highlight;
         UpdateClipGeometry();
     }
 
     private void UpdateClipGeometry()
     {
         if (distanceFromActive != 0) return;
+
         var width = sweepHost.ActualWidth;
-        var height = sweepHost.ActualHeight;
-        if (width <= 0 || height <= 0)
+        var desiredWidth = sweepHost.DesiredSize.Width;
+        var maxWidth = Math.Max(40, width > 0 ? width : 520);
+        var paragraphWidth = width > 0 ? width : desiredWidth > 0 ? desiredWidth : maxWidth;
+
+        IReadOnlyList<SweepClipRect> rects;
+        try
         {
-            sweepHost.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
-            width = sweepHost.DesiredSize.Width;
-            height = sweepHost.DesiredSize.Height;
+            rects = FormatClipRects(paragraphWidth);
         }
-        sweepClip.Rect = new Rect(0, 0, Math.Max(0, width * sweepProgress), Math.Max(48, height + 12));
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            rects = width <= 0
+                ? [new SweepClipRect(0, 0, desiredWidth * sweepProgress, sweepHost.DesiredSize.Height)]
+                : [];
+        }
+
+        sweepClip.Children.Clear();
+        for (var i = 0; i < rects.Count; i++)
+        {
+            var rect = rects[i];
+            if (rect.Width > 0.05 && rect.Height > 0)
+            {
+                var topPad = i == 0 ? 2.0 : 0.0;
+                var bottomPad = i == rects.Count - 1 ? 2.0 : 0.0;
+                sweepClip.Children.Add(
+                    new RectangleGeometry(new Rect(rect.X, rect.Y - topPad, rect.Width, rect.Height + topPad + bottomPad)));
+            }
+        }
+
+        if (sweepClip.Children.Count == 0)
+            sweepClip.Children.Add(new RectangleGeometry(new Rect(0, 0, 0, 0)));
+    }
+
+    private IReadOnlyList<SweepClipRect> FormatClipRects(double paragraphWidth)
+    {
+        var text = basePrimary.Text;
+        if (string.IsNullOrEmpty(text)) return [];
+
+        var typeface = new Typeface(
+            basePrimary.FontFamily, basePrimary.FontStyle, basePrimary.FontWeight, basePrimary.FontStretch);
+        var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var culture = basePrimary.Language.GetSpecificCulture();
+        var runProperties = new LyricRunProperties(typeface, basePrimary.FontSize, culture)
+        {
+            PixelsPerDip = pixelsPerDip
+        };
+        var source = new LyricTextSource(text, runProperties) { PixelsPerDip = pixelsPerDip };
+        var paragraph = new LyricParagraphProperties(runProperties, basePrimary.FlowDirection);
+
+        using var formatter = TextFormatter.Create(TextOptions.GetTextFormattingMode(basePrimary));
+        var spans = new List<VisualLineSpan>();
+        var formattedLines = new Dictionary<int, TextLine>();
+        TextLineBreak? previousBreak = null;
+        try
+        {
+            var start = 0;
+            var y = 0.0;
+            while (start < text.Length)
+            {
+                var line = formatter.FormatLine(source, start, paragraphWidth, paragraph, previousBreak);
+                formattedLines.Add(start, line);
+                previousBreak?.Dispose();
+                previousBreak = null;
+
+                // The final formatter line can include a synthetic end-of-paragraph character.
+                var length = Math.Min(line.Length, text.Length - start);
+                if (length <= 0) break;
+
+                spans.Add(new VisualLineSpan(line.Start, y, line.Width, line.Height, start, length));
+                y += line.Height;
+                start += length;
+                if (start < text.Length)
+                    previousBreak = line.GetTextLineBreak();
+            }
+
+            return LyricSweepGeometryMath.ComputeLineClipRects(
+                spans, currentHighlight, sweepProgress, MeasurePrefixWidth);
+        }
+        finally
+        {
+            previousBreak?.Dispose();
+            foreach (var line in formattedLines.Values)
+                line.Dispose();
+        }
+
+        double MeasurePrefixWidth(int start, int length)
+        {
+            var line = formattedLines[start];
+            var lineLength = Math.Min(line.Length, text.Length - start);
+            if (length == lineLength) return line.Width;
+
+            try
+            {
+                var bounds = line.GetTextBounds(start, length);
+                if (bounds is { Count: > 0 })
+                {
+                    var width = 0.0;
+                    foreach (var bound in bounds)
+                        width += bound.Rectangle.Width;
+
+                    if (double.IsFinite(width)) return width;
+                }
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                // Preserve the formatted row when its prefix bounds are unavailable.
+            }
+
+            return line.Width * length / lineLength;
+        }
+    }
+
+    private sealed class LyricTextSource(string text, TextRunProperties properties) : TextSource
+    {
+        public override TextRun GetTextRun(int textSourceCharacterIndex) =>
+            textSourceCharacterIndex < text.Length
+                ? new TextCharacters(text, textSourceCharacterIndex, text.Length - textSourceCharacterIndex, properties)
+                : new TextEndOfParagraph(1);
+
+        public override TextSpan<CultureSpecificCharacterBufferRange> GetPrecedingText(
+            int textSourceCharacterIndexLimit)
+        {
+            var length = Math.Clamp(textSourceCharacterIndexLimit, 0, text.Length);
+            var range = length > 0 ? new CharacterBufferRange(text, 0, length) : default;
+            return new TextSpan<CultureSpecificCharacterBufferRange>(
+                length, new CultureSpecificCharacterBufferRange(properties.CultureInfo, range));
+        }
+
+        public override int GetTextEffectCharacterIndexFromTextSourceCharacterIndex(
+            int textSourceCharacterIndex) => textSourceCharacterIndex;
+    }
+
+    private sealed class LyricRunProperties(Typeface typeface, double fontSize, CultureInfo culture)
+        : TextRunProperties
+    {
+        public override Typeface Typeface => typeface;
+        public override double FontRenderingEmSize => fontSize;
+        public override double FontHintingEmSize => fontSize;
+        public override TextDecorationCollection? TextDecorations => null;
+        public override System.Windows.Media.Brush ForegroundBrush => System.Windows.Media.Brushes.Black;
+        public override System.Windows.Media.Brush? BackgroundBrush => null;
+        public override CultureInfo CultureInfo => culture;
+        public override TextEffectCollection? TextEffects => null;
+    }
+
+    private sealed class LyricParagraphProperties(
+        TextRunProperties properties, System.Windows.FlowDirection flowDirection) : TextParagraphProperties
+    {
+        public override System.Windows.FlowDirection FlowDirection => flowDirection;
+        public override TextAlignment TextAlignment => TextAlignment.Center;
+        public override double LineHeight => 0;
+        public override bool FirstLineInParagraph => false;
+        public override TextRunProperties DefaultTextRunProperties => properties;
+        public override TextWrapping TextWrapping => TextWrapping.Wrap;
+        public override TextMarkerProperties? TextMarkerProperties => null;
+        public override double Indent => 0;
     }
 
     private static string FormatTimestamp(double seconds)

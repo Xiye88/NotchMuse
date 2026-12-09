@@ -739,6 +739,11 @@ public static class LyricsSelection
                 winner = clean;
             }
         }
+        foreach (var candidate in repaired)
+        {
+            if (candidate.Provider != winner.Provider)
+                rejected.TryAdd(candidate.Provider, "lower_rank");
+        }
         return new(winner, "selected", rejected);
     }
 

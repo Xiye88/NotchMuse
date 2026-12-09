@@ -206,6 +206,75 @@ public sealed class SmtcService : IDisposable
     public async Task<bool> PreviousAsync() => active is not null && await active.TrySkipPreviousAsync();
     public async Task<bool> NextAsync() => active is not null && await active.TrySkipNextAsync();
 
+    public Task PollTimelineAsync()
+    {
+        var session = active;
+        if (manager is null || disposed || session is null || Current is not { } prev)
+            return Task.CompletedTask;
+
+        PlaybackSnapshot next;
+        try
+        {
+            if (session.SourceAppUserModelId != prev.AppId)
+                return Task.CompletedTask;
+
+            var timeline = session.GetTimelineProperties();
+            var playback = session.GetPlaybackInfo();
+            var start = timeline.StartTime.TotalSeconds;
+            var end = timeline.EndTime.TotalSeconds;
+            var pos = timeline.Position.TotalSeconds;
+            var lastUpd = timeline.LastUpdatedTime.ToUniversalTime();
+            var status = playback.PlaybackStatus.ToString();
+            var playing = playback.PlaybackStatus ==
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var rawRate = playback.PlaybackRate;
+            var canSeek = playback.Controls.IsPlaybackPositionEnabled;
+
+            var changed = Math.Abs(start - prev.RawStartTimeSeconds) > 0.001 ||
+                Math.Abs(end - prev.RawEndTimeSeconds) > 0.001 ||
+                Math.Abs(pos - prev.RawPositionSeconds) > 0.05 ||
+                lastUpd != prev.LastUpdatedTimeUtc ||
+                status != prev.RawPlaybackStatus ||
+                rawRate != prev.RawPlaybackRate ||
+                canSeek != prev.CanSeek;
+
+            if (!changed)
+                return Task.CompletedTask;
+
+            var duration = end - start;
+            var track = Math.Abs(duration - prev.Track.Duration) > 0.5
+                ? prev.Track with { Duration = duration }
+                : prev.Track;
+
+            next = prev with
+            {
+                Track = track,
+                Playing = playing,
+                Position = Math.Max(0, pos - start),
+                CapturedAt = DateTimeOffset.UtcNow,
+                Rate = playing ? PlaybackClockTracker.NormalizeRate(rawRate) : rawRate ?? 1,
+                RawStartTimeSeconds = start,
+                RawEndTimeSeconds = end,
+                RawPositionSeconds = pos,
+                LastUpdatedTimeUtc = lastUpd,
+                RawPlaybackStatus = status,
+                RawPlaybackRate = rawRate,
+                CanSeek = canSeek
+            };
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (disposed || !ReferenceEquals(active, session) || !ReferenceEquals(Current, prev))
+            return Task.CompletedTask;
+
+        Current = next;
+        Changed?.Invoke(next);
+        return Task.CompletedTask;
+    }
+
     private void Unsubscribe(GlobalSystemMediaTransportControlsSession s)
     {
         s.MediaPropertiesChanged -= MediaChanged;

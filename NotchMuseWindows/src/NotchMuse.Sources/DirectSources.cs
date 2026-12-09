@@ -134,138 +134,279 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
 public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
 {
     public override string Name => "NetEase";
+
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
     {
+        var matchingTrack = track with { Artist = track.Artist.Replace('/', ',') };
         var queries = new[] { TrackMatcher.SearchQuery(track), TrackMatcher.Simplified(track.Title) }
             .Where(q => !string.IsNullOrWhiteSpace(q))
             .Distinct(StringComparer.Ordinal);
+
         foreach (var query in queries)
         {
-            var content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["s"] = query, ["type"] = "1", ["limit"] = "20", ["offset"] = "0"
-            });
-            var json = await JsonAsync("https://music.163.com/api/cloudsearch/pc", cancellationToken, content, "https://music.163.com/");
-            var cloudCandidates = Rows(json["result"]?["songs"]).Select(r =>
-                Candidate(track, "netease", S(r["id"]), S(r["name"]), Artists(r["ar"]), S(r["al"]?["name"]), D(r["dt"]) / 1000, new([])))
+            var form = Url("", ("s", query), ("type", "1"), ("limit", "10"), ("offset", "0"))[1..];
+            using var content = new StringContent(form, Encoding.UTF8);
+            content.Headers.ContentType =
+                new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-www-form-urlencoded");
+
+            var json = await JsonAsync("https://music.163.com/api/search/get", cancellationToken,
+                content, "https://music.163.com/");
+
+            var candidates = Rows(json["result"]?["songs"])
+                .Select(row =>
+                {
+                    var artist = Artists(row["artists"]);
+                    if (string.IsNullOrWhiteSpace(artist))
+                        artist = Artists(row["ar"]);
+
+                    var album = S(row["album"]?["name"] ?? row["al"]?["name"]);
+                    var durationMs = D(row["duration"]);
+                    if (durationMs <= 0)
+                        durationMs = D(row["dt"]);
+
+                    return Candidate(matchingTrack, "netease", S(row["id"]), S(row["name"]),
+                        artist, album, durationMs / 1000, new([]));
+                })
                 .Where(c => !string.IsNullOrWhiteSpace(c.Id))
                 .DistinctBy(c => (TrackMatcher.Normalize(c.Title),
                     string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order(StringComparer.Ordinal)),
                     TrackMatcher.Normalize(c.Album ?? ""), Math.Round(c.Duration, MidpointRounding.AwayFromZero)))
                 .ToArray();
-            var song = Rank(track, cloudCandidates);
-            if (song is null && track.HasKnownDuration && track.Duration <= 65)
+
+            var song = Rank(matchingTrack, candidates);
+            if (song is null && matchingTrack.HasKnownDuration && matchingTrack.Duration <= 65)
             {
-                var recordings = cloudCandidates.Select(c => c with
+                var recordings = candidates.Select(c => c with
                 {
-                    MatcherScore = TrackMatcher.Score(track with { Duration = c.Duration }, c.Title, c.Artist, c.Duration)
-                }).Where(c => IsAccepted(track with { Duration = c.Duration }, c)).Take(2).ToArray();
-                if (recordings.Length == 1) song = recordings[0];
+                    MatcherScore = TrackMatcher.Score(
+                        matchingTrack with { Duration = c.Duration }, c.Title, c.Artist, c.Duration)
+                }).Where(c => IsAccepted(matchingTrack with { Duration = c.Duration }, c))
+                    .Take(2)
+                    .ToArray();
+
+                if (recordings.Length == 1)
+                    song = recordings[0];
             }
-            if (song is not null) return await LoadLyrics(song, cancellationToken);
+
+            if (song is not null)
+                return await LoadLyrics(song, cancellationToken);
         }
+
         return null;
     }
 
+    private static bool IsPureMusicFlag(JsonNode? node) =>
+        (node is JsonValue value && value.TryGetValue<bool>(out var flag) && flag) ||
+        string.Equals(S(node), "true", StringComparison.OrdinalIgnoreCase);
+
     private async Task<LyricsCandidate?> LoadLyrics(LyricsCandidate song, CancellationToken ct)
     {
-        var lyrics = await JsonAsync(Url("https://music.163.com/api/song/lyric/v1",
-            ("id", song.Id!), ("lv", "-1"), ("yv", "-1"), ("tv", "-1")), ct, referer: "https://music.163.com/");
-        if (IsPureMusicFlag(lyrics["pureMusic"])) return song with { Evidence = LyricsEvidence.Instrumental };
-
-        var doc = LyricParser.ParseRich(S(lyrics["yrc"]?["lyric"]), false);
-        if (doc.Lines.Count == 0) doc = LyricParser.Parse(S(lyrics["lrc"]?["lyric"]));
-        if (doc.Lines.Count == 0)
+        const string referer = "https://music.163.com/";
+        try
         {
-            lyrics = await JsonAsync(Url("https://music.163.com/api/song/lyric",
-                ("id", song.Id!), ("lv", "-1"), ("tv", "-1"), ("kv", "-1")), ct, referer: "https://music.163.com/");
-            if (IsPureMusicFlag(lyrics["pureMusic"])) return song with { Evidence = LyricsEvidence.Instrumental };
-            doc = LyricParser.Parse(S(lyrics["lrc"]?["lyric"]));
+            var rich = await JsonAsync(Url("https://music.163.com/api/song/lyric/v1",
+                ("id", song.Id!), ("lv", "-1"), ("kv", "-1"), ("tv", "-1"),
+                ("rv", "-1"), ("yv", "-1"), ("ytv", "-1"), ("yrv", "-1")),
+                ct, referer: referer);
+
+            if (ParseLyrics(song, rich) is { } candidate)
+                return candidate;
         }
-        if (doc.Lines.Count == 0) return null;
-
-        var translations = LyricParser.Parse(S(lyrics["tlyric"]?["lyric"])).Normalized;
-        var originals = doc.Normalized;
-        return song with { Document = doc with { Lines = doc.Lines.Select(l =>
+        catch (Exception e) when (!ct.IsCancellationRequested &&
+            e is HttpRequestException or OperationCanceledException or JsonException or
+                InvalidDataException or InvalidOperationException)
         {
-            var matches = translations.Where(t => Math.Abs(t.Start - (l.Start - doc.Offset)) <= .45).ToArray();
-            return matches.Length == 1 && originals.Count(o => Math.Abs(o.Start - matches[0].Start) <= .45) == 1
-                ? l with { Translation = matches[0].Text } : l;
-        }).ToArray() } };
+            // The public legacy endpoint can still have lyrics for this recording.
+        }
+
+        ct.ThrowIfCancellationRequested();
+        var legacy = await JsonAsync(Url("https://music.163.com/api/song/lyric",
+            ("id", song.Id!), ("lv", "-1"), ("tv", "-1"), ("kv", "-1")),
+            ct, referer: referer);
+        return ParseLyrics(song, legacy);
     }
 
-    private static bool IsPureMusicFlag(System.Text.Json.Nodes.JsonNode? node) =>
-        (node is System.Text.Json.Nodes.JsonValue jv && jv.TryGetValue<bool>(out var b) && b) ||
-        string.Equals(S(node), "true", StringComparison.OrdinalIgnoreCase);
+    private static LyricsCandidate? ParseLyrics(LyricsCandidate song, JsonNode lyrics)
+    {
+        var code = lyrics["code"];
+        if (code is not null && D(code) != 200)
+            return null;
+
+        if (IsPureMusicFlag(lyrics["pureMusic"]))
+            return song with { Evidence = LyricsEvidence.Instrumental };
+
+        var doc = LyricParser.ParseRich(S(lyrics["yrc"]?["lyric"]), false);
+        if (doc.Lines.Count == 0)
+            doc = LyricParser.Parse(S(lyrics["lrc"]?["lyric"]));
+        if (doc.Lines.Count == 0)
+            return null;
+
+        var translation = lyrics["tlyric"] as JsonObject;
+        var translations = LyricParser.Parse(S(translation?["lyric"])).Normalized;
+        var originals = doc.Normalized;
+        var lines = doc.Lines.Select(line =>
+        {
+            var matches = translations.Where(t => Math.Abs(t.Start - (line.Start - doc.Offset)) <= .45).ToArray();
+            return matches.Length == 1 && originals.Count(o => Math.Abs(o.Start - matches[0].Start) <= .45) == 1
+                ? line with { Translation = matches[0].Text }
+                : line;
+        }).ToArray();
+
+        return song with { Document = doc with { Lines = lines } };
+    }
 }
 
 public sealed class QqSource(HttpClient client) : HttpLyricsSource(client)
 {
     public override string Name => "QQ";
+
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
     {
-        IReadOnlyList<LyricsCandidate> songs = [];
-        foreach (var query in new[] { TrackMatcher.SearchQuery(track), track.Title + " " + track.Artist, TrackMatcher.Simplified(track.Title), track.Title }.Distinct())
+        Exception? lastError = null;
+        var completedQuery = false;
+        var queries = new[]
         {
+            TrackMatcher.SearchQuery(track),
+            track.Title + " " + track.Artist,
+            TrackMatcher.Simplified(track.Title),
+            track.Title
+        }.Select(query => query.Trim()).Where(query => query.Length > 0).Distinct(StringComparer.Ordinal);
+
+        foreach (var query in queries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            LyricsCandidate? smartbox = null;
             try
             {
-                if (await SearchSmartbox(track, query, cancellationToken) is { } smartbox)
-                {
-                    songs = [smartbox];
-                    break;
-                }
+                smartbox = await SearchSmartbox(track, query, cancellationToken);
             }
             catch (Exception e) when (!cancellationToken.IsCancellationRequested &&
-                e is HttpRequestException or OperationCanceledException or JsonException or InvalidDataException or InvalidOperationException) { }
+                e is HttpRequestException or OperationCanceledException or JsonException or
+                    InvalidDataException or InvalidOperationException)
+            {
+                // Continue with the desktop search endpoint for this query.
+            }
 
             cancellationToken.ThrowIfCancellationRequested();
-            var body = new { comm = new { ct = 19, cv = "1859", uin = "0" }, req_1 = new { method = "DoSearchForQQMusicDesktop", module = "music.search.SearchCgiService", param = new { grp = 1, num_per_page = 20, page_num = 1, query, search_type = 0 } } };
-            var content = new StringContent(JsonSerializer.Serialize(body,
-                new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), Encoding.UTF8);
-            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
-            var json = await JsonAsync("https://u.y.qq.com/cgi-bin/musicu.fcg", cancellationToken, content, "https://y.qq.com/");
-            songs = Ranked(track, Rows(json["req_1"]?["data"]?["body"]?["song"]?["list"]).Select(r => Song(track, r)));
-            if (songs.Count > 0) break;
+            try
+            {
+                IReadOnlyList<LyricsCandidate> songs;
+                if (smartbox is not null)
+                {
+                    songs = [smartbox];
+                }
+                else
+                {
+                    var body = new
+                    {
+                        comm = new { ct = 19, cv = "1859", uin = "0" },
+                        req_1 = new
+                        {
+                            method = "DoSearchForQQMusicDesktop",
+                            module = "music.search.SearchCgiService",
+                            param = new { grp = 1, num_per_page = 20, page_num = 1, query, search_type = 0 }
+                        }
+                    };
+                    using var content = new StringContent(JsonSerializer.Serialize(body, new JsonSerializerOptions
+                    {
+                        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+                    }), Encoding.UTF8);
+                    content.Headers.ContentType =
+                        new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+                    var json = await JsonAsync("https://u.y.qq.com/cgi-bin/musicu.fcg",
+                        cancellationToken, content, "https://c.y.qq.com/");
+                    songs = Ranked(track,
+                        Rows(json["req_1"]?["data"]?["body"]?["song"]?["list"]).Select(row => Song(track, row)));
+                }
+
+                if (await LoadLyrics(songs, cancellationToken) is { } candidate)
+                    return candidate;
+
+                completedQuery = true;
+            }
+            catch (Exception e) when (!cancellationToken.IsCancellationRequested &&
+                e is HttpRequestException or OperationCanceledException or JsonException or
+                    InvalidDataException or InvalidOperationException)
+            {
+                lastError = e;
+            }
         }
-        foreach (var song in songs.Take(8))
-        {
-            var lyrics = await JsonAsync(Url("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg", ("callback", "MusicJsonCallback_lrc"),
-                ("songmid", song.Id!), ("g_tk", "5381"), ("jsonpCallback", "MusicJsonCallback_lrc"), ("format", "jsonp"),
-                ("loginUin", "0"), ("hostUin", "0"), ("inCharset", "utf8"), ("outCharset", "utf8"),
-                ("notice", "0"), ("platform", "yqq"), ("needNewCode", "0")), cancellationToken, referer: "https://c.y.qq.com/");
-            var raw = WebUtility.HtmlDecode(S(lyrics["lyric"]));
-            if (!raw.Contains('[')) { try { raw = Encoding.UTF8.GetString(Convert.FromBase64String(raw)); } catch (FormatException) { continue; } }
-            var doc = LyricParser.Parse(raw);
-            if (doc.Lines.Count > 0) return song with { Document = doc };
-        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!completedQuery && lastError is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(lastError).Throw();
+
         return null;
     }
+
+    private async Task<LyricsCandidate?> LoadLyrics(IReadOnlyList<LyricsCandidate> songs, CancellationToken ct)
+    {
+        foreach (var song in songs.Take(8))
+        {
+            var lyrics = await JsonAsync(Url("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg",
+                ("callback", "MusicJsonCallback_lrc"), ("songmid", song.Id!), ("g_tk", "5381"),
+                ("jsonpCallback", "MusicJsonCallback_lrc"), ("format", "jsonp"),
+                ("loginUin", "0"), ("hostUin", "0"), ("inCharset", "utf8"), ("outCharset", "utf8"),
+                ("notice", "0"), ("platform", "yqq"), ("needNewCode", "0")),
+                ct, referer: "https://c.y.qq.com/");
+
+            var raw = WebUtility.HtmlDecode(S(lyrics["lyric"]));
+            if (!raw.Contains('['))
+            {
+                try
+                {
+                    raw = Encoding.UTF8.GetString(Convert.FromBase64String(raw));
+                }
+                catch (FormatException)
+                {
+                    continue;
+                }
+            }
+
+            var doc = LyricParser.Parse(raw);
+            if (doc.Lines.Count > 0)
+                return song with { Document = doc };
+        }
+
+        return null;
+    }
+
     private async Task<LyricsCandidate?> SearchSmartbox(Track track, string query, CancellationToken ct)
     {
-        const string referer = "https://c.y.qq.com/";
-        var json = await JsonAsync(Url(referer + "splcloud/fcgi-bin/smartbox_new.fcg",
-            ("key", query), ("format", "json")), ct, referer: referer);
+        var json = await JsonAsync(Url("https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg",
+            ("key", query), ("format", "json")), ct, referer: "https://y.qq.com/");
+
         // Smartbox has no duration. Only the single-song detail can establish it.
         var metadataDuration = track.HasKnownDuration ? track.Duration : 2;
         var matches = Rows(json["data"]?["song"]?["itemlist"])
-            .Select(r => Candidate(track, "qq", S(r["mid"]), S(r["name"]), S(r["singer"]), null, metadataDuration, new([])))
-            .Where(c => IsAccepted(track, c) && !string.IsNullOrWhiteSpace(c.Id)).DistinctBy(c => c.Id).ToArray();
-        if (!track.HasKnownDuration && matches.Length != 1) return null;
+            .Select(row => Candidate(track, "qq", S(row["mid"]), S(row["name"]), S(row["singer"]),
+                null, metadataDuration, new([])))
+            .Where(c => IsAccepted(track, c) && !string.IsNullOrWhiteSpace(c.Id))
+            .DistinctBy(c => c.Id)
+            .ToArray();
+
+        if (!track.HasKnownDuration && matches.Length != 1)
+            return null;
+
         var mid = Rank(track, matches)?.Id;
-        if (mid is null) return null;
+        if (mid is null)
+            return null;
 
         const string callback = "getOneSongInfoCallback";
-        var details = await JsonAsync(Url(referer + "v8/fcg-bin/fcg_play_single_song.fcg", ("songmid", mid),
-            ("tpl", "yqq_song_detail"), ("format", "jsonp"), ("callback", callback), ("jsonpCallback", callback),
-            ("g_tk", "5381"), ("loginUin", "0"), ("hostUin", "0"), ("outCharset", "utf8"),
-            ("notice", "0"), ("platform", "yqq"), ("needNewCode", "0")), ct, referer: referer);
-        var song = Rank(track, Rows(details["data"]).Select(r => Song(track, r)));
+        var details = await JsonAsync(Url("https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg",
+            ("songmid", mid), ("tpl", "yqq_song_detail"), ("format", "jsonp"),
+            ("callback", callback), ("jsonpCallback", callback), ("g_tk", "5381"),
+            ("loginUin", "0"), ("hostUin", "0"), ("outCharset", "utf8"),
+            ("notice", "0"), ("platform", "yqq"), ("needNewCode", "0")),
+            ct, referer: "https://c.y.qq.com/");
+
+        var song = Rank(track, Rows(details["data"]).Select(row => Song(track, row)));
         return song?.Id == mid ? song : null;
     }
 
-    private LyricsCandidate Song(Track track, JsonNode r) =>
-        Candidate(track, "qq", S(r["mid"]), S(r["title"]), Artists(r["singer"]), S(r["album"]?["name"]), D(r["interval"]), new([]));
-
+    private LyricsCandidate Song(Track track, JsonNode row) =>
+        Candidate(track, "qq", S(row["mid"]), S(row["title"]), Artists(row["singer"]),
+            S(row["album"]?["name"]), D(row["interval"]), new([]));
 }
 
 public sealed class SodaSource(HttpClient client) : HttpLyricsSource(client)

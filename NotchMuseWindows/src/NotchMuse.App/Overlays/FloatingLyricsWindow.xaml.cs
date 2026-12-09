@@ -560,9 +560,10 @@ public partial class FloatingLyricsWindow : Window
             VerticalLyricsHost.Visibility = Visibility.Collapsed;
             HorizontalLyricsHost.Visibility = Visibility.Visible;
 
-            BaseLyricText.Text = rawPrimaryText;
-            SweepLyricText.Text = rawPrimaryText;
-            OutlineLyricText.Text = rawPrimaryText;
+            var horizontalPrimaryText = rawPrimaryText.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+            BaseLyricText.Text = horizontalPrimaryText;
+            SweepLyricText.Text = horizontalPrimaryText;
+            OutlineLyricText.Text = horizontalPrimaryText;
 
             // Horizontal Double-Line works across BOTH FreeFloat AND TopIsland!
             // Bilingual translation takes priority if present, otherwise soft next-line preview!

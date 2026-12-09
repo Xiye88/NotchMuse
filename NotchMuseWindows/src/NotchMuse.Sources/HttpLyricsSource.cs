@@ -38,7 +38,9 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
         }
         return JsonNode.Parse(text) ?? throw new InvalidDataException("Empty response");
     }
-    protected static string Url(string baseUrl, params (string Key, string Value)[] query) => baseUrl + "?" + string.Join('&', query.Select(p => WebUtility.UrlEncode(p.Key) + "=" + WebUtility.UrlEncode(p.Value)));
+    protected static string Url(string baseUrl, params (string Key, string Value)[] query) =>
+        baseUrl + "?" + string.Join('&', query.Select(p =>
+            Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value)));
     protected static string S(JsonNode? n) => n?.ToString() ?? "";
     protected static double D(JsonNode? n) => double.TryParse(S(n), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0;
     protected static IEnumerable<JsonNode> Rows(JsonNode? n) => n is JsonArray a ? a.OfType<JsonNode>() : [];

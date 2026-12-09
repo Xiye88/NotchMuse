@@ -23,7 +23,7 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
             if (output.Length + count > 4 * 1024 * 1024) throw new InvalidDataException("KRC too large");
             output.Write(buffer, 0, count);
         }
-        return Encoding.UTF8.GetString(output.ToArray());
+        return Encoding.UTF8.GetString(output.ToArray()).TrimStart('\uFEFF');
     }
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
     {

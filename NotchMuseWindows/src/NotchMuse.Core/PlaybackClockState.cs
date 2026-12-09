@@ -4,6 +4,91 @@ public readonly record struct TrackIdentity(string Title, string Artist, string 
 
 public enum ProgressMode { RealSmtc, EstimatedLocal, Unknown }
 
+public enum SeekOutcome { Pending, PlayerVerified, PlayerIgnored, LocalCalibrationOnly }
+
+public sealed record SeekVerificationResult(
+    SeekOutcome Outcome,
+    double TargetSeconds,
+    double ObservedPositionSeconds);
+
+public sealed class SeekVerificationTracker
+{
+    public bool HasPending { get; private set; }
+    public int Generation { get; private set; }
+    public double TargetSeconds { get; private set; }
+    public double BaselinePositionSeconds { get; private set; }
+    public DateTimeOffset RequestedAtUtc { get; private set; }
+    public DateTimeOffset? BaselineSmtcUpdatedUtc { get; private set; }
+
+    public int Begin(
+        double targetSeconds,
+        double baselinePositionSeconds,
+        DateTimeOffset? baselineSmtcUpdatedUtc,
+        DateTimeOffset nowUtc)
+    {
+        Generation++;
+        HasPending = true;
+        TargetSeconds = targetSeconds;
+        BaselinePositionSeconds = baselinePositionSeconds;
+        RequestedAtUtc = nowUtc;
+        BaselineSmtcUpdatedUtc = baselineSmtcUpdatedUtc;
+        return Generation;
+    }
+
+    public void Cancel()
+    {
+        HasPending = false;
+        Generation++;
+    }
+
+    public SeekVerificationResult? EvaluateSmtcSample(
+        int expectedGeneration,
+        TrackIdentity? currentTrack,
+        TrackIdentity? sampleTrack,
+        double rawPositionSeconds,
+        double rawStartTimeSeconds,
+        DateTimeOffset lastUpdatedTimeUtc,
+        DateTimeOffset nowUtc,
+        TimeSpan? timeout = null)
+    {
+        if (!HasPending || expectedGeneration != Generation)
+            return null;
+
+        var relativePosition = rawPositionSeconds - rawStartTimeSeconds;
+        if (currentTrack != sampleTrack)
+        {
+            Cancel();
+            return new(SeekOutcome.PlayerIgnored, TargetSeconds, relativePosition);
+        }
+
+        var observed = Math.Max(0, relativePosition);
+        var hasNewEvidence = BaselineSmtcUpdatedUtc is null ||
+            lastUpdatedTimeUtc > BaselineSmtcUpdatedUtc ||
+            Math.Abs(observed - BaselinePositionSeconds) >= 0.8;
+
+        if (hasNewEvidence && Math.Abs(observed - TargetSeconds) <= 2.5)
+        {
+            HasPending = false;
+            return new(SeekOutcome.PlayerVerified, TargetSeconds, observed);
+        }
+
+        return CheckTimeout(nowUtc, observed, timeout);
+    }
+
+    public SeekVerificationResult? CheckTimeout(
+        DateTimeOffset nowUtc,
+        double currentObservedSeconds,
+        TimeSpan? timeout = null)
+    {
+        var limit = timeout ?? TimeSpan.FromMilliseconds(1400);
+        if (!HasPending || nowUtc - RequestedAtUtc < limit)
+            return null;
+
+        HasPending = false;
+        return new(SeekOutcome.PlayerIgnored, TargetSeconds, currentObservedSeconds);
+    }
+}
+
 public sealed class PlaybackClockTracker
 {
     private DateTimeOffset anchorTimeUtc;

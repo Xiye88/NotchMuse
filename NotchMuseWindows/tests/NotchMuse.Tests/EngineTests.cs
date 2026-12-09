@@ -16,6 +16,49 @@ public sealed class EngineTests
             new(Enumerable.Range(0, count).Select(i => new LyricLine(i * 10 + shift, $"Vocal phrase number {i}")).ToArray()), 100);
 
     [Theory]
+    [InlineData(215, true)]
+    [InlineData(200, false)]
+    public void TrackSwitchClearsLyricsAndLooksUpBeforeDurationArrives(double previousDuration, bool previousLookupHit)
+    {
+        var gate = new TrackLookupGate();
+        var first = new Track("A", "Artist", "", previousDuration);
+        var firstIdentity = new TrackIdentity(first.Title, first.Artist, "Spotify.exe");
+        Assert.Equal((true, true), gate.Evaluate(firstIdentity, first));
+        gate.Start(first);
+        var displayedLyrics = previousLookupHit ? Candidate() : null;
+
+        var second = first with { Title = "B", Duration = 0 };
+        var secondIdentity = firstIdentity with { Title = second.Title };
+        var trackSwitch = gate.Evaluate(secondIdentity, second);
+        Assert.Equal((true, true), trackSwitch);
+        if (trackSwitch.TrackChanged) displayedLyrics = null;
+        Assert.Null(displayedLyrics);
+        gate.Start(second);
+        second = second with { Duration = 215 };
+        Assert.Equal((false, true), gate.Evaluate(secondIdentity, second));
+        gate.Start(second);
+
+        Assert.Equal((false, false), gate.Evaluate(secondIdentity, second));
+        Assert.Equal((false, false), gate.Evaluate(secondIdentity, second with { Duration = 216 }));
+        Assert.Equal((false, true), gate.Evaluate(secondIdentity, second with { Duration = 216.01 }));
+    }
+
+    [Fact]
+    public void CanceledLookupCanRetryAtTheSameDuration()
+    {
+        var gate = new TrackLookupGate();
+        var track = new Track("A", "Artist", "", 200);
+        var identity = new TrackIdentity(track.Title, track.Artist, "Spotify.exe");
+        gate.Evaluate(identity, track);
+        var lookup = gate.Start(track);
+        Assert.False(gate.Evaluate(identity, track).ShouldLookup);
+
+        gate.Cancel(lookup);
+        Assert.False(gate.TryComplete(lookup, null));
+        Assert.True(gate.Evaluate(identity, track).ShouldLookup);
+    }
+
+    [Theory]
     [InlineData("Kenshi Yonezu", "米津玄师")]
     [InlineData("Hikaru Utada", "宇多田ヒカル")]
     [InlineData("Official HIGE DANdism", "Official髭男dism")]
@@ -28,7 +71,7 @@ public sealed class EngineTests
     public void ArtistAliasesNormalize(string a, string b) => Assert.Equal(TrackMatcher.ArtistKey(a), TrackMatcher.ArtistKey(b));
 
     [Theory]
-    [InlineData(5, false, true)] [InlineData(5.01, false, false)]
+    [InlineData(5, false, true)] [InlineData(8, false, true)] [InlineData(8.01, false, false)]
     [InlineData(22, true, true)] [InlineData(22.01, true, false)] [InlineData(41, true, false)]
     public void DurationGates(double difference, bool video, bool accepted) =>
         Assert.Equal(accepted, TrackMatcher.Score(Song with { IsMusicVideo = video }, "Song", "Artist", 200 + difference) > 0);
@@ -66,11 +109,27 @@ public sealed class EngineTests
     [Fact] public void UnrelatedArtistCannotScore() => Assert.Equal(0, TrackMatcher.Score(Song, "Song", "Other", 200));
     [Fact] public void MissingAlbumSkipsAlbumVersionGate() => Assert.Null(TrackMatcher.IdentityRejection(Song, "Song", "Artist", "Live"));
     [Fact] public void LiveRecordingIsRejected() => Assert.Equal("version_mismatch", TrackMatcher.IdentityRejection(Song, "Song (Live)", "Artist", ""));
-    [Fact] public void StrictSoloFallbackAcceptsFullVocals() => Assert.NotNull(LyricsSelection.Select([Candidate()], Song).Winner);
+    [Fact] public void StrictSoloFallbackAcceptsFullVocals() => Assert.NotNull(LyricsSelection.Select([Candidate()], Song with { Album = "Unmatched Release" }).Winner);
     [Theory] [InlineData(5, 100)] [InlineData(11, 100)] [InlineData(15, 95)]
-    public void StrictSoloRejectsWeakEvidence(int count, int score) => Assert.Null(LyricsSelection.Select([Candidate(count: count) with { MatcherScore = score }], Song).Winner);
-    [Fact] public void SoloRejectsShortCoverage() => Assert.Null(LyricsSelection.Select([Candidate() with { Document = new(Enumerable.Range(0, 15).Select(i => new LyricLine(i * 2, "vocal number " + i)).ToArray()) }], Song).Winner);
+    public void StrictSoloRejectsWeakEvidence(int count, int score) => Assert.Null(LyricsSelection.Select([Candidate(count: count) with { MatcherScore = score }], Song with { Album = "Unmatched Release" }).Winner);
+    [Fact] public void SoloRejectsShortCoverage() => Assert.Null(LyricsSelection.Select([Candidate() with { Document = new(Enumerable.Range(0, 15).Select(i => new LyricLine(i * 2, "vocal number " + i)).ToArray()) }], Song with { Album = "Unmatched Release" }).Winner);
     [Fact] public void IndependentTimingConflictRejectsBoth() => Assert.Null(LyricsSelection.Select([Candidate(), Candidate("NetEase", shift: 5)], Song).Winner);
+    [Fact]
+    public void IndependentLyricsWithNoCommonBodyRejectBoth()
+    {
+        var qq = Candidate();
+        var netease = Candidate("NetEase");
+        netease = netease with
+        {
+            Document = new(netease.Document.Lines.Select((line, i) => line with { Text = $"Completely different words {i}" }).ToArray())
+        };
+
+        var decision = LyricsSelection.Select([qq, netease], Song);
+        Assert.Null(decision.Winner);
+        Assert.Equal("content_ambiguity", decision.Reason);
+        Assert.Equal("unresolved_content_ambiguity", decision.Rejected["QQ"]);
+        Assert.Equal("unresolved_content_ambiguity", decision.Rejected["NetEase"]);
+    }
     [Fact] public void IndependentAnchorsAllowSmallError() => Assert.True(LyricsSelection.TimelinesAgree(Candidate(), Candidate("NetEase", shift: .7)));
     [Fact] public void SparseAnchorsCannotCorroborate() => Assert.False(LyricsSelection.TimelinesAgree(Candidate(count: 4), Candidate("NetEase", count: 4)));
     [Fact] public void ResolverSoloRequiresTenLines() => Assert.Null(LyricsSelection.Select([Candidate("LRCMux", count: 9)], Song).Winner);
@@ -122,6 +181,37 @@ public sealed class EngineTests
             return new(System.Net.HttpStatusCode.OK) { Content = new StringContent("""{"lyric":"[00:27.74]窗外的麻雀"}""") };
         }
     }
+    [Fact]
+    public async Task NetEaseCoverDoesNotMatchTheOriginalTrack()
+    {
+        using var handler = new NetEaseCoverHandler();
+        using var client = new HttpClient(handler);
+        var candidate = await new NetEaseSource(client).FetchAsync(Song with { Album = "Original Album" }, CancellationToken.None);
+
+        Assert.Null(candidate);
+        Assert.Equal(0, handler.LyricRequests);
+    }
+
+    private sealed class NetEaseCoverHandler : HttpMessageHandler
+    {
+        public int LyricRequests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            const string search = """
+                {"result":{"songs":[{"id":123,"name":"Song","ar":[{"name":"Cover Artist"}],
+                "al":{"name":"Cover Album"},"dt":200000,"originSongSimpleData":{"name":"Song",
+                "artists":[{"name":"Artist"}],"albumMeta":{"name":"Original Album"}}}]}}
+                """;
+            const string lyric = """{"lrc":{"lyric":"[00:10.00]Cover recording lyrics"}}""";
+            if (request.Method == HttpMethod.Get) LyricRequests++;
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new StringContent(request.Method == HttpMethod.Post ? search : lyric)
+            });
+        }
+    }
+
     [Fact] public void InvalidRichWordEndDowngradesOnlyThatLine()
     {
         var doc = LyricParser.ParseRich("[10000,1000]<0,2000,0>Hello\n[12000,1000]<0,1000,0>World", true);

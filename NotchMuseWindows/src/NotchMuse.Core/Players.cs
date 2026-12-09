@@ -12,7 +12,7 @@ public static class PlayerCatalog
         new("youtube", "YouTube Music", "主流播放器", ["youtube", "th-ch", "ytmdesktop"]),
         new("netease", "网易云音乐", "主流播放器", ["cloudmusic", "netease"]),
         new("qq", "QQ 音乐", "主流播放器", ["qqmusic"]),
-        new("soda", "汽水音乐", "主流播放器", ["sodamusic", "汽水"]),
+        new("soda", "汽水音乐", "主流播放器", ["sodamusic", "qishui", "luna", "汽水"]),
         new("kugou", "酷狗音乐", "主流播放器", ["kugou"]),
         new("kuwo", "酷我音乐", "国内与开源播放器", ["kuwo"]),
         new("migu", "咪咕音乐", "国内与开源播放器", ["migu"]),
@@ -68,6 +68,15 @@ public static class MediaMetadataSanitizer
         ("SoundCloud", "soundcloud"), ("Bandcamp", "bandcamp"), ("Bilibili", "bilibili"), ("哔哩哔哩", "bilibili")
     ];
 
+    private static readonly (string Pattern, string Platform)[] SitePatterns =
+    [
+        (@"\s*[-–—|•·]\s*(?:单曲\s*[-–—]\s*)?网易云音乐\s*$", "netease"),
+        (@"\s*[-–—|•·]\s*QQ\s*音乐(?:[-–—].*)?\s*$", "qq"),
+        (@"\s*\|\s*Listen online for free on SoundCloud\s*$", "soundcloud"),
+        (@"\s*[_-]\s*哔哩哔哩[_-]bilibili\s*$", "bilibili"),
+        (@"(?:\s*[-–—|•·]\s*|\s+(?:on\s+)?)Apple Music\s*$", "apple")
+    ];
+
     private static readonly string[] VideoNoisePatterns =
     [
         @"\s*[\(\[【（［]\s*(?:Official\s+)?(?:Music\s+)?(?:Video|MV|M/V|Audio|Lyric\s+Video|Lyrics?|Visualizer|Visual|HD|4K|original\s+ver\.?)\s*[\)\]】）］]",
@@ -86,8 +95,9 @@ public static class MediaMetadataSanitizer
         "華納音樂", "华纳音乐", "福茂唱片", "海蝶音乐", "海蝶音樂"
     ];
 
-    public static string? WebPlatform(string title) => Sites.FirstOrDefault(s =>
-        Regex.IsMatch(title, @"(?:\s*[-–—|·]\s*|^|\s+on\s+)" + Regex.Escape(s.Suffix) + @"\s*$", RegexOptions.IgnoreCase)).Platform;
+    public static string? WebPlatform(string title) => SitePatterns.FirstOrDefault(s =>
+        Regex.IsMatch(title, s.Pattern, RegexOptions.IgnoreCase)).Platform ?? Sites.FirstOrDefault(s =>
+        Regex.IsMatch(title, @"(?:\s*[-–—|•·]\s*|^|\s+on\s+)" + Regex.Escape(s.Suffix) + @"\s*$", RegexOptions.IgnoreCase)).Platform;
 
     public static bool IsLikelyNonMusicBrowserEvent(string title, double duration = 0) =>
         duration > 900 || Regex.IsMatch(title,
@@ -104,8 +114,12 @@ public static class MediaMetadataSanitizer
         var web = WebPlatform(title);
         var youtube = track.IsMusicVideo || track.Platform == "youtube" || web == "youtube";
 
+        foreach (var site in SitePatterns)
+            title = Regex.Replace(title, site.Pattern, "", RegexOptions.IgnoreCase);
         foreach (var site in Sites)
-            title = Regex.Replace(title, @"\s*(?:[-–—|·]|\bon)\s*" + Regex.Escape(site.Suffix) + @"\s*$", "", RegexOptions.IgnoreCase);
+            title = Regex.Replace(title, @"\s*(?:[-–—|•·]|\bon)\s*" + Regex.Escape(site.Suffix) + @"\s*$", "", RegexOptions.IgnoreCase);
+
+        title = Regex.Replace(title, @"\s*[-–—|•·]\s*YouTube\s*$", "", RegexOptions.IgnoreCase);
 
         if (youtube)
         {
@@ -114,7 +128,7 @@ public static class MediaMetadataSanitizer
                 foreach (var pattern in VideoNoisePatterns)
                     title = Regex.Replace(title, pattern, "", RegexOptions.IgnoreCase);
             }
-            title = Regex.Replace(title, @"\s*[-–—|·]\s*(?:official\s+)?(?:youtube\s+music|youtube)\s*$", "", RegexOptions.IgnoreCase).Trim();
+            title = Regex.Replace(title, @"\s*[-–—|•·]\s*(?:official\s+)?(?:youtube\s+music|youtube)\s*$", "", RegexOptions.IgnoreCase).Trim();
         }
         else
         {
@@ -211,7 +225,7 @@ public static class MediaMetadataSanitizer
             if (TrackMatcher.ParseTitle(title).Versions.Count == 0)
                 title = CleanYouTubeTitle(title);
         }
-        else if (SplitArtistTitle(title, lhs => MatchesExpectedArtist(lhs) || ((splitGeneric || local) && string.IsNullOrWhiteSpace(artist))) is { } genericSplit)
+        else if (SplitArtistTitle(title, lhs => MatchesExpectedArtist(lhs) || string.IsNullOrWhiteSpace(artist)) is { } genericSplit)
         {
             artist = genericSplit.Artist;
             title = genericSplit.Title;

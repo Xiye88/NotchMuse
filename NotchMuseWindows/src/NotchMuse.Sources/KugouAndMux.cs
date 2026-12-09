@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json.Nodes;
 using NotchMuse.Core;
 
 namespace NotchMuse.Sources;
@@ -30,33 +31,27 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
         var songCandidates = Rows(json["data"]?["info"])
             .SelectMany(r => new[] { r }.Concat(Rows(r["group"])))
             .Select(r => Candidate(track, "kugou", S(r["hash"]), S(r["songname"]), S(r["singername"]), S(r["album_name"]), D(r["duration"]), new([])))
-            .Where(c => c.MatcherScore >= 82 && TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null)
-            .GroupBy(c => (TrackMatcher.Normalize(c.Title), TrackMatcher.Normalize(c.Artist), Math.Round(c.Duration)))
-            .Select(g => g.OrderByDescending(c => TrackMatcher.AlbumMatches(c.Album, track)).ThenByDescending(c => c.MatcherScore).First())
-            .OrderByDescending(c => TrackMatcher.AlbumMatches(c.Album, track))
-            .ThenBy(c => Math.Abs(c.Duration - track.Duration))
-            .ToArray();
-        var song = songCandidates.FirstOrDefault();
+            .Where(c => IsAccepted(track, c) && !string.IsNullOrWhiteSpace(c.Id));
+        var song = ClosestAccepted(track, PreferAlbum(track, songCandidates));
         if (song is null) return null;
 
-        var search = await JsonAsync(Url("https://lyrics.kugou.com/search", ("ver", "1"), ("man", "yes"), ("client", "pc"), ("keyword", song.Title + " " + song.Artist), ("duration", (song.Duration * 1000).ToString(CultureInfo.InvariantCulture)), ("hash", song.Id!)), cancellationToken);
-        var rows = Rows(search["candidates"]).ToArray();
-        var lyricCandidates = rows
-            .Select(r => (Raw: r, Cand: Candidate(track, "kugou", S(r["id"]), S(r["song"]), S(r["singer"]), song.Album, D(r["duration"]) / 1000, new([]))))
-            .Where(x => x.Cand.MatcherScore >= 82 && TrackMatcher.IdentityRejection(track, x.Cand.Title, x.Cand.Artist, x.Cand.Album, x.Cand.Duration) is null)
-            .GroupBy(x => (TrackMatcher.Normalize(x.Cand.Title), TrackMatcher.Normalize(x.Cand.Artist), Math.Round(x.Cand.Duration)))
-            .Select(g => g.First())
-            .OrderBy(x => Math.Abs(x.Cand.Duration - track.Duration))
-            .ToArray();
-        if (lyricCandidates.Length == 0) return null;
-        var picked = lyricCandidates[0];
+        var search = await JsonAsync(Url("https://lyrics.kugou.com/search", ("ver", "1"), ("man", "yes"), ("client", "pc"),
+            ("keyword", song.Title + " " + song.Artist), ("duration", (song.Duration * 1000).ToString(CultureInfo.InvariantCulture)),
+            ("hash", song.Id!)), cancellationToken);
+        var lyrics = Rows(search["candidates"])
+            .Select(r => (Row: r, Candidate: Candidate(track, "kugou", S(r["id"]), S(r["song"]), S(r["singer"]),
+                song.Album, D(r["duration"]) / 1000, new([]))))
+            .Where(x => IsAccepted(track, x.Candidate)).ToArray();
+        var picked = ClosestAccepted(track, lyrics.Select(x => x.Candidate).ToArray());
+        if (picked is null || !track.HasKnownDuration && Math.Abs(picked.Duration - song.Duration) > 3) return null;
+        var row = lyrics.First(x => ReferenceEquals(x.Candidate, picked)).Row;
 
-        System.Text.Json.Nodes.JsonNode? download = null;
-        foreach (var host in new[] { "https://lyrics.kugou.com/download", "http://krcs.kugou.com/download" })
+        JsonNode? download = null;
+        foreach (var host in new[] { "https://lyrics.kugou.com/download", "http://lyrics.kugou.com/download", "http://krcs.kugou.com/download" })
         {
             try
             {
-                download = await JsonAsync(Url(host, ("ver", "1"), ("client", "pc"), ("id", picked.Cand.Id!), ("accesskey", S(picked.Raw["accesskey"])), ("fmt", "krc"), ("charset", "utf8")), cancellationToken);
+                download = await JsonAsync(Url(host, ("ver", "1"), ("client", "pc"), ("id", picked.Id!), ("accesskey", S(row["accesskey"])), ("fmt", "krc"), ("charset", "utf8")), cancellationToken);
                 if (!string.IsNullOrWhiteSpace(S(download["content"]))) break;
             }
             catch (HttpRequestException) { }
@@ -64,15 +59,27 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
         var content = S(download?["content"]);
         if (string.IsNullOrWhiteSpace(content)) return null;
         var doc = LyricParser.ParseRich(DecodeKrc(content), true);
-        var isUgc = string.Equals(S(picked.Raw["product_from"]), "ugc", StringComparison.OrdinalIgnoreCase);
+        var isUgc = string.Equals(S(row["product_from"]), "ugc", StringComparison.OrdinalIgnoreCase);
         return doc.Lines.Count > 0
-            ? picked.Cand with
+            ? picked with
             {
                 Id = song.Id,
                 Document = doc,
                 Evidence = isUgc ? LyricsEvidence.UserContribution : LyricsEvidence.TimedLyrics
             }
             : null;
+    }
+    private static LyricsCandidate? ClosestAccepted(Track track, LyricsCandidate[] candidates)
+    {
+        if (!track.HasKnownDuration)
+            return HasDurationAmbiguity(candidates) ? null : candidates.OrderByDescending(c => c.MatcherScore).FirstOrDefault();
+
+        var closest = candidates.DistinctBy(c => (TrackMatcher.Normalize(c.Title), TrackMatcher.Normalize(c.Artist),
+                Math.Round(c.Duration, MidpointRounding.AwayFromZero)))
+            .Select(c => (Candidate: c, Delta: Math.Abs(c.Duration - track.Duration)))
+            .OrderBy(c => c.Delta).Take(2).ToArray();
+        if (closest.Length == 0 || closest.Length == 2 && closest[1].Delta - closest[0].Delta < .000001) return null;
+        return closest[0].Candidate;
     }
 }
 
@@ -81,7 +88,13 @@ public sealed class LrcMuxSource(HttpClient client) : HttpLyricsSource(client)
     public override string Name => "LRCMux";
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
     {
-        var json = await JsonAsync(Url("https://api.lrcmux.dev/get", ("title", track.Title), ("artist", track.Artist), ("album", track.Album), ("duration", Math.Round(track.Duration).ToString(CultureInfo.InvariantCulture)), ("level", "line"), ("strict", "true"), ("format", "json")), cancellationToken);
+        var query = new List<(string Key, string Value)>
+        {
+            ("title", track.Title), ("artist", track.Artist), ("album", track.Album),
+            ("level", "line"), ("strict", "true"), ("format", "json")
+        };
+        if (track.HasKnownDuration) query.Add(("duration", Math.Round(track.Duration).ToString(CultureInfo.InvariantCulture)));
+        var json = await JsonAsync(Url("https://api.lrcmux.dev/get", query.ToArray()), cancellationToken);
         var t = json["track"]; if (t is null) return null;
         var lines = Rows(json["lines"]).Where(l => !string.IsNullOrEmpty(S(l["text"])))
             .Select(l => new LyricLine(D(l["start"]) / 1000, S(l["text"]), D(l["end"]) / 1000,

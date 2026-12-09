@@ -2,7 +2,10 @@ namespace NotchMuse.Core;
 
 public sealed record Track(string Title, string Artist, string Album, double Duration,
     bool IsMusicVideo = false, string Platform = "unknown", string? NativeId = null, string? Isrc = null,
-    LocalLyricsLookup? LyricsLookup = null);
+    LocalLyricsLookup? LyricsLookup = null)
+{
+    public bool HasKnownDuration => double.IsFinite(Duration) && Duration > 1.0;
+}
 public sealed record LocalLyricsLookup(string Title, string Artist);
 public sealed record LyricWord(double Start, double End, string Text);
 public sealed record LyricLine(double Start, string Text, double? End = null,
@@ -58,8 +61,11 @@ public sealed record LyricsCandidate(string Provider, string Platform, string? I
     {
     }
 }
+public enum DurationSource { PlayerReported, EstimatedFromLyrics, Unknown }
+
 public sealed record SelectionDecision(LyricsCandidate? Winner, string Reason,
-    IReadOnlyDictionary<string, string> Rejected);
+    IReadOnlyDictionary<string, string> Rejected, double? EstimatedDuration = null,
+    DurationSource DurationSource = DurationSource.Unknown);
 public sealed record SourceResult(string Provider, LyricsCandidate? Candidate, string Status,
     string? Error = null, double ElapsedMs = 0);
 public interface ILyricsSource

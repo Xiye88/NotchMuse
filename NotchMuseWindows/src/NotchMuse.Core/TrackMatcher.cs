@@ -109,7 +109,7 @@ public static partial class TrackMatcher
 
     public static string? IdentityRejection(Track track, string title, string artist, string? album, double? duration = null)
     {
-        var delta = duration.HasValue ? Math.Abs(track.Duration - duration.Value) : (double?)null;
+        var delta = track.HasKnownDuration && duration.HasValue ? Math.Abs(track.Duration - duration.Value) : (double?)null;
         var a = ParseTitle(track.Title); var b = ParseTitle(title);
         if (a.Name != b.Name && delta is <= 3 && !a.Versions.Contains("cover") && !b.Versions.Contains("cover"))
         {
@@ -147,21 +147,30 @@ public static partial class TrackMatcher
 
     public static int Score(Track track, string title, string artist, double duration)
     {
-        if (!double.IsFinite(duration) || duration <= 0 || !double.IsFinite(track.Duration) || track.Duration <= 0 ||
-            Math.Abs(track.Duration - duration) > (track.IsMusicVideo ? 22 : 5) || IdentityRejection(track, title, artist, null, duration) is not null) return 0;
+        if (!double.IsFinite(duration) || duration <= 0) return 0;
+        var delta = track.HasKnownDuration ? Math.Abs(track.Duration - duration) : (double?)null;
+        if (delta > (track.IsMusicVideo ? 22 : 8) ||
+            (!track.HasKnownDuration && (string.IsNullOrWhiteSpace(track.Title) ||
+                string.IsNullOrWhiteSpace(track.Artist) && string.IsNullOrWhiteSpace(track.NativeId))) ||
+            IdentityRejection(track, title, artist, null, track.HasKnownDuration ? duration : null) is not null)
+            return 0;
         var source = ArtistGroup(track.Artist + "," + string.Join(',', Collaborators(track.Title)));
         var candidate = ArtistGroup(artist + "," + string.Join(',', Collaborators(title)));
         var a = ContextualArtistGroup(track.Artist, track.Title, candidate);
         var b = ContextualArtistGroup(artist, title, source);
-        var delta = Math.Abs(track.Duration - duration);
-        return 55 + (a.SetEquals(b) || InvertedArtistMatches(artist, a) || InvertedArtistMatches(track.Artist, b) ? 30 : 27) + (delta <= 2 ? 15 : delta <= 5 ? 11 : delta <= 8 ? 7 : 3);
+        var artistScore = a.SetEquals(b) || InvertedArtistMatches(artist, a) || InvertedArtistMatches(track.Artist, b) ? 30 : 27;
+        var durationScore = delta switch { null => 0, <= 2 => 15, <= 5 => 11, <= 8 => 7, _ => 3 };
+        return 55 + artistScore + durationScore;
     }
 
     public static IReadOnlyList<LyricsCandidate> CollapseRecordingDuplicates(Track track, IEnumerable<LyricsCandidate> candidates)
     {
         var clusters = new List<(string Title, HashSet<string> Versions, HashSet<string> Artists, double Min, double Max)>();
         var result = new List<LyricsCandidate>();
-        foreach (var candidate in candidates.OrderByDescending(c => c.MatcherScore).ThenBy(c => Math.Abs(c.Duration - track.Duration)))
+        foreach (var candidate in candidates
+            .OrderByDescending(c => !track.HasKnownDuration && AlbumMatches(c.Album, track))
+            .ThenByDescending(c => c.MatcherScore)
+            .ThenBy(c => track.HasKnownDuration ? Math.Abs(c.Duration - track.Duration) : 0))
         {
             var (title, versions) = ParseTitle(candidate.Title);
             var expected = ArtistGroup(track.Artist);

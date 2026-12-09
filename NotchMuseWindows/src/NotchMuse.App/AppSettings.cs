@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using NotchMuse.Core;
 
 namespace NotchMuse.App;
 
@@ -98,8 +99,18 @@ public sealed class AppSettings
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
+    public static bool IsTestBuild =>
+        BuildProfile.IsTestVersion(
+            UpdateService.CurrentVersion,
+            Environment.GetEnvironmentVariable("NOTCHMUSE_PROFILE"));
+
+    public static string DataDirectory =>
+        BuildProfile.ResolveDataDirectory(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            IsTestBuild);
+
     private static string SettingsPath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NotchMuse", "settings.json");
+        Path.Combine(DataDirectory, "settings.json");
 
     public static AppSettings Load()
     {

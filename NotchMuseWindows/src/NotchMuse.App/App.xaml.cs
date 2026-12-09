@@ -35,8 +35,7 @@ public partial class App : System.Windows.Application
         if (!e.Args.Any(arg => arg.StartsWith("--", StringComparison.Ordinal)) &&
             !AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "testhost"))
         {
-            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "NotchMuse", "pending-crash.json");
+            var path = Path.Combine(AppSettings.DataDirectory, "pending-crash.json");
             var startupSettings = AppSettings.Load();
             _ = Task.Run(() => CrashReporter.FlushPendingAsync(path, startupSettings.AnonymousAnalyticsEnabled,
                 isTestOrAuditMode: false));

@@ -12,7 +12,17 @@ public sealed record PlaybackSnapshot(
     double Position,
     DateTimeOffset CapturedAt,
     double Rate,
-    byte[]? ArtworkBytes = null);
+    byte[]? ArtworkBytes = null,
+    double RawStartTimeSeconds = 0,
+    double RawEndTimeSeconds = 0,
+    double RawPositionSeconds = 0,
+    DateTimeOffset LastUpdatedTimeUtc = default,
+    string RawPlaybackStatus = "",
+    double? RawPlaybackRate = null,
+    string RawTitle = "",
+    string RawArtist = "",
+    string RawAlbum = "",
+    bool CanSeek = false);
 
 public sealed class SmtcService : IDisposable
 {
@@ -114,15 +124,27 @@ public sealed class SmtcService : IDisposable
             var artwork = await ReadArtworkCachedAsync(cacheKey, props.Thumbnail);
             if (request != Interlocked.Read(ref generation) || disposed) return;
 
+            var playing = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var rawRate = playback.PlaybackRate;
             active = session;
             Current = new(
                 session.SourceAppUserModelId,
                 track,
-                playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
-                (timeline.Position - timeline.StartTime).TotalSeconds,
+                playing,
+                Math.Max(0, (timeline.Position - timeline.StartTime).TotalSeconds),
                 DateTimeOffset.UtcNow,
-                playback.PlaybackRate ?? 1,
-                artwork);
+                playing ? PlaybackClockTracker.NormalizeRate(rawRate) : rawRate ?? 1,
+                artwork,
+                RawStartTimeSeconds: timeline.StartTime.TotalSeconds,
+                RawEndTimeSeconds: timeline.EndTime.TotalSeconds,
+                RawPositionSeconds: timeline.Position.TotalSeconds,
+                LastUpdatedTimeUtc: timeline.LastUpdatedTime.ToUniversalTime(),
+                RawPlaybackStatus: playback.PlaybackStatus.ToString(),
+                RawPlaybackRate: rawRate,
+                RawTitle: props.Title,
+                RawArtist: props.Artist,
+                RawAlbum: props.AlbumTitle,
+                CanSeek: playback.Controls.IsPlaybackPositionEnabled);
             Changed?.Invoke(Current);
             return;
         }
@@ -171,9 +193,13 @@ public sealed class SmtcService : IDisposable
     public async Task<bool> SeekAsync(double seconds)
     {
         var session = active;
-        if (session is null || !session.GetPlaybackInfo().Controls.IsPlaybackPositionEnabled || !double.IsFinite(seconds)) return false;
-        try { return await session.TryChangePlaybackPositionAsync(session.GetTimelineProperties().StartTime.Ticks + TimeSpan.FromSeconds(Math.Max(0, seconds)).Ticks); }
-        catch (COMException) { return false; }
+        if (session is null || !double.IsFinite(seconds)) return false;
+        try
+        {
+            return session.GetPlaybackInfo().Controls.IsPlaybackPositionEnabled &&
+                await session.TryChangePlaybackPositionAsync(session.GetTimelineProperties().StartTime.Ticks + TimeSpan.FromSeconds(Math.Max(0, seconds)).Ticks);
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException) { return false; }
     }
 
     public async Task<bool> ToggleAsync() => active is not null && await active.TryTogglePlayPauseAsync();

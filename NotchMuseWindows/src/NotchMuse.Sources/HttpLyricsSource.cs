@@ -49,12 +49,26 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
 
     protected static IReadOnlyList<LyricsCandidate> Ranked(Track track, IEnumerable<LyricsCandidate> candidates)
     {
-        var all = candidates.Where(c => c.MatcherScore >= 82 &&
-            TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null).ToArray();
-        var bound = all.Where(c => TrackMatcher.AlbumMatches(c.Album, track) && Math.Abs(c.Duration - track.Duration) <= 2).ToArray();
-        var pool = TrackMatcher.CollapseRecordingDuplicates(track, bound.Length > 0 ? bound : all);
-        return pool.Count >= 2 && pool[0].MatcherScore - pool[1].MatcherScore < 6 ? [] : pool;
+        var preferred = PreferAlbum(track, candidates.Where(c => IsAccepted(track, c)));
+        if (!track.HasKnownDuration && HasDurationAmbiguity(preferred)) return [];
+        var pool = TrackMatcher.CollapseRecordingDuplicates(track, preferred);
+        return track.HasKnownDuration && pool.Count >= 2 && pool[0].MatcherScore - pool[1].MatcherScore < 6 ? [] : pool;
     }
+
+    protected static bool IsAccepted(Track track, LyricsCandidate c) =>
+        c.MatcherScore >= 82 && double.IsFinite(c.Duration) && c.Duration > 0 &&
+        TrackMatcher.IdentityRejection(track, c.Title, c.Artist, c.Album, c.Duration) is null;
+
+    protected static LyricsCandidate[] PreferAlbum(Track track, IEnumerable<LyricsCandidate> candidates)
+    {
+        var all = candidates.ToArray();
+        var bound = all.Where(c => TrackMatcher.AlbumMatches(c.Album, track) &&
+            (!track.HasKnownDuration || Math.Abs(c.Duration - track.Duration) <= 2)).ToArray();
+        return bound.Length > 0 ? bound : all;
+    }
+
+    protected static bool HasDurationAmbiguity(IReadOnlyCollection<LyricsCandidate> candidates) =>
+        candidates.Count > 1 && candidates.Max(c => c.Duration) - candidates.Min(c => c.Duration) > 3;
 
     protected LyricsCandidate Candidate(Track track, string platform, string id, string title, string artist, string? album, double duration, LyricDocument doc) =>
         new(Name, platform, id, title, artist, album, duration, doc, TrackMatcher.Score(track, title, artist, duration));

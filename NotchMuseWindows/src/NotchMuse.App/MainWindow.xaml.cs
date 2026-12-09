@@ -61,17 +61,22 @@ public partial class MainWindow : Window
     private readonly Dictionary<CapsuleBackgroundPreset, Border> capsuleChipMap = [];
 
     private readonly CancellationTokenSource windowCts = new();
+    private readonly TrackLookupGate trackLookupGate = new();
+    private readonly PlaybackClockTracker clockTracker = new();
+    private readonly DiagnosticsRecorder diagnosticsRecorder = new();
     private CancellationTokenSource? lookupCts;
     private PlaybackSnapshot? snapshot;
     private string? lastPlayingAppId;
     private LyricsCandidate? activeCandidate;
+    private SelectionDecision? activeDecision;
+    private EngineResult? lastEngineResult;
+    private int lastDiagnosticsCountdownSecond = -1;
     private IReadOnlyList<LyricLine> normalizedLines = [];
     private int activeLineIndex = -1;
     private string activePage = "Lyrics";
     private string latestReleaseUrl = "https://github.com/Xiye88/NotchMuse/releases";
     private AnnouncementInfo activeAnnouncement = UpdateService.FallbackAnnouncement;
     private ReleaseInfo? availableUpdate;
-    private double lastMatchedTrackDuration;
     private HwndSource? hwndSource;
     private IntPtr windowHandle;
     private bool initializing = true;
@@ -80,7 +85,6 @@ public partial class MainWindow : Window
     private bool appLaunchRecorded;
     private bool trayMinimizeHintShown;
     private bool draggingProgress;
-    private string dragTrackKey = "";
     private int seekGeneration;
     private double optimisticSeekPosition;
     private DateTimeOffset optimisticSeekStartedAt = DateTimeOffset.MinValue;
@@ -152,7 +156,8 @@ public partial class MainWindow : Window
         engine = LyricsEngine.Create(client);
         analyticsTestMode = Environment.GetCommandLineArgs().Skip(1)
             .Any(arg => arg.StartsWith("--", StringComparison.Ordinal))
-            || AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "testhost");
+            || AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "testhost")
+            || AppSettings.IsTestBuild;
         analytics = new AppAnalytics(UpdateService.CurrentVersion, GetOrCreateAnalyticsId,
             settings.AnonymousAnalyticsEnabled, isAuditMode, analyticsTestMode);
         updateService = new UpdateService(client, () => Capture("update_checked"));
@@ -173,7 +178,7 @@ public partial class MainWindow : Window
         };
         updateCheckTimer.Tick += async (_, _) =>
         {
-            if (settings.AutoUpdateEnabled) await RefreshReleaseInfoAsync(checkUpdates: true);
+            if (settings.AutoUpdateEnabled && !AppSettings.IsTestBuild) await RefreshReleaseInfoAsync(checkUpdates: true);
         };
         analyticsHeartbeatTimer.Tick += (_, _) => Capture("app_active_heartbeat");
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -339,9 +344,9 @@ public partial class MainWindow : Window
             media.Error += OnMediaError;
             frameTimer.Start();
             fullscreenTimer.Start();
-            if (settings.AutoUpdateEnabled) updateCheckTimer.Start();
+            if (settings.AutoUpdateEnabled && !AppSettings.IsTestBuild) updateCheckTimer.Start();
             RefreshOverlayVisibility();
-            _ = RefreshReleaseInfoAsync(checkUpdates: settings.AutoUpdateEnabled);
+            _ = RefreshReleaseInfoAsync(checkUpdates: settings.AutoUpdateEnabled && !AppSettings.IsTestBuild);
             try
             {
                 await media.SelectAsync(settings.PlayerSelection);
@@ -1190,85 +1195,155 @@ public partial class MainWindow : Window
     private void OnMediaError(string error) => Dispatcher.InvokeAsync(() => DockSourceTag.Text = error);
     private void OnMediaChanged(PlaybackSnapshot? value) => Dispatcher.InvokeAsync(() => UpdateTrack(value));
 
+    private static TrackIdentity? TrackKey(PlaybackSnapshot? value) =>
+        value is null ? null : new TrackIdentity(value.Track.Title, value.Track.Artist, value.AppId);
+
     private async void UpdateTrack(PlaybackSnapshot? value)
     {
         if (closed) return;
-        var previousKey = snapshot is null ? "" : $"{snapshot.Track.Title}|{snapshot.Track.Artist}";
         snapshot = value;
+        var nextKey = TrackKey(value);
+        var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(nextKey, value?.Track);
+        if (trackChanged)
+        {
+            CancelPendingLookup();
+            seekGeneration++;
+            optimisticSeekHoldUntil = DateTimeOffset.MinValue;
+            draggingProgress = false;
+            if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
+            lastEngineResult = null;
+            diagnosticsRecorder.RecordEvent("track_changed",
+                $"{value?.AppId ?? "none"} | {value?.RawTitle ?? value?.Track.Title ?? ""} — {value?.RawArtist ?? value?.Track.Artist ?? ""} | rawDur={(value is null ? 0 : value.RawEndTimeSeconds - value.RawStartTimeSeconds):0.###}s",
+                DateTimeOffset.UtcNow);
+
+            if (value is not null || settings.StopBehavior == PlayerStopBehavior.Hide)
+            {
+                activeCandidate = null;
+                activeDecision = null;
+                normalizedLines = [];
+                activeLineIndex = -1;
+                RebuildLyricsLines();
+                RefreshPreviewCards();
+                ClearOverlayLyrics();
+            }
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var previousMode = clockTracker.Mode;
+        clockTracker.UpdateFromSmtc(nextKey, value?.Playing == true,
+            value?.RawPositionSeconds ?? 0, value?.RawEndTimeSeconds ?? 0, value?.RawStartTimeSeconds ?? 0,
+            value?.LastUpdatedTimeUtc ?? default, value?.RawPlaybackRate, activeDecision?.EstimatedDuration,
+            now, value?.RawPlaybackStatus ?? "");
+        if (diagnosticsRecorder.IsRecording && value is not null)
+        {
+            var computedPos = clockTracker.CurrentPosition(now, EffectiveDurationSeconds());
+            diagnosticsRecorder.RecordEvent("smtc_update",
+                $"status={value.RawPlaybackStatus} rawRate={value.RawPlaybackRate?.ToString("0.###", CultureInfo.InvariantCulture) ?? "null"} effRate={value.Rate:0.###} start={value.RawStartTimeSeconds:0.###} end={value.RawEndTimeSeconds:0.###} pos={value.RawPositionSeconds:0.###} lastUpd={value.LastUpdatedTimeUtc:O} computed={computedPos:0.###} mode={clockTracker.Mode}",
+                now);
+        }
+
         if (value is { Playing: true } && value.AppId != lastPlayingAppId)
         {
             lastPlayingAppId = value.AppId;
             Capture("player_active", new() { ["player_name"] = PlayerCatalog.Identify(value.AppId)?.Id ?? "system_media" });
         }
-        if (value is not null && DateTimeOffset.UtcNow < optimisticSeekHoldUntil &&
+        if (value is not null && now < optimisticSeekHoldUntil &&
             Math.Abs(value.Position - optimisticSeekPosition) < 2.2)
         {
             optimisticSeekHoldUntil = DateTimeOffset.MinValue;
         }
         UpdateTrackChrome(value);
 
-        if (value is null)
+        if (value is null) return;
+        if (!shouldLookup)
         {
-            if (settings.StopBehavior == PlayerStopBehavior.Hide)
-            {
-                activeCandidate = null;
-                normalizedLines = [];
-                RebuildLyricsLines();
-            }
+            if (trackChanged || previousMode != clockTracker.Mode) UpdateLyricsStatus(value);
             return;
         }
 
-        var nextKey = $"{value.Track.Title}|{value.Track.Artist}";
-        var hasValidDuration = double.IsFinite(value.Track.Duration) && value.Track.Duration > 1.0;
-        if (nextKey == previousKey && (activeCandidate is not null || (lastMatchedTrackDuration > 1.0 && hasValidDuration))) return;
-        if (!hasValidDuration)
+        var lookupGeneration = trackLookupGate.Start(value.Track);
+        if (!trackChanged)
         {
-            // SMTC often emits MediaPropertiesChanged with Duration=0 right before TimelinePropertiesChanged arrives.
-            // Wait briefly for the real duration instead of wasting a rejected lookup!
-            DockSourceTag.Text = settings.EnglishLanguage ? "Syncing timeline…" : "等待播放时长…";
-            return;
+            diagnosticsRecorder.RecordEvent("metadata_completed",
+                $"dur={value.Track.Duration:0.###}s album={value.Track.Album}",
+                now);
         }
-        lastMatchedTrackDuration = value.Track.Duration;
+        CancelPendingLookup();
+        var lookup = new CancellationTokenSource();
+        lookupCts = lookup;
+        var ct = lookup.Token;
 
-        lookupCts?.Cancel();
-        lookupCts?.Dispose();
-        lookupCts = new CancellationTokenSource();
-        var ct = lookupCts.Token;
-
-        DockSourceTag.Text = settings.EnglishLanguage ? "Matching lyrics…" : "正在匹配歌词…";
+        UpdateLyricsStatus(value);
         var started = Stopwatch.GetTimestamp();
+        EngineResult result;
         try
         {
-            var result = await engine.FindAsync(value.Track, ct);
-            if (ct.IsCancellationRequested || closed) return;
-
-            activeCandidate = result.Decision.Winner;
-            var outcome = result.Decision.Reason == "instrumental_recording" ? "instrumental"
-                : activeCandidate is null ? "miss" : "hit";
-            Capture("lyrics_match_result", new()
-            {
-                ["outcome"] = outcome,
-                ["provider"] = activeCandidate?.Provider ?? "none",
-                ["latency_ms"] = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds
-            });
-            normalizedLines = activeCandidate?.Document.Normalized ?? [];
-            activeLineIndex = -1;
-
-            if (activeCandidate is not null)
-            {
-                DockSourceTag.Text = $"{activeCandidate.Provider}";
-                DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {(settings.EnglishLanguage ? "Lyrics synced" : "歌词已同步")}";
-            }
-            else
-            {
-                DockSourceTag.Text = "";
-                DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {(settings.EnglishLanguage ? "Instrumental / No synced lyrics" : "暂无同步歌词")}";
-            }
-
-            RebuildLyricsLines();
-            RefreshPreviewCards();
+            result = await engine.FindAsync(value.Track, ct);
+            ct.ThrowIfCancellationRequested();
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException)
+        {
+            if (!closed) trackLookupGate.Cancel(lookupGeneration);
+            return;
+        }
+        finally
+        {
+            if (ReferenceEquals(lookupCts, lookup)) lookupCts = null;
+            lookup.Dispose();
+        }
+        if (closed || !trackLookupGate.TryComplete(lookupGeneration, result.Decision.Winner)) return;
+
+        lastEngineResult = result;
+        activeDecision = result.Decision;
+        activeCandidate = activeDecision.Winner;
+        var outcome = activeDecision.Reason == "instrumental_recording" ? "instrumental"
+            : activeCandidate is null ? "miss" : "hit";
+        diagnosticsRecorder.RecordEvent("lyrics_resolved",
+            $"outcome={outcome} provider={activeCandidate?.Provider ?? "none"} reason={activeDecision.Reason} estDur={activeDecision.EstimatedDuration?.ToString("0.###", CultureInfo.InvariantCulture) ?? "none"}",
+            DateTimeOffset.UtcNow);
+        Capture("lyrics_match_result", new()
+        {
+            ["outcome"] = outcome,
+            ["provider"] = activeCandidate?.Provider ?? "none",
+            ["latency_ms"] = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds
+        });
+        normalizedLines = activeCandidate?.Document.Normalized ?? [];
+        activeLineIndex = -1;
+
+        UpdateLyricsStatus(value);
+        RebuildLyricsLines();
+        if (normalizedLines.Count == 0) ClearOverlayLyrics();
+        RefreshPreviewCards();
+    }
+
+    private void CancelPendingLookup()
+    {
+        var lookup = lookupCts;
+        lookupCts = null;
+        lookup?.Cancel();
+    }
+
+    private void ClearOverlayLyrics()
+    {
+        taskbarOverlay.UpdateLyric("", null, 0, false);
+        floatingOverlay.UpdateLyric("", null, 0, false);
+    }
+
+    private void UpdateLyricsStatus(PlaybackSnapshot value)
+    {
+        var en = settings.EnglishLanguage;
+        var estimated = clockTracker.Mode == ProgressMode.EstimatedLocal ||
+            activeDecision?.DurationSource == DurationSource.EstimatedFromLyrics;
+        var matching = activeDecision is null && lookupCts is not null;
+        var estimatedLabel = en ? "Estimated sync" : "估算进度";
+        var matchingLabel = en ? "Matching lyrics…" : "正在匹配歌词…";
+        DockSourceTag.Text = estimated ? estimatedLabel : activeCandidate?.Provider ?? (matching ? matchingLabel : "");
+        var status = matching ? matchingLabel : (en ? "Instrumental / No synced lyrics" : "暂无同步歌词");
+        if (activeCandidate is not null)
+            status = estimated ? estimatedLabel : (en ? "Lyrics synced" : "歌词已同步");
+        if (clockTracker.Mode == ProgressMode.EstimatedLocal && normalizedLines.Count > 0)
+            status = en ? "Estimated sync · Click a lyric line to calibrate" : "估算进度 · 点击歌词行可校准";
+        DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {status}";
     }
 
     private void UpdateTrackChrome(PlaybackSnapshot? value)
@@ -1297,7 +1372,9 @@ public partial class MainWindow : Window
 
         if (!hasTrack)
         {
+            ProgressSlider.Maximum = 0;
             DockTimeText.Text = "00:00 / 00:00";
+            DockSourceTag.Text = "";
             DisplayStatusLine.Text = en
                 ? "Waiting for a music player · Click any desktop card below to switch modes"
                 : "等待播放器连接 · 点击下方桌面预览卡即可切换显示模式";
@@ -1337,8 +1414,7 @@ public partial class MainWindow : Window
             row.SeekRequested += async target =>
             {
                 InteractionMotion.Rebound(row, 0.94);
-                InteractionSoundEngine.Play(InteractionSoundCue.Step);
-                await media.SeekAsync(Math.Max(0, target - settings.TimeOffsetSeconds));
+                await CommitProgressSeekAsync(target - settings.TimeOffsetSeconds);
             };
             lyricLineControls.Add(row);
             LyricsLinesHost.Children.Add(row);
@@ -1350,17 +1426,37 @@ public partial class MainWindow : Window
 
     private void OnAnimationTick()
     {
+        if (diagnosticsRecorder.IsRecording)
+        {
+            var diagNow = DateTimeOffset.UtcNow;
+            if (diagnosticsRecorder.IsExpired(diagNow))
+            {
+                FinishDiagnosticsRecording(diagNow);
+            }
+            else
+            {
+                var remaining = diagnosticsRecorder.RemainingSeconds(diagNow);
+                if (remaining != lastDiagnosticsCountdownSecond)
+                {
+                    lastDiagnosticsCountdownSecond = remaining;
+                    RecordDiagnosticsButton.Content = settings.EnglishLanguage
+                        ? $"Stop & Copy ({remaining}s)"
+                        : $"停止并复制 ({remaining}s)";
+                }
+            }
+        }
+
         VinylDeck.StepEq(0.033 * settings.AnimationSpeed);
         if (snapshot is null) return;
 
-        var nowPos = ComputeCurrentPositionSeconds();
-        var duration = Math.Max(0, snapshot.Track.Duration);
-        if (!draggingProgress && duration > 0)
+        var duration = EffectiveDurationSeconds();
+        var nowPos = ComputeCurrentPositionSeconds(duration);
+        if (!draggingProgress)
         {
             ProgressSlider.Maximum = duration;
-            ProgressSlider.Value = Math.Clamp(nowPos, 0, duration);
+            ProgressSlider.Value = duration > 0 ? Math.Clamp(nowPos, 0, duration) : 0;
+            DockTimeText.Text = $"{FormatMmSs(nowPos)} / {FormatMmSs(duration)}";
         }
-        DockTimeText.Text = $"{FormatMmSs(nowPos)} / {FormatMmSs(duration)}";
 
         if (normalizedLines.Count == 0) return;
 
@@ -1393,7 +1489,10 @@ public partial class MainWindow : Window
         floatingOverlay.UpdateLyric(current.Text, current.Translation, currentLineSweepProgress, settings.BilingualEnabled, nextText);
     }
 
-    private double ComputeCurrentPositionSeconds()
+    private double EffectiveDurationSeconds() =>
+        snapshot?.Track is { HasKnownDuration: true } track ? track.Duration : activeDecision?.EstimatedDuration ?? 0;
+
+    private double ComputeCurrentPositionSeconds(double duration)
     {
         if (auditPositionOverride >= 0) return auditPositionOverride;
         if (snapshot is null) return 0;
@@ -1402,11 +1501,9 @@ public partial class MainWindow : Window
         {
             var holdElapsed = snapshot.Playing ? (now - optimisticSeekStartedAt).TotalSeconds * snapshot.Rate : 0;
             var holdPos = optimisticSeekPosition + holdElapsed;
-            return snapshot.Track.Duration > 0 ? Math.Clamp(holdPos, 0, snapshot.Track.Duration) : Math.Max(0, holdPos);
+            return duration > 0 ? Math.Clamp(holdPos, 0, duration) : Math.Max(0, holdPos);
         }
-        var elapsed = snapshot.Playing ? (now - snapshot.CapturedAt).TotalSeconds * snapshot.Rate : 0;
-        var pos = snapshot.Position + elapsed;
-        return snapshot.Track.Duration > 0 ? Math.Clamp(pos, 0, snapshot.Track.Duration) : Math.Max(0, pos);
+        return clockTracker.CurrentPosition(now, duration);
     }
 
     public static double ComputeSeekTargetFromPoint(double clickX, double trackWidth, double duration)
@@ -1571,6 +1668,13 @@ public partial class MainWindow : Window
         CheckUpdateButton.Content = availableUpdate is not null
             ? (en ? $"Download {availableUpdate.TagName}" : $"下载新版 {availableUpdate.TagName}")
             : (en ? "Check for Updates" : "检查更新");
+        DiagnosticsTitleLabel.Text = en ? "Playback & Lyrics Diagnostics" : "播放器与歌词诊断";
+        DiagnosticsDescLabel.Text = en
+            ? "Kept locally by default; copy current state or record 30s of events to troubleshoot NetEase, Kugou, or Soda Music"
+            : "默认仅留存本地；可一键复制当前状态，或录制 30 秒事件用于排查网易云/酷狗/汽水等兼容问题";
+        CopyDiagnosticsButton.Content = en ? "Copy Diagnostics" : "复制当前诊断";
+        if (!diagnosticsRecorder.IsRecording)
+            RecordDiagnosticsButton.Content = en ? "Record 30s Events" : "录制 30 秒事件";
         UpdateBottomLeftAnnouncementText();
 
         initializing = true;
@@ -1590,6 +1694,7 @@ public partial class MainWindow : Window
         UpdateNavVisuals();
         UpdateOffsetReadout();
         UpdateTrackChrome(snapshot);
+        if (!auditMode && snapshot is { } currentTrack) UpdateLyricsStatus(currentTrack);
         RefreshPreviewCards();
         MissingLyricsArt.Configure(settings.MissingLyricsStyle, snapshot is null, en);
         floatingOverlay.ApplyLanguage(en);
@@ -1775,9 +1880,8 @@ public partial class MainWindow : Window
 
     private void OnProgressMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        var duration = ProgressSlider.Maximum;
-        if (duration <= 0) return;
-        dragTrackKey = snapshot is null ? "" : $"{snapshot.Track.Title}|{snapshot.Track.Artist}";
+        var duration = EffectiveDurationSeconds();
+        if (duration <= 0 || !(CanSeekMedia || clockTracker.Mode == ProgressMode.EstimatedLocal)) return;
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
         ProgressSlider.Value = target;
         DockTimeText.Text = $"{FormatMmSs(target)} / {FormatMmSs(duration)}";
@@ -1795,7 +1899,7 @@ public partial class MainWindow : Window
     private void OnProgressMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
         if (!draggingProgress || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
-        var duration = ProgressSlider.Maximum;
+        var duration = EffectiveDurationSeconds();
         if (duration <= 0) return;
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
         ProgressSlider.Value = target;
@@ -1806,15 +1910,13 @@ public partial class MainWindow : Window
     private async void OnProgressMouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (!draggingProgress) return;
-        var duration = ProgressSlider.Maximum;
+        var duration = EffectiveDurationSeconds();
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
         draggingProgress = false;
         if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
         e.Handled = true;
 
-        var currentKey = snapshot is null ? "" : $"{snapshot.Track.Title}|{snapshot.Track.Artist}";
-        if (currentKey != dragTrackKey) return;
-        await CommitProgressSeekAsync(target);
+        if (duration > 0) await CommitProgressSeekAsync(target);
     }
 
     private void OnProgressLostCapture(object sender, System.Windows.Input.MouseEventArgs e)
@@ -1822,25 +1924,37 @@ public partial class MainWindow : Window
         if (!draggingProgress) return;
         draggingProgress = false;
         // Involuntary capture loss: restore displayed position cleanly without firing an unintended seek
-        if (snapshot is not null && snapshot.Track.Duration > 0)
-        {
-            var pos = ComputeCurrentPositionSeconds();
-            ProgressSlider.Value = Math.Clamp(pos, 0, snapshot.Track.Duration);
-            DockTimeText.Text = $"{FormatMmSs(pos)} / {FormatMmSs(snapshot.Track.Duration)}";
-        }
+        OnAnimationTick();
     }
+
+    private bool CanSeekMedia => clockTracker.Mode == ProgressMode.RealSmtc && snapshot?.CanSeek == true;
 
     private async Task CommitProgressSeekAsync(double targetSeconds)
     {
-        var duration = snapshot?.Track.Duration ?? ProgressSlider.Maximum;
+        var seekMedia = CanSeekMedia;
+        if (snapshot is null || (!seekMedia && clockTracker.Mode != ProgressMode.EstimatedLocal)) return;
+
+        var duration = EffectiveDurationSeconds();
         var clamped = duration > 0 ? Math.Clamp(targetSeconds, 0, duration) : Math.Max(0, targetSeconds);
         ProgressSlider.Value = clamped;
         DockTimeText.Text = $"{FormatMmSs(clamped)} / {FormatMmSs(duration)}";
 
-        var myGen = Interlocked.Increment(ref seekGeneration);
-        optimisticSeekPosition = clamped;
-        optimisticSeekStartedAt = DateTimeOffset.UtcNow;
-        optimisticSeekHoldUntil = optimisticSeekStartedAt.AddMilliseconds(1100);
+        var request = ++seekGeneration;
+        var now = DateTimeOffset.UtcNow;
+        diagnosticsRecorder.RecordEvent("seek_or_calibrate",
+            $"mode={clockTracker.Mode} target={clamped:0.###}s canSeek={snapshot?.CanSeek == true}",
+            now);
+        if (seekMedia)
+        {
+            optimisticSeekPosition = clamped;
+            optimisticSeekStartedAt = now;
+            optimisticSeekHoldUntil = now.AddMilliseconds(1100);
+        }
+        else
+        {
+            optimisticSeekHoldUntil = DateTimeOffset.MinValue;
+            clockTracker.CalibrateTo(clamped, now);
+        }
 
         InteractionSoundEngine.Play(InteractionSoundCue.Step);
         if (normalizedLines.Count > 0)
@@ -1852,17 +1966,9 @@ public partial class MainWindow : Window
             ScrollActiveLineToCenter();
         }
 
-        try
-        {
-            await media.SeekAsync(clamped);
-        }
-        catch (Exception ex) when (ex is COMException or InvalidOperationException)
-        {
-            if (seekGeneration == myGen)
-            {
-                optimisticSeekHoldUntil = DateTimeOffset.MinValue;
-            }
-        }
+        if (!seekMedia || await media.SeekAsync(clamped) || closed || seekGeneration != request) return;
+        optimisticSeekHoldUntil = DateTimeOffset.MinValue;
+        clockTracker.CalibrateTo(clamped, DateTimeOffset.UtcNow);
     }
 
     private void OnQuickColorDotClick(object sender, RoutedEventArgs e)
@@ -2222,6 +2328,118 @@ public partial class MainWindow : Window
         }
     }
 
+    private DiagnosticsSnapshot BuildDiagnosticsSnapshot(DateTimeOffset now)
+    {
+        var snap = snapshot;
+        var duration = EffectiveDurationSeconds();
+        var computedPos = snap is null ? 0 : ComputeCurrentPositionSeconds(duration);
+        var sources = lastEngineResult?.Sources.Select(s =>
+        {
+            string? rejectReason = null;
+            if (activeDecision?.Rejected is { } rejected && rejected.TryGetValue(s.Provider, out var reason))
+                rejectReason = reason;
+            return new DiagnosticSourceEntry(s.Provider, s.Status, s.Candidate is not null, s.ElapsedMs, s.Error, rejectReason);
+        }).ToArray() ?? [];
+
+        return new DiagnosticsSnapshot(
+            AppVersion: UpdateService.CurrentVersion,
+            OsDescription: RuntimeInformation.OSDescription,
+            ProcessArchitecture: RuntimeInformation.ProcessArchitecture.ToString(),
+            PlayerLabel: snap is null ? "none" : ResolvePlayerLabel(snap),
+            PlayerVersion: snap is null ? "unavailable" : DiagnosticsRecorder.ResolvePlayerVersion(snap.AppId),
+            SourceAppUserModelId: snap?.AppId,
+            PlaybackStatus: snap?.RawPlaybackStatus ?? "none",
+            RawPlaybackRate: snap?.RawPlaybackRate,
+            EffectiveRate: snap?.Rate ?? 1,
+            RawStartTimeSeconds: snap?.RawStartTimeSeconds ?? 0,
+            RawEndTimeSeconds: snap?.RawEndTimeSeconds ?? 0,
+            RawPositionSeconds: snap?.RawPositionSeconds ?? 0,
+            LastUpdatedTimeUtc: snap?.LastUpdatedTimeUtc ?? default,
+            RawTitle: snap?.RawTitle,
+            RawArtist: snap?.RawArtist,
+            RawAlbum: snap?.RawAlbum,
+            CleanTitle: snap?.Track.Title,
+            CleanArtist: snap?.Track.Artist,
+            CleanAlbum: snap?.Track.Album,
+            Platform: snap?.Track.Platform,
+            ComputedPositionSeconds: computedPos,
+            EffectiveDurationSeconds: duration,
+            ProgressMode: clockTracker.Mode,
+            DurationSource: activeDecision?.DurationSource ?? DurationSource.Unknown,
+            WinnerProvider: activeCandidate?.Provider,
+            WinnerId: activeCandidate?.Id,
+            WinnerTitle: activeCandidate?.Title,
+            WinnerArtist: activeCandidate?.Artist,
+            WinnerAlbum: activeCandidate?.Album,
+            WinnerDuration: activeCandidate?.Duration,
+            SelectionReason: activeDecision?.Reason,
+            EstimatedDuration: activeDecision?.EstimatedDuration,
+            Sources: sources);
+    }
+
+    private void OnCopyDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var report = DiagnosticsRecorder.FormatSnapshot(BuildDiagnosticsSnapshot(now), now);
+        try { System.Windows.Clipboard.SetText(report); }
+        catch (ExternalException) { }
+        DiagnosticsStatusText.Text = settings.EnglishLanguage
+            ? "Current diagnostics copied to clipboard."
+            : "已复制当前播放与歌词诊断信息到剪贴板。";
+        DiagnosticsStatusText.Visibility = Visibility.Visible;
+        InteractionMotion.Rebound(CopyDiagnosticsButton, 0.94);
+        InteractionSoundEngine.Play(InteractionSoundCue.Tick);
+    }
+
+    private void OnRecordDiagnosticsClick(object sender, RoutedEventArgs e)
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (diagnosticsRecorder.IsRecording)
+        {
+            FinishDiagnosticsRecording(now);
+            return;
+        }
+
+        lastDiagnosticsCountdownSecond = -1;
+        diagnosticsRecorder.StartRecording(now);
+        diagnosticsRecorder.RecordEvent("recording_started",
+            $"appVersion={UpdateService.CurrentVersion} testBuild={AppSettings.IsTestBuild}",
+            now);
+        RecordDiagnosticsButton.Content = settings.EnglishLanguage ? "Stop & Copy (30s)" : "停止并复制 (30s)";
+        DiagnosticsStatusText.Text = settings.EnglishLanguage
+            ? "Recording player & lyrics events for 30s… Switch tracks, pause/resume, or seek now."
+            : "正在录制 30 秒播放器与歌词事件… 请现在切歌、暂停/恢复或拖动进度条。";
+        DiagnosticsStatusText.Visibility = Visibility.Visible;
+        InteractionMotion.Rebound(RecordDiagnosticsButton, 0.94);
+        InteractionSoundEngine.Play(InteractionSoundCue.Latch);
+    }
+
+    private void FinishDiagnosticsRecording(DateTimeOffset now)
+    {
+        lastDiagnosticsCountdownSecond = -1;
+        var report = diagnosticsRecorder.StopAndFormat(BuildDiagnosticsSnapshot(now), now);
+        var diagnosticsDir = Path.Combine(AppSettings.DataDirectory, "diagnostics");
+        var filePath = Path.Combine(diagnosticsDir, $"smtc-diag-{now:yyyyMMdd-HHmmss}.txt");
+        try
+        {
+            Directory.CreateDirectory(diagnosticsDir);
+            File.WriteAllText(filePath, report);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+
+        try { System.Windows.Clipboard.SetText(report); }
+        catch (ExternalException) { }
+
+        RecordDiagnosticsButton.Content = settings.EnglishLanguage ? "Record 30s Events" : "录制 30 秒事件";
+        DiagnosticsStatusText.Text = settings.EnglishLanguage
+            ? $"Saved & copied: {filePath}"
+            : $"已保存并复制到剪贴板：{filePath}";
+        DiagnosticsStatusText.Visibility = Visibility.Visible;
+        InteractionMotion.Rebound(RecordDiagnosticsButton, 0.94);
+        InteractionSoundEngine.Play(InteractionSoundCue.Landed);
+    }
+
     private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)
     {
         if (availableUpdate is not null)
@@ -2451,8 +2669,7 @@ public partial class MainWindow : Window
         }
         windowCts.Cancel();
         windowCts.Dispose();
-        lookupCts?.Cancel();
-        lookupCts?.Dispose();
+        CancelPendingLookup();
         frameTimer.Stop();
         fullscreenTimer.Stop();
         appearanceSyncTimer.Stop();

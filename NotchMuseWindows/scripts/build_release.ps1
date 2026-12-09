@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64",
     [string]$Version = "",
@@ -49,8 +49,9 @@ if ($PSVersionTable.PSVersion -ge [version]"7.3") {
 }
 $publishArgs += @("-o", $publishDir)
 if ($Version) {
-    $publishArgs += @("-p:Version=$Version", "-p:AssemblyVersion=$Version.0",
-        "-p:FileVersion=$Version.0", "-p:InformationalVersion=$Version")
+    $numericVersion = ($Version -split '[-+]', 2)[0]
+    $publishArgs += @("-p:Version=$Version", "-p:AssemblyVersion=$numericVersion.0",
+        "-p:FileVersion=$numericVersion.0", "-p:InformationalVersion=$Version")
 }
 & $dotnet @publishArgs
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }

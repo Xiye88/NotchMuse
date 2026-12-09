@@ -15,13 +15,13 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
 
     private static TimeSpan SourceTimeout(string name) => name switch
     {
-        "LRCLIB" => TimeSpan.FromMilliseconds(3800),
-        "NetEase" => TimeSpan.FromMilliseconds(3600),
-        "QQ" => TimeSpan.FromMilliseconds(3600),
-        "Kugou" => TimeSpan.FromMilliseconds(3800),
-        "LRCMux" => TimeSpan.FromMilliseconds(3200),
-        "Soda" => TimeSpan.FromMilliseconds(1500),
-        _ => TimeSpan.FromMilliseconds(4000)
+        "LRCLIB" => TimeSpan.FromMilliseconds(7000),
+        "NetEase" => TimeSpan.FromMilliseconds(7000),
+        "QQ" => TimeSpan.FromMilliseconds(7000),
+        "Kugou" => TimeSpan.FromMilliseconds(7500),
+        "LRCMux" => TimeSpan.FromMilliseconds(6000),
+        "Soda" => TimeSpan.FromMilliseconds(2500),
+        _ => TimeSpan.FromMilliseconds(7000)
     };
 
     private static bool IsTransientError(SourceResult r) =>
@@ -40,106 +40,53 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
             if (!force && cache.TryGetValue(track, out var hit) && hit.Expires > DateTimeOffset.UtcNow)
                 return hit.Result with { Cached = true };
 
-        var directSources = sources.Where(s => s.Name != "LRCMux").ToArray();
-        var muxSource = sources.FirstOrDefault(s => s.Name == "LRCMux");
         var results = new List<SourceResult>(sources.Count);
 
         using var roundCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var pending = directSources.ToDictionary(s => Fetch(s, track, roundCts.Token), s => s);
-        var hasNetEase = directSources.Any(s => s.Name == "NetEase");
-        var netEaseDone = !hasNetEase;
-        DateTimeOffset? consensusReadyAt = null;
-        SelectionDecision decision = new(null, "no_verified_candidate", new Dictionary<string, string>());
-
-        // Progressive early-exit consensus loop:
-        // Never block 7-10s on a slow/stalled straggler (e.g. Kugou) once NetEase + an agreeing direct peer have already answered!
+        var pending = sources.ToDictionary(s => Fetch(s, track, roundCts.Token), s => s);
+        var netEaseDone = !sources.Any(s => s.Name == "NetEase");
         while (pending.Count > 0)
         {
-            Task<SourceResult> completed;
-            if (consensusReadyAt.HasValue && !netEaseDone)
-            {
-                var remainingGrace = consensusReadyAt.Value.AddMilliseconds(600) - DateTimeOffset.UtcNow;
-                if (remainingGrace <= TimeSpan.Zero) break;
-                var graceDelay = Task.Delay(remainingGrace, ct);
-                var winnerTask = await Task.WhenAny(pending.Keys.Cast<Task>().Append(graceDelay)).ConfigureAwait(false);
-                if (winnerTask == graceDelay) break;
-                completed = (Task<SourceResult>)winnerTask;
-            }
-            else
-            {
-                completed = await Task.WhenAny(pending.Keys).ConfigureAwait(false);
-            }
-
+            var completed = await Task.WhenAny(pending.Keys).WaitAsync(ct).ConfigureAwait(false);
             pending.Remove(completed);
             var item = await completed.ConfigureAwait(false);
             results.Add(item);
             if (item.Provider == "NetEase") netEaseDone = true;
 
-            var arrivedCandidates = results.Where(r => r.Candidate is not null).Select(r => r.Candidate!).ToArray();
-            if (arrivedCandidates.Length == 0) continue;
-
-            decision = LyricsSelection.Select(arrivedCandidates, track);
-
-            // Fast-exit A: NetEase confirmed instrumental_recording with Tier<=2 or exact album match and no higher-tier source pending
-            if (decision.Reason == "instrumental_recording" && netEaseDone &&
-                arrivedCandidates.Any(c => c.Provider == "NetEase" && c.Evidence == LyricsEvidence.Instrumental))
-            {
-                var noHigherTierPossible = string.IsNullOrEmpty(track.NativeId) && string.IsNullOrEmpty(track.Isrc);
-                if (noHigherTierPossible) break;
-            }
-
-            // Fast-exit B: 2+ independent direct timed sources already agree with zero conflict!
-            var validDirect = arrivedCandidates.Where(c =>
-                c.Provider != "LRCMux" && c.Evidence == LyricsEvidence.TimedLyrics &&
-                LyricsSelection.Rejection(c, track) is null).ToArray();
-            var hasIndependentAgreement = validDirect.Length >= 2 && validDirect.Any(a =>
-                validDirect.Any(b => a.Provider != b.Provider && a.Platform != b.Platform && LyricsSelection.TimelinesAgree(a, b)));
+            // Unknown-duration selection needs the full set of sources to rule out another recording.
+            if (!netEaseDone || !track.HasKnownDuration) continue;
+            var arrived = results.Where(r => r.Candidate is not null).Select(r => r.Candidate!).ToArray();
+            var winner = LyricsSelection.Select(arrived, track).Winner;
+            if (winner is null || pending.Values.Any(source => CanOutrank(source.Name, winner, track))) continue;
 
             // A pair near the browser's reported duration can precede the audio take.
-            // Keep collecting direct sources within the existing deadlines in that case.
-            var waitingForBrowserAudio = track.IsMusicVideo && track.Platform == "youtube" &&
+            if (track.IsMusicVideo && track.Platform == "youtube" &&
                 string.IsNullOrEmpty(track.NativeId) && string.IsNullOrEmpty(track.Isrc) &&
-                decision.Winner is { } winner && Math.Abs(track.Duration - winner.Duration) <= 5;
-            if (decision.Winner is not null && hasIndependentAgreement && !waitingForBrowserAudio)
-            {
-                if (netEaseDone) break; // NetEase already checked -> return immediately (~0.9-1.5s)!
-                consensusReadyAt ??= DateTimeOffset.UtcNow;
-            }
-        }
+                Math.Abs(track.Duration - winner.Duration) <= 5) continue;
 
-        // Cancel any still-in-flight stragglers so sockets release immediately
+            var direct = arrived.Where(c => c.Provider != "LRCMux" && c.Evidence == LyricsEvidence.TimedLyrics &&
+                !string.IsNullOrWhiteSpace(c.Platform) && LyricsSelection.Rejection(c, track) is null).ToArray();
+            var agrees = direct.Any(a => direct.Any(b => a.Provider != b.Provider && a.Platform != b.Platform &&
+                LyricsSelection.TimelinesAgree(a, b) && LyricsSelection.Disagreement(a, b) is null &&
+                (a == winner || LyricsSelection.TimelinesAgree(a, winner))));
+            if (agrees && !direct.Any(a => direct.Any(b => a.Provider != b.Provider &&
+                LyricsSelection.Disagreement(a, b) is not null))) break;
+        }
         roundCts.Cancel();
 
-        var collectedCandidates = results.Where(r => r.Candidate is not null).Select(r => r.Candidate!).ToList();
-        decision = LyricsSelection.Select(collectedCandidates, track);
-
-        // Recovery pass: if no winner yet (and NOT confirmed instrumental), retry transient direct timeouts in parallel with LRCMux
+        var decision = LyricsSelection.Select(results.Where(r => r.Candidate is not null).Select(r => r.Candidate!), track);
         if (decision.Winner is null && decision.Reason != "instrumental_recording")
         {
-            var retryTasks = new List<Task<SourceResult>>();
-            var failedProviders = results.Where(IsTransientError).Select(r => r.Provider).ToHashSet(StringComparer.Ordinal);
-            foreach (var src in directSources.Where(s => failedProviders.Contains(s.Name)))
+            var retryProviders = results.Where(r => IsTransientError(r) || r.Provider == "LRCMux" && r.Candidate is null)
+                .Select(r => r.Provider).ToHashSet(StringComparer.Ordinal);
+            var retries = sources.Where(s => retryProviders.Contains(s.Name)).Select(s => Fetch(s, track, ct));
+            foreach (var recovered in await Task.WhenAll(retries).ConfigureAwait(false))
             {
-                retryTasks.Add(Fetch(src, track, ct));
+                if (recovered.Provider != "LRCMux" && recovered.Candidate is null) continue;
+                results.RemoveAll(existing => existing.Provider == recovered.Provider);
+                results.Add(recovered);
             }
-            if (muxSource is not null)
-            {
-                retryTasks.Add(Fetch(muxSource, track, ct));
-            }
-
-            if (retryTasks.Count > 0)
-            {
-                var recovered = await Task.WhenAll(retryTasks).ConfigureAwait(false);
-                foreach (var r in recovered)
-                {
-                    if (r.Provider == "LRCMux" || r.Candidate is not null)
-                    {
-                        results.RemoveAll(existing => existing.Provider == r.Provider);
-                        results.Add(r);
-                    }
-                }
-                decision = LyricsSelection.Select(results.Where(r => r.Candidate is not null).Select(r => r.Candidate!), track);
-            }
+            decision = LyricsSelection.Select(results.Where(r => r.Candidate is not null).Select(r => r.Candidate!), track);
         }
 
         ct.ThrowIfCancellationRequested();
@@ -156,6 +103,11 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
         return result;
     }
 
+    private static bool CanOutrank(string provider, LyricsCandidate winner, Track track) =>
+        LyricsSelection.SourceRank(provider) < LyricsSelection.SourceRank(winner.Provider) ||
+        winner.Platform != track.Platform && provider.Equals(track.Platform, StringComparison.OrdinalIgnoreCase) ||
+        !string.IsNullOrEmpty(track.NativeId) || !string.IsNullOrEmpty(track.Isrc);
+
     private static async Task<SourceResult> Fetch(ILyricsSource source, Track track, CancellationToken ct)
     {
         var clock = Stopwatch.StartNew();
@@ -163,7 +115,7 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
         timeout.CancelAfter(SourceTimeout(source.Name));
         try
         {
-            var candidate = await source.FetchAsync(track, timeout.Token).ConfigureAwait(false);
+            var candidate = await source.FetchAsync(track, timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false);
             return new(source.Name, candidate, candidate is null ? "no_candidate" : "candidate", ElapsedMs: clock.Elapsed.TotalMilliseconds);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

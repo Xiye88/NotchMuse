@@ -3,9 +3,9 @@ import LyricsCore
 
 enum LyricsPrecisionTests {
     struct Vectors: Decodable {
-        struct Player: Decodable { let name, title, artist, expectedArtist, expectedTitle: String; let youtube: Bool?; let lookupTitle, lookupArtist: String? }
+        struct Player: Decodable { let name, title, artist, expectedArtist, expectedTitle: String; let youtube, browser: Bool?; let lookupTitle, lookupArtist, macBundleId: String? }
         struct Browser: Decodable { let name, title, artist, album: String; let duration: Double; let blocked: Bool }
-        struct Candidate: Decodable { let title, artist: String; let duration: Double }
+        struct Candidate: Decodable { let title, artist: String; let duration: Double; let score: Int? }
         struct Match: Decodable {
             let name, title, artist: String
             let duration: Double
@@ -42,7 +42,7 @@ enum LyricsPrecisionTests {
             struct Case: Decodable {
                 let name, title, artist: String
                 let duration: Double
-                let album, winner: String?
+                let album, winner, platform, reason: String?
                 let video, agrees, checkWinner: Bool?
                 let candidates: [Source]
             }
@@ -51,6 +51,25 @@ enum LyricsPrecisionTests {
         }
         struct InstrumentalTitle: Decodable { let title: String; let blocked: Bool }
         struct LrclibFallback: Decodable { let name, response: String; let winner: String? }
+        struct ParityExtension: Decodable {
+            struct Provider: Decodable {
+                let name, kind, response: String
+                let detail, winner: String?
+                let duration: Double?
+            }
+            struct Parser: Decodable {
+                let name, format, raw: String
+                let times, words: [Double]
+                let texts: [String]
+                let backward: Bool
+            }
+            let players: [Player]
+            let matcher: [Match]
+            let provider_parsing: [Provider]
+            let selection: [Round3.Case]
+            let lyric_parser: [Parser]
+        }
+        let parityExtension: ParityExtension?
         let lrclibFallback: [LrclibFallback]
         let instrumentalTitles: [InstrumentalTitle]
         let selection: Selection
@@ -64,12 +83,15 @@ enum LyricsPrecisionTests {
     static func run(_ path: String) throws {
         let vectors = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
         var failures: [String] = []
-        for row in vectors.players {
+        for row in vectors.players + (vectors.parityExtension?.players ?? []) {
             let actual = MediaRemoteMetadataSanitizer.sanitize(title: row.title, artist: row.artist, album: nil,
-                                                               isBrowserOrYouTube: row.youtube ?? false)
+                                                               isBrowserOrYouTube: row.browser ?? row.youtube ?? false)
             if actual?.title != row.expectedTitle || actual?.artist != row.expectedArtist ||
                 actual?.lyricsLookup?.title != row.lookupTitle || actual?.lyricsLookup?.artist != row.lookupArtist {
                 failures.append(row.name)
+            }
+            if let bundle = row.macBundleId, !PlayerSource.sodaMusic.bundleIdentifiers.contains(bundle) {
+                failures.append("\(row.name): Soda bundle")
             }
         }
         for row in vectors.instrumentalTitles {
@@ -80,7 +102,7 @@ enum LyricsPrecisionTests {
                                         artist: row.artist, album: row.album, duration: row.duration)
             if MediaRemoteMetadataSanitizer.isLikelyNonMusicBrowserEvent(event) != row.blocked { failures.append(row.name) }
         }
-        for row in vectors.matcher {
+        for row in vectors.matcher + (vectors.parityExtension?.matcher ?? []) {
             let track = SpotifyTrack(name: row.title, artist: row.artist, album: "", duration: row.duration,
                                      relaxedDurationMatching: row.video)
             let candidates = row.candidates.map {
@@ -88,6 +110,11 @@ enum LyricsPrecisionTests {
             }
             if let term = row.queryContains, !TrackMatcher.chineseSearchQuery(for: track).contains(term) {
                 failures.append("\(row.name): source query spelling")
+            }
+            for (spec, candidate) in zip(row.candidates, candidates) {
+                if let expected = spec.score, TrackMatcher.score(track, candidate: candidate) != expected {
+                    failures.append("\(row.name): score for \(spec.title)")
+                }
             }
             let actual = TrackMatcher.diagnostics(for: track, candidates: candidates)
             if actual.selectedIndex != row.winner { failures.append("\(row.name): \(actual.rejectReason)") }
@@ -123,11 +150,11 @@ enum LyricsPrecisionTests {
         if chosen == nil || abs(chosen! - video.referenceDuration) > 3 { failures.append("YouTube audio consensus") }
         let lone = source("LRCMux", platform: "musixmatch", duration: video.referenceDuration, id: nil)
         if LyricsSelection.select([lone], context: context).winner != nil { failures.append("unbound lone resolver") }
-        for row in vectors.round3.cases {
+        for row in vectors.round3.cases + (vectors.parityExtension?.selection ?? []) {
             let isVideo = row.video ?? false
             let track = SpotifyTrack(name: row.title, artist: row.artist, album: row.album ?? "",
                                      duration: row.duration, relaxedDurationMatching: isVideo)
-            let context = LyricsSelectionContext(track: track, playerSource: isVideo ? "YouTube Music" : "Apple Music",
+            let context = LyricsSelectionContext(track: track, playerSource: row.platform ?? (isVideo ? "YouTube Music" : "Apple Music"),
                                                  nativeTrackID: nil, isrc: nil)
             let candidates = try row.candidates.map { item -> LyricsCandidate in
                 guard let document = vectors.round3.documents[item.document] else {
@@ -145,8 +172,53 @@ enum LyricsPrecisionTests {
             if row.checkWinner != false && decision.winner?.provider != row.winner {
                 failures.append("\(row.name): \(decision.winner?.provider ?? decision.reason)")
             }
+            if let reason = row.reason, decision.reason != reason {
+                failures.append("\(row.name): expected \(reason), got \(decision.reason)")
+            }
             if let agrees = row.agrees, LyricsSelection.timelinesAgree(candidates[0], candidates[1], allowPrimaryBody: true) != agrees {
                 failures.append("\(row.name): timeline comparison")
+            }
+        }
+        for row in vectors.parityExtension?.provider_parsing ?? [] {
+            let reference = SpotifyTrack(name: "Song", artist: "Artist", album: "", duration: row.duration ?? 200)
+            let data = Data(row.response.utf8)
+            let chosen: String?
+            switch row.kind {
+            case "netease":
+                let source = NetEaseLyricsSource()
+                chosen = try source.selectedSong(source.parseSearch(data), for: reference).map { String($0.id) }
+            case "qq":
+                let source = QQMusicLyricsSource()
+                let match = try source.matchingSmartboxSongMID(in: data, for: reference)
+                let validated = try source.validatedSongMID(in: Data((row.detail ?? "").utf8), for: reference)
+                chosen = match == validated ? validated : nil
+            case "lrclib":
+                chosen = try LRCLIBLyricsSource().parseCandidate(data, for: reference)?.sourceTrackID
+            case "kugouSong":
+                chosen = try KugouLyricsSource().matchingSong(in: data, for: reference)?.hash
+            case "kugouLyrics":
+                let source = KugouLyricsSource()
+                if try source.matchingSong(in: Data((row.detail ?? "").utf8), for: reference) == nil {
+                    failures.append("\(row.name): the preceding song search should match")
+                }
+                chosen = try source.matchingLyrics(in: data, for: reference)?.id
+            default:
+                throw Benchmark7Platforms.InvalidInput("Unknown provider vector: \(row.kind)")
+            }
+            if chosen != row.winner { failures.append("\(row.name): \(chosen ?? "no candidate")") }
+        }
+        for row in vectors.parityExtension?.lyric_parser ?? [] {
+            let document: TimedLyricDocument
+            switch row.format {
+            case "lrc": document = LyricParser.parseDocument(row.raw)
+            case "yrc": document = LyricParser.parseYRCDocument(row.raw)
+            case "krc": document = LyricParser.parseKRCDocument(row.raw)
+            default: throw Benchmark7Platforms.InvalidInput("Unknown lyric format: \(row.format)")
+            }
+            let lines = document.normalizedLines
+            if lines.map(\.time) != row.times || lines.map(\.text) != row.texts ||
+                lines.flatMap(\.segments).map(\.time) != row.words || document.hasBackwardStarts != row.backward {
+                failures.append(row.name)
             }
         }
         if !failures.isEmpty { throw Benchmark7Platforms.InvalidInput(failures.joined(separator: "\n")) }

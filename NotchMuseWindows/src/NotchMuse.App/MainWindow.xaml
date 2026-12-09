@@ -879,12 +879,31 @@
                         <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,0,0,16"/>
 
                         <!-- Version & Check for Updates -->
-                        <Grid>
+                        <Grid Margin="0,0,0,16">
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock x:Name="VersionTitleLabel" Text="版本信息" FontSize="13.5" FontWeight="Medium"/>
                                 <TextBlock x:Name="VersionValueLabel" Text="当前版本：v0.9.0" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
                             </StackPanel>
                             <Button x:Name="CheckUpdateButton" Content="检查更新" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="14,7" Click="OnCheckUpdateClick"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource HairlineBrush}" Margin="0,0,0,16"/>
+
+                        <!-- Playback & Lyrics Diagnostics -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock x:Name="DiagnosticsTitleLabel" Text="播放器与歌词诊断" FontSize="13.5" FontWeight="Medium"/>
+                                <TextBlock x:Name="DiagnosticsDescLabel" Text="默认仅留存本地；可一键复制当前状态，或录制 30 秒事件用于排查网易云/酷狗/汽水等兼容问题" FontSize="11.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="DiagnosticsStatusText" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <Button x:Name="CopyDiagnosticsButton" Content="复制当前诊断" Margin="0,0,8,0" Padding="12,7" Click="OnCopyDiagnosticsClick"/>
+                                <Button x:Name="RecordDiagnosticsButton" Content="录制 30 秒事件" Padding="12,7" Click="OnRecordDiagnosticsClick"/>
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </ScrollViewer>

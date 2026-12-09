@@ -1050,5 +1050,269 @@
       "response": "[{\"id\": 1, \"trackName\": \"Golden Example\", \"artistName\": \"Example Singer\", \"albumName\": \"Golden Release\", \"duration\": 180, \"syncedLyrics\": \"untimed text\"}, {\"id\": 2, \"trackName\": \"Golden Example\", \"artistName\": \"Example Singer\", \"albumName\": \"Other Release\", \"duration\": 180.4, \"syncedLyrics\": \"[0:12.00]An original test line at 12\\n[0:36.00]An original test line at 36\\n[1:00.00]An original test line at 60\\n[1:24.00]An original test line at 84\\n[1:48.00]An original test line at 108\\n[2:12.00]An original test line at 132\\n[2:36.00]An original test line at 156\"}]",
       "winner": null
     }
-  ]
+  ],
+  "parityExtension": {
+    "players": [
+      {
+        "name": "netease web single suffix",
+        "browser": true,
+        "webPlatform": "netease",
+        "title": "Artist - Song - 单曲 - 网易云音乐",
+        "artist": "",
+        "expectedTitle": "Song",
+        "expectedArtist": "Artist"
+      },
+      {
+        "name": "qq web product suffix",
+        "browser": true,
+        "webPlatform": "qq",
+        "title": "Artist - Song - QQ音乐-千万正版音乐",
+        "artist": "",
+        "expectedTitle": "Song",
+        "expectedArtist": "Artist"
+      },
+      {
+        "name": "soundcloud descriptive suffix",
+        "browser": true,
+        "webPlatform": "soundcloud",
+        "title": "Artist - Song | Listen online for free on SoundCloud",
+        "artist": "",
+        "expectedTitle": "Song",
+        "expectedArtist": "Artist"
+      },
+      {
+        "name": "bilibili compound suffix",
+        "browser": true,
+        "webPlatform": "bilibili",
+        "title": "Artist - Song_哔哩哔哩_bilibili",
+        "artist": "",
+        "expectedTitle": "Song",
+        "expectedArtist": "Artist"
+      },
+      {
+        "name": "empty artist outside browser and local files",
+        "title": "Artist - Song",
+        "artist": "",
+        "expectedTitle": "Song",
+        "expectedArtist": "Artist"
+      },
+      {
+        "name": "soda desktop identity and empty artist",
+        "title": "Artist - Song",
+        "artist": "",
+        "expectedTitle": "Song",
+        "expectedArtist": "Artist",
+        "windowsAppIds": [
+          "SodaMusic.exe",
+          "ByteDance.Qishui",
+          "Luna.exe",
+          "汽水音乐"
+        ],
+        "macBundleId": "com.soda.music"
+      }
+    ],
+    "matcher": [
+      {
+        "name": "eight seconds scores but selection requires five",
+        "title": "Song",
+        "artist": "Artist",
+        "duration": 200,
+        "video": false,
+        "candidates": [
+          {
+            "title": "Song",
+            "artist": "Artist",
+            "duration": 208,
+            "score": 92
+          }
+        ],
+        "winner": 0
+      },
+      {
+        "name": "six to eight seconds participate in ambiguity gap",
+        "title": "Song",
+        "artist": "Artist",
+        "duration": 200,
+        "video": false,
+        "candidates": [
+          {
+            "title": "Song",
+            "artist": "Artist",
+            "duration": 204,
+            "score": 96
+          },
+          {
+            "title": "Song",
+            "artist": "Artist",
+            "duration": 193,
+            "score": 92
+          },
+          {
+            "title": "Song (Live)",
+            "artist": "Artist",
+            "duration": 199,
+            "score": 0
+          }
+        ],
+        "winner": null
+      }
+    ],
+    "provider_parsing": [
+      {
+        "name": "NetEase cover cannot inherit original credits",
+        "kind": "netease",
+        "response": "{\"result\":{\"songs\":[{\"id\":123,\"name\":\"Song\",\"artists\":[{\"name\":\"Cover Artist\"}],\"duration\":200000,\"album\":{\"name\":\"Release\"},\"ar\":[{\"name\":\"Cover Artist\"}],\"dt\":200000,\"al\":{\"name\":\"Release\"},\"originSongSimpleData\":{\"name\":\"Song\",\"artists\":[{\"name\":\"Artist\"}],\"albumMeta\":{\"name\":\"Release\"}}}]}}",
+        "winner": null
+      },
+      {
+        "name": "NetEase 65 second preview deduplicates same recording",
+        "kind": "netease",
+        "response": "{\"result\":{\"songs\":[{\"id\":123,\"name\":\"Song\",\"artists\":[{\"name\":\"Artist\"}],\"duration\":200000,\"album\":{\"name\":\"Release\"},\"ar\":[{\"name\":\"Artist\"}],\"dt\":200000,\"al\":{\"name\":\"Release\"}},{\"id\":124,\"name\":\"Song\",\"artists\":[{\"name\":\"Artist\"}],\"duration\":200100,\"album\":{\"name\":\"Release\"},\"ar\":[{\"name\":\"Artist\"}],\"dt\":200100,\"al\":{\"name\":\"Release\"}}]}}",
+        "winner": "123",
+        "duration": 65
+      },
+      {
+        "name": "NetEase preview rejects two full recordings",
+        "kind": "netease",
+        "response": "{\"result\":{\"songs\":[{\"id\":123,\"name\":\"Song\",\"artists\":[{\"name\":\"Artist\"}],\"duration\":200000,\"album\":{\"name\":\"Release\"},\"ar\":[{\"name\":\"Artist\"}],\"dt\":200000,\"al\":{\"name\":\"Release\"}},{\"id\":124,\"name\":\"Song\",\"artists\":[{\"name\":\"Artist\"}],\"duration\":216000,\"album\":{\"name\":\"Release\"},\"ar\":[{\"name\":\"Artist\"}],\"dt\":216000,\"al\":{\"name\":\"Release\"}}]}}",
+        "winner": null,
+        "duration": 65
+      },
+      {
+        "name": "QQ Smartbox validates real song details",
+        "kind": "qq",
+        "response": "{\"data\":{\"song\":{\"itemlist\":[{\"mid\":\"qq-studio\",\"name\":\"Song\",\"singer\":\"Artist\"}]}}}",
+        "winner": "qq-studio",
+        "detail": "getOneSongInfoCallback({\"data\":[{\"mid\":\"qq-studio\",\"title\":\"Song\",\"singer\":[{\"name\":\"Artist\"}],\"interval\":200}]})"
+      },
+      {
+        "name": "QQ Smartbox rejects inconsistent details",
+        "kind": "qq",
+        "response": "{\"data\":{\"song\":{\"itemlist\":[{\"mid\":\"qq-studio\",\"name\":\"Song\",\"singer\":\"Artist\"}]}}}",
+        "winner": null,
+        "detail": "getOneSongInfoCallback({\"data\":[{\"mid\":\"qq-studio\",\"title\":\"Song\",\"singer\":[{\"name\":\"Artist\"}],\"interval\":214}]})"
+      },
+      {
+        "name": "LRCLIB rejects kana for unmarked Latin metadata",
+        "kind": "lrclib",
+        "response": "[{\"id\":1,\"trackName\":\"Song\",\"artistName\":\"Artist\",\"albumName\":\"Release\",\"duration\":200,\"syncedLyrics\":\"[00:10]きょうのうたをきく\"}]",
+        "winner": null
+      },
+      {
+        "name": "LRCLIB rejects mixed Japanese and Korean uploads",
+        "kind": "lrclib",
+        "response": "[{\"id\":1,\"trackName\":\"Song\",\"artistName\":\"Artist\",\"albumName\":\"Release\",\"duration\":200,\"syncedLyrics\":\"[00:10]きょうのうたをきく\"},{\"id\":2,\"trackName\":\"Song\",\"artistName\":\"Artist\",\"albumName\":\"Release\",\"duration\":200,\"syncedLyrics\":\"[00:10]오늘노래를듣습니다\"}]",
+        "winner": null
+      },
+      {
+        "name": "LRCLIB rejects incomparable internal uploads",
+        "kind": "lrclib",
+        "response": "[{\"id\":1,\"trackName\":\"Song\",\"artistName\":\"Artist\",\"albumName\":\"Release\",\"duration\":200,\"syncedLyrics\":\"[00:10]Carrying the world in silence\"},{\"id\":2,\"trackName\":\"Song\",\"artistName\":\"Artist\",\"albumName\":\"Release\",\"duration\":200,\"syncedLyrics\":\"[00:10]The sun rises over the mountains\"}]",
+        "winner": null
+      },
+      {
+        "name": "Kugou song search rejects a nearest-duration tie",
+        "kind": "kugouSong",
+        "response": "{\"status\":1,\"data\":{\"info\":[{\"hash\":\"earlier\",\"songname\":\"Song\",\"singername\":\"Artist\",\"duration\":198},{\"hash\":\"later\",\"songname\":\"Song\",\"singername\":\"Artist\",\"duration\":202}]}}",
+        "winner": null
+      },
+      {
+        "name": "Kugou lyrics search rejects a nearest-duration tie",
+        "kind": "kugouLyrics",
+        "response": "{\"status\":200,\"candidates\":[{\"id\":\"earlier\",\"accesskey\":\"key\",\"song\":\"Song\",\"singer\":\"Artist\",\"duration\":198000},{\"id\":\"later\",\"accesskey\":\"key\",\"song\":\"Song\",\"singer\":\"Artist\",\"duration\":202000}]}",
+        "winner": null,
+        "detail": "{\"status\":1,\"data\":{\"info\":[{\"hash\":\"hash\",\"songname\":\"Song\",\"singername\":\"Artist\",\"duration\":200}]}}"
+      }
+    ],
+    "selection": [
+      {
+        "name": "conflicting bodies are ambiguous",
+        "title": "Song",
+        "artist": "Artist",
+        "duration": 200,
+        "platform": "unknown",
+        "winner": null,
+        "reason": "content_ambiguity",
+        "candidates": [
+          {
+            "provider": "QQ",
+            "platform": "qq",
+            "document": "vocals",
+            "duration": 200
+          },
+          {
+            "provider": "NetEase",
+            "platform": "netease",
+            "document": "translation_only",
+            "duration": 200
+          }
+        ]
+      },
+      {
+        "name": "empty album allows a strong source for unknown platform",
+        "title": "Song",
+        "artist": "Artist",
+        "duration": 200,
+        "platform": "unknown",
+        "winner": "QQ",
+        "candidates": [
+          {
+            "provider": "QQ",
+            "platform": "qq",
+            "document": "vocals",
+            "duration": 200
+          }
+        ]
+      }
+    ],
+    "lyric_parser": [
+      {
+        "name": "LRC offset and backward starts",
+        "format": "lrc",
+        "raw": "[offset:+500]\n[00:12.00]Second line\n[00:10.00]First line",
+        "times": [
+          9.5,
+          11.5
+        ],
+        "texts": [
+          "First line",
+          "Second line"
+        ],
+        "backward": true,
+        "words": []
+      },
+      {
+        "name": "YRC absolute word starts",
+        "format": "yrc",
+        "raw": "[10000,1000](10000,400,0)First (10400,600,0)line",
+        "times": [
+          10
+        ],
+        "texts": [
+          "First line"
+        ],
+        "backward": false,
+        "words": [
+          10,
+          10.4
+        ]
+      },
+      {
+        "name": "KRC relative word starts",
+        "format": "krc",
+        "raw": "[12000,1000]<0,400,0>Second <400,600,0>line",
+        "times": [
+          12
+        ],
+        "texts": [
+          "Second line"
+        ],
+        "backward": false,
+        "words": [
+          12,
+          12.4
+        ]
+      }
+    ]
+  }
 }

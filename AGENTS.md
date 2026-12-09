@@ -49,3 +49,45 @@ Keep `docs/project/NOTCHMUSE_MASTER_HANDOFF.md`, `docs/project/PROJECT_STATUS.md
 after major features, releases, architecture or product-policy changes, and
 thread archival. Historical checkpoints belong in `docs/archive/` or
 `docs/reports/`, not in a second root-level PM document.
+
+## Cross-Platform Lyrics Core Consistency
+
+These rules are permanent engineering constraints across both macOS
+(`MenuBarLyrics/`) and Windows (`NotchMuseWindows/`):
+
+1. **Single Core Specification**: macOS and Windows lyrics core logic must follow
+   one unified matching specification, using the mature macOS v0.9.1 lyrics
+   system as the behavioral baseline. Neither platform may invent a divergent
+   core standard.
+2. **Mandatory Peer Review on Changes**: Any change on either platform to lyrics
+   sources, track matching, candidate selection, metadata sanitization/handling,
+   caching, or lyric parsing requires checking whether the sibling platform must
+   be updated in parity.
+3. **Shared Regression Suite**: Every confirmed lyrics mismatch, false negative,
+   or edge-case bug discovered on either platform must be added as a shared
+   regression case in `scripts/fixtures/matcher_regression_vectors.json` and
+   exercised by both the macOS Swift and Windows .NET test consumers.
+4. **Dual-Platform CI Gate**: Any change to shared or core lyrics behavior must
+   pass CI verification on both platforms (`CI` for macOS and `Windows CI` for
+   Windows) before release consideration.
+5. **Documented Platform Adapters**: OS-specific player integration and timeline
+   synchronization (such as macOS MediaRemote/AppleScript adapters and Windows
+   SMTC/local clock fallback) may be implemented independently, provided all
+   platform differences and the reasons for keeping them are explicitly
+   documented.
+6. **Real Player Verification Boundary**: Passing unit tests, shared vectors, or
+   offline replay does not prove live player compatibility. Any change touching
+   player integration or playback timeline sync must be verified on real desktop
+   players on the target OS before being claimed as fixed.
+7. **Accuracy Over Recall (Precision-First Criteria)**: Wrong lyrics (wrong song,
+   wrong recording/version, wrong language, or false matches on instrumental
+   tracks) are strictly worse than showing no lyrics. Never raise match rate by
+   globally lowering acceptance thresholds, bypassing artist/version/instrumental
+   guards, or guessing when candidate bodies, timelines, or recording versions
+   conflict. Recall gains are allowed only when recording identity is
+   independently corroborated (exact native track ID/ISRC, multi-source timeline
+   and duration consensus, or identity-preserving metadata cleanup) with zero
+   guard regression on the shared suite.
+8. **Pre-Release Drift Audit**: Before every public App release, audit macOS and
+   Windows core lyrics paths for undocumented behavioral drift and confirm every
+   intentional platform exception is recorded.

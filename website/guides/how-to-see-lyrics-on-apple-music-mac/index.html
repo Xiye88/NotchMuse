@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>How to See Lyrics in Apple Music on Mac | NotchMuse</title>
+  <meta name="description" content="Open lyrics in the Music app on Mac, keep them visible with MiniPlayer, troubleshoot missing lyrics, and connect the desktop app to NotchMuse.">
+  <link rel="canonical" href="https://notchmuse.com/guides/how-to-see-lyrics-on-apple-music-mac/">
+  <meta property="og:title" content="How to See Lyrics in Apple Music on Mac | NotchMuse">
+  <meta property="og:description" content="Open lyrics in the Music app on Mac, keep them visible with MiniPlayer, troubleshoot missing lyrics, and connect the desktop app to NotchMuse.">
+  <meta property="og:url" content="https://notchmuse.com/guides/how-to-see-lyrics-on-apple-music-mac/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:image" content="https://notchmuse.com/assets/media/status-bar-poster.webp">
+  <meta property="og:image:alt" content="NotchMuse menu bar lyrics demonstration with Spotify on Mac">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to See Lyrics in Apple Music on Mac | NotchMuse">
+  <meta name="twitter:description" content="Open lyrics in the Music app on Mac, keep them visible with MiniPlayer, troubleshoot missing lyrics, and connect the desktop app to NotchMuse.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/media/status-bar-poster.webp">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "NotchMuse", "item": "https://notchmuse.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://notchmuse.com/guides/" },
+      { "@type": "ListItem", "position": 3, "name": "How to See Lyrics in Apple Music on Mac", "item": "https://notchmuse.com/guides/how-to-see-lyrics-on-apple-music-mac/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How to See Lyrics in Apple Music on Mac",
+    "description": "Open lyrics in the Music app on Mac, keep them visible with MiniPlayer, troubleshoot missing lyrics, and connect the desktop app to NotchMuse.",
+    "url": "https://notchmuse.com/guides/how-to-see-lyrics-on-apple-music-mac/",
+    "inLanguage": "en",
+    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "image": "https://notchmuse.com/assets/media/status-bar-poster.webp",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "What is the keyboard shortcut for lyrics in Music on Mac?", "acceptedAnswer": { "@type": "Answer", "text": "Press Cmd+Shift+L in the Music app to toggle the Lyrics pane when lyrics are available." } },
+      { "@type": "Question", "name": "Why do some Apple Music lyrics stay still?", "acceptedAnswer": { "@type": "Answer", "text": "Some tracks have static lyrics. You can scroll through the text manually. Time-synced lyrics highlight the current line as the song plays." } },
+      { "@type": "Question", "name": "Can I keep Apple Music lyrics visible over other windows?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Open MiniPlayer, show its lyrics, and enable “Keep MiniPlayer on top of all other windows” in Music’s Advanced settings." } },
+      { "@type": "Question", "name": "Does NotchMuse work with Apple Music in a browser?", "acceptedAnswer": { "@type": "Answer", "text": "NotchMuse’s tested Apple Music integration uses the native Music app on macOS. Browser playback at music.apple.com is outside tested support." } }
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script defer src="/posthog-init.js"></script>
+</head>
+<body class="guide-page" data-download-version="0.9.1">
+  <a class="skip-link" href="#guide-content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
+    </nav>
+  </header>
+  <main>
+    <nav class="guide-breadcrumb wrap" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span aria-current="page">How to See Lyrics in Apple Music on Mac</span>
+    </nav>
+    <section class="guide-hero wrap">
+      <div>
+        <p class="eyebrow">VERIFIED DESKTOP GUIDE</p>
+        <h1>How to See Lyrics in Apple Music on Mac</h1>
+        <p class="lead">Use the Music app’s Lyrics button to follow a song, or keep the lyrics in view while you work with MiniPlayer or NotchMuse.</p>
+        <div class="actions">
+          <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">Download for Mac <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#guide-content">Read the guide</a>
+        </div>
+      </div>
+      <figure class="guide-figure">
+        <div class="live-demo" data-demo>
+          <img class="demo-poster" src="/assets/media/status-bar-poster.webp" width="1280" height="720" alt="NotchMuse menu bar lyrics demonstration with Spotify on Mac">
+          <video muted loop playsinline preload="none" poster="/assets/media/status-bar-poster.webp" aria-label="NotchMuse menu bar lyrics demonstration with Spotify on Mac">
+            <source data-src="/assets/media/status-bar-demo.webm" type="video/webm">
+            <source data-src="/assets/media/status-bar-demo.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption>Existing NotchMuse demonstration recorded with Spotify; Apple Music on macOS steps are verified separately below.</figcaption>
+      </figure>
+    </section>
+    <div class="guide-layout wrap">
+      <article id="guide-content" class="guide-content" tabindex="-1">
+        <p class="guide-direct-answer">Play a song in the Music app on Mac and click <strong>Lyrics</strong> in the playback bar at the top of the window. You can also choose <strong>View &rarr; Lyrics</strong> or press <kbd>Cmd+Shift+L</kbd>.</p>
+        <div class="guide-meta-bar">
+          <span><strong>Checked:</strong> Dec 8, 2026</span>
+          <span>macOS 26.5.2 (arm64) · Apple Music 1.6.5</span>
+          <span>NotchMuse v0.9.1 (Build 111)</span>
+        </div>
+        <section class="guide-section" id="native-lyrics">
+          <h2>Open lyrics in the Music app</h2>
+          <ol class="guide-checklist">
+            <li>Open <strong>Music</strong> on your Mac and play a song from the Apple Music catalog.</li>
+            <li>Click the speech bubble <strong>Lyrics</strong> button in the playback bar at the top of the window. You can also choose <strong>View &rarr; Lyrics</strong> from the menu bar or press <kbd>Cmd+Shift+L</kbd>.</li>
+            <li>Read the lyrics in the pane that opens. Use the same control again to close it.</li>
+          </ol>
+          <p><strong>Time-synced lyrics</strong> follow playback and highlight the current line. <strong>Static lyrics</strong> appear as text you can scroll manually. The format depends on the song and its release.</p>
+        </section>
+        <section class="guide-section" id="miniplayer">
+          <h2>Keep lyrics visible with MiniPlayer</h2>
+          <ol class="guide-checklist">
+            <li>With a song playing in Music, choose <strong>Window &rarr; MiniPlayer</strong>.</li>
+            <li>Move the pointer over MiniPlayer to reveal its controls, then click <strong>Lyrics</strong> when available.</li>
+            <li>To keep it above other app windows, choose <strong>Music &rarr; Settings &rarr; Advanced</strong> and enable <strong>“Keep MiniPlayer on top of all other windows”</strong>.</li>
+          </ol>
+        </section>
+        <section class="guide-section" id="lyrics-not-showing">
+          <h2>Apple Music Lyrics Not Showing on Mac?</h2>
+          <p>If the Lyrics button is grayed out, confirm that a song is playing and try a different track directly from the Apple Music catalog. If lyrics appear on the second track, check the original song’s source and release.</p>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">What you see</th><th scope="col">What to check</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Lyrics is grayed out for one catalog track</th><td>Try another release of the same song. Lyrics availability can vary by version and region.</td></tr>
+                <tr><th scope="row">Lyrics are missing on a local or uploaded track</th><td>Play the song directly from the Apple Music catalog if it is available there. Imported files and tracks uploaded through Sync Library may lack catalog lyrics. For an editable local track, you can add static text under <strong>Song &rarr; Info &rarr; Lyrics</strong> using <strong>Custom Lyrics</strong>.</td></tr>
+                <tr><th scope="row">The track is unavailable in your region or blocked as explicit</th><td>Check availability for your Apple Account’s country or region. If explicit content is restricted, try an available clean release, which may have its own lyrics.</td></tr>
+                <tr><th scope="row">Lyrics are missing on several catalog tracks</th><td>Check your internet connection and confirm that Music is signed in to the Apple Account with your active Apple Music subscription.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section" id="connect-notchmuse">
+          <h2>Connect NotchMuse to the Music app</h2>
+          <ol class="guide-checklist">
+            <li>Open the native <strong>Music</strong> app on your Mac and start playing a song.</li>
+            <li>Launch NotchMuse and check that it shows the current track. If macOS asks whether NotchMuse can control Music, choose <strong>Allow</strong>.</li>
+            <li>Choose a lyrics layout in NotchMuse, such as the menu bar or MacBook notch, and check that it follows playback when you change tracks.</li>
+          </ol>
+          <p>Browser playback at <strong>music.apple.com</strong> is outside tested support. Open the native Music desktop app to use the tested NotchMuse connection.</p>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>FAQ</h2>
+          <details><summary>What is the keyboard shortcut for lyrics in Music on Mac?</summary><p>Press Cmd+Shift+L in the Music app to toggle the Lyrics pane when lyrics are available.</p></details>
+          <details><summary>Why do some Apple Music lyrics stay still?</summary><p>Some tracks have static lyrics. You can scroll through the text manually. Time-synced lyrics highlight the current line as the song plays.</p></details>
+          <details><summary>Can I keep Apple Music lyrics visible over other windows?</summary><p>Yes. Open MiniPlayer, show its lyrics, and enable “Keep MiniPlayer on top of all other windows” in Music’s Advanced settings.</p></details>
+          <details><summary>Does NotchMuse work with Apple Music in a browser?</summary><p>NotchMuse’s tested Apple Music integration uses the native Music app on macOS. Browser playback at music.apple.com is outside tested support.</p></details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page">
+        <p class="eyebrow">ON THIS PAGE</p>
+        <a href="#guide-content">Quick answer</a>
+        <a href="#native-lyrics">Open lyrics in the Music app</a>
+        <a href="#miniplayer">Keep lyrics visible with MiniPlayer</a>
+        <a href="#lyrics-not-showing">Apple Music Lyrics Not Showing on Mac?</a>
+        <a href="#connect-notchmuse">Connect NotchMuse to the Music app</a>
+        <a href="#faq">FAQ</a>
+        <a href="#related-title">Related guides</a>
+      </aside>
+    </div>
+    <section class="section wrap guide-related" aria-labelledby="related-title">
+      <p class="eyebrow">KEEP EXPLORING</p>
+      <h2 id="related-title">Related guides</h2>
+      <div class="guide-card-grid">
+        <a class="guide-card" href="/apple-music-desktop-lyrics-mac/">
+          <h3>Apple Music desktop lyrics on Mac <span aria-hidden="true">↗</span></h3>
+          <p>Follow Music playback with NotchMuse while using other apps.</p>
+        </a>
+        <a class="guide-card" href="/menu-bar-lyrics/">
+          <h3>Menu bar lyrics <span aria-hidden="true">↗</span></h3>
+          <p>Display the current lyric line in the macOS menu bar.</p>
+        </a>
+        <a class="guide-card" href="/macbook-notch-lyrics/">
+          <h3>MacBook notch lyrics <span aria-hidden="true">↗</span></h3>
+          <p>See lyrics near the notch on supported MacBooks.</p>
+        </a>
+        <a class="guide-card" href="/guides/">
+          <h3>All guides <span aria-hidden="true">↗</span></h3>
+          <p>Browse setup and troubleshooting guides for desktop lyrics.</p>
+        </a>
+      </div>
+    </section>
+    <section class="closing">
+      <div class="wrap">
+        <h2>Keep lyrics visible while you work</h2>
+        <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">Download for Mac <span aria-hidden="true">↗</span></a>
+        <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple silicon</p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Compatible Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a>
+      <a href="/#privacy">Privacy</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse · A small app for a more musical day.</p>
+  </footer>
+  <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/#privacy">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/showcase.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

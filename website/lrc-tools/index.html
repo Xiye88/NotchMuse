@@ -221,10 +221,10 @@
       </section>
 
       <div class="lyrics-funnel">
-        <p><strong>Want live synced lyrics on your desktop while you listen?</strong> NotchMuse displays real-time lyrics around the MacBook notch, in the menu bar, or as a click-through floating overlay across 36+ players.</p>
+        <p><strong>Want live synced lyrics on your desktop while you listen?</strong> NotchMuse displays real-time lyrics around the MacBook notch, in the menu bar, or as a click-through floating overlay across 39+ players.</p>
         <div class="actions">
           <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">Download for Mac ↗</a>
-          <a class="button button-small button-quiet" href="/windows/">Windows Preview →</a>
+          <a class="button button-small button-quiet" href="/windows/">NotchMuse for Windows →</a>
         </div>
       </div>
     </section>
@@ -233,7 +233,7 @@
       <article id="guide-content" class="guide-content" tabindex="-1">
         <section id="how-it-works" class="guide-section">
           <h2>How these local LRC tools work</h2>
-          <p>Every conversion runs purely in JavaScript inside your browser tab. No lyric files, subtitles, or text are uploaded to NotchMuse servers or third-party APIs.</p>
+          <p>Every conversion runs purely in JavaScript inside your browser tab. No lyric files, subtitles, or text are uploaded to NotchMuse servers or third-party APIs. For timing problems, see <a href="/guides/how-to-fix-lrc-timing/">how to fix LRC timing</a>.</p>
           <ul>
             <li><strong>LRC to SRT:</strong> Parses standard <code>[mm:ss.xx]</code> and millisecond <code>[mm:ss.xxx]</code> tags, sorts multi-timestamp chorus lines chronologically, and sets each cue's end time to the next line's start time (with a customizable duration for the final line).</li>
             <li><strong>LRC Time Shifter:</strong> Adds or subtracts milliseconds or seconds from every timestamp tag in the file while preserving metadata tags (<code>[ti:]</code>, <code>[ar:]</code>, <code>[al:]</code>). Any result below zero is safely clamped to <code>[00:00.00]</code>.</li>
@@ -245,7 +245,7 @@
           <h2>Frequently asked questions</h2>
           <details><summary>Are my LRC or SRT files uploaded to a server?</summary><p>No. File reading, timestamp math, and file export all happen locally inside your browser using the Web FileReader and Blob APIs.</p></details>
           <details><summary>What happens if a negative time shift goes below 00:00.00?</summary><p>Any shifted timestamp that would fall below zero is automatically clamped to <code>[00:00.00]</code>, and the status bar tells you exactly how many lines were clamped.</p></details>
-          <details><summary>Does LRC to SRT support multiple timestamps on one line?</summary><p>Yes. Repeated chorus lines such as <code>[00:32.00][01:48.50]Line text</code> are expanded and sorted in timeline order before generating numbered SRT cues.</p></details>
+          <details><summary>Does LRC to SRT support multiple timestamps on one line?</summary><p>Yes. Repeated chorus lines such as <code>[00:32.00][01:48.50]Line text</code> are expanded and sorted in timeline order before generating numbered SRT cues. If lyrics still do not line up in a player, see <a href="/guides/spotify-lyrics-not-syncing/">Spotify lyrics timing checks</a>.</p></details>
         </section>
         <section class="guide-section" aria-labelledby="related-tools">
           <h2 id="related-tools">Related tools</h2>
@@ -269,23 +269,23 @@
     <section class="closing">
       <div class="wrap">
         <p class="eyebrow">MUSIC BELONGS IN YOUR FLOW</p>
-        <h2>Live desktop lyrics for 36+ players.</h2>
+        <h2>Live desktop lyrics for 39+ players.</h2>
         <div class="actions" style="justify-content:center">
           <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">Download for Mac <span aria-hidden="true">↗</span></a>
-          <a class="button button-quiet" href="/compatible-players/">Browse 36+ players →</a>
+          <a class="button button-quiet" href="/compatible-players/">Browse 39+ players →</a>
         </div>
-        <p class="fine">NotchMuse v0.8.5 · macOS 14+ · Windows Preview Coming Soon</p>
+        <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Windows 11/10</p>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer wrap"><a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="Footer navigation"><a href="/compatible-players/">Compatible Players</a><a href="/windows/">Windows</a><a href="/#guides">Guides</a><a href="https://github.com/Xiye88/NotchMuse">GitHub</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button></nav><p>© NotchMuse · A small app for a more musical day.</p></footer>
+  <footer class="site-footer wrap"><a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="Footer navigation"><a href="/compatible-players/">Compatible Players</a><a href="/windows/">Windows</a><a href="/guides/">Guides</a><a href="https://github.com/Xiye88/NotchMuse">GitHub</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button></nav><p>© NotchMuse · A small app for a more musical day.</p></footer>
 
   <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
     <div><strong id="consent-title">Allow website analytics?</strong><p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/#privacy">Privacy details</a></p></div>
     <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>Reject analytics</button><button type="button" class="button button-small" data-consent-accept>Allow analytics</button><button type="button" class="language-toggle" data-consent-close hidden>Close</button></div>
   </aside>
-  <script src="/analytics.js?v=1" defer></script>
+  <script src="/analytics.js?v=2" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/tools/tools-common.js" defer></script>
   <script src="/lrc-tools/lrc-tools.js?v=3" defer></script>

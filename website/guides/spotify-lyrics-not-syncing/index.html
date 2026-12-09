@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>Spotify Lyrics Not Syncing? Timing Checks for Listeners</title>
+  <meta name="description" content="Use four timing checks to tell why Spotify lyrics stay still, lead or lag, drift, or follow a different recording.">
+  <link rel="canonical" href="https://notchmuse.com/guides/spotify-lyrics-not-syncing/">
+  <meta property="og:title" content="Spotify Lyrics Not Syncing? Timing Checks for Listeners">
+  <meta property="og:description" content="Use four timing checks to tell why Spotify lyrics stay still, lead or lag, drift, or follow a different recording.">
+  <meta property="og:url" content="https://notchmuse.com/guides/spotify-lyrics-not-syncing/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:image" content="https://notchmuse.com/assets/media/status-bar-poster.webp">
+  <meta property="og:image:alt" content="NotchMuse’s status bar lyric display alongside Spotify Desktop">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Spotify Lyrics Not Syncing? Timing Checks for Listeners">
+  <meta name="twitter:description" content="Use four timing checks to tell why Spotify lyrics stay still, lead or lag, drift, or follow a different recording.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/media/status-bar-poster.webp">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "NotchMuse", "item": "https://notchmuse.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://notchmuse.com/guides/" },
+      { "@type": "ListItem", "position": 3, "name": "Spotify Lyrics Not Syncing? Timing Checks for Listeners", "item": "https://notchmuse.com/guides/spotify-lyrics-not-syncing/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Spotify Lyrics Not Syncing? Timing Checks for Listeners",
+    "description": "Use four timing checks to tell why Spotify lyrics stay still, lead or lag, drift, or follow a different recording.",
+    "url": "https://notchmuse.com/guides/spotify-lyrics-not-syncing/",
+    "inLanguage": "en",
+    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "image": "https://notchmuse.com/assets/media/status-bar-poster.webp",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Why does Spotify show lyrics without highlighting them?", "acceptedAnswer": {"@type": "Answer", "text": "Some tracks have plain text lyrics without line-by-line timestamps. Try a track with known synced lyrics to see whether highlighting works in the same player."}},
+      {"@type": "Question", "name": "How can I tell a fixed offset from gradual drift?", "acceptedAnswer": {"@type": "Answer", "text": "Compare lines early and late in the track. A similar lead or lag at both points suggests a fixed offset. A gap that grows suggests a tempo or recording mismatch."}},
+      {"@type": "Question", "name": "Can NotchMuse correct lyrics in Spotify’s catalog?", "acceptedAnswer": {"@type": "Answer", "text": "No. NotchMuse cannot edit Spotify’s official catalog. Artists and distributors can use their lyric delivery workflow to submit corrections for the exact release."}}
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script defer src="/posthog-init.js"></script>
+</head>
+<body class="guide-page" data-download-version="0.9.1">
+  <a class="skip-link" href="#guide-content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
+    </nav>
+  </header>
+  <main>
+    <nav class="guide-breadcrumb wrap" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span aria-current="page">Spotify Lyrics Not Syncing? Timing Checks for Listeners</span>
+    </nav>
+    <section class="guide-hero wrap">
+      <div>
+        <p class="eyebrow">VERIFIED DESKTOP GUIDE</p>
+        <h1>Spotify Lyrics Not Syncing? Timing Checks for Listeners</h1>
+        <p class="lead">Listen to a line near the first verse and another near the last chorus. How the gap changes can help you identify the timing problem.</p>
+        <div class="actions">
+          <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">Download for Mac <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#guide-content">Read the guide</a>
+        </div>
+      </div>
+      <figure class="guide-figure">
+        <img class="demo-poster" src="/assets/media/status-bar-poster.webp" width="1280" height="720" alt="NotchMuse’s status bar lyric display alongside Spotify Desktop">
+        <figcaption>NotchMuse’s status bar lyric display alongside Spotify Desktop.</figcaption>
+      </figure>
+    </section>
+    <div class="guide-layout wrap">
+      <article id="guide-content" class="guide-content" tabindex="-1">
+        <p class="guide-direct-answer">Open Spotify’s Lyrics panel and compare a distinctive line near the start with one later in the song. Lyrics that stay still may be plain text. A steady lead or lag suggests a fixed offset, while a gap that grows points to a tempo or recording mismatch. If the highlight jumps to the wrong verse, check the recording first.</p>
+        <div class="guide-meta-bar">
+          <span><strong>Checked:</strong> Dec 8, 2026</span>
+          <span>macOS 26.5.2 (arm64) · Spotify 1.3.11.2657</span>
+          <span>NotchMuse v0.9.1 (Build 111)</span>
+        </div>
+        <section class="guide-section" id="timing-symptoms">
+          <h2>What the timing pattern tells you</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th scope="col">What you see</th><th scope="col">Likely explanation</th><th scope="col">What to check</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Plain text with no line sync</th><td>Lyrics can be present without line-by-line timestamps.</td><td>Play through a verse. If the words are right and the highlight never follows playback, compare with a track you know has synced lyrics.</td></tr>
+                <tr><th scope="row">Fixed offset ahead or behind</th><td>The lines appear consistently early or late.</td><td>Compare the first verse and last chorus. If the gap is about the same at both points, note the number of seconds and whether the lyrics lead or lag.</td></tr>
+                <tr><th scope="row">Gradual drift</th><td>The timestamps may come from an edit with different section lengths or a recording with a different tempo (BPM).</td><td>Check whether a highlight that starts close to the sung line falls further behind or ahead as the song progresses.</td></tr>
+                <tr><th scope="row">Wrong recording matched</th><td>The lyrics may follow a different release with another intro, bridge, or verse order.</td><td>Check the artist, release, and duration. Listen for a section that differs between versions.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section" id="listener-checks">
+          <h2>What listeners can check</h2>
+          <ol class="guide-checklist">
+            <li>Open the exact track in Spotify Desktop and check its native Lyrics panel first. If you also use NotchMuse, compare both displays during the same passage.</li>
+            <li>Check two widely separated lines, then try a second track with known synced lyrics to see whether the problem is limited to one release.</li>
+            <li>If another release has the expected timing, use that version. If the words themselves differ, check <a href="/guides/why-spotify-lyrics-are-wrong/">why Spotify lyrics can be wrong</a>.</li>
+            <li>When reporting an error, include the Spotify track link, the line where timing first goes off, and whether the mismatch stays constant or grows.</li>
+          </ol>
+        </section>
+        <section class="guide-section" id="artist-workflow">
+          <h2>How artists and distributors can correct timing</h2>
+          <p>Use the exact master delivered for the Spotify release. Confirm the track and release identifiers, then align each line against that master in the lyric delivery workflow available through your distributor or lyric provider. Verify the intro, chorus, and ending before submitting the correction.</p>
+          <p>Use <a href="/lrc-tools/">LRC Tools</a> and the <a href="/guides/how-to-fix-lrc-timing/">LRC timing guide</a> to adjust a local file. Those adjustments apply to that file. NotchMuse cannot edit Spotify’s official lyric catalog.</p>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>FAQ</h2>
+          <details><summary>Why does Spotify show lyrics without highlighting them?</summary><p>Some tracks have plain text lyrics without line-by-line timestamps. Try a track with known synced lyrics to see whether highlighting works in the same player.</p></details>
+          <details><summary>How can I tell a fixed offset from gradual drift?</summary><p>Compare lines early and late in the track. A similar lead or lag at both points suggests a fixed offset. A gap that grows suggests a tempo or recording mismatch.</p></details>
+          <details><summary>Can NotchMuse correct lyrics in Spotify’s catalog?</summary><p>No. NotchMuse cannot edit Spotify’s official catalog. Artists and distributors can use their lyric delivery workflow to submit corrections for the exact release.</p></details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page">
+        <p class="eyebrow">ON THIS PAGE</p>
+        <a href="#timing-symptoms">Four timing symptoms</a>
+        <a href="#listener-checks">Listener checks</a>
+        <a href="#artist-workflow">Artist and distributor workflows</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+    <section class="section wrap guide-related" aria-labelledby="related-title">
+      <p class="eyebrow">KEEP EXPLORING</p>
+      <h2 id="related-title">Related guides</h2>
+      <div class="guide-card-grid">
+        <a class="guide-card" href="/spotify-lyrics-mac/">
+          <h3>Spotify lyrics on Mac <span aria-hidden="true">↗</span></h3>
+          <p>Follow Spotify Desktop playback in a separate Mac display.</p>
+        </a>
+        <a class="guide-card" href="/lrc-tools/">
+          <h3>LRC Tools <span aria-hidden="true">↗</span></h3>
+          <p>Check timestamps in a local lyric file.</p>
+        </a>
+        <a class="guide-card" href="/guides/why-spotify-lyrics-are-wrong/">
+          <h3>Why Spotify lyrics are wrong <span aria-hidden="true">↗</span></h3>
+          <p>Identify mismatched recordings, languages, and words.</p>
+        </a>
+        <a class="guide-card" href="/guides/how-to-fix-lrc-timing/">
+          <h3>Fix LRC timing <span aria-hidden="true">↗</span></h3>
+          <p>Adjust offsets and retime lines in a local file.</p>
+        </a>
+      </div>
+    </section>
+  <section class="closing">
+    <div class="wrap">
+      <h2>Keep lyrics in your flow.</h2>
+      <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">Download for Mac <span aria-hidden="true">↗</span></a>
+      <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple silicon</p>
+    </div>
+  </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Compatible Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a>
+      <a href="/#privacy">Privacy</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse · A small app for a more musical day.</p>
+  </footer>
+  <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/#privacy">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/showcase.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

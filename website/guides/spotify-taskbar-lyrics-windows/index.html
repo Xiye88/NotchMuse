@@ -42,8 +42,22 @@
     "description": "Show synced Spotify lyrics in the Windows 11 or Windows 10 taskbar with NotchMuse Taskbar Mode, SMTC playback sync, and click-through overlay controls.",
     "url": "https://notchmuse.com/guides/spotify-taskbar-lyrics-windows/",
     "inLanguage": "en",
+    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "image": "https://notchmuse.com/assets/media/win-taskbar-demo-poster.webp",
     "datePublished": "2026-12-07",
-    "dateModified": "2026-12-07"
+    "dateModified": "2026-12-08"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Will Taskbar Mode interrupt my typing?", "acceptedAnswer": {"@type": "Answer", "text": "Taskbar Mode stays above the taskbar in its own lightweight window while your active app keeps keyboard focus."}},
+      {"@type": "Question", "name": "How does placement differ between Windows 10 and Windows 11?", "acceptedAnswer": {"@type": "Answer", "text": "On a centered Windows 11 taskbar, the bar uses open space near the left. On Windows 10 or a left-aligned taskbar, it uses open space beside the system tray when available. Windows 11 Taskbar Mode was recorded Nov 28, 2026; Windows 10 left-aligned placement and Explorer-restart / fullscreen recovery follow the current v0.9.1 design, with live screen captures pending."}},
+      {"@type": "Question", "name": "What happens after fullscreen use or a Windows Explorer restart?", "acceptedAnswer": {"@type": "Answer", "text": "Taskbar Mode is designed to return above the taskbar. If it stays hidden, switch modes and back or reopen Taskbar Mode. Windows 11 Taskbar Mode was recorded Nov 28, 2026; Windows 10 left-aligned placement and Explorer-restart / fullscreen recovery follow the current v0.9.1 design, with live screen captures pending."}},
+      {"@type": "Question", "name": "Why are track lyrics missing?", "acceptedAnswer": {"@type": "Answer", "text": "Check that Spotify Desktop is playing and publishing SMTC metadata, then reconnect the session. Some tracks may not have lyric coverage."}}
+    ]
   }
   </script>
   <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
@@ -89,10 +103,11 @@
     </section>
     <div class="guide-layout wrap">
       <article id="guide-content" class="guide-content" tabindex="-1">
-        <p class="guide-direct-answer">NotchMuse Taskbar Mode follows Spotify playback through Windows System Media Transport Controls (SMTC). It displays lyrics over open taskbar space in a topmost, borderless overlay that supports click-through. The window uses <code>WS_EX_TOPMOST | WS_EX_NOACTIVATE</code> without injecting Explorer DeskBand DLLs.</p>
+        <p class="guide-direct-answer">NotchMuse Taskbar Mode follows Spotify playback through Windows System Media Transport Controls (SMTC). It displays lyrics in a lightweight floating bar above open taskbar space, with click-through support and no interruption to keyboard focus.</p>
         <div class="guide-meta-bar">
           <span><strong>Published</strong>Dec 7, 2026</span>
-          <span><strong>Windows capture</strong>Windows 11 Taskbar Mode (Nov 28, 2026)</span>
+          <span><strong>Updated</strong>Dec 8, 2026</span>
+          <span><strong>Windows capture</strong>Windows 11 Taskbar Mode was recorded Nov 28, 2026; Windows 10 left-aligned placement and Explorer-restart / fullscreen recovery follow the current v0.9.1 design, with live screen captures pending.</span>
           <span><strong>App build</strong>NotchMuse v0.9.1 · Windows 11/10 (SMTC)</span>
         </div>
         <section id="setup" class="guide-section">
@@ -109,8 +124,8 @@
             <table>
               <thead><tr><th scope="col">Layout</th><th scope="col">Placement</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Windows 11 centered taskbar</th><td>NotchMuse uses <code>Shell_TrayWnd</code> geometry and the Widgets and Start button bounds from UI Automation to find the bottom-left gap.</td></tr>
-                <tr><th scope="row">Windows 10 / left-aligned taskbar</th><td>To the right of taskbar content and before <code>TrayNotifyWnd</code> when available.</td></tr>
+                <tr><th scope="row">Windows 11 centered taskbar</th><td>In open space near the left side of a centered Windows 11 taskbar.</td></tr>
+                <tr><th scope="row">Windows 10 / left-aligned taskbar</th><td>In open taskbar space beside the system tray when available. Windows 11 Taskbar Mode was recorded Nov 28, 2026; Windows 10 left-aligned placement and Explorer-restart / fullscreen recovery follow the current v0.9.1 design, with live screen captures pending.</td></tr>
                 <tr><th scope="row">Top Floating Island</th><td>Along the top edge of the display.</td></tr>
                 <tr><th scope="row">Free Floating Overlay</th><td>Anywhere you drag it on the desktop.</td></tr>
               </tbody>
@@ -119,23 +134,23 @@
         </section>
         <section id="controls" class="guide-section">
           <h2>Controls, focus, and fullscreen behavior</h2>
-          <p>NotchMuse uses <code>WS_EX_TOPMOST | WS_EX_NOACTIVATE</code> and <code>SWP_NOACTIVATE</code> to keep the overlay above the taskbar while your active app retains focus. It runs in its own window without injecting Explorer DeskBand DLLs.</p>
-          <p>Press <strong>Ctrl+Alt+L</strong> to toggle lock and click-through. When locked, the overlay can briefly move aside as you hover to reveal the unlock control. NotchMuse automatically hides the overlay during fullscreen apps and calls <code>EnsureTopmostAboveTaskbar()</code> to raise it above the taskbar after you exit fullscreen.</p>
+          <p>The floating bar stays above the taskbar while your active app keeps keyboard focus. It runs in its own window without installing Explorer shell extensions.</p>
+          <p>Press <strong>Ctrl+Alt+L</strong> to toggle lock and click-through. When locked, the overlay can briefly move aside as you hover to reveal the unlock control. Taskbar Mode is designed to hide the bar during fullscreen use and reposition it when you exit. Windows 11 Taskbar Mode was recorded Nov 28, 2026; Windows 10 left-aligned placement and Explorer-restart / fullscreen recovery follow the current v0.9.1 design, with live screen captures pending.</p>
         </section>
         <section id="troubleshooting" class="guide-section">
           <h2>Troubleshoot taskbar lyrics</h2>
           <ul class="guide-checklist">
             <li>If the track stops updating, pause and resume Spotify Desktop. If it still stalls, reopen Spotify and start playback to re-establish its SMTC session.</li>
-            <li>After an Explorer restart, <code>Win32TrayIcon</code> handles <code>TaskbarCreated</code>. <code>TaskbarLyricsWindow</code> calls <code>Reposition()</code> and <code>EnsureTopmostAboveTaskbar()</code>.</li>
+            <li>Taskbar Mode is designed to return to the taskbar after Windows Explorer restarts or you exit fullscreen. If the bar falls behind, switch to another mode and back, or reopen Taskbar Mode. Windows 11 Taskbar Mode was recorded Nov 28, 2026; Windows 10 left-aligned placement and Explorer-restart / fullscreen recovery follow the current v0.9.1 design, with live screen captures pending.</li>
             <li>After a display or DPI change, check whether the overlay still fits the taskbar. Switch away from Taskbar Mode and back if it needs to reposition.</li>
             <li>If your taskbar is crowded or set to auto-hide, switch to Top Floating Island or Free Floating.</li>
           </ul>
         </section>
         <section id="faq" class="guide-section faq">
           <h2>FAQ</h2>
-          <details><summary>Does Taskbar Mode inject an Explorer DLL?</summary><p>No. It is a normal topmost, borderless overlay and does not inject Explorer DeskBand DLLs.</p></details>
-          <details><summary>How does placement differ between Windows 10 and Windows 11?</summary><p>Windows 11 uses centered taskbar geometry and UI Automation bounds to find the bottom-left gap. Windows 10 places the overlay to the right of left-aligned taskbar content and before <code>TrayNotifyWnd</code> when available.</p></details>
-          <details><summary>What happens during a fullscreen app or game?</summary><p>Taskbar Mode hides during fullscreen apps and restores its z-order above the taskbar after fullscreen ends.</p></details>
+          <details><summary>Will Taskbar Mode interrupt my typing?</summary><p>Taskbar Mode stays above the taskbar in its own lightweight window while your active app keeps keyboard focus.</p></details>
+          <details><summary>How does placement differ between Windows 10 and Windows 11?</summary><p>On a centered Windows 11 taskbar, the bar uses open space near the left. On Windows 10 or a left-aligned taskbar, it uses open space beside the system tray when available. Windows 11 Taskbar Mode was recorded Nov 28, 2026; Windows 10 left-aligned placement and Explorer-restart / fullscreen recovery follow the current v0.9.1 design, with live screen captures pending.</p></details>
+          <details><summary>What happens after fullscreen use or a Windows Explorer restart?</summary><p>Taskbar Mode is designed to return above the taskbar. If it stays hidden, switch modes and back or reopen Taskbar Mode. Windows 11 Taskbar Mode was recorded Nov 28, 2026; Windows 10 left-aligned placement and Explorer-restart / fullscreen recovery follow the current v0.9.1 design, with live screen captures pending.</p></details>
           <details><summary>Why are track lyrics missing?</summary><p>Check that Spotify Desktop is playing and publishing SMTC metadata, then reconnect the session. Some tracks may not have lyric coverage.</p></details>
         </section>
       </article>

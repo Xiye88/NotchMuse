@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>How to Fix Lyrics Timing in an LRC File | NotchMuse</title>
+  <meta name="description" content="Fix lyrics that appear early or late by applying a constant offset. Preview the timing and export a corrected LRC file locally in your browser.">
+  <link rel="canonical" href="https://notchmuse.com/guides/how-to-fix-lrc-timing/">
+  <meta property="og:title" content="How to Fix Lyrics Timing in an LRC File | NotchMuse">
+  <meta property="og:description" content="Fix lyrics that appear early or late by applying a constant offset. Preview the timing and export a corrected LRC file locally in your browser.">
+  <meta property="og:url" content="https://notchmuse.com/guides/how-to-fix-lrc-timing/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:image" content="https://notchmuse.com/assets/media/v09-immersive-demo-poster.webp">
+  <meta property="og:image:alt" content="NotchMuse synced lyrics demonstration">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to Fix Lyrics Timing in an LRC File | NotchMuse">
+  <meta name="twitter:description" content="Fix lyrics that appear early or late by applying a constant offset. Preview the timing and export a corrected LRC file locally in your browser.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/media/v09-immersive-demo-poster.webp">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "NotchMuse", "item": "https://notchmuse.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://notchmuse.com/guides/" },
+      { "@type": "ListItem", "position": 3, "name": "How to Fix Lyrics Timing in an LRC File", "item": "https://notchmuse.com/guides/how-to-fix-lrc-timing/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How to Fix Lyrics Timing in an LRC File",
+    "description": "Fix lyrics that appear early or late by applying a constant offset. Preview the timing and export a corrected LRC file locally in your browser.",
+    "url": "https://notchmuse.com/guides/how-to-fix-lrc-timing/",
+    "inLanguage": "en",
+    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "image": "https://notchmuse.com/assets/media/v09-immersive-demo-poster.webp",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Which offset should I use if lyrics appear too early?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Use a positive offset. If a line appears 0.75 seconds too early, add 0.75 seconds to delay it."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What happens if a negative offset moves a line before the song starts?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "LRC Tools automatically clamps the timestamp to [00:00.00]. Several lines can end up with that same timestamp."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does LRC Tools upload my lyrics or audio?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. LRC Tools processes the lyrics and any audio you open for preview in your browser. Export saves the corrected LRC file to your device."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can a constant offset fix lyrics that gradually drift?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. A constant offset moves every timestamp by the same amount. If the timing gap changes during playback, use an LRC file for the recording you are playing or retime the affected lines."
+        }
+      }
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script defer src="/posthog-init.js"></script>
+</head>
+<body class="guide-page" data-download-version="0.9.1">
+  <a class="skip-link" href="#guide-content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
+    </nav>
+  </header>
+  <main>
+    <nav class="guide-breadcrumb wrap" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span aria-current="page">How to Fix Lyrics Timing in an LRC File</span>
+    </nav>
+    <section class="guide-hero wrap">
+      <div>
+        <h1>How to Fix Lyrics Timing in an LRC File</h1>
+        <p class="lead">Shift lyrics that appear early or late by the same amount throughout a song. Preview the timing against your audio and save a corrected <code>.lrc</code> file directly from your browser.</p>
+        <div class="actions">
+          <a class="button" href="/lrc-tools/">Open LRC Tools <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#guide-content">Read the guide</a>
+        </div>
+      </div>
+      <figure class="guide-figure">
+        <img class="demo-poster" src="/assets/media/v09-immersive-demo-poster.webp" width="1280" height="720" alt="NotchMuse displaying synced lyrics in its immersive view.">
+        <figcaption>Existing NotchMuse synced lyrics demonstration; local LRC timestamp shifting happens inside LRC Tools in your browser.</figcaption>
+      </figure>
+    </section>
+    <div class="guide-layout wrap">
+      <article id="guide-content" class="guide-content" tabindex="-1">
+        <p class="guide-direct-answer">Use a <strong>positive offset</strong> to delay lyrics that appear too early. Use a <strong>negative offset</strong> to move lyrics earlier when they appear too late.</p>
+        <div class="guide-meta-bar">
+          <span>Checked: Dec 8, 2026</span>
+          <span>Browser-local LRC Tools · macOS 26.5.2</span>
+          <span>NotchMuse v0.9.1</span>
+        </div>
+        <section class="guide-section" id="offset-math">
+          <h2>Choose a positive or negative offset</h2>
+          <p>Subtract the line’s current timestamp from the time you hear it begin. If a line at <code>[00:08.50]</code> should start at 9.25 seconds, the offset is <code>9.25 − 8.50 = +0.75</code> seconds. If it should start at 7.75 seconds, the offset is <code>7.75 − 8.50 = -0.75</code> seconds.</p>
+          <p>These original sample lines show what each offset does when applied to the same file.</p>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Original LRC line</th>
+                  <th scope="col">With +0.75 seconds</th>
+                  <th scope="col">With -0.75 seconds</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>[00:08.50] Neon rain along the station glass</code></td>
+                  <td><code>[00:09.25]</code></td>
+                  <td><code>[00:07.75]</code></td>
+                </tr>
+                <tr>
+                  <td><code>[00:13.20] Quiet footsteps pass the midnight train</code></td>
+                  <td><code>[00:13.95]</code></td>
+                  <td><code>[00:12.45]</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section" id="zero-clamping">
+          <h2>What happens at the start of the track</h2>
+          <p>LRC Tools automatically clamps any shifted timestamp below zero to <code>[00:00.00]</code>. Shifting <code>[00:00.40]</code> by <code>-0.75</code> seconds would put it 0.35 seconds before the audio starts, so the exported timestamp is <code>[00:00.00]</code>.</p>
+          <p>If several lines are clamped to zero, preview the opening to check how those lines appear at the start of playback.</p>
+        </section>
+        <section class="guide-section" id="preview-export">
+          <h2>Audition and export the fixed LRC file</h2>
+          <ol class="guide-checklist">
+            <li>Open <a href="/lrc-tools/">LRC Tools</a> and load the <code>.lrc</code> file you want to fix.</li>
+            <li>Apply your signed offset and open the matching local audio file for preview.</li>
+            <li>Play the audio and check the shifted lyrics near the start, middle, and end. Listen for where each line begins and adjust the offset if the lines are still consistently early or late.</li>
+            <li>Export the corrected <code>.lrc</code> file once the timing matches.</li>
+          </ol>
+          <p>Loading, shifting, previewing, and exporting happen in your browser. The tool sends neither the lyrics nor the audio to a server.</p>
+        </section>
+        <section class="guide-section" id="constant-offset-limits">
+          <h2>When a constant offset can fix timing</h2>
+          <p>Timestamp shifting fixes a <strong>constant offset</strong> only. It is not automatic audio alignment and cannot fix gradual drift caused by a different recording or tempo.</p>
+          <p>If a line is half a second late at the start and three seconds late near the end, a single shift cannot align both. Try an LRC file timed to the same recording or retime the affected lines. For playback troubleshooting, see <a href="/guides/spotify-lyrics-not-syncing/">Spotify lyrics not syncing</a>.</p>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>FAQ</h2>
+          <details>
+            <summary>Which offset should I use if lyrics appear too early?</summary>
+            <p>Use a positive offset. If a line appears 0.75 seconds too early, add 0.75 seconds to delay it.</p>
+          </details>
+          <details>
+            <summary>What happens if a negative offset moves a line before the song starts?</summary>
+            <p>LRC Tools automatically clamps the timestamp to [00:00.00]. Several lines can end up with that same timestamp.</p>
+          </details>
+          <details>
+            <summary>Does LRC Tools upload my lyrics or audio?</summary>
+            <p>No. LRC Tools processes the lyrics and any audio you open for preview in your browser. Export saves the corrected LRC file to your device.</p>
+          </details>
+          <details>
+            <summary>Can a constant offset fix lyrics that gradually drift?</summary>
+            <p>No. A constant offset moves every timestamp by the same amount. If the timing gap changes during playback, use an LRC file for the recording you are playing or retime the affected lines.</p>
+          </details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page">
+        <p class="eyebrow">ON THIS PAGE</p>
+        <a href="#guide-content">Quick answer</a>
+        <a href="#offset-math">Positive and negative offsets</a>
+        <a href="#zero-clamping">Clamping to zero</a>
+        <a href="#preview-export">Preview and export</a>
+        <a href="#constant-offset-limits">Constant offset limits</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+    <section class="section wrap guide-related" aria-label="Related tools and guides">
+      <h2>Related tools and guides</h2>
+      <div class="guide-card-grid">
+        <a class="guide-card" href="/lrc-tools/">
+          <h3>LRC Tools <span aria-hidden="true">↗</span></h3>
+          <p>Shift timestamps, preview lyrics against audio, and export an LRC file.</p>
+        </a>
+        <a class="guide-card" href="/lyrics-downloader/">
+          <h3>Lyrics Downloader <span aria-hidden="true">↗</span></h3>
+          <p>Find and download lyrics for a track.</p>
+        </a>
+        <a class="guide-card" href="/guides/spotify-lyrics-not-syncing/">
+          <h3>Spotify lyrics not syncing <span aria-hidden="true">↗</span></h3>
+          <p>Troubleshoot timing problems during Spotify playback.</p>
+        </a>
+        <a class="guide-card" href="/guides/">
+          <h3>All NotchMuse guides <span aria-hidden="true">↗</span></h3>
+          <p>Browse guides for lyrics, playback, and supported players.</p>
+        </a>
+      </div>
+    </section>
+    <section class="closing">
+      <div class="wrap">
+        <h2>Get NotchMuse for Mac</h2>
+        <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">Download for Mac <span aria-hidden="true">↗</span></a>
+        <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple silicon</p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Compatible Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a>
+      <a href="/#privacy">Privacy</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+  <aside class="analytics-consent" data-analytics-consent role="region" aria-label="Website analytics consent" hidden>
+    <div>
+      <strong>Allow website analytics?</strong>
+      <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/#privacy">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/showcase.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

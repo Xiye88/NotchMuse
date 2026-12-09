@@ -28,6 +28,13 @@ const publishedGuidePages = [
   { suffix: '/guides/spotify-lyrics-not-showing/', schemaType: 'Article' },
   { suffix: '/guides/how-to-keep-spotify-lyrics-on-screen/', schemaType: 'Article' },
   { suffix: '/guides/spotify-taskbar-lyrics-windows/', schemaType: 'Article' },
+  { suffix: '/guides/spotify-lyrics-not-syncing/', schemaType: 'Article' },
+  { suffix: '/guides/spotify-menu-bar-lyrics-setup/', schemaType: 'Article' },
+  { suffix: '/guides/macbook-notch-lyrics-setup/', schemaType: 'Article' },
+  { suffix: '/guides/why-spotify-lyrics-are-wrong/', schemaType: 'Article' },
+  { suffix: '/guides/how-to-see-lyrics-on-apple-music-mac/', schemaType: 'Article' },
+  { suffix: '/guides/youtube-music-lyrics-not-showing/', schemaType: 'Article' },
+  { suffix: '/guides/how-to-fix-lrc-timing/', schemaType: 'Article' },
 ];
 const publishedGuidePaths = publishedGuidePages.map(page => page.suffix);
 const batch1ProductPaths = [
@@ -37,9 +44,16 @@ const batch1ProductPaths = [
   '/floating-lyrics-mac/',
   '/menu-bar-lyrics/',
 ];
+const batch2ProductPaths = ['/youtube-music-desktop-lyrics/'];
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
-assert.equal(sitemapPaths.length, urls.length + otherPages.size + publishedGuidePaths.length);
-assert.deepEqual(sitemapPaths.filter(url => !otherPages.has(url)), [...urls, ...publishedGuidePaths]);
+assert.equal(sitemapPaths.length, urls.length + otherPages.size + publishedGuidePaths.length + batch2ProductPaths.length);
+assert.equal(new Set(sitemapPaths).size, sitemapPaths.length, 'Unique sitemap paths');
+assert.deepEqual(sitemapPaths.filter(url => !otherPages.has(url)), [
+  ...urls,
+  ...publishedGuidePaths.slice(0, 5),
+  ...batch2ProductPaths,
+  ...publishedGuidePaths.slice(5),
+]);
 const titles = new Set();
 const descriptions = new Set();
 for (const suffix of urls) {
@@ -117,6 +131,14 @@ for (const page of publishedGuidePages) {
   const canonical = `https://notchmuse.com${suffix}`;
   const pageSchema = schemas.find(item => item['@type'] === schemaType);
   assert.equal(pageSchema.url, canonical, `Page schema URL: ${suffix}`);
+  if (schemaType === 'Article') {
+    assert.equal(pageSchema.author?.name, 'NotchMuse', `Article author: ${suffix}`);
+    const image = pageSchema.image;
+    assert(Array.isArray(image) ? image.length > 0 : typeof image === 'string' ? image.trim().length > 0 : image && Object.keys(image).length > 0, `Article image: ${suffix}`);
+    assert(pageSchema.datePublished?.trim(), `Article publication date: ${suffix}`);
+    assert(pageSchema.dateModified?.trim(), `Article modification date: ${suffix}`);
+    assert.equal(schemas.filter(item => item['@type'] === 'FAQPage').length, 1, `FAQ schema: ${suffix}`);
+  }
   assert(html.includes(`<link rel="canonical" href="${canonical}">`), `Canonical: ${suffix}`);
   assert(html.includes(`<meta property="og:title" content="`), `OG title: ${suffix}`);
   assert(html.includes(`<meta property="og:description" content="`), `OG description: ${suffix}`);
@@ -130,6 +152,35 @@ for (const suffix of batch1ProductPaths) {
   assertGuideTocAnchors(suffix, readPage(suffix));
 }
 
+for (const suffix of batch2ProductPaths) {
+  const html = readPage(suffix);
+  const canonical = `https://notchmuse.com${suffix}`;
+  const schemas = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]));
+  for (const schemaType of ['BreadcrumbList', 'SoftwareApplication', 'FAQPage']) {
+    assert.equal(schemas.filter(item => item['@type'] === schemaType).length, 1, `${schemaType} schema: ${suffix}`);
+  }
+  assert(html.includes(`<link rel="canonical" href="${canonical}">`), `Canonical: ${suffix}`);
+  for (const property of ['title', 'description', 'type', 'site_name', 'image']) {
+    assert(new RegExp(`<meta property="og:${property}" content="[^"]+"`).test(html), `OG ${property}: ${suffix}`);
+  }
+  assert(html.includes(`<meta property="og:url" content="${canonical}">`), `OG URL: ${suffix}`);
+  assert(/<aside\b[^>]*class="[^"]*\bguide-toc\b[^"]*"[^>]*>[\s\S]*?<a\b[^>]*href="#[^"]+"[\s\S]*?<\/aside>/i.test(html), `Guide TOC links: ${suffix}`);
+  assertGuideTocAnchors(suffix, html);
+  assert(!/<a\b[^>]*href\s*=\s*["'](?:https:\/\/notchmuse\.com)?\/zh\//i.test(html), `No ZH links: ${suffix}`);
+}
+
+assert(!readPage('/guides/').includes('BATCH 1 · PUBLISHED'));
+const taskbarGuide = readPage('/guides/spotify-taskbar-lyrics-windows/');
+for (const term of ['Shell_TrayWnd', 'TrayNotifyWnd', 'WS_EX_TOPMOST', 'WS_EX_NOACTIVATE', 'SWP_NOACTIVATE', 'TaskbarCreated', 'Reposition()', 'EnsureTopmostAboveTaskbar()']) {
+  assert(!taskbarGuide.includes(term), `Unexpected taskbar implementation detail: ${term}`);
+}
+const windows = readPage('/windows/');
+assert(windows.includes('Win 10 &amp; recovery'));
+assert(windows.includes('live Win 10'));
+const llms = fs.readFileSync(path.join(__dirname, 'llms.txt'), 'utf8');
+assert(llms.includes('39+'));
+assert(!llms.includes('36+'));
+
 assert(!/href="\/guides(?:\/|")/i.test(readPage('/zh/spotify-lyrics-mac/')), 'ZH product page contains guide links');
 for (const suffix of [
   '/windows/',
@@ -137,6 +188,7 @@ for (const suffix of [
   '/menu-bar-lyrics/',
   '/spotify-lyrics-mac/',
   ...publishedGuidePaths,
+  ...batch2ProductPaths,
 ]) {
   assertNoZhLinks(suffix, readPage(suffix));
 }
@@ -237,7 +289,7 @@ for (const suffix of [
       await page.waitForURL(base + target);
       assert.equal(await page.locator('html').getAttribute('lang'), target.startsWith('/zh/') ? 'zh-Hans' : 'en');
     }
-    const guideRuntimePaths = ['/windows/', ...publishedGuidePaths];
+    const guideRuntimePaths = ['/windows/', ...publishedGuidePaths, ...batch2ProductPaths];
     const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 1000 } });
     await context.route('**/*', async route => {
       const requestUrl = new URL(route.request().url());
@@ -273,18 +325,17 @@ for (const suffix of [
     }
 
     await guidePage.goto(base + '/guides/', { waitUntil: 'networkidle' });
-    await guidePage.locator('[data-guide-filter="other"]').click();
-    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 0);
-    assert.equal(await guidePage.locator('.bencho-count').textContent(), '0');
-    assert.equal(await guidePage.locator('[data-guide-empty-state]').getAttribute('hidden'), null);
-    await guidePage.locator('[data-guide-filter="spotify"]').click();
-    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 4);
-    assert.equal(await guidePage.locator('.bencho-count').textContent(), '4');
-    await guidePage.locator('[data-guide-filter="all"]').click();
-    assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), 4);
+    for (const [filter, count] of [['comparisons', 0], ['other', 2], ['tools', 1], ['spotify', 8], ['all', 11]]) {
+      await guidePage.locator(`[data-guide-filter="${filter}"]`).click();
+      assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), count, `Visible guide cards: ${filter}`);
+      assert.equal(await guidePage.locator('.bencho-count').textContent(), String(count), `Displayed guide count: ${filter}`);
+      if (filter === 'comparisons') {
+        assert.equal(await guidePage.locator('[data-guide-empty-state]').getAttribute('hidden'), null);
+      }
+    }
     assert(await guidePage.locator('[data-guide-empty-state]').isHidden());
     await context.close();
-    console.log('PASS: Batch 1 guides & product pages');
+    console.log('PASS: Published guides & product pages');
     await noJS.close();
     console.log('PASS: ' + urls.length + ' pages readable with JavaScript disabled; metadata, download links, internal links, schemas and sitemap valid');
   } finally { await browser.close(); }

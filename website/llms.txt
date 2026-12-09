@@ -1,6 +1,6 @@
 # NotchMuse
 
-> NotchMuse is a free, lightweight native desktop lyrics app for macOS (Swift/AppKit) and Windows that displays live synced lyrics around the MacBook notch, in the menu bar / taskbar, or as a click-through floating desktop overlay across 36+ music players. No account or login is required.
+> NotchMuse is a free, lightweight native desktop lyrics app for macOS (Swift/AppKit) and Windows that displays live synced lyrics around the MacBook notch, in the menu bar / taskbar, or as a click-through floating desktop overlay across 39+ music players. No account or login is required.
 
 ## Core Facts
 
@@ -8,7 +8,7 @@
 - **Platforms & Requirements**:
   - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest stable v0.9.1 Build 111).
   - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.1 Installer (.exe) and Portable (.zip).
-- **Supported Players (36+)**: Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music, Soda Music, Kugou, Kuwo, Migu, Bodian, Qianqian, LX Music, YesPlayMusic, AlgerMusicPlayer, Listen 1, SPlayer, TIDAL, Qobuz, Amazon Music, Deezer, Cider, Plexamp, Roon, foobar2000, MusicBee, Audirvana, Swinsian, VOX, Pine Player, Cog, Feishin, Supersonic, SoundCloud, Bandcamp, browser web players, plus manual-only IINA, VLC, and Bilibili.
+- **Supported Players (39+)**: Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music, Soda Music, Kugou, Kuwo, Migu, Bodian, Qianqian, LX Music, YesPlayMusic, AlgerMusicPlayer, Listen 1, SPlayer, TIDAL, Qobuz, Amazon Music, Deezer, Cider, Plexamp, Roon, foobar2000, MusicBee, Audirvana, Swinsian, VOX, Pine Player, Cog, Feishin, Supersonic, SoundCloud, Bandcamp, browser web players, plus manual-only IINA, VLC, and Bilibili.
 - **Display Modes**:
   - **Notch Mode (macOS)**: Dynamic Island–style synced lyrics around the MacBook notch or positioned above the Dock.
   - **Status Bar / Taskbar Mode**: Compact scrolling lyrics in the macOS menu bar or Windows taskbar.
@@ -22,14 +22,15 @@
 
 ## English Pages
 
-- [NotchMuse Home](https://notchmuse.com/): Dual-platform product overview (Mac & Windows), 36+ player marquee, live recordings, installation steps, and FAQ.
-- [NotchMuse for Windows](https://notchmuse.com/windows/): Synced desktop lyrics for Windows 11/10, Spotify lyrics overlay workflow, taskbar mode, and preview download slot.
-- [36+ Compatible Music Players](https://notchmuse.com/compatible-players/): Full filterable directory of 36+ supported macOS and Windows music players.
+- [NotchMuse Home](https://notchmuse.com/): Dual-platform product overview (Mac & Windows), 39+ player marquee, live recordings, installation steps, and FAQ.
+- [NotchMuse for Windows](https://notchmuse.com/windows/): Synced desktop lyrics for Windows 11/10, Spotify lyrics overlay workflow, taskbar mode, and v0.9.1 Installer (.exe) and Portable (.zip).
+- [39+ Compatible Music Players](https://notchmuse.com/compatible-players/): Full filterable directory of 39+ supported macOS and Windows music players.
 - [Free Local LRC Tools](https://notchmuse.com/lrc-tools/): 100% in-browser LRC to SRT converter, LRC time shifter, SRT to LRC, and plain-text extractor.
 - [Best MacBook Notch Apps](https://notchmuse.com/best-macbook-notch-apps/): Objective use-case comparison of NotchMuse, Boring Notch, NotchNook, and Alcove.
 - [Menu Bar Lyrics for Mac](https://notchmuse.com/menu-bar-lyrics/): Setup, placement, width, and permissions for Status Bar Mode.
 - [Spotify Lyrics on Mac](https://notchmuse.com/spotify-lyrics-mac/): Live synced Spotify lyrics in the menu bar, notch, or floating overlay.
 - [Apple Music Desktop Lyrics for Mac](https://notchmuse.com/apple-music-desktop-lyrics-mac/): Comparing Apple Music built-in lyrics, MiniPlayer, and NotchMuse overlay modes.
+- [YouTube Music Desktop Lyrics](https://notchmuse.com/youtube-music-desktop-lyrics/): Setup, Browser/PWA/Desktop matrix, extension comparison, and macOS/Windows SMTC download boundaries.
 - [MacBook Notch Lyrics](https://notchmuse.com/macbook-notch-lyrics/): Placing synced lyrics around the MacBook notch or above the Dock.
 - [Mac Dynamic Island–Style Lyrics](https://notchmuse.com/mac-dynamic-island-lyrics/): Dynamic Island–style lyric companion around the MacBook notch for Apple silicon Macs.
 - [Floating Lyrics for Mac](https://notchmuse.com/floating-lyrics-mac/): Click-through, always-above-regular-windows desktop lyric overlay with position lock.
@@ -45,12 +46,19 @@
 - [Spotify Lyrics Not Showing? How to Check What’s Wrong](https://notchmuse.com/guides/spotify-lyrics-not-showing/)
 - [How to Keep Spotify Lyrics Visible While You Work](https://notchmuse.com/guides/how-to-keep-spotify-lyrics-on-screen/)
 - [How to Show Spotify Lyrics by the Windows Taskbar](https://notchmuse.com/guides/spotify-taskbar-lyrics-windows/)
+- [Spotify Lyrics Not Syncing? Timing Checks for Listeners](https://notchmuse.com/guides/spotify-lyrics-not-syncing/)
+- [How to Put Spotify Lyrics in the Mac Menu Bar](https://notchmuse.com/guides/spotify-menu-bar-lyrics-setup/)
+- [How to Show Live Lyrics by the MacBook Notch](https://notchmuse.com/guides/macbook-notch-lyrics-setup/)
+- [Why Are Spotify Lyrics Wrong for Some Songs?](https://notchmuse.com/guides/why-spotify-lyrics-are-wrong/)
+- [How to See Lyrics in Apple Music on Mac](https://notchmuse.com/guides/how-to-see-lyrics-on-apple-music-mac/)
+- [YouTube Music Lyrics Not Showing on Desktop?](https://notchmuse.com/guides/youtube-music-lyrics-not-showing/)
+- [How to Fix Lyrics Timing in an LRC File](https://notchmuse.com/guides/how-to-fix-lrc-timing/)
 
 ## Simplified Chinese Pages (简体中文)
 
-- [NotchMuse 中文首页](https://notchmuse.com/zh/): Mac 与 Windows 双端产品介绍、36+ 播放器滚动墙、实机演示、安装指引与常见问题。
-- [NotchMuse Windows 版](https://notchmuse.com/zh/windows/): Windows 11/10 同步桌面歌词、Spotify 悬浮歌词实操与任务栏歌词预告。
-- [36+ 兼容音乐播放器目录](https://notchmuse.com/zh/compatible-players/): 完整可筛选的 macOS 与 Windows 36+ 款兼容播放器清单。
+- [NotchMuse 中文首页](https://notchmuse.com/zh/): Mac 与 Windows 双端产品介绍、39+ 播放器滚动墙、实机演示、安装指引与常见问题。
+- [NotchMuse Windows 版](https://notchmuse.com/zh/windows/): Windows 11/10 同步桌面歌词、Spotify 悬浮歌词与任务栏模式，提供 v0.9.1 Installer (.exe) and Portable (.zip)。
+- [39+ 兼容音乐播放器目录](https://notchmuse.com/zh/compatible-players/): 完整可筛选的 macOS 与 Windows 39+ 款兼容播放器清单。
 - [免费纯本地 LRC 工具箱](https://notchmuse.com/zh/lrc-tools/): 100% 浏览器纯本地 LRC 转 SRT、LRC 时间轴偏移、SRT 转 LRC 与纯文本提取工具。
 - [MacBook 刘海软件推荐与对比](https://notchmuse.com/zh/best-macbook-notch-apps/): 客观对比 NotchMuse、Boring Notch、NotchNook 与 Alcove。
 - [Mac 菜单栏歌词](https://notchmuse.com/zh/menu-bar-lyrics/): 菜单栏模式设置、显示宽度与权限说明。

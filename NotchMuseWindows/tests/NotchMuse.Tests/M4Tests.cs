@@ -407,8 +407,8 @@ public sealed class M4Tests
 
         var fastNetEase = new FakeTimedSource("NetEase", Make("NetEase", "netease"), 40);
         var fastQq = new FakeTimedSource("QQ", Make("QQ", "qq"), 60);
-        var slowKugou = new FakeTimedSource("Kugou", Make("Kugou", "kugou"), 3500);
-        var engine = new NotchMuse.Sources.LyricsEngine([fastNetEase, fastQq, slowKugou]);
+        var slowMux = new FakeTimedSource("LRCMux", Make("LRCMux", "lrcmux"), 3500);
+        var engine = new NotchMuse.Sources.LyricsEngine([fastNetEase, fastQq, slowMux]);
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var result = await engine.FindAsync(track, CancellationToken.None, force: true);

@@ -337,7 +337,6 @@ public sealed class EngineTests
             作词：Someone
             作曲 Someone
             Arranged by: Someone
-            [00:01]This must not be plain
             First vocal line
             [noise]Second vocal line
             Third vocal line
@@ -351,6 +350,22 @@ public sealed class EngineTests
         Assert.Equal(6, document.Lines.Count);
         Assert.All(document.Lines, line => Assert.Equal(-1, line.Start));
         Assert.False(document.HasTimingAnomaly);
+    }
+
+    [Fact]
+    public void ParsePlainRejectsTimestampedLrc()
+    {
+        var document = LyricParser.ParsePlain("""
+            [00:01]This must not be plain
+            First vocal line
+            Second vocal line
+            Third vocal line
+            Fourth vocal line
+            Fifth vocal line
+            Sixth vocal line
+            """);
+
+        Assert.Empty(document.Lines);
     }
 
     [Fact]

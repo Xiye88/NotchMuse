@@ -236,8 +236,21 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
             return song with { Evidence = LyricsEvidence.Instrumental };
 
         var doc = LyricParser.ParseRich(S(lyrics["yrc"]?["lyric"]), false);
+        var lrcText = S(lyrics["lrc"]?["lyric"]);
         if (doc.Lines.Count == 0)
-            doc = LyricParser.Parse(S(lyrics["lrc"]?["lyric"]));
+            doc = LyricParser.Parse(lrcText);
+        if (doc.Lines.Count == 0 && !string.IsNullOrWhiteSpace(lrcText))
+        {
+            var plain = LyricParser.ParsePlain(lrcText);
+            if (plain.Lines.Count >= 6)
+            {
+                return song with
+                {
+                    Document = plain,
+                    Evidence = LyricsEvidence.PlainLyrics
+                };
+            }
+        }
         if (doc.Lines.Count == 0)
             return null;
 

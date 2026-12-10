@@ -139,8 +139,15 @@ public static class LyricsSelection
         if (c.Evidence == LyricsEvidence.Instrumental) return "instrumental_recording";
         var lines = c.Document.Normalized;
         if (lines.Count == 0 || !lines.Any(l => !string.IsNullOrWhiteSpace(l.Text))) return "empty";
-        var first = lines.FirstOrDefault(l => VocalText(l.Text, c) is not null);
-        if (first is null) return lines.Any(l => IsInstrumentalNotice(l.Text)) ? "instrumental_notice" : "no_vocal_text";
+        var vocalLines = lines.Where(l => VocalText(l.Text, c) is not null).ToArray();
+        if (vocalLines.Length == 0) return lines.Any(l => IsInstrumentalNotice(l.Text)) ? "instrumental_notice" : "no_vocal_text";
+        if (c.Evidence == LyricsEvidence.PlainLyrics)
+        {
+            if (vocalLines.Length < 6) return "no_vocal_text";
+            if (!double.IsFinite(c.Duration) || c.Duration <= 0) return "source_duration_unknown";
+            return RecordingRejection(c, t);
+        }
+        var first = vocalLines[0];
         if (first.Start <= 8 && HasConflictingCredit(first.Text, c)) return "lyric_credit_artist_mismatch";
         var duration = c.Duration;
         if (!t.HasKnownDuration && (!double.IsFinite(duration) || duration <= 0)) return "source_duration_unknown";
@@ -305,6 +312,22 @@ public static class LyricsSelection
             LyricDocument.BackwardStarts(c.Document.Lines.Select(line => line.Start))) };
     }
 
+    private static bool SamePlatformTitleDerivedAlbum(LyricsCandidate c, Track t)
+    {
+        if (string.IsNullOrWhiteSpace(c.Album) || string.IsNullOrWhiteSpace(t.Album))
+            return false;
+
+        static string StripParens(string value) =>
+            Regex.Replace(value, @"[\(\[（【][^\)\]\）\】]*[\)\]）】]", "");
+
+        var candidateStem = TrackMatcher.Normalize(StripParens(c.Album));
+        var albumStem = TrackMatcher.Normalize(StripParens(t.Album));
+        var titleStem = TrackMatcher.Normalize(StripParens(t.Title));
+
+        return candidateStem.Length >= 2 &&
+            (candidateStem == albumStem || candidateStem == titleStem);
+    }
+
     private static int Tier(LyricsCandidate c, Track t)
     {
         if (c.Provider == "LRCMux") return 4;
@@ -420,6 +443,27 @@ public static class LyricsSelection
     private static SelectionDecision SelectWithoutDuration(List<LyricsCandidate> valid, Track track,
         Dictionary<string, string> rejected)
     {
+        var plain = valid.Where(c => c.Evidence == LyricsEvidence.PlainLyrics).ToArray();
+        valid = valid.Where(c => c.Evidence != LyricsEvidence.PlainLyrics).ToList();
+
+        SelectionDecision PlainFallback(SelectionDecision timedDecision)
+        {
+            if (timedDecision.Winner is not null || timedDecision.Reason == "instrumental_recording")
+                return timedDecision;
+
+            var plainWinner = plain
+                .Where(c => Rejection(c, track) is null && c.MatcherScore >= 82)
+                .OrderBy(c => Tier(c, track))
+                .ThenByDescending(c => c.Platform == track.Platform)
+                .ThenByDescending(c => c.MatcherScore)
+                .ThenBy(c => SourceRank(c.Provider))
+                .FirstOrDefault();
+
+            return plainWinner is null
+                ? timedDecision
+                : new(plainWinner, "selected", rejected, plainWinner.Duration, DurationSource.EstimatedFromLyrics);
+        }
+
         var trusted = valid.Where(c => Tier(c, track) <= 2).ToArray();
         if (trusted.Length > 0)
         {
@@ -427,28 +471,29 @@ public static class LyricsSelection
             var exact = trusted.Where(c => Tier(c, track) == tier).ToArray();
             if (exact.Any(a => exact.Any(b => a != b &&
                 (Math.Abs(a.Duration - b.Duration) > 3 || TimelinesConflict(a, b)))))
-                return new(null, "unknown_duration_ambiguous", rejected);
-            return Selected(exact);
+                return PlainFallback(new(null, "unknown_duration_ambiguous", rejected));
+            return PlainFallback(Selected(exact));
         }
 
         var bound = valid.Where(c => TrackMatcher.AlbumMatches(c.Album, track)).ToArray();
         var pool = bound.Length == 0 ? valid.ToArray() : valid.Where(c =>
             TrackMatcher.AlbumMatches(c.Album, track) || bound.All(b => Math.Abs(b.Duration - c.Duration) <= 3)).ToArray();
-        if (pool.Length == 0) return new(null, "unknown_duration_unverified", rejected);
+        if (pool.Length == 0) return PlainFallback(new(null, "unknown_duration_unverified", rejected));
         if (pool.Max(c => c.Duration) - pool.Min(c => c.Duration) > 3)
-            return new(null, "unknown_duration_ambiguous", rejected);
+            return PlainFallback(new(null, "unknown_duration_ambiguous", rejected));
 
         var corroborated = pool.Where(a => pool.Any(b =>
             Independent(a, b) && TimelinesAgree(a, b) && Disagreement(a, b) is null)).ToArray();
-        if (corroborated.Length > 0) return Selected(corroborated);
+        if (corroborated.Length > 0) return PlainFallback(Selected(corroborated));
 
         var conflicting = pool.Any(a => pool.Any(b => a != b && Disagreement(a, b) is not null));
-        if (conflicting) return new(null, "unknown_duration_ambiguous", rejected);
+        if (conflicting) return PlainFallback(new(null, "unknown_duration_ambiguous", rejected));
         var fullSpan = pool.Where(c => c.Platform == track.Platform && track.Platform != "unknown" &&
             c.Provider != "LRCMux" && c.Evidence == LyricsEvidence.TimedLyrics && c.MatcherScore >= 85 &&
-            (string.IsNullOrWhiteSpace(track.Album) || TrackMatcher.AlbumMatches(c.Album, track)) &&
+            (string.IsNullOrWhiteSpace(track.Album) || TrackMatcher.AlbumMatches(c.Album, track) ||
+             SamePlatformTitleDerivedAlbum(c, track)) &&
             HasFullVocalSpan(c, c.Duration)).ToArray();
-        return fullSpan.Length > 0 ? Selected(fullSpan) : new(null, "unknown_duration_unverified", rejected);
+        return PlainFallback(fullSpan.Length > 0 ? Selected(fullSpan) : new(null, "unknown_duration_unverified", rejected));
 
         SelectionDecision Selected(IEnumerable<LyricsCandidate> eligible)
         {
@@ -497,7 +542,7 @@ public static class LyricsSelection
         var incompleteEvidencePool = valid.ToArray();
         valid.RemoveAll(c =>
         {
-            if (Tier(c, track) <= 2 || TrackMatcher.AlbumMatches(c.Album, track) || !HasOnlyOpeningLyrics(c) ||
+            if (c.Evidence == LyricsEvidence.PlainLyrics || Tier(c, track) <= 2 || TrackMatcher.AlbumMatches(c.Album, track) || !HasOnlyOpeningLyrics(c) ||
                 incompleteEvidencePool.Any(peer => Independent(c, peer) && TimelinesAgree(c, peer))) return false;
             rejected[c.Provider] = "unverified_partial_lyrics";
             return true;
@@ -525,6 +570,27 @@ public static class LyricsSelection
         }
 
         if (!track.HasKnownDuration) return SelectWithoutDuration(valid, track, rejected);
+
+        var plainCandidates = valid.Where(c => c.Evidence == LyricsEvidence.PlainLyrics).ToArray();
+        valid.RemoveAll(c => c.Evidence == LyricsEvidence.PlainLyrics);
+
+        SelectionDecision SelectPlainFallback(SelectionDecision timedDecision)
+        {
+            if (timedDecision.Winner is not null || timedDecision.Reason == "instrumental_recording")
+                return timedDecision;
+
+            var plainWinner = plainCandidates
+                .Where(c => Rejection(c, track) is null && c.MatcherScore >= 82)
+                .OrderBy(c => Tier(c, track))
+                .ThenByDescending(c => c.Platform == track.Platform)
+                .ThenByDescending(c => c.MatcherScore)
+                .ThenBy(c => SourceRank(c.Provider))
+                .FirstOrDefault();
+
+            return plainWinner is null
+                ? timedDecision
+                : new(plainWinner, "selected", rejected, null, DurationSource.PlayerReported);
+        }
 
         if (favorBrowserAudio && VideoAudioConsensus(valid, repaired, track, preferShorter: true) is { } preferredDuration)
         {
@@ -624,7 +690,7 @@ public static class LyricsSelection
             }
         }
 
-        if (eligible.Count == 0) return new(null, "no_verified_candidate", rejected);
+        if (eligible.Count == 0) return SelectPlainFallback(new(null, "no_verified_candidate", rejected));
 
         // Step 3: Conflict & clique consensus resolution (Mac LyricsSelection.swift parity)
         var bestTier = eligible.Min(x => x.EffectiveTier);
@@ -634,7 +700,7 @@ public static class LyricsSelection
             if (trusted.Any(a => trusted.Any(b => a.Candidate.Provider != b.Candidate.Provider && TimelinesConflict(a.Candidate, b.Candidate))))
             {
                 foreach (var item in eligible) rejected[item.Candidate.Provider] = "trusted_timeline_conflict";
-                return new(null, "timeline_conflict", rejected);
+                return SelectPlainFallback(new(null, "timeline_conflict", rejected));
             }
             eligible = trusted;
         }
@@ -703,12 +769,12 @@ public static class LyricsSelection
                     else if (!hasAnyTimelineConflict)
                     {
                         foreach (var item in eligible) rejected[item.Candidate.Provider] = "unresolved_content_ambiguity";
-                        return new(null, "content_ambiguity", rejected);
+                        return SelectPlainFallback(new(null, "content_ambiguity", rejected));
                     }
                     else
                     {
                         foreach (var item in eligible) rejected[item.Candidate.Provider] = "timeline_conflict";
-                        return new(null, "timeline_conflict", rejected);
+                        return SelectPlainFallback(new(null, "timeline_conflict", rejected));
                     }
                 }
             }

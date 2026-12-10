@@ -7,6 +7,12 @@ public static partial class LyricParser
 {
     [GeneratedRegex(@"\[(\d{1,3}):(\d{2}(?:\.\d{1,3})?)\]")]
     private static partial Regex Stamp();
+    [GeneratedRegex(@"^\[(?:ti|ar|al|by|offset):[^\]]*\]$", RegexOptions.IgnoreCase)]
+    private static partial Regex HeaderTag();
+    [GeneratedRegex(@"^(?:作词|作曲|编曲|制作人|混音|母带|和声|监制|出品|策划|统筹|文案|宣传|版权|OP|SP|Lyrics by|Composed by|Arranged by|Produced by)(?:\s*[:：]|\s+)", RegexOptions.IgnoreCase)]
+    private static partial Regex CreditPrefix();
+    [GeneratedRegex(@"\[[^\]]*\]")]
+    private static partial Regex StrayTag();
     [GeneratedRegex(@"<(\d{1,3}):(\d{2}(?:\.\d{1,3})?)>")]
     private static partial Regex InlineStamp();
     [GeneratedRegex(@"\[offset:([+-]?\d+)\]", RegexOptions.IgnoreCase)]
@@ -59,6 +65,33 @@ public static partial class LyricParser
             }
         }
         return new(lines.OrderBy(l => l.Start).ToArray(), offset, LyricDocument.BackwardStarts(primaryStarts));
+    }
+
+    public static LyricDocument ParsePlain(string text)
+    {
+        text = text.TrimStart('\uFEFF').Replace("\r", "");
+        if (Stamp().IsMatch(text))
+            return new([]);
+
+        var lines = new List<LyricLine>();
+        foreach (var raw in text.Split('\n'))
+        {
+            var trimmed = raw.Trim();
+            if (trimmed.Length == 0)
+                continue;
+            if (trimmed.StartsWith('{') && trimmed.EndsWith('}'))
+                continue;
+            if (HeaderTag().IsMatch(trimmed) || CreditPrefix().IsMatch(trimmed))
+                continue;
+
+            var line = StrayTag().Replace(trimmed, "").Trim();
+            if (line.Length == 0)
+                continue;
+
+            lines.Add(new(-1, line));
+        }
+
+        return lines.Count >= 6 ? new(lines) : new([]);
     }
 
     public static LyricDocument ParseRich(string text, bool krc)

@@ -324,4 +324,138 @@ public sealed class EngineTests
         Assert.Equal(TrackMatcher.ArtistKey("少女时代"), TrackMatcher.ArtistKey("SNSD"));
         Assert.Equal(TrackMatcher.ArtistKey("少女时代"), TrackMatcher.ArtistKey("소녀시대"));
     }
+
+    [Fact]
+    public void ParsePlainSkipsMetadataHeadersAndCredits()
+    {
+        const string text = "\uFEFF" + """
+            {"code":200}
+            [ti:Song]
+            [ar:Artist]
+            [al:Release]
+            [by:Provider]
+            作词：Someone
+            作曲 Someone
+            Arranged by: Someone
+            [00:01]This must not be plain
+            First vocal line
+            [noise]Second vocal line
+            Third vocal line
+            Fourth vocal line
+            Fifth vocal line
+            Sixth vocal line
+            """;
+
+        var document = LyricParser.ParsePlain(text);
+
+        Assert.Equal(6, document.Lines.Count);
+        Assert.All(document.Lines, line => Assert.Equal(-1, line.Start));
+        Assert.False(document.HasTimingAnomaly);
+    }
+
+    [Fact]
+    public void ParsePlainRequiresSixVocalLines()
+    {
+        var document = LyricParser.ParsePlain("""
+            First line
+            Second line
+            Third line
+            Fourth line
+            Fifth line
+            """);
+
+        Assert.Empty(document.Lines);
+    }
+
+    [Fact]
+    public void TimedLyricsBeatPlainLyricsAndPlainLyricsProvideFallback()
+    {
+        var track = new Track("Song", "Artist", "Release", 0, Platform: "netease");
+
+        var plain = new LyricsCandidate(
+            "NetEase",
+            "netease",
+            "plain-id",
+            "Song",
+            "Artist",
+            "Release",
+            180,
+            LyricParser.ParsePlain("""
+                First vocal line
+                Second vocal line
+                Third vocal line
+                Fourth vocal line
+                Fifth vocal line
+                Sixth vocal line
+                """),
+            MatcherScore: 90,
+            Evidence: LyricsEvidence.PlainLyrics);
+
+        var timed = plain with
+        {
+            Id = "timed-id",
+            Duration = 180,
+            Document = new(Enumerable.Range(0, 12)
+                .Select(i => new LyricLine(i * 15, $"Timed vocal line {i}"))
+                .ToArray()),
+            Evidence = LyricsEvidence.TimedLyrics
+        };
+
+        var timedDecision = LyricsSelection.Select([plain, timed], track);
+        Assert.Equal("timed-id", timedDecision.Winner?.Id);
+        Assert.Equal("selected", timedDecision.Reason);
+
+        var plainDecision = LyricsSelection.Select([plain], track);
+        Assert.Equal("plain-id", plainDecision.Winner?.Id);
+        Assert.Equal("selected", plainDecision.Reason);
+        Assert.Equal(LyricsEvidence.PlainLyrics, plainDecision.Winner?.Evidence);
+    }
+
+    [Fact]
+    public void NetEaseUnknownDurationAcceptsTitleDerivedAlbumStem()
+    {
+        var track = new Track("破茧 (running to the top)", "ONE YANG", "破茧", 0, Platform: "netease");
+
+        var candidate = new LyricsCandidate(
+            "NetEase",
+            "netease",
+            "3343666266",
+            "破茧 (running to the top)",
+            "ONE YANG",
+            "破茧（钢琴版）",
+            154.5,
+            new(Enumerable.Range(0, 15)
+                .Select(i => new LyricLine(i * 10, $"Vocal phrase {i}"))
+                .ToArray()),
+            MatcherScore: 85);
+
+        var decision = LyricsSelection.Select([candidate], track);
+
+        Assert.NotNull(decision.Winner);
+        Assert.Equal("3343666266", decision.Winner.Id);
+        Assert.Equal("selected", decision.Reason);
+    }
+
+    [Fact]
+    public void UnknownDurationStillRejectsUnrelatedRelease()
+    {
+        var track = new Track("破茧", "ONE YANG", "Release", 0, Platform: "netease");
+
+        var candidate = new LyricsCandidate(
+            "NetEase",
+            "netease",
+            "wrong-release",
+            "破茧",
+            "ONE YANG",
+            "Wrong release",
+            154.5,
+            new(Enumerable.Range(0, 15)
+                .Select(i => new LyricLine(i * 10, $"Vocal phrase {i}"))
+                .ToArray()),
+            MatcherScore: 85);
+
+        var decision = LyricsSelection.Select([candidate], track);
+
+        Assert.Null(decision.Winner);
+    }
 }

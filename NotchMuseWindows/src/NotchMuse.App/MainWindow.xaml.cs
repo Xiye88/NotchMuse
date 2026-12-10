@@ -1,6 +1,7 @@
 using Microsoft.Win32;
 using NotchMuse.App.Controls;
 using NotchMuse.App.Overlays;
+using NotchMuse.App.Services;
 using NotchMuse.App.Themes;
 using NotchMuse.Core;
 using NotchMuse.Platform;
@@ -93,8 +94,15 @@ public partial class MainWindow : Window
     private string? seekFeedbackStatusNote;
     private DateTimeOffset lastSmtcPollAt = DateTimeOffset.MinValue;
     private bool smtcPollInFlight;
+    private readonly PlayerLiveLyricReader liveLyricReader = new();
+    private string? liveFallbackLine;
+    private DateTimeOffset lastLiveLyricPollAt = DateTimeOffset.MinValue;
+    private bool liveLyricPollInFlight;
+    private int liveLyricTrackGeneration;
     private DateTimeOffset lastSliderTickAt = DateTimeOffset.MinValue;
     private string lastSliderStepKey = "";
+
+    private bool IsPlainLyricsMode => activeCandidate?.Evidence == LyricsEvidence.PlainLyrics;
     private bool sidebarCollapsed;
     private bool overlaysEnabled = true;
     private bool auditMode;
@@ -1213,6 +1221,9 @@ public partial class MainWindow : Window
         if (trackChanged)
         {
             CancelPendingLookup();
+            liveFallbackLine = null;
+            liveLyricTrackGeneration++;
+            lastLiveLyricPollAt = DateTimeOffset.MinValue;
             seekGeneration++;
             seekVerification.Cancel();
             seekFeedbackStatusNote = null;
@@ -1322,6 +1333,8 @@ public partial class MainWindow : Window
         lastEngineResult = result;
         activeDecision = result.Decision;
         activeCandidate = activeDecision.Winner;
+        if (activeCandidate?.Evidence == LyricsEvidence.TimedLyrics)
+            liveFallbackLine = null;
         var outcome = activeDecision.Reason == "instrumental_recording" ? "instrumental"
             : activeCandidate is null ? "miss" : "hit";
         diagnosticsRecorder.RecordEvent("lyrics_resolved",
@@ -1336,9 +1349,12 @@ public partial class MainWindow : Window
         normalizedLines = activeCandidate?.Document.Normalized ?? [];
         activeLineIndex = -1;
 
-        UpdateLyricsStatus(value);
+        UpdateLyricsStatus(snapshot ?? value);
         RebuildLyricsLines();
-        ClearOverlayLyrics();
+        if (liveFallbackLine is null)
+            ClearOverlayLyrics();
+        else
+            PushCurrentLyricToOverlays();
         RefreshPreviewCards();
     }
 
@@ -1372,13 +1388,10 @@ public partial class MainWindow : Window
                 optimisticSeekHoldUntil = DateTimeOffset.MinValue;
                 var duration = EffectiveDurationSeconds();
                 var realPosition = clockTracker.CurrentPosition(now, duration);
-                ProgressSlider.Maximum = duration;
-                ProgressSlider.Value = duration > 0 ? Math.Clamp(realPosition, 0, duration) : 0;
+                ApplyProgressSlider(realPosition, duration);
                 DockTimeText.Text = $"{FormatMmSs(realPosition)} / {FormatMmSs(duration)}";
 
-                var moment = LyricTimelineEvaluator.Evaluate(
-                    normalizedLines, realPosition + settings.TimeOffsetSeconds);
-                ApplyLyricMoment(moment);
+                ApplyLyricsAtPosition(realPosition);
 
                 seekFeedbackStatusNote = settings.EnglishLanguage
                     ? "Player ignored seek (read-only SMTC timeline)"
@@ -1406,15 +1419,21 @@ public partial class MainWindow : Window
         var estimatedLabel = en ? "Estimated sync" : "估算进度";
         var matchingLabel = en ? "Matching lyrics…" : "正在匹配歌词…";
         DockSourceTag.Text = estimated ? estimatedLabel : activeCandidate?.Provider ?? (matching ? matchingLabel : "");
+
         var status = matching ? matchingLabel : (en ? "Instrumental / No synced lyrics" : "暂无同步歌词");
-        if (activeCandidate is not null)
+        if (IsPlainLyricsMode)
+            status = en ? "Plain lyrics (unsynced)" : "纯文本歌词（无时间轴）";
+        else if (activeCandidate?.Evidence == LyricsEvidence.TimedLyrics)
             status = estimated ? estimatedLabel : (en ? "Lyrics synced" : "歌词已同步");
+        else if (liveFallbackLine is not null)
+            status = en ? "Live lyrics from player" : "播放器实时歌词";
 
         if (!string.IsNullOrEmpty(seekFeedbackStatusNote))
         {
             status = $"{status} · {seekFeedbackStatusNote}";
         }
-        else if (!CanSeekMedia && clockTracker.Mode == ProgressMode.EstimatedLocal && normalizedLines.Count > 0)
+        else if (!IsPlainLyricsMode && !CanSeekMedia &&
+            clockTracker.Mode == ProgressMode.EstimatedLocal && normalizedLines.Count > 0)
         {
             status = en
                 ? "Estimated sync (local · click line to calibrate)"
@@ -1448,10 +1467,16 @@ public partial class MainWindow : Window
         NavGeneralStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, hasTrack ? "StatusGreenBrush" : "StatusIdleBrush");
         DisplayStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, hasTrack ? "StatusGreenBrush" : "StatusIdleBrush");
 
+        if (!draggingProgress)
+        {
+            var duration = hasTrack ? EffectiveDurationSeconds() : 0;
+            var nowPos = hasTrack ? ComputeCurrentPositionSeconds(duration) : 0;
+            ApplyProgressSlider(nowPos, duration);
+            DockTimeText.Text = $"{FormatMmSs(nowPos)} / {FormatMmSs(duration)}";
+        }
+
         if (!hasTrack)
         {
-            ProgressSlider.Maximum = 0;
-            DockTimeText.Text = "00:00 / 00:00";
             DockSourceTag.Text = "";
             DisplayStatusLine.Text = en
                 ? "Waiting for a music player · Click any desktop card below to switch modes"
@@ -1470,12 +1495,29 @@ public partial class MainWindow : Window
         return "System Media";
     }
 
+    private void ApplyProgressSlider(double positionSeconds, double durationSeconds)
+    {
+        if (durationSeconds > 0)
+        {
+            ProgressSlider.Maximum = durationSeconds;
+            ProgressSlider.Value = Math.Clamp(positionSeconds, 0, durationSeconds);
+            ProgressSlider.IsEnabled = true;
+        }
+        else
+        {
+            ProgressSlider.Maximum = 1;
+            ProgressSlider.Value = 0;
+            ProgressSlider.IsEnabled = false;
+        }
+    }
+
     private void RebuildLyricsLines()
     {
         LyricsLinesHost.Children.Clear();
         lyricLineControls.Clear();
+        activeLineIndex = -1;
 
-        if (normalizedLines.Count == 0)
+        if (normalizedLines.Count == 0 && liveFallbackLine is null)
         {
             LyricsScrollViewer.Visibility = Visibility.Collapsed;
             MissingLyricsArt.Visibility = Visibility.Visible;
@@ -1486,19 +1528,42 @@ public partial class MainWindow : Window
         MissingLyricsArt.Visibility = Visibility.Collapsed;
         LyricsScrollViewer.Visibility = Visibility.Visible;
 
+        if (normalizedLines.Count == 0 && liveFallbackLine is { } liveLine)
+        {
+            var row = new SweepLyricLineControl(-1, liveLine, null, showBilingual: false)
+            {
+                IsHitTestVisible = false
+            };
+            lyricLineControls.Add(row);
+            LyricsLinesHost.Children.Add(row);
+            LyricsScrollViewer.ScrollToTop();
+            RefreshLyricLineHighlights(forceAll: true, currentProgress: 1);
+            return;
+        }
+
+        var plain = IsPlainLyricsMode;
         foreach (var line in normalizedLines)
         {
-            var row = new SweepLyricLineControl(line.Start, line.Text, line.Translation, settings.BilingualEnabled);
-            row.SeekRequested += async target =>
+            var row = new SweepLyricLineControl(
+                plain ? -1 : line.Start, line.Text, line.Translation, settings.BilingualEnabled)
             {
-                InteractionMotion.Rebound(row, 0.94);
-                await CommitProgressSeekAsync(target - settings.TimeOffsetSeconds);
+                IsHitTestVisible = !plain
             };
+            if (!plain)
+            {
+                row.SeekRequested += async target =>
+                {
+                    if (target < 0 || IsPlainLyricsMode) return;
+
+                    InteractionMotion.Rebound(row, 0.94);
+                    await CommitProgressSeekAsync(target - settings.TimeOffsetSeconds);
+                };
+            }
+
             lyricLineControls.Add(row);
             LyricsLinesHost.Children.Add(row);
         }
 
-        activeLineIndex = -1;
         RefreshLyricLineHighlights(forceAll: true, currentProgress: 0);
     }
 
@@ -1536,6 +1601,18 @@ public partial class MainWindow : Window
             _ = PollSmtcTimelineSafeAsync();
         }
 
+        if (!auditMode &&
+            snapshot is { Playing: true } targetSnap &&
+            activeCandidate?.Evidence != LyricsEvidence.TimedLyrics &&
+            (targetSnap.Track.Platform is "soda" or "netease" or "qq" or "kugou") &&
+            !liveLyricPollInFlight &&
+            now - lastLiveLyricPollAt >= TimeSpan.FromMilliseconds(500))
+        {
+            lastLiveLyricPollAt = now;
+            liveLyricPollInFlight = true;
+            _ = PollLiveLyricFallbackSafeAsync(targetSnap);
+        }
+
         var duration = EffectiveDurationSeconds();
         var timeoutResult = seekVerification.CheckTimeout(now, clockTracker.CurrentPosition(now, duration));
         if (timeoutResult is { Outcome: SeekOutcome.PlayerIgnored })
@@ -1547,15 +1624,72 @@ public partial class MainWindow : Window
         var nowPos = ComputeCurrentPositionSeconds(duration);
         if (!draggingProgress)
         {
-            ProgressSlider.Maximum = duration;
-            ProgressSlider.Value = duration > 0 ? Math.Clamp(nowPos, 0, duration) : 0;
+            ApplyProgressSlider(nowPos, duration);
             DockTimeText.Text = $"{FormatMmSs(nowPos)} / {FormatMmSs(duration)}";
         }
 
-        if (normalizedLines.Count == 0) return;
+        ApplyLyricsAtPosition(nowPos);
+    }
 
-        var effectiveTime = nowPos + settings.TimeOffsetSeconds;
-        var moment = LyricTimelineEvaluator.Evaluate(normalizedLines, effectiveTime);
+    private async Task PollLiveLyricFallbackSafeAsync(PlaybackSnapshot targetSnap)
+    {
+        var generation = liveLyricTrackGeneration;
+        var targetKey = TrackKey(targetSnap);
+        var trackTitle = targetSnap.Track.Title;
+        var trackArtist = targetSnap.Track.Artist;
+        var platform = targetSnap.Track.Platform;
+        var playerLabel = ResolvePlayerLabel(targetSnap);
+
+        try
+        {
+            var ct = windowCts.Token;
+            var line = await Task.Run(
+                () => liveLyricReader.TryReadCurrentLine(platform, trackTitle, trackArtist, playerLabel, ct),
+                ct);
+
+            if (closed ||
+                generation != liveLyricTrackGeneration ||
+                snapshot is not { Playing: true } current ||
+                TrackKey(current) != targetKey ||
+                current.Track.Platform != platform ||
+                activeCandidate?.Evidence == LyricsEvidence.TimedLyrics ||
+                string.Equals(line, liveFallbackLine, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            liveFallbackLine = line;
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                ClearOverlayLyrics();
+            }
+            else
+            {
+                diagnosticsRecorder.RecordEvent(
+                    "live_lyric_fallback", $"platform={platform} len={line.Length}", DateTimeOffset.UtcNow);
+                PushCurrentLyricToOverlays();
+            }
+
+            if (!IsPlainLyricsMode && normalizedLines.Count == 0)
+                RebuildLyricsLines();
+
+            UpdateLyricsStatus(current);
+        }
+        catch (OperationCanceledException) when (closed || windowCts.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            liveLyricPollInFlight = false;
+        }
+    }
+
+    private void ApplyLyricsAtPosition(double positionSeconds)
+    {
+        if (IsPlainLyricsMode || normalizedLines.Count == 0) return;
+
+        var moment = LyricTimelineEvaluator.Evaluate(
+            normalizedLines, positionSeconds + settings.TimeOffsetSeconds);
         ApplyLyricMoment(moment);
     }
 
@@ -1602,7 +1736,16 @@ public partial class MainWindow : Window
 
     private void PushCurrentLyricToOverlays()
     {
-        if (activeLineIndex < 0 || activeLineIndex >= normalizedLines.Count) return;
+        if (activeCandidate?.Evidence != LyricsEvidence.TimedLyrics &&
+            liveFallbackLine is { } liveLine)
+        {
+            taskbarOverlay.UpdateLyric(liveLine, null, 1.0, false, null);
+            floatingOverlay.UpdateLyric(liveLine, null, 1.0, false, null);
+            return;
+        }
+
+        if (IsPlainLyricsMode || activeLineIndex < 0 || activeLineIndex >= normalizedLines.Count) return;
+
         var current = normalizedLines[activeLineIndex];
         var nextText = activeLineIndex + 1 < normalizedLines.Count ? normalizedLines[activeLineIndex + 1].Text : null;
         taskbarOverlay.UpdateLyric(current.Text, current.Translation, currentLineSweepProgress, settings.BilingualEnabled, nextText);
@@ -1641,8 +1784,26 @@ public partial class MainWindow : Window
             currentLineHighlight = highlight;
         }
 
-        highlight = currentLineHighlight;
         var accentBrush = ThemeManager.CreateLyricAccentBrush(settings);
+        if (normalizedLines.Count == 0 && lyricLineControls.Count == 1)
+        {
+            lyricLineControls[0].ApplyVisualState(
+                0, 1.0, settings.FontSize, accentBrush, settings.LyricOpacity, animate: false);
+            return;
+        }
+
+        if (IsPlainLyricsMode)
+        {
+            foreach (var row in lyricLineControls)
+            {
+                row.ApplyVisualState(
+                    1, 0, settings.FontSize, accentBrush, settings.LyricOpacity, animate: false);
+            }
+
+            return;
+        }
+
+        highlight = currentLineHighlight;
         var targetIndex = activeLineIndex;
         for (var i = 0; i < lyricLineControls.Count; i++)
         {
@@ -2037,13 +2198,11 @@ public partial class MainWindow : Window
             $"mode={clockTracker.Mode} target={clamped:0.###}s canSeek={snapshot.CanSeek}",
             now);
 
-        ProgressSlider.Maximum = duration;
-        ProgressSlider.Value = duration > 0 ? clamped : 0;
+        ApplyProgressSlider(clamped, duration);
         DockTimeText.Text = $"{FormatMmSs(clamped)} / {FormatMmSs(duration)}";
         InteractionSoundEngine.Play(InteractionSoundCue.Step);
 
-        var moment = LyricTimelineEvaluator.Evaluate(normalizedLines, clamped + settings.TimeOffsetSeconds);
-        ApplyLyricMoment(moment);
+        ApplyLyricsAtPosition(clamped);
 
         if (!seekMedia)
         {

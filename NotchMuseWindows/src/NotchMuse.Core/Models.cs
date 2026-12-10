@@ -44,7 +44,8 @@ public enum LyricsEvidence
 {
     TimedLyrics,
     Instrumental,
-    UserContribution
+    UserContribution,
+    PlainLyrics
 }
 
 [method: System.Text.Json.Serialization.JsonConstructor]

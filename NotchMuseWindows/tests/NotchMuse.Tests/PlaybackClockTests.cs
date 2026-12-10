@@ -516,6 +516,32 @@ public sealed class PlaybackClockTests
         Assert.False(tracker.HasPending);
     }
 
+    [Fact]
+    public void UnknownDurationNetEaseLyricsUseTitleDerivedAlbumStem()
+    {
+        var track = new Track("破茧 (running to the top)", "ONE YANG", "破茧", 0, Platform: "netease");
+
+        var candidate = new LyricsCandidate(
+            "NetEase",
+            "netease",
+            "3343666266",
+            "破茧 (running to the top)",
+            "ONE YANG",
+            "破茧（钢琴版）",
+            154.5,
+            new(Enumerable.Range(0, 15)
+                .Select(i => new LyricLine(i * 10, $"Vocal phrase {i}"))
+                .ToArray()),
+            MatcherScore: 85);
+
+        var decision = LyricsSelection.Select([candidate], track);
+
+        Assert.Equal("3343666266", decision.Winner?.Id);
+        Assert.Equal("selected", decision.Reason);
+        Assert.Equal(154.5, decision.EstimatedDuration);
+        Assert.Equal(DurationSource.EstimatedFromLyrics, decision.DurationSource);
+    }
+
     private static void UpdateWithoutTimeline(PlaybackClockTracker clock, int seconds, string status = "Playing") =>
         clock.UpdateFromSmtc(Identity, status == "Playing", 0, 0, 0, default, null, null, Now.AddSeconds(seconds), status);
 }

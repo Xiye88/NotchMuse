@@ -234,6 +234,7 @@
         <section id="how-it-works" class="guide-section">
           <h2>How these local LRC tools work</h2>
           <p>Every conversion runs purely in JavaScript inside your browser tab. No lyric files, subtitles, or text are uploaded to NotchMuse servers or third-party APIs. For timing problems, see <a href="/guides/how-to-fix-lrc-timing/">how to fix LRC timing</a>.</p>
+          <p>New to timed lyrics? Start with <a href="/guides/what-are-synced-lyrics/">What Are Synced Lyrics?</a> For a subtitle export walkthrough, see <a href="/guides/how-to-convert-lrc-to-srt/">How to Convert an LRC File to SRT</a>.</p>
           <ul>
             <li><strong>LRC to SRT:</strong> Parses standard <code>[mm:ss.xx]</code> and millisecond <code>[mm:ss.xxx]</code> tags, sorts multi-timestamp chorus lines chronologically, and sets each cue's end time to the next line's start time (with a customizable duration for the final line).</li>
             <li><strong>LRC Time Shifter:</strong> Adds or subtracts milliseconds or seconds from every timestamp tag in the file while preserving metadata tags (<code>[ti:]</code>, <code>[ar:]</code>, <code>[al:]</code>). Any result below zero is safely clamped to <code>[00:00.00]</code>.</li>

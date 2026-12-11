@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>How to Convert an LRC File to SRT | NotchMuse</title>
+  <meta name="description" content="Convert timestamped LRC lyrics into SubRip Subtitle SRT cues with NotchMuse LRC Tools. Learn timestamp mapping, cue end-times, encoding, and common conversion pitfalls.">
+  <link rel="canonical" href="https://notchmuse.com/guides/how-to-convert-lrc-to-srt/">
+  <meta property="og:title" content="How to Convert an LRC File to SRT | NotchMuse">
+  <meta property="og:description" content="Convert timestamped LRC lyrics into SubRip Subtitle SRT cues with NotchMuse LRC Tools. Learn timestamp mapping, cue end-times, encoding, and common conversion pitfalls.">
+  <meta property="og:url" content="https://notchmuse.com/guides/how-to-convert-lrc-to-srt/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:image" content="https://notchmuse.com/assets/media/appearance-poster.webp">
+  <meta property="og:image:alt" content="NotchMuse synced lyrics view">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to Convert an LRC File to SRT | NotchMuse">
+  <meta name="twitter:description" content="Convert timestamped LRC lyrics into SubRip Subtitle SRT cues with NotchMuse LRC Tools. Learn timestamp mapping, cue end-times, encoding, and common conversion pitfalls.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/media/appearance-poster.webp">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "NotchMuse", "item": "https://notchmuse.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://notchmuse.com/guides/" },
+      { "@type": "ListItem", "position": 3, "name": "How to Convert an LRC File to SRT", "item": "https://notchmuse.com/guides/how-to-convert-lrc-to-srt/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How to Convert an LRC File to SRT",
+    "description": "Convert timestamped LRC lyrics into SubRip Subtitle SRT cues with NotchMuse LRC Tools. Learn timestamp mapping, cue end-times, encoding, and common conversion pitfalls.",
+    "url": "https://notchmuse.com/guides/how-to-convert-lrc-to-srt/",
+    "inLanguage": "en",
+    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "image": "https://notchmuse.com/assets/media/appearance-poster.webp",
+    "datePublished": "2026-12-11",
+    "dateModified": "2026-12-11"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What is the difference between LRC and SRT?", "acceptedAnswer": {"@type": "Answer", "text": "LRC files usually place a lyric line after a minute, second, and centisecond timestamp such as [01:23.45]. SRT files use sequential cue indexes, start and end timestamps in HH:MM:SS,mmm format, and a comma before milliseconds."}},
+      {"@type": "Question", "name": "How are SRT end-times calculated from LRC timestamps?", "acceptedAnswer": {"@type": "Answer", "text": "A converted cue usually ends at the start timestamp of the next lyric line. The final cue receives a sensible default tail duration because an LRC line does not include its own end timestamp."}},
+      {"@type": "Question", "name": "Can I convert LRC to SRT without uploading a file?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. NotchMuse LRC Tools runs locally in your browser, so you can paste or open LRC text and download SRT output without an account or server upload."}},
+      {"@type": "Question", "name": "Why does my converted SRT show incorrect timing or characters?", "acceptedAnswer": {"@type": "Answer", "text": "Common causes include treating LRC centiseconds as milliseconds, leaving a dot instead of a comma in SRT timestamps, keeping metadata tags as lyric text, or saving the file with an encoding other than UTF-8."}}
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script defer src="/posthog-init.js"></script>
+</head>
+<body class="guide-page" data-download-version="0.9.1">
+  <a class="skip-link" href="#guide-content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
+    </nav>
+  </header>
+  <main>
+    <nav class="guide-breadcrumb wrap" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span aria-current="page">How to Convert an LRC File to SRT</span>
+    </nav>
+    <section class="guide-hero wrap">
+      <div>
+        <p class="eyebrow">VERIFIED LYRICS GUIDE</p>
+        <h1>How to Convert an LRC File to SRT</h1>
+        <p class="lead">Turn timestamped LRC lyrics into sequential SRT subtitle cues with NotchMuse LRC Tools. This guide explains timestamp formats, cue end-times, encoding, and a browser-based workflow.</p>
+        <div class="actions">
+          <a class="button" href="/lrc-tools/">Open LRC Tools <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#guide-content">Read the guide</a>
+        </div>
+      </div>
+      <figure class="guide-figure">
+        <img class="demo-poster" src="/assets/media/appearance-poster.webp" width="1280" height="720" alt="NotchMuse synced lyrics view showing timed lyric lines in a desktop overlay.">
+        <figcaption>NotchMuse synced lyrics view showing timed lyric lines in a desktop overlay.</figcaption>
+      </figure>
+    </section>
+    <div class="guide-layout wrap">
+      <article id="guide-content" class="guide-content" tabindex="-1">
+        <p class="guide-direct-answer">Use <a href="/lrc-tools/"><strong>NotchMuse LRC Tools</strong></a> to convert LRC text into an SRT file in your browser. LRC timestamps such as <code>[01:23.45]</code> become SRT timestamps such as <code>00:01:23,450</code>, with each cue assigned a sequential index and an end-time.</p>
+        <div class="guide-meta-bar">
+          <span><strong>Checked</strong>December 11, 2026</span>
+          <span><strong>Verified</strong>macOS 26.5.2 (arm64) · NotchMuse LRC Tools</span>
+          <span><strong>Processing</strong>Runs locally in your browser<br><strong>Tool</strong><a href="/lrc-tools/">NotchMuse LRC Tools</a></span>
+        </div>
+        <section class="guide-section" id="format-comparison">
+          <h2>LRC and SRT use different timestamp formats</h2>
+          <p>An LRC file is a plain-text lyric format. A line normally begins with a timestamp in square brackets, followed by the lyric text. The timestamp uses minutes, seconds, and hundredths of a second, such as <code>[02:07.35]</code>.</p>
+          <p>An SRT file is a subtitle format. Each cue has a sequential number, a start and end timestamp, and one or more lines of text. SRT timestamps use hours, minutes, seconds, and milliseconds with a comma before the milliseconds.</p>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th>Format</th><th>Example</th><th>Meaning</th></tr></thead>
+              <tbody>
+                <tr><th>LRC</th><td><code>[01:23.45]</code></td><td>The lyric begins at 1 minute, 23 seconds, and 45 centiseconds.</td></tr>
+                <tr><th>SRT</th><td><code>00:01:23,450 --&gt; 00:01:27,000</code></td><td>The subtitle runs from 1 minute, 23.450 seconds to 1 minute, 27 seconds.</td></tr>
+                <tr><th>SRT cue</th><td><code>1</code></td><td>A sequential index identifies the subtitle block.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="guide-section" id="end-times">
+          <h2>How cue end-times are calculated</h2>
+          <p>An LRC line supplies a start time. It usually does not say when that line should disappear. During conversion, the start of the next lyric line is normally used as the current cue’s end-time.</p>
+          <p>For the final line, there is no next timestamp to use. A converter therefore applies a sensible default tail duration so the last cue remains visible briefly after it begins. You can adjust the resulting end-time in an SRT editor if the final line needs to remain on screen longer.</p>
+          <p>This approach preserves the timing relationship between adjacent lines while producing the complete start-and-end range required by SRT.</p>
+        </section>
+        <section class="guide-section" id="browser-steps">
+          <h2>Convert LRC to SRT in your browser</h2>
+          <ol class="guide-checklist">
+            <li>Open <a href="/lrc-tools/">NotchMuse LRC Tools</a>.</li>
+            <li>Paste your LRC text or open an LRC file in the tool.</li>
+            <li>Review the parsed lyric lines and timestamps.</li>
+            <li>Choose the SRT conversion or export option.</li>
+            <li>Download the generated <code>.srt</code> file.</li>
+            <li>Open the SRT file in your subtitle or media application and check the first, middle, and final cues.</li>
+          </ol>
+          <p>The workflow runs locally in the browser. It does not require an account or a file upload to a remote service.</p>
+        </section>
+        <section class="guide-section" id="sample">
+          <h2>Original three-line sample</h2>
+          <p>This synthetic sample shows how three LRC lines become SRT cues. The lyric text is original and is included only to demonstrate the conversion.</p>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th>LRC input</th><th>SRT output</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><pre><code>[00:04.20]Soft light drifts across the floor
+[00:08.75]Small shadows turn and sway
+[00:13.10]Morning settles into quiet air</code></pre></td>
+                  <td><pre><code>1
+00:00:04,200 --> 00:00:08,750
+Soft light drifts across the floor
+
+2
+00:00:08,750 --> 00:00:13,100
+Small shadows turn and sway
+
+3
+00:00:13,100 --> 00:00:16,100
+Morning settles into quiet air</code></pre></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The first cue ends when the second cue starts. The second ends when the third starts. The final cue uses a three-second default tail in this example.</p>
+        </section>
+        <section class="guide-section" id="pitfalls">
+          <h2>Common timestamp and encoding pitfalls</h2>
+          <ul>
+            <li><strong>Centiseconds are not milliseconds.</strong> In <code>[00:12.34]</code>, <code>34</code> means 34 hundredths of a second, which becomes <code>340</code> milliseconds in SRT.</li>
+            <li><strong>SRT uses a comma.</strong> Write <code>00:00:12,340</code>, not <code>00:00:12.340</code>, in a standard SRT timestamp.</li>
+            <li><strong>Remove header metadata from cue text.</strong> Tags such as <code>[ar:Artist]</code>, <code>[ti:Title]</code>, and <code>[al:Album]</code> describe the LRC file. They are not lyric lines.</li>
+            <li><strong>Check repeated timestamps.</strong> Several LRC timestamps on one line can represent multiple display events or overlapping text. Review how the converter groups them before exporting.</li>
+            <li><strong>Save as UTF-8.</strong> UTF-8 preserves accented characters and non-Latin writing systems. A different encoding can produce replacement characters or unreadable text.</li>
+            <li><strong>Inspect the last cue.</strong> Its end-time comes from the converter’s default tail duration and may need adjustment for a long final line.</li>
+          </ul>
+        </section>
+        <section class="guide-section" id="after-conversion">
+          <h2>Check the generated SRT file</h2>
+          <p>Open the exported file as plain text and confirm that cue indexes increase sequentially, each timestamp uses <code>HH:MM:SS,mmm</code>, and every cue has a blank line before the next index. Then test the SRT with the video or audio workflow where you plan to use it.</p>
+          <p>For background on timestamped lyric files, read <a href="/guides/what-are-synced-lyrics/">What are synced lyrics?</a>. If you need lyric text for a track before creating timing data, visit the <a href="/lyrics-downloader/">lyrics downloader</a>.</p>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>FAQ</h2>
+          <details><summary>What is the difference between LRC and SRT?</summary><p>LRC files usually place a lyric line after a minute, second, and centisecond timestamp such as <code>[01:23.45]</code>. SRT files use sequential cue indexes, start and end timestamps in <code>HH:MM:SS,mmm</code> format, and a comma before milliseconds.</p></details>
+          <details><summary>How are SRT end-times calculated from LRC timestamps?</summary><p>A converted cue usually ends at the start timestamp of the next lyric line. The final cue receives a sensible default tail duration because an LRC line does not include its own end timestamp.</p></details>
+          <details><summary>Can I convert LRC to SRT without uploading a file?</summary><p>Yes. <a href="/lrc-tools/">NotchMuse LRC Tools</a> runs locally in your browser, so you can paste or open LRC text and download SRT output without an account or server upload.</p></details>
+          <details><summary>Why does my converted SRT show incorrect timing or characters?</summary><p>Common causes include treating LRC centiseconds as milliseconds, leaving a dot instead of a comma in SRT timestamps, keeping metadata tags as lyric text, or saving the file with an encoding other than UTF-8.</p></details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page">
+        <p class="eyebrow">ON THIS PAGE</p>
+        <a href="#format-comparison">LRC and SRT formats</a>
+        <a href="#end-times">Cue end-times</a>
+        <a href="#browser-steps">Browser workflow</a>
+        <a href="#sample">Three-line sample</a>
+        <a href="#pitfalls">Common pitfalls</a>
+        <a href="#after-conversion">After conversion</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+    <section class="section wrap guide-related" aria-labelledby="related-title">
+      <p class="eyebrow">KEEP EXPLORING</p>
+      <h2 id="related-title">Related guides</h2>
+      <div class="guide-card-grid">
+        <a class="guide-card" href="/lrc-tools/">
+          <h3>Convert LRC with LRC Tools <span aria-hidden="true">↗</span></h3>
+          <p>Parse timestamped lyrics and export a browser-generated SRT file.</p>
+        </a>
+        <a class="guide-card" href="/guides/what-are-synced-lyrics/">
+          <h3>What are synced lyrics? <span aria-hidden="true">↗</span></h3>
+          <p>Learn how lyric timestamps keep words aligned with playback.</p>
+        </a>
+        <a class="guide-card" href="/lyrics-downloader/">
+          <h3>Lyrics downloader <span aria-hidden="true">↗</span></h3>
+          <p>Find lyric text to prepare for timing and subtitle workflows.</p>
+        </a>
+        <a class="guide-card" href="/guides/">
+          <h3>Browse all guides <span aria-hidden="true">↗</span></h3>
+          <p>Explore practical guides for lyrics, playback, and NotchMuse.</p>
+        </a>
+      </div>
+    </section>
+  <section class="closing">
+    <div class="wrap">
+      <h2>Turn lyric timing into subtitles.</h2>
+      <a class="button" href="/lrc-tools/">Open LRC Tools <span aria-hidden="true">↗</span></a>
+      <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple silicon</p>
+    </div>
+  </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Compatible Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a>
+      <a href="/#privacy">Privacy</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse · A small app for a more musical day.</p>
+  </footer>
+  <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/#privacy">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/showcase.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

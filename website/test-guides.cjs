@@ -20,8 +20,8 @@ const topics = [
 ];
 const urls = ['/', '/zh/', ...topics.flatMap(slug => [`/${slug}/`, `/zh/${slug}/`])];
 const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
-const otherPages = new Set(['windows', 'compatible-players', 'lrc-tools', 'lyrics-downloader', 'lyrics-translator', 'song-finder-by-lyrics', 'lyrics-card-generator']
-  .flatMap(slug => ['/' + slug + '/', '/zh/' + slug + '/']));
+const otherPages = ['windows', 'compatible-players', 'lrc-tools', 'lyrics-downloader', 'lyrics-card-generator', 'lyrics-translator', 'song-finder-by-lyrics']
+  .flatMap(slug => ['/' + slug + '/', '/zh/' + slug + '/']);
 const publishedGuidePages = [
   { suffix: '/guides/', schemaType: 'CollectionPage' },
   { suffix: '/guides/how-to-see-lyrics-on-spotify-desktop/', schemaType: 'Article' },
@@ -35,6 +35,13 @@ const publishedGuidePages = [
   { suffix: '/guides/how-to-see-lyrics-on-apple-music-mac/', schemaType: 'Article' },
   { suffix: '/guides/youtube-music-lyrics-not-showing/', schemaType: 'Article' },
   { suffix: '/guides/how-to-fix-lrc-timing/', schemaType: 'Article' },
+  { suffix: '/guides/spotify-miniplayer-lyrics/', schemaType: 'Article', h1: 'Can Spotify MiniPlayer Show Lyrics?', requiredLinks: ['/guides/'] },
+  { suffix: '/guides/can-you-download-spotify-lyrics/', schemaType: 'Article', h1: 'Can You Download Lyrics from Spotify?', requiredLinks: ['/guides/'] },
+  { suffix: '/guides/how-to-translate-spotify-lyrics/', schemaType: 'Article', h1: 'How to Translate Spotify Lyrics on Desktop', requiredLinks: ['/guides/'] },
+  { suffix: '/guides/what-are-synced-lyrics/', schemaType: 'Article', h1: 'What Are Synced Lyrics?', requiredLinks: ['/guides/'] },
+  { suffix: '/guides/how-to-convert-lrc-to-srt/', schemaType: 'Article', h1: 'How to Convert an LRC File to SRT', requiredLinks: ['/guides/'] },
+  { suffix: '/guides/best-lyrics-apps-for-mac/', schemaType: 'Article', h1: 'Best Lyrics Apps for Mac: A Hands-On Comparison', requiredLinks: ['/guides/'] },
+  { suffix: '/guides/spotify-vs-apple-music-lyrics/', schemaType: 'Article', h1: 'Spotify vs. Apple Music Lyrics on Desktop', requiredLinks: ['/guides/'] },
 ];
 const publishedGuidePaths = publishedGuidePages.map(page => page.suffix);
 const batch1ProductPaths = [
@@ -46,10 +53,12 @@ const batch1ProductPaths = [
 ];
 const batch2ProductPaths = ['/youtube-music-desktop-lyrics/'];
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
-assert.equal(sitemapPaths.length, urls.length + otherPages.size + publishedGuidePaths.length + batch2ProductPaths.length);
+assert.equal(sitemapPaths.length, 58);
 assert.equal(new Set(sitemapPaths).size, sitemapPaths.length, 'Unique sitemap paths');
-assert.deepEqual(sitemapPaths.filter(url => !otherPages.has(url)), [
-  ...urls,
+assert.deepEqual(sitemapPaths, [
+  ...urls.slice(0, 2),
+  ...otherPages,
+  ...urls.slice(2),
   ...publishedGuidePaths.slice(0, 5),
   ...batch2ProductPaths,
   ...publishedGuidePaths.slice(5),
@@ -311,6 +320,13 @@ for (const suffix of [
       if (suffix === '/guides/') assert(await guidePage.locator('[data-analytics-consent]').isHidden(), 'Non-EEA consent banner stays hidden on /guides/');
       assert.deepEqual(guideErrors, [], `Page errors: ${suffix}`);
       assert.equal(await guidePage.locator('h1').count(), 1, `Single h1: ${suffix}`);
+      const publishedGuide = publishedGuidePages.find(page => page.suffix === suffix);
+      if (publishedGuide?.h1) {
+        assert.equal((await guidePage.locator('h1').textContent()).trim(), publishedGuide.h1, `Guide heading: ${suffix}`);
+      }
+      for (const href of publishedGuide?.requiredLinks ?? []) {
+        assert(await guidePage.locator(`a[href="${href}"]`).count() > 0, `Required link ${href}: ${suffix}`);
+      }
       assert(await guidePage.locator('img:not([loading="lazy"]):visible').evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0)), `Visible images: ${suffix}`);
       for (const width of [360, 1440]) {
         await guidePage.setViewportSize({ width, height: 1000 });
@@ -325,15 +341,17 @@ for (const suffix of [
     }
 
     await guidePage.goto(base + '/guides/', { waitUntil: 'networkidle' });
-    for (const [filter, count] of [['comparisons', 0], ['other', 2], ['tools', 1], ['spotify', 8], ['all', 11]]) {
-      await guidePage.locator(`[data-guide-filter="${filter}"]`).click();
+    const filterCounts = { all: 18, spotify: 11, other: 2, tools: 3, comparisons: 2 };
+    const filterLabels = { all: 'All', spotify: 'Spotify', other: 'Other players', tools: 'Lyrics tools', comparisons: 'Comparisons' };
+    assert.equal(await guidePage.locator('#guide-count-status').textContent(), 'Showing 18 of 18 published guides');
+    for (const [filter, count] of Object.entries(filterCounts)) {
+      const chip = guidePage.locator(`[data-guide-filter="${filter}"]`);
+      assert.equal(await chip.textContent(), `${filterLabels[filter]} (${count})`);
+      await chip.click();
       assert.equal(await guidePage.locator('[data-guide-card]:visible').count(), count, `Visible guide cards: ${filter}`);
       assert.equal(await guidePage.locator('.bencho-count').textContent(), String(count), `Displayed guide count: ${filter}`);
-      if (filter === 'comparisons') {
-        assert.equal(await guidePage.locator('[data-guide-empty-state]').getAttribute('hidden'), null);
-      }
+      assert(await guidePage.locator('[data-guide-empty-state]').isHidden(), `Empty state hidden: ${filter}`);
     }
-    assert(await guidePage.locator('[data-guide-empty-state]').isHidden());
     await context.close();
     console.log('PASS: Published guides & product pages');
     await noJS.close();

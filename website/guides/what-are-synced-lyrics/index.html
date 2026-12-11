@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>What Are Synced Lyrics? | NotchMuse</title>
+  <meta name="description" content="Learn what synced lyrics are, how time-coded lyrics differ from plain and word-by-word lyrics, how LRC and SRT timestamps work, and how desktop music apps render lyrics live.">
+  <link rel="canonical" href="https://notchmuse.com/guides/what-are-synced-lyrics/">
+  <meta property="og:title" content="What Are Synced Lyrics? | NotchMuse">
+  <meta property="og:description" content="Learn what synced lyrics are, how time-coded lyrics differ from plain and word-by-word lyrics, how LRC and SRT timestamps work, and how desktop music apps render lyrics live.">
+  <meta property="og:url" content="https://notchmuse.com/guides/what-are-synced-lyrics/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:image" content="https://notchmuse.com/assets/media/appearance-poster.webp">
+  <meta property="og:image:alt" content="NotchMuse displaying synced lyrics in a desktop overlay.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="What Are Synced Lyrics? | NotchMuse">
+  <meta name="twitter:description" content="Learn what synced lyrics are, how time-coded lyrics differ from plain and word-by-word lyrics, how LRC and SRT timestamps work, and how desktop music apps render lyrics live.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/media/appearance-poster.webp">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "NotchMuse", "item": "https://notchmuse.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://notchmuse.com/guides/" },
+      { "@type": "ListItem", "position": 3, "name": "What Are Synced Lyrics?", "item": "https://notchmuse.com/guides/what-are-synced-lyrics/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "What Are Synced Lyrics?",
+    "description": "Learn what synced lyrics are, how time-coded lyrics differ from plain and word-by-word lyrics, how LRC and SRT timestamps work, and how desktop music apps render lyrics live.",
+    "url": "https://notchmuse.com/guides/what-are-synced-lyrics/",
+    "inLanguage": "en",
+    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "image": "https://notchmuse.com/assets/media/appearance-poster.webp",
+    "datePublished": "2026-12-11",
+    "dateModified": "2026-12-11"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "What are synced lyrics?", "acceptedAnswer": {"@type": "Answer", "text": "Synced lyrics are lyrics with timestamps that tell a music player when each line should appear or become active during playback."}},
+      {"@type": "Question", "name": "What is the difference between synced and plain lyrics?", "acceptedAnswer": {"@type": "Answer", "text": "Plain lyrics contain text without timing information. Synced lyrics include timestamps so a player can follow the song as it plays."}},
+      {"@type": "Question", "name": "Are synced lyrics the same as karaoke lyrics?", "acceptedAnswer": {"@type": "Answer", "text": "No. Line-synced lyrics usually highlight or advance one line at a time. Karaoke lyrics can synchronize individual words, syllables, or phrases for more precise tracking."}},
+      {"@type": "Question", "name": "What happens when a song has no synced lyrics?", "acceptedAnswer": {"@type": "Answer", "text": "A player may show plain lyrics without live progression, show no lyrics, or use another available lyrics source. The result depends on the app and the track."}},
+      {"@type": "Question", "name": "Can I make an LRC file from plain lyrics?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add a timestamp to each lyric line and save the result as an LRC file. NotchMuse users can use the LRC Tools page to work with timed lyrics."}}
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script defer src="/posthog-init.js"></script>
+</head>
+<body class="guide-page" data-download-version="0.9.1">
+  <a class="skip-link" href="#guide-content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
+    </nav>
+  </header>
+  <main>
+    <nav class="guide-breadcrumb wrap" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span aria-current="page">What Are Synced Lyrics?</span>
+    </nav>
+    <section class="guide-hero wrap">
+      <div>
+        <p class="eyebrow">LYRICS EXPLAINED</p>
+        <h1>What Are Synced Lyrics?</h1>
+        <p class="lead">Synced lyrics use timestamps to follow a song as it plays. This guide explains time-coded, plain, and word-by-word lyrics, plus how desktop music apps render them live.</p>
+        <div class="actions">
+          <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">Download for Mac <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#guide-content">Read the guide</a>
+        </div>
+      </div>
+      <figure class="guide-figure">
+        <div class="live-demo">
+          <img class="demo-poster" src="/assets/media/appearance-poster.webp" width="1280" height="720" alt="NotchMuse displaying song lyrics in a desktop overlay while music plays.">
+        </div>
+        <figcaption>NotchMuse desktop overlay displaying lyric lines while a track plays. The shown display follows the active lyric line rather than highlighting individual words.</figcaption>
+      </figure>
+    </section>
+    <div class="guide-layout wrap">
+      <article id="guide-content" class="guide-content" tabindex="-1">
+        <p class="guide-direct-answer">Synced lyrics are lyric text paired with timing data. The timestamps tell a player when to display or advance each line during playback. A plain lyric file has text without timing, while karaoke-style lyrics can synchronize words or syllables at a finer level.</p>
+        <div class="guide-meta-bar">
+          <span><strong>Checked</strong>December 11, 2026</span>
+          <span><strong>Verified</strong>macOS 26.5.2 (arm64) · Spotify Desktop 1.3.11.2657 · Apple Music 1.6.5 · NotchMuse v0.9.1 (Build 111)</span>
+        </div>
+        <section class="guide-section" id="definitions">
+          <h2>What synced lyrics mean</h2>
+          <p>Time-synced lyrics, also called time-coded lyrics, associate a line of text with a position on the audio timeline. When playback reaches that position, the music app can show the line, move it into an active state, or scroll it into view.</p>
+          <p>The timing usually follows the start of a lyric line. A timestamp may be close to the singer’s entrance, the beginning of an instrumental phrase, or another point selected by the lyrics provider. Timing quality depends on the source and may vary slightly between releases, edits, and remasters.</p>
+        </section>
+        <section class="guide-section" id="types">
+          <h2>Synced, plain, and word-by-word lyrics</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr><th>Type</th><th>Timing detail</th><th>Typical display</th></tr>
+              </thead>
+              <tbody>
+                <tr><th>Plain or static lyrics</th><td>No timing metadata</td><td>A block or list of text stays visible without following playback.</td></tr>
+                <tr><th>Time-synced lyrics</th><td>Usually one timestamp per line</td><td>The current line appears, advances, or receives an active highlight as the song plays.</td></tr>
+                <tr><th>Word-by-word or karaoke lyrics</th><td>Timing for words, phrases, or syllables</td><td>Individual words or syllables change state in close time with the vocal performance.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>“Synced lyrics” can describe either line-level or more detailed timing depending on the app. When a service advertises karaoke lyrics, it generally means the display has word-level or phrase-level timing.</p>
+        </section>
+        <section class="guide-section" id="timestamps">
+          <h2>How lyric timestamps work</h2>
+          <p>An LRC file commonly places a timestamp before each line. The format uses minutes, seconds, and hundredths of a second, such as <code>[mm:ss.xx]</code>. A player reads the timestamp and associates the following text with that point in the track.</p>
+          <pre><code>[00:04.20]Morning trains begin to glow
+[00:09.85]Window lights move across the snow
+[00:15.40]A quiet rhythm starts to grow</code></pre>
+          <p>This three-line example is synthetic and exists only to show the format. At 00:09.85, a line-based player would advance from the first example line to the second.</p>
+          <p>Subtitle files use a different structure. An <code>.srt</code> file gives each caption an index, a start and end time, and one or more lines of text.</p>
+          <pre><code>1
+00:00:04,200 --> 00:00:09,849
+Morning trains begin to glow
+
+2
+00:00:09,850 --> 00:00:15,399
+Window lights move across the snow</code></pre>
+          <p>LRC timestamps usually mark when a line starts. SRT ranges specify both when a caption begins and when it ends. The formats can be converted, but the conversion needs to choose suitable end times when the original source only provides line starts. See <a href="/guides/how-to-convert-lrc-to-srt/">how to convert LRC to SRT</a> for the format differences and workflow.</p>
+          <p>For editing or inspecting timed lyric files, use <a href="/lrc-tools/">NotchMuse LRC Tools</a>.</p>
+        </section>
+        <section class="guide-section" id="rendering">
+          <h2>How desktop apps render synced lyrics</h2>
+          <p>A desktop music app keeps a playback position for the current track. Its lyrics view compares that position with the timestamps and selects the current line. The interface may scroll ahead, highlight the active line, or show nearby lines for context.</p>
+          <p>Spotify Desktop and Apple Music can show lyrics inside their own windows when lyrics are available for the track and region. Line-level timing lets the native view follow playback. Word-by-word timing requires more detailed timing data and a player designed to render those changes.</p>
+          <p>On Mac and Windows, a separate desktop overlay can use the active player’s track and playback state to keep lyrics visible while another app is in front. <a href="/spotify-lyrics-mac/">NotchMuse for Spotify lyrics on Mac</a> provides an overlay-oriented view for supported desktop playback. The placement and available controls depend on the operating system and player integration.</p>
+        </section>
+        <section class="guide-section" id="missing-data">
+          <h2>When lyrics are plain or missing</h2>
+          <p>If a track has plain text only, the app can display the words but cannot reliably move through them in time. It may show a static block, omit the live highlight, or provide a reduced lyrics view.</p>
+          <p>If no lyrics are available, the app may hide the lyrics control or show an empty state. Common causes include licensing, regional availability, an unsupported release, an unavailable lyrics source, or a mismatch between the playing track and its lyrics record.</p>
+          <p>When lyrics stop appearing in a player, check the track, connection, account, and app state before assuming the file format is the cause. The troubleshooting guide covers common cases in <a href="/guides/spotify-lyrics-not-showing/">Spotify lyrics not showing</a>.</p>
+        </section>
+        <section class="guide-section" id="workflow">
+          <h2>Choosing the right lyric format</h2>
+          <p>Plain text is suitable when you need a readable lyric sheet. LRC is useful for line-by-line playback because it is compact and widely understood by lyric tools and players. SRT is useful when each caption needs an explicit display interval, including for subtitle workflows.</p>
+          <p>Choose word-level or karaoke timing when the interface needs to track individual words. It requires more detailed timing work and can expose differences in pronunciation, repeated phrases, ad-libs, and overlapping vocals.</p>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>FAQ</h2>
+          <details><summary>What are synced lyrics?</summary><p>Synced lyrics are lyrics with timestamps that tell a music player when each line should appear or become active during playback.</p></details>
+          <details><summary>What is the difference between synced and plain lyrics?</summary><p>Plain lyrics contain text without timing information. Synced lyrics include timestamps so a player can follow the song as it plays.</p></details>
+          <details><summary>Are synced lyrics the same as karaoke lyrics?</summary><p>No. Line-synced lyrics usually highlight or advance one line at a time. Karaoke lyrics can synchronize individual words, syllables, or phrases for more precise tracking.</p></details>
+          <details><summary>What happens when a song has no synced lyrics?</summary><p>A player may show plain lyrics without live progression, show no lyrics, or use another available lyrics source. The result depends on the app and the track.</p></details>
+          <details><summary>Can I make an LRC file from plain lyrics?</summary><p>Yes. Add a timestamp to each lyric line and save the result as an LRC file. NotchMuse users can use the LRC Tools page to work with timed lyrics.</p></details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page">
+        <p class="eyebrow">ON THIS PAGE</p>
+        <a href="#definitions">What synced lyrics mean</a>
+        <a href="#types">Types of lyrics</a>
+        <a href="#timestamps">How timestamps work</a>
+        <a href="#rendering">Desktop rendering</a>
+        <a href="#missing-data">Plain or missing lyrics</a>
+        <a href="#workflow">Choosing a format</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+    <section class="section wrap guide-related" aria-labelledby="related-title">
+      <p class="eyebrow">KEEP EXPLORING</p>
+      <h2 id="related-title">Related guides</h2>
+      <div class="guide-card-grid">
+        <a class="guide-card" href="/lrc-tools/">
+          <h3>LRC Tools <span aria-hidden="true">↗</span></h3>
+          <p>Create, inspect, and convert time-coded lyric files.</p>
+        </a>
+        <a class="guide-card" href="/guides/how-to-convert-lrc-to-srt/">
+          <h3>Convert LRC to SRT <span aria-hidden="true">↗</span></h3>
+          <p>Understand line timestamps and subtitle time ranges.</p>
+        </a>
+        <a class="guide-card" href="/spotify-lyrics-mac/">
+          <h3>Spotify lyrics on Mac <span aria-hidden="true">↗</span></h3>
+          <p>Keep supported lyrics visible while using other apps.</p>
+        </a>
+        <a class="guide-card" href="/guides/spotify-lyrics-not-showing/">
+          <h3>Spotify lyrics not showing? <span aria-hidden="true">↗</span></h3>
+          <p>Check coverage and app conditions when lyrics are unavailable.</p>
+        </a>
+      </div>
+    </section>
+  <section class="closing">
+    <div class="wrap">
+      <h2>Keep lyrics in your flow.</h2>
+      <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">Download for Mac <span aria-hidden="true">↗</span></a>
+      <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple silicon</p>
+    </div>
+  </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Compatible Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a>
+      <a href="/#privacy">Privacy</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse · A small app for a more musical day.</p>
+  </footer>
+  <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/#privacy">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/showcase.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

@@ -90,9 +90,11 @@ final class NetEaseMusicAdapter: @unchecked Sendable, MusicPlayerAdapter {
             return .stopped
         }
         let state: PlayerPlaybackState = event.playing ? .playing : .paused
+        let artist = event.artist ?? ""
+        let title = MediaRemoteMetadataSanitizer.stripTrailingArtist(event.title, artist: artist)
         let track = NowPlayingTrack(
-            title: event.title,
-            artist: event.artist ?? "",
+            title: title,
+            artist: artist,
             album: event.album ?? "",
             duration: event.duration ?? 0,
             playbackPosition: event.elapsedTimeNow ?? 0,
@@ -100,7 +102,7 @@ final class NetEaseMusicAdapter: @unchecked Sendable, MusicPlayerAdapter {
             playerSource: .netEaseMusic,
             nativeTrackID: event.contentItemIdentifier ?? event.uniqueIdentifier?.rawValue,
             isrc: nil,
-            versionHints: TrackVersionHint.detect(title: event.title, album: event.album ?? "")
+            versionHints: TrackVersionHint.detect(title: title, album: event.album ?? "")
         )
         return state == .playing ? .playing(track) : .paused(track)
     }

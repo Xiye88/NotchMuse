@@ -192,6 +192,64 @@ public sealed class EngineTests
         Assert.Equal(0, handler.LyricRequests);
     }
 
+    [Theory]
+    [InlineData("""{"code":400}""", false)]
+    [InlineData("""{"code":200,"result":{"songs":[]}}""", false)]
+    [InlineData("""{"code":400}""", true)]
+    public async Task NetEaseSearchFallsBackToPcEndpoints(string initialReply, bool cloudSearchFails)
+    {
+        using var handler = new NetEaseFallbackHandler(initialReply, cloudSearchFails);
+        using var client = new HttpClient(handler);
+
+        var candidate = await new NetEaseSource(client).FetchAsync(Song, CancellationToken.None);
+
+        Assert.NotNull(candidate);
+        Assert.Equal("123", candidate.Id);
+        Assert.Equal(LyricsEvidence.TimedLyrics, candidate.Evidence);
+        Assert.Equal("Vocal line", Assert.Single(candidate.Document.Lines).Text);
+        string[] expectedPaths = cloudSearchFails
+            ? ["/api/search/get", "/api/cloudsearch/pc", "/api/search/get/web", "/api/song/lyric/v1"]
+            : ["/api/search/get", "/api/cloudsearch/pc", "/api/song/lyric/v1"];
+        Assert.Equal(expectedPaths, handler.Paths);
+    }
+
+    private sealed class NetEaseFallbackHandler(string initialReply, bool cloudSearchFails) : HttpMessageHandler
+    {
+        public List<string> Paths { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            Paths.Add(path);
+            if (path is "/api/cloudsearch/pc" or "/api/search/get/web")
+            {
+                Assert.Equal("os=pc; appver=1.5.0.75771;", Assert.Single(request.Headers.GetValues("Cookie")));
+                Assert.Contains("Chrome/124.0.0.0", request.Headers.UserAgent.ToString());
+            }
+            else
+            {
+                Assert.False(request.Headers.Contains("Cookie"));
+            }
+
+            if (path == "/api/cloudsearch/pc" && cloudSearchFails)
+                return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden));
+
+            var body = path switch
+            {
+                "/api/search/get" => initialReply,
+                "/api/cloudsearch/pc" => """
+                    {"code":200,"result":{"songs":[{"id":123,"name":"Song","ar":[{"name":"Artist"}],"al":{"name":"Release"},"dt":200000}]}}
+                    """,
+                "/api/search/get/web" => """
+                    {"code":200,"result":{"songs":[{"id":123,"name":"Song","artists":[{"name":"Artist"}],"album":{"name":"Release"},"duration":200000}]}}
+                    """,
+                "/api/song/lyric/v1" => """{"code":200,"lrc":{"lyric":"[00:10.00]Vocal line"}}""",
+                _ => throw new NotSupportedException(path)
+            };
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(body) });
+        }
+    }
+
     private sealed class NetEaseCoverHandler : HttpMessageHandler
     {
         public int LyricRequests { get; private set; }
@@ -449,6 +507,26 @@ public sealed class EngineTests
         Assert.NotNull(decision.Winner);
         Assert.Equal("3343666266", decision.Winner.Id);
         Assert.Equal("selected", decision.Reason);
+    }
+
+    [Theory]
+    [InlineData("Six Feet Under", "Billie Eilish", "Six Feet Under", "Billie Eilish")]
+    [InlineData("破茧（running to the top）", "ONE YANG", "破茧 (running to the top)", "ONE YANG")]
+    [InlineData("皇家蓝(ft. Rapeter)", "程思源", "皇家蓝", "程思源, Rapeter")]
+    public void NetEaseUnknownDurationAndMissingAlbumSelectsFullTimedLyrics(
+        string title, string artist, string sourceTitle, string sourceArtist)
+    {
+        var track = new Track(title, artist, "", 0, Platform: "netease");
+        const double duration = 200;
+        var candidate = new LyricsCandidate("NetEase", "netease", "123", sourceTitle, sourceArtist, sourceTitle, duration,
+            new(Enumerable.Range(0, 15).Select(i => new LyricLine(5 + i * 12, $"Vocal phrase {i}")).ToArray()),
+            TrackMatcher.Score(track, sourceTitle, sourceArtist, duration), Evidence: LyricsEvidence.TimedLyrics);
+
+        var decision = LyricsSelection.Select([candidate], track);
+
+        Assert.Equal("selected", decision.Reason);
+        Assert.Equal("NetEase", decision.Winner?.Provider);
+        Assert.Equal(LyricsEvidence.TimedLyrics, decision.Winner?.Evidence);
     }
 
     [Fact]

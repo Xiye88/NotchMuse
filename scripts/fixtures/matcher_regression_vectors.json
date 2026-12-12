@@ -66,6 +66,41 @@
       "expectedArtist": "164",
       "expectedTitle": "天ノ弱",
       "youtube": true
+    },
+    {
+      "name": "literal trailing artist wrapper",
+      "title": "A Song | Example Artist",
+      "artist": "Example Artist",
+      "expectedTitle": "A Song",
+      "expectedArtist": "Example Artist"
+    },
+    {
+      "name": "unverified trailing credit",
+      "title": "A Song | Different Artist",
+      "artist": "Example Artist",
+      "expectedTitle": "A Song | Different Artist",
+      "expectedArtist": "Example Artist"
+    },
+    {
+      "name": "trailing credit comparison is case sensitive",
+      "title": "A Song | EXAMPLE ARTIST",
+      "artist": "Example Artist",
+      "expectedTitle": "A Song | EXAMPLE ARTIST",
+      "expectedArtist": "Example Artist"
+    },
+    {
+      "name": "trailing credit comparison preserves distinct Unicode spelling",
+      "title": "A Song | Cafe\u0301",
+      "artist": "Café",
+      "expectedTitle": "A Song | Cafe\u0301",
+      "expectedArtist": "Café"
+    },
+    {
+      "name": "embedded title glyph",
+      "title": "A ▶ Song",
+      "artist": "Example Artist",
+      "expectedTitle": "A ▶ Song",
+      "expectedArtist": "Example Artist"
     }
   ],
   "browser": [
@@ -828,6 +863,7 @@
         [161, "roads remember sunlight"]
       ],
       "batch2Monotonic": [[12, "original line with distinct words 0"], [25, "original line with distinct words 1"], [38, "original line with distinct words 2"], [51, "original line with distinct words 3"], [64, "original line with distinct words 4"], [77, "original line with distinct words 5"], [90, "original line with distinct words 6"], [103, "original line with distinct words 7"], [116, "original line with distinct words 8"], [130, "original line with distinct words 9"], [146, "original line with distinct words 10"], [165, "original line with distinct words 11"]],
+      "batch3UnalignedBackward": [[167.5, "original line with distinct words 11"], [148.5, "original line with distinct words 10"], [132.5, "original line with distinct words 9"], [118.5, "original line with distinct words 8"], [105.5, "original line with distinct words 7"], [92.5, "original line with distinct words 6"], [79.5, "original line with distinct words 5"], [66.5, "original line with distinct words 4"], [53.5, "original line with distinct words 3"], [40.5, "original line with distinct words 2"], [27.5, "original line with distinct words 1"], [14.5, "original line with distinct words 0"]],
       "batch2Backward": [[165, "original line with distinct words 11"], [146, "original line with distinct words 10"], [130, "original line with distinct words 9"], [116, "original line with distinct words 8"], [103, "original line with distinct words 7"], [90, "original line with distinct words 6"], [77, "original line with distinct words 5"], [64, "original line with distinct words 4"], [51, "original line with distinct words 3"], [38, "original line with distinct words 2"], [25, "original line with distinct words 1"], [12, "original line with distinct words 0"]]
     },
     "cases": [
@@ -1027,10 +1063,38 @@
             "document": "batch2Monotonic"
           }
         ]
+      },
+      {
+        "name": "damaged timeline needs two independent clean alternatives",
+        "title": "Golden Example", "artist": "Example Singer", "duration": 180,
+        "album": "Golden Release", "winner": "LRCLIB",
+        "candidates": [
+          {"provider": "NetEase", "platform": "apple", "duration": 180, "album": "Golden Release", "document": "batch3UnalignedBackward"},
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 180, "album": "Golden Release", "document": "batch2Monotonic"},
+          {"provider": "QQ", "platform": "qq", "duration": 180, "album": "Golden Release", "document": "batch2Monotonic"}
+        ]
+      },
+      {
+        "name": "matching release alone cannot authorize timeline fallback",
+        "title": "Golden Example", "artist": "Example Singer", "duration": 180,
+        "album": "Golden Release", "winner": "NetEase",
+        "candidates": [
+          {"provider": "NetEase", "platform": "apple", "duration": 180, "album": "Golden Release", "document": "batch3UnalignedBackward"},
+          {"provider": "LRCLIB", "platform": "lrclib", "duration": 180, "album": "Golden Release", "document": "batch2Monotonic"}
+        ]
       }
     ]
   },
   "instrumentalTitles": [
+    {"title": "Example", "album": "Collection [Minus One Versions]", "blocked": true},
+    {"title": "Example", "album": "Collection (Minus-One Version)", "blocked": true},
+    {"title": "Example", "album": "Minus One", "blocked": false},
+    {"title": "Example", "album": "Collection (Orchestral Version)", "blocked": false},
+    {"title": "Example (Minus One Version)", "blocked": true},
+    {"title": "Example — Minus-One", "blocked": true},
+    {"title": "Minus One", "blocked": false},
+    {"title": "Example (Orchestral Version) [feat. Vocalist]", "blocked": false},
+    {"title": "Example [8-Bit Version]", "blocked": false},
     {"title": "Dear John (Instrumental with Background Vocals)", "blocked": true},
     {"title": "Track [Backing Track with Backing Vocals]", "blocked": true},
     {"title": "Track - Instrumental with BGV", "blocked": true},

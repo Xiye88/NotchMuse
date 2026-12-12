@@ -15,7 +15,7 @@ enum LyricsSelection {
     }
 
     private static func select(_ candidates: [LyricsCandidate], context: LyricsSelectionContext, favorBrowserAudio: Bool) -> Decision {
-        if isExplicitInstrumental(context.track.name) {
+        if isExplicitInstrumental(context.track.name, album: context.track.album) {
             return Decision(winner: nil, tier: nil, reason: "instrumental_recording",
                             rejected: Dictionary(candidates.map { ($0.provider, "instrumental_recording") }, uniquingKeysWith: { first, _ in first }))
         }
@@ -298,7 +298,10 @@ enum LyricsSelection {
         }
         let selected = preferred.candidate.document.hasTimingAnomaly ? ranked.dropFirst().first { peer in
             peer.tier == preferred.tier && !peer.candidate.document.hasTimingAnomaly &&
-            sameRecordingTimeline(preferred.candidate, peer.candidate)
+            (sameRecordingTimeline(preferred.candidate, peer.candidate) ||
+             corroboratedTimingFallback(preferred.candidate, peer.candidate, among: ranked.filter {
+                 $0.tier == peer.tier
+             }.map(\.candidate)))
         } ?? preferred : preferred
         if selected.candidate.provider != preferred.candidate.provider {
             rejected[preferred.candidate.provider] = "timeline_order_or_overlap"
@@ -318,6 +321,25 @@ enum LyricsSelection {
             !artists.isEmpty && artists == TrackMatcher.artistKeys([b.sourceArtist] + TrackMatcher.titleCollaborators(in: b.sourceTitle)).group &&
             a.sourceDuration.map { x in b.sourceDuration.map { $0 > 0 && x > 0 && abs(x - $0) <= 3 } ?? false } == true &&
             timelinesAgree(a, b) && disagreement(a, b) == nil
+    }
+
+    private static func corroboratedTimingFallback(_ damaged: LyricsCandidate, _ clean: LyricsCandidate,
+                                                    among candidates: [LyricsCandidate]) -> Bool {
+        guard independent(damaged, clean), sameRecordingMetadata(damaged, clean),
+              let damagedDuration = damaged.sourceDuration, damagedDuration > 0,
+              let cleanDuration = clean.sourceDuration, cleanDuration > 0,
+              abs(damagedDuration - cleanDuration) <= 3,
+              let album = damaged.sourceAlbum?.trimmingCharacters(in: .whitespacesAndNewlines), !album.isEmpty,
+              let cleanAlbum = clean.sourceAlbum?.trimmingCharacters(in: .whitespacesAndNewlines),
+              album.utf8.elementsEqual(cleanAlbum.utf8),
+              (damaged.document.timingFidelity != .word || clean.document.timingFidelity == .word),
+              (damaged.document.timingFidelity != .lineWithEnd || [.word, .lineWithEnd].contains(clean.document.timingFidelity)) else { return false }
+        // If damaged line boundaries cannot corroborate a clean copy, require
+        // a second independent clean timeline from the same recording.
+        return candidates.contains { peer in
+            independent(damaged, peer) && independent(clean, peer) &&
+                !peer.document.hasTimingAnomaly && sameRecordingTimeline(clean, peer)
+        }
     }
 
     /// Browser duration can include video credits. A full timed document from
@@ -580,8 +602,10 @@ enum LyricsSelection {
         platform == "spotify" ? value.replacingOccurrences(of: "spotify:track:", with: "") : value
     }
 
-    static func isExplicitInstrumental(_ title: String) -> Bool {
-        title.range(of: #"(?i)(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?:\s+with\s+(?:(?:background|backing)\s+vocals?|bgv))?(?=\s*(?:$|[)\]）】–—-]))|(?:伴奏(?:版)?(?:\s*[带帶含](?:有)?和[声聲])?|[纯純]音[乐樂](?:版)?)(?=\s*(?:$|[)\]）】–—-]))"#,
+    static func isExplicitInstrumental(_ title: String, album: String = "") -> Bool {
+        if album.range(of: #"(?i)(?:[（(]\s*minus[\s-]+one\s+versions?\s*[)）]|[\[【]\s*minus[\s-]+one\s+versions?\s*[\]】])\s*$"#,
+                       options: .regularExpression) != nil { return true }
+        return title.range(of: #"(?i)(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?:\s+with\s+(?:(?:background|backing)\s+vocals?|bgv))?(?=\s*(?:$|[)\]）】–—-]))|(?:[\(\[（【]\s*|\s+[-–—]\s+)minus[\s-]+one(?:\s+versions?)?(?=\s*(?:$|[)\]）】]))|(?:伴奏(?:版)?(?:\s*[带帶含](?:有)?和[声聲])?|[纯純]音[乐樂](?:版)?)(?=\s*(?:$|[)\]）】–—-]))"#,
                     options: .regularExpression) != nil
     }
 

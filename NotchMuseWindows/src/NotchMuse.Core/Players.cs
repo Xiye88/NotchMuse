@@ -107,6 +107,10 @@ public static class MediaMetadataSanitizer
     {
         var title = track.Title.Trim();
         var artist = track.Artist.Trim();
+        var creditSeparator = title.LastIndexOf(" | ", StringComparison.Ordinal);
+        if (creditSeparator > 0 && artist.Length > 0 &&
+            string.Equals(title[(creditSeparator + 3)..].Trim(), artist, StringComparison.Ordinal))
+            title = title[..creditSeparator].TrimEnd();
         var withoutExtension = Regex.Replace(title, @"[.．](?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$", "", RegexOptions.IgnoreCase);
         var local = title != withoutExtension || track.Platform is "foobar" or "vlc" or "mpv" or "potplayer" or "aimp" or "musicbee" or "vox";
         if (local)

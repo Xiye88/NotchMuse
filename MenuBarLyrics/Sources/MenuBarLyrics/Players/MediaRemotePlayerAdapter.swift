@@ -141,8 +141,8 @@ enum MediaRemoteMetadataSanitizer {
         isBrowserOrYouTube: Bool,
         isLocalFile: Bool = false
     ) -> SanitizedMetadata? {
-        var title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         var artist = (rawArtist ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        var title = stripTrailingArtist(rawTitle, artist: artist)
         let album = (rawAlbum ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
         let withoutExtension = title.replacingOccurrences(of: audioExtension, with: "", options: .regularExpression)
@@ -247,6 +247,16 @@ enum MediaRemoteMetadataSanitizer {
             if !lhs.isEmpty && !rhs.isEmpty { return (lhs, rhs) }
         }
         return nil
+    }
+
+    static func stripTrailingArtist(_ rawTitle: String, artist: String) -> String {
+        let title = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let credit = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !credit.isEmpty, let separator = title.range(of: " | ", options: .backwards),
+              title[separator.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines).utf8.elementsEqual(credit.utf8)
+        else { return title }
+        let name = title[..<separator.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? title : name
     }
 
     private static func sameArtist(_ lhs: String, _ rhs: String) -> Bool {

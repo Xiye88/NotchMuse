@@ -49,7 +49,7 @@ enum LyricsPrecisionTests {
             let documents: [String: [Line]]
             let cases: [Case]
         }
-        struct InstrumentalTitle: Decodable { let title: String; let blocked: Bool }
+        struct InstrumentalTitle: Decodable { let title: String; let blocked: Bool; let album: String? }
         struct LrclibFallback: Decodable { let name, response: String; let winner: String? }
         struct ParityExtension: Decodable {
             struct Provider: Decodable {
@@ -95,7 +95,10 @@ enum LyricsPrecisionTests {
             }
         }
         for row in vectors.instrumentalTitles {
-            if LyricsSelection.isExplicitInstrumental(row.title) != row.blocked { failures.append(row.title) }
+            let track = SpotifyTrack(name: row.title, artist: "Artist", album: row.album ?? "", duration: 200)
+            let context = LyricsSelectionContext(track: track, playerSource: nil, nativeTrackID: nil, isrc: nil)
+            let blocked = LyricsSelection.select([], context: context).reason == "instrumental_recording"
+            if blocked != row.blocked { failures.append("instrumental: \(row.title) / \(track.album)") }
         }
         for row in vectors.browser {
             let event = MediaRemoteEvent(bundleIdentifier: "com.google.Chrome", playing: true, title: row.title,

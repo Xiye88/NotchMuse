@@ -9,11 +9,12 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
     public abstract string Name { get; }
     public abstract Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken);
     protected async Task<JsonNode> JsonAsync(string url, CancellationToken ct, HttpContent? content = null, string? referer = null,
-        string? userAgent = null, Action<HttpStatusCode, int>? observe = null)
+        string? userAgent = null, Action<HttpStatusCode, int>? observe = null, string? cookie = null)
     {
         using var request = new HttpRequestMessage(content is null ? HttpMethod.Get : HttpMethod.Post, url) { Content = content };
         request.Headers.UserAgent.ParseAdd(userAgent ?? "NotchMuse/0.9.0 (Windows)");
         if (referer is not null) request.Headers.Referrer = new Uri(referer);
+        if (!string.IsNullOrWhiteSpace(cookie)) request.Headers.TryAddWithoutValidation("Cookie", cookie);
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode) observe?.Invoke(response.StatusCode, 0);
         response.EnsureSuccessStatusCode();

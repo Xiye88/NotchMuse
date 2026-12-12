@@ -119,7 +119,7 @@ final class LyricsClient {
         try Task.checkCancellation()
         let started = ProcessInfo.processInfo.systemUptime
         let requestContext = LyricsSelectionContext(track: track, playerSource: playerSource, nativeTrackID: nativeTrackID, isrc: isrc)
-        if LyricsSelection.isExplicitInstrumental(track.name) {
+        if LyricsSelection.isExplicitInstrumental(track.name, album: track.album) {
             selectedCandidate = nil; selectedProvider = nil; selectedDocument = nil
             selectionDiagnostics = "Resolution Status: No Lyrics\nNo Lyrics Reason: instrumental_recording"
             return []

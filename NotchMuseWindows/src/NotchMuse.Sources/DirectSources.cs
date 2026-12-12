@@ -133,6 +133,15 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
 
 public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
 {
+    private const string DesktopUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+    private const string PcSearchCookie = "os=pc; appver=1.5.0.75771;";
+    private static readonly string[] SearchEndpoints =
+    [
+        "https://music.163.com/api/search/get",
+        "https://music.163.com/api/cloudsearch/pc",
+        "https://music.163.com/api/search/get/web"
+    ];
+
     public override string Name => "NetEase";
 
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
@@ -142,36 +151,41 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
             .Where(q => !string.IsNullOrWhiteSpace(q))
             .Distinct(StringComparer.Ordinal);
 
+        var receivedSearchReply = false;
         foreach (var query in queries)
         {
             var form = Url("", ("s", query), ("type", "1"), ("limit", "10"), ("offset", "0"))[1..];
-            using var content = new StringContent(form, Encoding.UTF8);
-            content.Headers.ContentType =
-                new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-www-form-urlencoded");
-
-            var json = await JsonAsync("https://music.163.com/api/search/get", cancellationToken,
-                content, "https://music.163.com/");
-
-            var candidates = Rows(json["result"]?["songs"])
-                .Select(row =>
+            LyricsCandidate[] candidates = [];
+            HttpRequestException? lastHttpError = null;
+            var httpFailures = 0;
+            foreach (var endpoint in SearchEndpoints)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var usePcHeaders = endpoint != SearchEndpoints[0];
+                using var content = new StringContent(form, Encoding.UTF8);
+                content.Headers.ContentType =
+                    new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-www-form-urlencoded");
+                try
                 {
-                    var artist = Artists(row["artists"]);
-                    if (string.IsNullOrWhiteSpace(artist))
-                        artist = Artists(row["ar"]);
-
-                    var album = S(row["album"]?["name"] ?? row["al"]?["name"]);
-                    var durationMs = D(row["duration"]);
-                    if (durationMs <= 0)
-                        durationMs = D(row["dt"]);
-
-                    return Candidate(matchingTrack, "netease", S(row["id"]), S(row["name"]),
-                        artist, album, durationMs / 1000, new([]));
-                })
-                .Where(c => !string.IsNullOrWhiteSpace(c.Id))
-                .DistinctBy(c => (TrackMatcher.Normalize(c.Title),
-                    string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order(StringComparer.Ordinal)),
-                    TrackMatcher.Normalize(c.Album ?? ""), Math.Round(c.Duration, MidpointRounding.AwayFromZero)))
-                .ToArray();
+                    var json = await JsonAsync(endpoint, cancellationToken, content, "https://music.163.com/",
+                        userAgent: usePcHeaders ? DesktopUserAgent : null, cookie: usePcHeaders ? PcSearchCookie : null);
+                    candidates = ParseSearchCandidates(json, matchingTrack);
+                    receivedSearchReply = true;
+                    if (candidates.Length > 0) break;
+                }
+                catch (Exception e) when (!cancellationToken.IsCancellationRequested &&
+                    e is HttpRequestException or JsonException or InvalidDataException or InvalidOperationException)
+                {
+                    if (e is HttpRequestException httpError)
+                    {
+                        lastHttpError = httpError;
+                        httpFailures++;
+                    }
+                }
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!receivedSearchReply && httpFailures == SearchEndpoints.Length && lastHttpError is not null)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(lastHttpError);
 
             var song = Rank(matchingTrack, candidates);
             if (song is null && matchingTrack.HasKnownDuration && matchingTrack.Duration <= 65)
@@ -193,6 +207,33 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
         }
 
         return null;
+    }
+
+    private LyricsCandidate[] ParseSearchCandidates(JsonNode json, Track matchingTrack)
+    {
+        var code = json["code"];
+        if (code is not null && D(code) != 200) return [];
+
+        return Rows(json["result"]?["songs"])
+            .Select(row =>
+            {
+                var artist = Artists(row["artists"]);
+                if (string.IsNullOrWhiteSpace(artist))
+                    artist = Artists(row["ar"]);
+
+                var album = S(row["album"]?["name"] ?? row["al"]?["name"]);
+                var durationMs = D(row["duration"]);
+                if (durationMs <= 0)
+                    durationMs = D(row["dt"]);
+
+                return Candidate(matchingTrack, "netease", S(row["id"]), S(row["name"]),
+                    artist, album, durationMs / 1000, new([]));
+            })
+            .Where(c => !string.IsNullOrWhiteSpace(c.Id))
+            .DistinctBy(c => (TrackMatcher.Normalize(c.Title),
+                string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order(StringComparer.Ordinal)),
+                TrackMatcher.Normalize(c.Album ?? ""), Math.Round(c.Duration, MidpointRounding.AwayFromZero)))
+            .ToArray();
     }
 
     private static bool IsPureMusicFlag(JsonNode? node) =>

@@ -184,8 +184,10 @@ public static class LyricsSelection
         return null;
     }
 
-    public static bool IsExplicitInstrumental(string title) => Regex.IsMatch(title,
-        @"(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?:\s+with\s+(?:(?:background|backing)\s+vocals?|bgv))?(?=\s*(?:$|[)\]）】–—-]))|(?:伴奏(?:版)?(?:\s*[带帶含](?:有)?和[声聲])?|[纯純]音[乐樂](?:版)?)(?=\s*(?:$|[)\]）】–—-]))",
+    public static bool IsExplicitInstrumental(string title, string album = "") =>
+        Regex.IsMatch(album, @"(?:[（(]\s*minus[\s-]+one\s+versions?\s*[)）]|[\[【]\s*minus[\s-]+one\s+versions?\s*[\]】])\s*$",
+            RegexOptions.IgnoreCase) || Regex.IsMatch(title,
+        @"(?:^|[\s(\[（【–—-])(?:karaoke|off[\s-]+vocal|backing\s+track|instrumental)(?:\s+(?:version|mix|edit))?(?:\s+with\s+(?:(?:background|backing)\s+vocals?|bgv))?(?=\s*(?:$|[)\]）】–—-]))|(?:[\(\[（【]\s*|\s+[-–—]\s+)minus[\s-]+one(?:\s+versions?)?(?=\s*(?:$|[)\]）】]))|(?:伴奏(?:版)?(?:\s*[带帶含](?:有)?和[声聲])?|[纯純]音[乐樂](?:版)?)(?=\s*(?:$|[)\]）】–—-]))",
         RegexOptions.IgnoreCase);
 
     private static bool IsExplicitLive(string title) => Regex.IsMatch(title,
@@ -509,7 +511,7 @@ public static class LyricsSelection
 
     private static SelectionDecision Select(IEnumerable<LyricsCandidate> candidates, Track track, bool favorBrowserAudio)
     {
-        if (IsExplicitInstrumental(track.Title))
+        if (IsExplicitInstrumental(track.Title, track.Album))
             return new(null, "instrumental_recording", candidates.Select(c => c.Provider).Distinct()
                 .ToDictionary(provider => provider, _ => "instrumental_recording"));
         var repaired = candidates.Select(c => RepairTrailingOverflow(c, track)).ToArray();
@@ -798,7 +800,9 @@ public static class LyricsSelection
         {
             var clean = ranked.Skip(1).FirstOrDefault(peer =>
                 peer.EffectiveTier == top.EffectiveTier && !peer.Candidate.Document.HasTimingAnomaly &&
-                SameRecordingTimeline(top.Candidate, peer.Candidate)).Candidate;
+                (SameRecordingTimeline(top.Candidate, peer.Candidate) ||
+                 CorroboratedTimingFallback(top.Candidate, peer.Candidate, ranked
+                     .Where(item => item.EffectiveTier == peer.EffectiveTier).Select(item => item.Candidate)))).Candidate;
             if (clean is not null)
             {
                 rejected[winner.Provider] = "timeline_order_or_overlap";
@@ -822,5 +826,25 @@ public static class LyricsSelection
             artists.Count > 0 && artists.SetEquals(TrackMatcher.ArtistGroup(b.Artist + "," + string.Join(',', TrackMatcher.Collaborators(b.Title)))) &&
             a.Duration > 0 && b.Duration > 0 && Math.Abs(a.Duration - b.Duration) <= 3 &&
             TimelinesAgree(a, b) && Disagreement(a, b) is null;
+    }
+
+    private static bool CorroboratedTimingFallback(LyricsCandidate damaged, LyricsCandidate clean,
+        IEnumerable<LyricsCandidate> candidates)
+    {
+        if (!Independent(damaged, clean) || !SameRecordingMetadata(damaged, clean) ||
+            damaged.Duration <= 0 || clean.Duration <= 0 || Math.Abs(damaged.Duration - clean.Duration) > 3 ||
+            string.IsNullOrWhiteSpace(damaged.Album) || string.IsNullOrWhiteSpace(clean.Album) ||
+            !string.Equals(damaged.Album.Trim(), clean.Album.Trim(), StringComparison.Ordinal) ||
+            TimingFidelity(clean.Document) < TimingFidelity(damaged.Document)) return false;
+
+        return candidates.Any(peer => Independent(damaged, peer) && Independent(clean, peer) &&
+            !peer.Document.HasTimingAnomaly && SameRecordingTimeline(clean, peer));
+    }
+
+    private static int TimingFidelity(LyricDocument document)
+    {
+        if (document.Lines.All(line => line.Words is { Count: > 0 })) return 3;
+        if (document.Lines.All(line => line.End.HasValue)) return 2;
+        return 0;
     }
 }

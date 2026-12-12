@@ -37,7 +37,12 @@ public sealed class PrecisionVectorsTests
                     Assert.Equal("soda", PlayerCatalog.Identify(appId.GetString()!)?.Id);
         }
         foreach (var row in fixture.RootElement.GetProperty("instrumentalTitles").EnumerateArray())
-            Assert.Equal(row.GetProperty("blocked").GetBoolean(), LyricsSelection.IsExplicitInstrumental(Text(row, "title")));
+        {
+            var album = row.TryGetProperty("album", out var value) ? value.GetString()! : "";
+            var track = new Track(Text(row, "title"), "Artist", album, 200);
+            Assert.Equal(row.GetProperty("blocked").GetBoolean(),
+                LyricsSelection.Select([], track).Reason == "instrumental_recording");
+        }
         foreach (var row in fixture.RootElement.GetProperty("browser").EnumerateArray())
             Assert.Equal(row.GetProperty("blocked").GetBoolean(),
                 MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(Text(row, "title"), row.GetProperty("duration").GetDouble()));

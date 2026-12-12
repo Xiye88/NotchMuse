@@ -26,7 +26,7 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
     public async Task<EngineResult> FindAsync(Track track, CancellationToken ct, bool force = false)
     {
         ct.ThrowIfCancellationRequested();
-        if (LyricsSelection.IsExplicitInstrumental(track.Title))
+        if (LyricsSelection.IsExplicitInstrumental(track.Title, track.Album))
             return new(LyricsSelection.Select([], track), []);
 
         if (track.LyricsLookup is { } lookup)

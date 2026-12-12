@@ -94,6 +94,10 @@ public partial class MainWindow : Window
     private string? seekFeedbackStatusNote;
     private DateTimeOffset lastSmtcPollAt = DateTimeOffset.MinValue;
     private bool smtcPollInFlight;
+    private DateTimeOffset nextNetEaseProcessCheckAt = DateTimeOffset.MinValue;
+    private bool netEaseProcessCheckInFlight;
+    private bool netEaseRunningWithoutSmtc;
+    private int netEaseProcessCheckGeneration;
     private readonly NetEaseTimelineBridge netEaseTimelineBridge = new();
     private CancellationTokenSource? netEaseTrackCts;
     private bool netEaseBridgePollInFlight;
@@ -1108,7 +1112,7 @@ public partial class MainWindow : Window
         RefreshPreviewCards();
         RefreshOverlayVisibility();
         PushCurrentLyricToOverlays();
-        if (nextMode == LyricsDisplayMode.FreeFloat && settings.OverlayLocked)
+        if (nextMode == LyricsDisplayMode.FreeFloat && settings.OverlayLocked && !netEaseRunningWithoutSmtc)
         {
             DisplayStatusLine.Text = settings.EnglishLanguage
                 ? "Click-through lock is ON · Hover desktop lyrics and click 🔒 (or press Ctrl+Alt+L) to unlock dragging"
@@ -1224,6 +1228,12 @@ public partial class MainWindow : Window
         if (closed) return;
         var previouslyCouldSeek = CanControlPlayerPosition;
         snapshot = value;
+        var wasShowingNetEaseGuide = netEaseRunningWithoutSmtc;
+        if (value is not null)
+        {
+            netEaseRunningWithoutSmtc = false;
+            netEaseProcessCheckGeneration++;
+        }
         var nextKey = TrackKey(value);
         var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(nextKey, value?.Track);
         if (trackChanged || value is null || value.RawPlaybackStatus == "Stopped")
@@ -1316,7 +1326,7 @@ public partial class MainWindow : Window
         if (value is null) return;
         if (!shouldLookup)
         {
-            if (trackChanged || previousMode != clockTracker.Mode || previouslyCouldSeek != CanControlPlayerPosition)
+            if (wasShowingNetEaseGuide || trackChanged || previousMode != clockTracker.Mode || previouslyCouldSeek != CanControlPlayerPosition)
                 UpdateLyricsStatus(value);
             return;
         }
@@ -1494,12 +1504,20 @@ public partial class MainWindow : Window
         if (!hasTrack)
         {
             DockSourceTag.Text = "";
-            DisplayStatusLine.Text = en
-                ? "Waiting for a music player · Click any desktop card below to switch modes"
-                : "等待播放器连接 · 点击下方桌面预览卡即可切换显示模式";
+            UpdateIdleDisplayStatus();
             taskbarOverlay.UpdateLyric(en ? "Waiting for music…" : "等待播放音乐…", null, 0, false);
             floatingOverlay.UpdateLyric(en ? "Waiting for music…" : "等待播放音乐…", null, 0, false);
         }
+    }
+
+    private void UpdateIdleDisplayStatus()
+    {
+        var en = settings.EnglishLanguage;
+        DisplayStatusLine.Text = netEaseRunningWithoutSmtc
+            ? (en ? "NetEase Cloud Music detected · Enable \"SMTC\" in NetEase Settings → System"
+                  : "检测到网易云音乐正在运行 · 请在网易云右上角「设置」→「系统」中勾选「开启 SMTC」")
+            : (en ? "Waiting for a music player · Click any desktop card below to switch modes"
+                  : "等待播放器连接 · 点击下方桌面预览卡即可切换显示模式");
     }
 
     private static string ResolvePlayerLabel(PlaybackSnapshot snap)
@@ -1610,9 +1628,17 @@ public partial class MainWindow : Window
         }
 
         VinylDeck.StepEq(0.033 * settings.AnimationSpeed);
-        if (snapshot is null) return;
-
         var now = DateTimeOffset.UtcNow;
+        if (snapshot is null)
+        {
+            if (!auditMode && !closed && !netEaseProcessCheckInFlight && now >= nextNetEaseProcessCheckAt)
+            {
+                nextNetEaseProcessCheckAt = now.AddSeconds(3);
+                _ = CheckNetEaseProcessAsync();
+            }
+            return;
+        }
+
         if (!auditMode && snapshot is { Playing: true } && !smtcPollInFlight &&
             now - lastSmtcPollAt >= TimeSpan.FromSeconds(1))
         {
@@ -1657,6 +1683,34 @@ public partial class MainWindow : Window
         }
 
         ApplyLyricsAtPosition(nowPos);
+    }
+
+    private async Task CheckNetEaseProcessAsync()
+    {
+        netEaseProcessCheckInFlight = true;
+        var generation = netEaseProcessCheckGeneration;
+        try
+        {
+            var running = await Task.Run(() =>
+            {
+                var processes = Process.GetProcessesByName("cloudmusic");
+                foreach (var process in processes) process.Dispose();
+                return processes.Length > 0;
+            });
+            if (closed || snapshot is not null || generation != netEaseProcessCheckGeneration ||
+                running == netEaseRunningWithoutSmtc) return;
+
+            netEaseRunningWithoutSmtc = running;
+            UpdateIdleDisplayStatus();
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // Process enumeration can fail transiently. The next idle check will retry.
+        }
+        finally
+        {
+            netEaseProcessCheckInFlight = false;
+        }
     }
 
     private void ResetNetEaseTimeline()
@@ -2641,6 +2695,7 @@ public partial class MainWindow : Window
         taskbarOverlay.SetLocked(settings.OverlayLocked);
         floatingOverlay.SetLocked(settings.OverlayLocked);
         floatingOverlay.ApplyLanguage(settings.EnglishLanguage);
+        if (netEaseRunningWithoutSmtc) return;
         var en = settings.EnglishLanguage;
         DisplayStatusLine.Text = settings.OverlayLocked
             ? (en ? "Click-through LOCKED across all modes · Press Ctrl+Alt+L to unlock" : "鼠标穿透已开启（全部显示模式生效）· 按 Ctrl+Alt+L 解锁")

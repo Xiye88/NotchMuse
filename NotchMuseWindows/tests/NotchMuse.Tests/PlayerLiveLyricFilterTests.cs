@@ -5,6 +5,39 @@ namespace NotchMuse.Tests;
 
 public sealed class PlayerLiveLyricFilterTests
 {
+    [Theory]
+    [InlineData("Chrome Legacy Window")]
+    [InlineData("Chrome_WidgetWin_0")]
+    [InlineData("Chrome_WidgetWin_1")]
+    [InlineData("chrome_widgetwin_37")]
+    [InlineData("Chrome_RenderWidgetHostHWND")]
+    [InlineData("Intermediate D3D Window")]
+    [InlineData("INTERMEDIATE  D3D  WINDOW")]
+    [InlineData("DesktopWindowXamlSource")]
+    [InlineData("Windows.UI.Core.CoreWindow")]
+    [InlineData("Windows.UI.Input.InputSite")]
+    [InlineData("ApplicationFrameWindow")]
+    [InlineData("ApplicationFrameInputSinkWindow")]
+    [InlineData("CefBrowserWindow")]
+    [InlineData("WebView2")]
+    [InlineData("EdgeWebView")]
+    [InlineData("Electron")]
+    [InlineData("System Tray")]
+    [InlineData("Taskbar")]
+    [InlineData("任务栏")]
+    [InlineData("桌面歌词窗口")]
+    [InlineData("迷你模式")]
+    [InlineData("主窗口")]
+    [InlineData("播放控制")]
+    [InlineData("Running applications")]
+    [InlineData("运行中的应用程序")]
+    public void SelectBestLine_RejectsInternalWindowNamesAndHostLabels(string label)
+    {
+        const string line = "晚风轻吹过";
+        Assert.Null(PlayerLiveLyricFilter.SelectBestLine([label], null, null));
+        Assert.Equal(line, PlayerLiveLyricFilter.SelectBestLine([label, line], null, null));
+    }
+
     [Fact]
     public void SelectBestLine_SodaEmptyVoicemail_IgnoresTitleArtistEcho()
     {

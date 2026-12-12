@@ -111,12 +111,21 @@ public sealed class SmtcService : IDisposable
 
             var timeline = session.GetTimelineProperties();
             var playback = session.GetPlaybackInfo();
+            var capturedAt = DateTimeOffset.UtcNow;
+            var rawStart = timeline.StartTime.TotalSeconds;
+            var rawEnd = timeline.EndTime.TotalSeconds;
+            var rawPosition = timeline.Position.TotalSeconds;
+            var lastUpdated = timeline.LastUpdatedTime.ToUniversalTime();
+            var playbackStatus = playback.PlaybackStatus;
+            var playing = playbackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var rawRate = playback.PlaybackRate;
+            var canSeek = playback.Controls.IsPlaybackPositionEnabled;
             var profile = PlayerCatalog.Identify(session.SourceAppUserModelId);
             var track = MediaMetadataSanitizer.Clean(new(
                 props.Title,
                 props.Artist,
                 props.AlbumTitle,
-                (timeline.EndTime - timeline.StartTime).TotalSeconds,
+                rawEnd - rawStart,
                 Platform: profile?.Id ?? "unknown"), Selection == "all");
             if (string.IsNullOrWhiteSpace(track.Title)) continue;
 
@@ -124,27 +133,25 @@ public sealed class SmtcService : IDisposable
             var artwork = await ReadArtworkCachedAsync(cacheKey, props.Thumbnail);
             if (request != Interlocked.Read(ref generation) || disposed) return;
 
-            var playing = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-            var rawRate = playback.PlaybackRate;
             active = session;
             Current = new(
                 session.SourceAppUserModelId,
                 track,
                 playing,
-                Math.Max(0, (timeline.Position - timeline.StartTime).TotalSeconds),
-                DateTimeOffset.UtcNow,
+                Math.Max(0, rawPosition - rawStart),
+                capturedAt,
                 playing ? PlaybackClockTracker.NormalizeRate(rawRate) : rawRate ?? 1,
                 artwork,
-                RawStartTimeSeconds: timeline.StartTime.TotalSeconds,
-                RawEndTimeSeconds: timeline.EndTime.TotalSeconds,
-                RawPositionSeconds: timeline.Position.TotalSeconds,
-                LastUpdatedTimeUtc: timeline.LastUpdatedTime.ToUniversalTime(),
-                RawPlaybackStatus: playback.PlaybackStatus.ToString(),
+                RawStartTimeSeconds: rawStart,
+                RawEndTimeSeconds: rawEnd,
+                RawPositionSeconds: rawPosition,
+                LastUpdatedTimeUtc: lastUpdated,
+                RawPlaybackStatus: playbackStatus.ToString(),
                 RawPlaybackRate: rawRate,
                 RawTitle: props.Title,
                 RawArtist: props.Artist,
                 RawAlbum: props.AlbumTitle,
-                CanSeek: playback.Controls.IsPlaybackPositionEnabled);
+                CanSeek: canSeek);
             Changed?.Invoke(Current);
             return;
         }

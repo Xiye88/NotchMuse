@@ -10,6 +10,177 @@ public sealed class PlaybackClockTests
     private static readonly Track Song = new("晴天", "周杰伦", "", 0);
     private static readonly TrackIdentity Identity = new(Song.Title, Song.Artist, "QQMusic.exe");
 
+    [Theory]
+    [InlineData("00:00", 0)]
+    [InlineData("1:23", 83)]
+    [InlineData(" 1：02：03 ", 3723)]
+    [InlineData("02:00:00", 7200)]
+    public void UiClockParsesValidTimes(string text, double seconds) =>
+        Assert.Equal(seconds, PlayerTimelineBridgeMath.ParseClockSeconds(text));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("59")]
+    [InlineData("60:00")]
+    [InlineData("00:60")]
+    [InlineData("1:60:02")]
+    [InlineData("1:02:60")]
+    [InlineData("1:2:03")]
+    [InlineData("-1:00:00")]
+    [InlineData("1:02:03:04")]
+    [InlineData("01:2")]
+    [InlineData("01:02 elapsed")]
+    public void UiClockRejectsMalformedTimes(string? text) =>
+        Assert.Null(PlayerTimelineBridgeMath.ParseClockSeconds(text));
+
+    [Fact]
+    public void UiTimelineExtractsUniqueCombinedPairedOrKnownDurationTimes()
+    {
+        Assert.Equal((83d, 225d), PlayerTimelineBridgeMath.ExtractTimelineFromTexts(
+            [null, "播放", " 01：23 / 03:45 ", "01:23 / 03:45", "99:00"]));
+        Assert.Equal((83d, 225d), PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["01:23", "03:45"]));
+        Assert.Equal((83d, 225d), PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["01:23"], 225));
+        Assert.Equal((15d, 15d), PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["00:15", "00:15"]));
+        Assert.Equal((7201d, 7200d), PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["2:00:01 / 2:00:00"]));
+    }
+
+    [Fact]
+    public void UiTimelineRejectsAmbiguityAndOutOfBoundsTimes()
+    {
+        Assert.Null(PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["01:23 / 03:45", "01:24 / 03:45"]));
+        Assert.Null(PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["01:23", "03:45", "04:12"]));
+        Assert.Null(PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["01:23"]));
+        Assert.Null(PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["00:12"], 15));
+        Assert.Null(PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["00:00 / 00:14"]));
+        Assert.Null(PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["00:00 / 2:00:01"]));
+        Assert.Null(PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["03:47", "03:45"]));
+        Assert.Null(PlayerTimelineBridgeMath.ExtractTimelineFromTexts(["01:23"], double.PositiveInfinity));
+    }
+
+    [Theory]
+    [InlineData(75, 225, 220, 75)]
+    [InlineData(63, 97, 95, 63)]
+    [InlineData(75, 225, 0, 75)]
+    [InlineData(0.5, 1, 200, 100)]
+    [InlineData(50.1, 100.2, 200, 100)]
+    [InlineData(500, 1000, 200, 100)]
+    [InlineData(75000, 220000, 225, 75)]
+    [InlineData(75000, 220000, 0, 75)]
+    public void TimelineRangeConvertsInBothDirections(double value, double maximum, double duration, double seconds)
+    {
+        Assert.Equal(seconds, PlayerTimelineBridgeMath.ConvertRangeToSeconds(value, 0, maximum, duration)!.Value, 8);
+        Assert.Equal(value, PlayerTimelineBridgeMath.ConvertSecondsToRangeValue(seconds, 0, maximum, duration)!.Value, 8);
+        Assert.Equal(0, PlayerTimelineBridgeMath.ConvertSecondsToRangeValue(-20, 0, maximum, duration));
+        Assert.Equal(maximum, PlayerTimelineBridgeMath.ConvertSecondsToRangeValue(6000, 0, maximum, duration));
+    }
+
+    [Theory]
+    [InlineData(10, 1, 225, 225)]
+    [InlineData(0, 0, 0, 225)]
+    [InlineData(10, 0, double.PositiveInfinity, 225)]
+    [InlineData(10, 0, 105, 0)]
+    [InlineData(0.5, 0, 1, 0)]
+    [InlineData(50, 0, 100, 0)]
+    [InlineData(10, 0, 600, 225)]
+    [InlineData(10000, 0, 15000, 0)]
+    [InlineData(10000, 0, 400000, 225)]
+    public void TimelineRangeRejectsUnsupportedBounds(double value, double minimum, double maximum, double duration)
+    {
+        Assert.Null(PlayerTimelineBridgeMath.ConvertRangeToSeconds(value, minimum, maximum, duration));
+        Assert.Null(PlayerTimelineBridgeMath.ConvertSecondsToRangeValue(10, minimum, maximum, duration));
+    }
+
+    [Fact]
+    public void TimelineRangeRejectsInvalidValues()
+    {
+        Assert.Null(PlayerTimelineBridgeMath.ConvertRangeToSeconds(-1, 0, 225, 225));
+        Assert.Null(PlayerTimelineBridgeMath.ConvertRangeToSeconds(226, 0, 225, 225));
+        Assert.Null(PlayerTimelineBridgeMath.ConvertRangeToSeconds(double.NaN, 0, 225, 225));
+        Assert.Null(PlayerTimelineBridgeMath.ConvertSecondsToRangeValue(double.PositiveInfinity, 0, 225, 225));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExternalTimelinePromotesLocalClockAndFollowsPlayerSeeks(bool alreadyPlaying)
+    {
+        var clock = new PlaybackClockTracker();
+        UpdateWithoutTimeline(clock, 0, alreadyPlaying ? "Playing" : "Paused");
+        var sampledAt = Now.AddSeconds(2);
+        Assert.True(clock.UpdateFromExternalTimeline(Identity, true, 7, 225, sampledAt));
+        Assert.Equal(ProgressMode.RealSmtc, clock.Mode);
+        Assert.Equal(7, clock.CurrentPosition(sampledAt));
+
+        sampledAt = sampledAt.AddSeconds(1);
+        Assert.True(clock.UpdateFromExternalTimeline(Identity, true, 8.5, 225, sampledAt));
+        Assert.Equal(8, clock.CurrentPosition(sampledAt));
+        Assert.True(clock.UpdateFromExternalTimeline(Identity, true, 120, 225, sampledAt));
+        Assert.Equal(120, clock.CurrentPosition(sampledAt));
+        Assert.Equal(225, clock.CurrentPosition(sampledAt.AddMinutes(3)));
+        Assert.True(clock.UpdateFromExternalTimeline(Identity, true, 10, 225, sampledAt.AddSeconds(1)));
+        Assert.Equal(10, clock.CurrentPosition(sampledAt.AddSeconds(1)));
+    }
+
+    [Fact]
+    public void ExternalTimelineCalibratesAtThresholdAndPreservesPauseResume()
+    {
+        var clock = new PlaybackClockTracker();
+        Assert.True(clock.UpdateFromExternalTimeline(Identity, false, 0, 225, Now));
+        Assert.True(clock.UpdateFromExternalTimeline(Identity, false, 0.8, 225, Now));
+        Assert.Equal(0.8, clock.CurrentPosition(Now));
+
+        Assert.True(clock.UpdateFromExternalTimeline(Identity, true, 0.8, 225, Now.AddSeconds(4)));
+        Assert.Equal(2.8, clock.CurrentPosition(Now.AddSeconds(6)));
+        Assert.True(clock.UpdateFromExternalTimeline(Identity, false, 2.5, 225, Now.AddSeconds(6)));
+        Assert.Equal(2.8, clock.CurrentPosition(Now.AddSeconds(10)));
+    }
+
+    [Fact]
+    public void ExternalTimelineOnAnotherTrackResetsPreviousPlaybackRateAndSmtcEvidence()
+    {
+        var clock = new PlaybackClockTracker();
+        clock.UpdateFromSmtc(Identity, true, 50, 225, 0, Now, 2, null, Now, "Playing");
+        var next = Identity with { Title = "七里香" };
+        Assert.True(clock.UpdateFromExternalTimeline(next, true, 2, 200, Now.AddSeconds(1)));
+        Assert.Equal(next, clock.TrackIdentity);
+        Assert.Equal(3, clock.CurrentPosition(Now.AddSeconds(2)));
+
+        clock.UpdateFromSmtc(next, true, 5, 200, 0, Now.AddSeconds(-1), 1, null, Now.AddSeconds(2), "Playing");
+        Assert.Equal(8, clock.CurrentPosition(Now.AddSeconds(2)));
+    }
+
+    [Theory]
+    [InlineData(double.NaN, 225)]
+    [InlineData(double.PositiveInfinity, 225)]
+    [InlineData(0, double.PositiveInfinity)]
+    [InlineData(0, double.NaN)]
+    [InlineData(-1, 225)]
+    [InlineData(0, 15)]
+    [InlineData(226.1, 225)]
+    public void ExternalTimelineRejectsInvalidSamplesWithoutChangingClock(double position, double duration)
+    {
+        var clock = new PlaybackClockTracker();
+        Assert.True(clock.UpdateFromExternalTimeline(Identity, true, 40, 225, Now));
+        Assert.False(clock.UpdateFromExternalTimeline(Identity with { Title = "Other" }, false, position, duration, Now));
+        Assert.False(clock.UpdateFromExternalTimeline(null, false, 1, 225, Now));
+        Assert.Equal(Identity, clock.TrackIdentity);
+        Assert.Equal(41, clock.CurrentPosition(Now.AddSeconds(1)));
+    }
+
+    [Theory]
+    [InlineData(ProgressMode.Unknown, false, false, false)]
+    [InlineData(ProgressMode.Unknown, true, false, false)]
+    [InlineData(ProgressMode.Unknown, false, true, true)]
+    [InlineData(ProgressMode.EstimatedLocal, false, false, false)]
+    [InlineData(ProgressMode.EstimatedLocal, true, false, false)]
+    [InlineData(ProgressMode.EstimatedLocal, false, true, true)]
+    [InlineData(ProgressMode.RealSmtc, false, false, false)]
+    [InlineData(ProgressMode.RealSmtc, true, false, true)]
+    [InlineData(ProgressMode.RealSmtc, false, true, true)]
+    public void SeekRequiresAControllablePlayerTimeline(ProgressMode mode, bool smtc, bool bridge, bool expected) =>
+        Assert.Equal(expected, PlaybackClockTracker.CanControlPlayerSeek(mode, smtc, bridge));
+
     [Fact]
     public void MidTrackStartupCompensatesForSmtcDelayAndUsesRelativePosition()
     {

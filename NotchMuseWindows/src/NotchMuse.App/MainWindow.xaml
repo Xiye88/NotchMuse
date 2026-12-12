@@ -337,6 +337,7 @@
                             <Slider x:Name="ProgressSlider"
                                     Style="{StaticResource StageProgressSlider}"
                                     Minimum="0" Maximum="100" Value="0"
+                                    ToolTipService.ShowOnDisabled="True"
                                     Margin="0,0,0,6"
                                     PreviewMouseLeftButtonDown="OnProgressMouseDown"
                                     PreviewMouseMove="OnProgressMouseMove"

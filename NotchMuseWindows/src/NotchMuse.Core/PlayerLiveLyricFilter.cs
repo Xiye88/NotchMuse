@@ -17,8 +17,19 @@ public static class PlayerLiveLyricFilter
         "NotchMuse", "汽水音乐", "网易云音乐", "QQ音乐", "QQ 音乐", "酷狗音乐",
         "Spotify", "Apple Music", "等待播放音乐…", "等待播放音乐...",
         "Waiting for music…", "Waiting for music...",
-        "Start", "开始", "Task View", "任务视图", "Widgets", "小组件"
+        "Start", "开始", "Task View", "任务视图", "Widgets", "小组件",
+        "Chrome Legacy Window", "Chrome_WidgetWin_0", "Chrome_WidgetWin_1", "Chrome_RenderWidgetHostHWND",
+        "Intermediate D3D Window", "DesktopWindowXamlSource", "Windows.UI.Core.CoreWindow",
+        "ApplicationFrameWindow", "ApplicationFrameInputSinkWindow", "CefBrowserWindow",
+        "WebView2", "EdgeWebView", "Electron", "System Tray", "Taskbar", "任务栏",
+        "桌面歌词窗口", "迷你模式", "主窗口", "播放控制", "Running applications", "运行中的应用程序"
     };
+
+    private static readonly Regex InternalWindowNamePattern = new(
+        @"\A(?:Chrome(?:_WidgetWin_\d+|_RenderWidgetHostHWND|\s+Legacy\s+Window)"
+        + @"|Intermediate\s+D3D\s+Window|DesktopWindowXamlSource|CefBrowserWindow"
+        + @"|ApplicationFrame(?:InputSink)?Window|Windows\.UI\.(?:Core\.CoreWindow|Input\.InputSite))\z",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex NonLyricPattern = new(
         @"\A(?:\d{1,2}:\d{2}(?:\s*/\s*\d{1,2}:\d{2})?|[+\-−]?\d+(?:[.,]\d+)*\s*[%％]?)\z"
@@ -52,7 +63,8 @@ public static class PlayerLiveLyricFilter
                 if (line.Length is < 2 or > 140 ||
                     ChromeLabels.Contains(line) ||
                     line.Equals(label, StringComparison.OrdinalIgnoreCase) ||
-                    NonLyricPattern.IsMatch(line))
+                    NonLyricPattern.IsMatch(line) ||
+                    InternalWindowNamePattern.IsMatch(line))
                 {
                     continue;
                 }

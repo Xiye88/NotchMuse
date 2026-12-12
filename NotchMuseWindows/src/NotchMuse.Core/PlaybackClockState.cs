@@ -155,6 +155,41 @@ public sealed class PlaybackClockTracker
         wasStopped = playbackStatus == "Stopped" || (wasStopped && !playing);
     }
 
+    public bool UpdateFromExternalTimeline(TrackIdentity? trackIdentity, bool isPlaying,
+        double positionSeconds, double durationSeconds, DateTimeOffset nowUtc)
+    {
+        if (trackIdentity is null || !double.IsFinite(positionSeconds) ||
+            !double.IsFinite(durationSeconds) || durationSeconds <= 15 ||
+            positionSeconds < 0 || positionSeconds > durationSeconds + 1)
+        {
+            return false;
+        }
+
+        if (trackIdentity != TrackIdentity)
+        {
+            TrackIdentity = trackIdentity;
+            Mode = ProgressMode.Unknown;
+            effectiveRate = 1;
+            lastSmtcUpdatedUtc = null;
+            lastSmtcPosition = 0;
+        }
+
+        var currentPosition = CurrentPosition(nowUtc, durationSeconds);
+        if (Mode != ProgressMode.RealSmtc || Math.Abs(positionSeconds - currentPosition) >= 0.8)
+            CalibrateTo(positionSeconds, nowUtc);
+        else if (this.isPlaying != isPlaying)
+            CalibrateTo(currentPosition, nowUtc);
+
+        Mode = ProgressMode.RealSmtc;
+        effectiveDurationSeconds = durationSeconds;
+        this.isPlaying = isPlaying;
+        wasStopped = false;
+        return true;
+    }
+
+    public static bool CanControlPlayerSeek(ProgressMode mode, bool smtcCanSeek, bool externalBridgeCanSeek) =>
+        (mode == ProgressMode.RealSmtc && smtcCanSeek) || externalBridgeCanSeek;
+
     public void CalibrateTo(double targetSeconds, DateTimeOffset nowUtc)
     {
         anchorPositionSeconds = double.IsFinite(targetSeconds) ? Math.Max(0, targetSeconds) : 0;

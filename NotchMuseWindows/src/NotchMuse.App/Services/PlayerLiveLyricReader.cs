@@ -25,6 +25,11 @@ public sealed class PlayerLiveLyricReader
     private static readonly string[] NeteaseProcesses = ["cloudmusic"];
     private static readonly string[] QqProcesses = ["qqmusic"];
     private static readonly string[] KugouProcesses = ["kugou"];
+    private static readonly string[] HostClassNames =
+    [
+        "Chrome_RenderWidgetHostHWND", "Chrome_WidgetWin_", "Intermediate D3D Window",
+        "DesktopWindowXamlSource", "Windows.UI.Input.InputSite", "Chrome Legacy Window"
+    ];
 
     private readonly object probeLock = new();
     private int consecutiveFailures;
@@ -231,11 +236,10 @@ public sealed class PlayerLiveLyricReader
 
         void CollectText(AutomationElement element)
         {
-            ControlType? type = null;
+            if (!TryAutomation(() => element.Current.ControlType, out var type)) return;
             if (taskbar)
             {
-                if (!TryAutomation(() => element.Current.ControlType, out type) ||
-                    (type != ControlType.Text && type != ControlType.Button && type != ControlType.Custom) ||
+                if ((type != ControlType.Text && type != ControlType.Button && type != ControlType.Custom) ||
                     !TryAutomation(() => element.Current.BoundingRectangle, out var bounds) ||
                     bounds.IsEmpty || bounds.Width <= 0 || bounds.Height <= 0 ||
                     bounds.Left >= taskbarLeftLimit)
@@ -245,18 +249,21 @@ public sealed class PlayerLiveLyricReader
 
                 taskbarTextElements++;
             }
+            else if (type != ControlType.Text && type != ControlType.Edit)
+            {
+                return;
+            }
 
+            if (!TryAutomation(() => element.Current.ClassName, out var className) ||
+                HostClassNames.Any(host => className?.Contains(host, StringComparison.OrdinalIgnoreCase) == true))
+            {
+                return;
+            }
             if (!TryAutomation(() => element.Current.Name, out var text)) return;
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                if (type is null &&
-                    !TryAutomation(() => element.Current.ControlType, out type))
-                {
-                    return;
-                }
-
-                if (type != ControlType.Text ||
+                if ((type != ControlType.Text && type != ControlType.Edit) ||
                     !TryAutomation(() => element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern)
                         ? pattern as ValuePattern
                         : null, out var valuePattern) ||

@@ -94,6 +94,14 @@ public partial class MainWindow : Window
     private string? seekFeedbackStatusNote;
     private DateTimeOffset lastSmtcPollAt = DateTimeOffset.MinValue;
     private bool smtcPollInFlight;
+    private readonly NetEaseTimelineBridge netEaseTimelineBridge = new();
+    private CancellationTokenSource? netEaseTrackCts;
+    private bool netEaseBridgePollInFlight;
+    private bool netEaseBridgeSeekInFlight;
+    private DateTimeOffset nextNetEaseBridgePollAt = DateTimeOffset.MinValue;
+    private bool netEaseBridgeCanSeek;
+    private double netEaseBridgeDuration;
+    private string? lastRecordedNetEaseProbeSummary;
     private readonly PlayerLiveLyricReader liveLyricReader = new();
     private string? liveFallbackLine;
     private DateTimeOffset lastLiveLyricPollAt = DateTimeOffset.MinValue;
@@ -1214,10 +1222,12 @@ public partial class MainWindow : Window
     private async void UpdateTrack(PlaybackSnapshot? value)
     {
         if (closed) return;
-        var previouslyCouldSeek = CanSeekMedia;
+        var previouslyCouldSeek = CanControlPlayerPosition;
         snapshot = value;
         var nextKey = TrackKey(value);
         var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(nextKey, value?.Track);
+        if (trackChanged || value is null || value.RawPlaybackStatus == "Stopped")
+            ResetNetEaseTimeline();
         if (trackChanged)
         {
             CancelPendingLookup();
@@ -1250,10 +1260,23 @@ public partial class MainWindow : Window
 
         var now = DateTimeOffset.UtcNow;
         var previousMode = clockTracker.Mode;
-        clockTracker.UpdateFromSmtc(nextKey, value?.Playing == true,
-            value?.RawPositionSeconds ?? 0, value?.RawEndTimeSeconds ?? 0, value?.RawStartTimeSeconds ?? 0,
-            value?.LastUpdatedTimeUtc ?? default, value?.RawPlaybackRate, activeDecision?.EstimatedDuration,
-            now, value?.RawPlaybackStatus ?? "");
+        var capturedAt = value?.CapturedAt ?? now;
+        if (value is { Track.Platform: "netease", CanSeek: false } && netEaseBridgeDuration > 15)
+        {
+            // Keep the UIA anchor when NetEase also publishes a read-only SMTC snapshot.
+            clockTracker.UpdateFromExternalTimeline(nextKey, value.Playing,
+                clockTracker.CurrentPosition(now, netEaseBridgeDuration), netEaseBridgeDuration, now);
+        }
+        else
+        {
+            clockTracker.UpdateFromSmtc(nextKey, value?.Playing == true,
+                value?.RawPositionSeconds ?? 0, value?.RawEndTimeSeconds ?? 0, value?.RawStartTimeSeconds ?? 0,
+                value?.LastUpdatedTimeUtc ?? default, value?.RawPlaybackRate, activeDecision?.EstimatedDuration,
+                trackChanged && value is not null &&
+                    value.RawEndTimeSeconds - value.RawStartTimeSeconds <= 1 && value.RawPositionSeconds <= 0.05
+                    ? capturedAt : now,
+                value?.RawPlaybackStatus ?? "");
+        }
         if (diagnosticsRecorder.IsRecording && value is not null)
         {
             var computedPos = clockTracker.CurrentPosition(now, EffectiveDurationSeconds());
@@ -1293,7 +1316,7 @@ public partial class MainWindow : Window
         if (value is null) return;
         if (!shouldLookup)
         {
-            if (trackChanged || previousMode != clockTracker.Mode || previouslyCouldSeek != CanSeekMedia)
+            if (trackChanged || previousMode != clockTracker.Mode || previouslyCouldSeek != CanControlPlayerPosition)
                 UpdateLyricsStatus(value);
             return;
         }
@@ -1394,8 +1417,8 @@ public partial class MainWindow : Window
                 ApplyLyricsAtPosition(realPosition);
 
                 seekFeedbackStatusNote = settings.EnglishLanguage
-                    ? "Player ignored seek (read-only SMTC timeline)"
-                    : "播放器未响应进度控制（仅支持只读进度）";
+                    ? "Player did not respond to timeline seek"
+                    : "播放器未响应进度控制";
                 break;
 
             case SeekOutcome.LocalCalibrationOnly:
@@ -1431,13 +1454,6 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(seekFeedbackStatusNote))
         {
             status = $"{status} · {seekFeedbackStatusNote}";
-        }
-        else if (!IsPlainLyricsMode && !CanSeekMedia &&
-            clockTracker.Mode == ProgressMode.EstimatedLocal && normalizedLines.Count > 0)
-        {
-            status = en
-                ? "Estimated sync (local · click line to calibrate)"
-                : "估算进度（本地估算 · 点击歌词校准）";
         }
 
         DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {status}";
@@ -1501,13 +1517,17 @@ public partial class MainWindow : Window
         {
             ProgressSlider.Maximum = durationSeconds;
             ProgressSlider.Value = Math.Clamp(positionSeconds, 0, durationSeconds);
-            ProgressSlider.IsEnabled = true;
+            ProgressSlider.IsEnabled = CanControlPlayerPosition;
+            ProgressSlider.ToolTip = CanControlPlayerPosition ? null : settings.EnglishLanguage
+                ? "Current player does not expose timeline seek control"
+                : "当前播放器未开放系统进度控制，暂不支持拖动跳转";
         }
         else
         {
             ProgressSlider.Maximum = 1;
             ProgressSlider.Value = 0;
             ProgressSlider.IsEnabled = false;
+            ProgressSlider.ToolTip = null;
         }
     }
 
@@ -1553,7 +1573,7 @@ public partial class MainWindow : Window
             {
                 row.SeekRequested += async target =>
                 {
-                    if (target < 0 || IsPlainLyricsMode) return;
+                    if (target < 0 || IsPlainLyricsMode || !CanControlPlayerPosition) return;
 
                     InteractionMotion.Rebound(row, 0.94);
                     await CommitProgressSeekAsync(target - settings.TimeOffsetSeconds);
@@ -1601,6 +1621,14 @@ public partial class MainWindow : Window
             _ = PollSmtcTimelineSafeAsync();
         }
 
+        if (!auditMode && !closed && !draggingProgress && snapshot is { Playing: true } current &&
+            current.Track.Platform == "netease" && !CanSeekMedia && !netEaseBridgePollInFlight &&
+            !netEaseBridgeSeekInFlight && now >= nextNetEaseBridgePollAt)
+        {
+            nextNetEaseBridgePollAt = now.AddMilliseconds(500);
+            _ = PollNetEaseTimelineSafeAsync(current);
+        }
+
         if (!auditMode &&
             snapshot is { Playing: true } targetSnap &&
             activeCandidate?.Evidence != LyricsEvidence.TimedLyrics &&
@@ -1629,6 +1657,82 @@ public partial class MainWindow : Window
         }
 
         ApplyLyricsAtPosition(nowPos);
+    }
+
+    private void ResetNetEaseTimeline()
+    {
+        var oldTrack = netEaseTrackCts;
+        netEaseTrackCts = null;
+        oldTrack?.Cancel();
+        oldTrack?.Dispose();
+        netEaseBridgePollInFlight = false;
+        netEaseBridgeSeekInFlight = false;
+        nextNetEaseBridgePollAt = DateTimeOffset.MinValue;
+        netEaseBridgeCanSeek = false;
+        netEaseBridgeDuration = 0;
+        lastRecordedNetEaseProbeSummary = null;
+    }
+
+    private CancellationToken NetEaseTrackToken() =>
+        (netEaseTrackCts ??= CancellationTokenSource.CreateLinkedTokenSource(windowCts.Token)).Token;
+
+    private async Task PollNetEaseTimelineSafeAsync(PlaybackSnapshot target, bool afterSeek = false)
+    {
+        var generation = liveLyricTrackGeneration;
+        var request = seekGeneration;
+        var targetKey = TrackKey(target);
+        var duration = EffectiveDurationSeconds();
+        var ct = NetEaseTrackToken();
+        netEaseBridgePollInFlight = true;
+        try
+        {
+            var (sample, summary, sampledAt) = await Task.Run(() =>
+            {
+                var measured = netEaseTimelineBridge.TryReadTimeline(duration, ct);
+                return (measured, netEaseTimelineBridge.LastProbeSummary, DateTimeOffset.UtcNow);
+            }, ct);
+
+            if (closed || ct.IsCancellationRequested || generation != liveLyricTrackGeneration ||
+                request != seekGeneration || TrackKey(snapshot) != targetKey ||
+                snapshot is not { Track.Platform: "netease" } current || CanSeekMedia ||
+                draggingProgress || (!current.Playing && !afterSeek))
+            {
+                return;
+            }
+
+            var previousMode = clockTracker.Mode;
+            var previouslyCouldSeek = netEaseBridgeCanSeek;
+            var now = DateTimeOffset.UtcNow;
+            if (sample is not null && clockTracker.UpdateFromExternalTimeline(
+                    targetKey, current.Playing, sample.PositionSeconds, sample.DurationSeconds, sampledAt))
+            {
+                netEaseBridgeDuration = sample.DurationSeconds;
+                netEaseBridgeCanSeek = sample.CanSeek;
+            }
+            else
+            {
+                netEaseBridgeCanSeek = false;
+            }
+
+            if (diagnosticsRecorder.IsRecording &&
+                (summary != lastRecordedNetEaseProbeSummary || previouslyCouldSeek != netEaseBridgeCanSeek))
+            {
+                diagnosticsRecorder.RecordEvent("netease_uia_timeline",
+                    $"{summary} canSeek={netEaseBridgeCanSeek} source={sample?.Source ?? "none"}", now);
+                lastRecordedNetEaseProbeSummary = summary;
+            }
+
+            if (previousMode != clockTracker.Mode || previouslyCouldSeek != netEaseBridgeCanSeek)
+                UpdateLyricsStatus(current);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested)
+                netEaseBridgePollInFlight = false;
+        }
     }
 
     private async Task PollLiveLyricFallbackSafeAsync(PlaybackSnapshot targetSnap)
@@ -1752,8 +1856,13 @@ public partial class MainWindow : Window
         floatingOverlay.UpdateLyric(current.Text, current.Translation, currentLineSweepProgress, settings.BilingualEnabled, nextText);
     }
 
-    private double EffectiveDurationSeconds() =>
-        snapshot?.Track is { HasKnownDuration: true } track ? track.Duration : activeDecision?.EstimatedDuration ?? 0;
+    private double EffectiveDurationSeconds()
+    {
+        if (snapshot?.Track is { HasKnownDuration: true } track) return track.Duration;
+        if (activeDecision?.EstimatedDuration is > 0 and < double.PositiveInfinity and var estimated)
+            return estimated;
+        return snapshot?.Track.Platform == "netease" && netEaseBridgeDuration > 15 ? netEaseBridgeDuration : 0;
+    }
 
     private double ComputeCurrentPositionSeconds(double duration)
     {
@@ -2132,7 +2241,11 @@ public partial class MainWindow : Window
     private void OnProgressMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         var duration = EffectiveDurationSeconds();
-        if (duration <= 0 || !(CanSeekMedia || clockTracker.Mode == ProgressMode.EstimatedLocal)) return;
+        if (duration <= 0 || IsPlainLyricsMode || !CanControlPlayerPosition)
+        {
+            e.Handled = true;
+            return;
+        }
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
         ProgressSlider.Value = target;
         DockTimeText.Text = $"{FormatMmSs(target)} / {FormatMmSs(duration)}";
@@ -2149,7 +2262,8 @@ public partial class MainWindow : Window
 
     private void OnProgressMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (!draggingProgress || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
+        if (!draggingProgress || IsPlainLyricsMode || !CanControlPlayerPosition ||
+            e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
         var duration = EffectiveDurationSeconds();
         if (duration <= 0) return;
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
@@ -2167,7 +2281,12 @@ public partial class MainWindow : Window
         if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
         e.Handled = true;
 
-        if (duration > 0) await CommitProgressSeekAsync(target);
+        if (duration <= 0 || IsPlainLyricsMode || !CanControlPlayerPosition)
+        {
+            OnAnimationTick();
+            return;
+        }
+        await CommitProgressSeekAsync(target);
     }
 
     private void OnProgressLostCapture(object sender, System.Windows.Input.MouseEventArgs e)
@@ -2180,39 +2299,40 @@ public partial class MainWindow : Window
 
     private bool CanSeekMedia => clockTracker.Mode == ProgressMode.RealSmtc && snapshot?.CanSeek == true;
 
+    private bool CanControlPlayerPosition =>
+        PlaybackClockTracker.CanControlPlayerSeek(clockTracker.Mode, snapshot?.CanSeek == true, netEaseBridgeCanSeek);
+
     private async Task CommitProgressSeekAsync(double targetSeconds)
     {
         var seekMedia = CanSeekMedia;
-        if (snapshot is null || (!seekMedia && clockTracker.Mode != ProgressMode.EstimatedLocal)) return;
+        if (snapshot is not { } target || IsPlainLyricsMode || !CanControlPlayerPosition ||
+            (!seekMedia && netEaseBridgeSeekInFlight) || !double.IsFinite(targetSeconds)) return;
 
         var duration = EffectiveDurationSeconds();
-        var clamped = duration > 0 ? Math.Clamp(targetSeconds, 0, duration) : Math.Max(0, targetSeconds);
+        if (duration <= 0) return;
+        var clamped = Math.Clamp(targetSeconds, 0, duration);
         var request = ++seekGeneration;
         var now = DateTimeOffset.UtcNow;
         var baselinePos = clockTracker.CurrentPosition(now, duration);
-        DateTimeOffset? baselineUpd = snapshot.LastUpdatedTimeUtc > DateTimeOffset.MinValue.AddDays(1)
-            ? snapshot.LastUpdatedTimeUtc
+        DateTimeOffset? baselineUpd = target.LastUpdatedTimeUtc > DateTimeOffset.MinValue.AddDays(1)
+            ? target.LastUpdatedTimeUtc
             : null;
 
         diagnosticsRecorder.RecordEvent("seek_or_calibrate",
-            $"mode={clockTracker.Mode} target={clamped:0.###}s canSeek={snapshot.CanSeek}",
+            $"mode={clockTracker.Mode} target={clamped:0.###}s canSeek={target.CanSeek} uiaCanSeek={netEaseBridgeCanSeek}",
             now);
+
+        if (!seekMedia)
+        {
+            await SeekNetEaseTimelineAsync(target, clamped, duration, request);
+            return;
+        }
 
         ApplyProgressSlider(clamped, duration);
         DockTimeText.Text = $"{FormatMmSs(clamped)} / {FormatMmSs(duration)}";
         InteractionSoundEngine.Play(InteractionSoundCue.Step);
 
         ApplyLyricsAtPosition(clamped);
-
-        if (!seekMedia)
-        {
-            seekVerification.Cancel();
-            optimisticSeekHoldUntil = DateTimeOffset.MinValue;
-            clockTracker.CalibrateTo(clamped, now);
-            ApplySeekVerificationResult(
-                new SeekVerificationResult(SeekOutcome.LocalCalibrationOnly, clamped, clamped), now);
-            return;
-        }
 
         optimisticSeekPosition = clamped;
         optimisticSeekStartedAt = now;
@@ -2229,6 +2349,51 @@ public partial class MainWindow : Window
             ApplySeekVerificationResult(
                 new SeekVerificationResult(SeekOutcome.PlayerIgnored, clamped, baselinePos),
                 DateTimeOffset.UtcNow);
+        }
+    }
+
+    private async Task SeekNetEaseTimelineAsync(PlaybackSnapshot target, double clamped, double duration, int request)
+    {
+        var ct = NetEaseTrackToken();
+        var bridgeDuration = netEaseBridgeDuration > 15 ? netEaseBridgeDuration : duration;
+        netEaseBridgeSeekInFlight = true;
+        seekVerification.Cancel();
+        optimisticSeekHoldUntil = DateTimeOffset.MinValue;
+        var now = DateTimeOffset.UtcNow;
+        var observed = clockTracker.CurrentPosition(now, duration);
+        ApplyProgressSlider(observed, duration);
+        DockTimeText.Text = $"{FormatMmSs(observed)} / {FormatMmSs(duration)}";
+        ApplyLyricsAtPosition(observed);
+
+        try
+        {
+            var ok = await Task.Run(() => netEaseTimelineBridge.TrySeek(clamped, bridgeDuration, ct), ct);
+            if (closed || ct.IsCancellationRequested || seekGeneration != request ||
+                snapshot is not { } current || TrackKey(current) != TrackKey(target)) return;
+
+            now = DateTimeOffset.UtcNow;
+            if (!ok)
+            {
+                netEaseBridgeCanSeek = false;
+                ApplySeekVerificationResult(
+                    new SeekVerificationResult(SeekOutcome.PlayerIgnored, clamped,
+                        clockTracker.CurrentPosition(now, duration)), now);
+                return;
+            }
+
+            InteractionSoundEngine.Play(InteractionSoundCue.Step);
+            seekFeedbackStatusNote = null;
+            UpdateLyricsStatus(current);
+            if (!current.Playing)
+                await PollNetEaseTimelineSafeAsync(current, afterSeek: true);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested)
+                netEaseBridgeSeekInFlight = false;
         }
     }
 
@@ -2666,6 +2831,7 @@ public partial class MainWindow : Window
         }
 
         lastDiagnosticsCountdownSecond = -1;
+        lastRecordedNetEaseProbeSummary = null;
         diagnosticsRecorder.StartRecording(now);
         diagnosticsRecorder.RecordEvent("recording_started",
             $"appVersion={UpdateService.CurrentVersion} testBuild={AppSettings.IsTestBuild}",
@@ -2927,6 +3093,7 @@ public partial class MainWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         closed = true;
+        ResetNetEaseTimeline();
         seekVerification.Cancel();
         if (appearanceSyncTimer.IsEnabled)
         {

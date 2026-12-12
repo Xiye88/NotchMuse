@@ -71,10 +71,10 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "Can I translate a plain text file?",
+      "name": "What can I translate in the browser?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Paste the lyrics or open a TXT file. You can copy both languages or download a bilingual TXT."
+        "text": "Paste lyrics or open a local .lrc or .txt file and choose one of 12 target languages. You can copy both languages or export a bilingual file."
       }
     },
     {
@@ -82,7 +82,7 @@
       "name": "Will the LRC timestamps change?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The original tags are preserved when Keep timestamps is on. Lyrics without timing can be exported as TXT."
+        "text": "Keep timestamps preserves each original LRC tag verbatim. Lyrics without timing can be exported as .txt."
       }
     },
     {
@@ -91,6 +91,14 @@
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "Yes. Select up to six pairs in the bilingual view and choose Create Bilingual Card."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I see live bilingual lyrics while music plays?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use the NotchMuse desktop app to display bilingual lyrics as a supported track plays. Start with NotchMuse Spotify Lyrics for Mac or browse the desktop guides. The browser tool translates lyrics you paste or open from a local file."
       }
     }
   ]
@@ -106,6 +114,7 @@
   <header class="site-header wrap">
     <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
       <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
       <a class="language-toggle" id="language-toggle" href="/zh/lyrics-translator/" lang="zh-Hans">简体中文</a>
@@ -188,11 +197,16 @@
       <article class="guide-content">
         <section class="guide-section" id="how-to">
           <h2>How to translate song lyrics</h2>
-          <ol><li>Paste plain lyrics or timed LRC, or open a local file.</li><li>Choose a target language and optionally request meaning and cultural notes.</li><li>Review the paired lines, download LRC or TXT, or select up to six pairs for a card.</li></ol>
+          <ol>
+            <li>Paste plain or timed lyrics into the browser tool, or open a local .lrc or .txt file.</li>
+            <li>Choose one of 12 target languages. Leave Keep timestamps on to preserve the original LRC tags. You can also request meaning and cultural notes.</li>
+            <li>Review the paired lines, download bilingual .lrc or .txt, or select up to six pairs for a card.</li>
+          </ol>
+          <p>For options while music plays, see <a href="/guides/how-to-translate-spotify-lyrics/">How to Translate Spotify Lyrics on Desktop</a>.</p>
         </section>
         <section class="guide-section" id="verification">
           <h2>How bilingual LRC keeps timing</h2>
-          <p>The translator reads LRC timestamps before sending text for translation. Each original tag is added back to its line. A combined LRC puts both languages after the same tag. The alternating option gives both lines the same tag, which some players render separately. Use TXT for lyrics without timings.</p>
+          <p>With Keep timestamps on, the browser tool saves each original LRC tag before sending text for translation and restores it verbatim on export. A combined .lrc puts both languages after the same tag. The alternating option repeats the tag on both lines, which some players render separately. Use .txt for lyrics without timing.</p>
         </section>
         <section class="guide-section" id="reference">
           <h2>Supported translation languages</h2>
@@ -205,9 +219,10 @@
         </section>
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
-          <details><summary>Can I translate a plain text file?</summary><p>Yes. Paste the lyrics or open a TXT file. You can copy both languages or download a bilingual TXT.</p></details>
-<details><summary>Will the LRC timestamps change?</summary><p>The original tags are preserved when Keep timestamps is on. Lyrics without timing can be exported as TXT.</p></details>
-<details><summary>Can I make a bilingual lyrics card?</summary><p>Yes. Select up to six pairs in the bilingual view and choose Create Bilingual Card.</p></details>
+          <details><summary>What can I translate in the browser?</summary><p>Paste lyrics or open a local .lrc or .txt file and choose one of 12 target languages. You can copy both languages or export a bilingual file.</p></details>
+          <details><summary>Will the LRC timestamps change?</summary><p>Keep timestamps preserves each original LRC tag verbatim. Lyrics without timing can be exported as .txt.</p></details>
+          <details><summary>Can I make a bilingual lyrics card?</summary><p>Yes. Select up to six pairs in the bilingual view and choose Create Bilingual Card.</p></details>
+          <details><summary>How do I see live bilingual lyrics while music plays?</summary><p>Use the NotchMuse desktop app to display bilingual lyrics as a supported track plays. Start with <a href="/spotify-lyrics-mac/">NotchMuse Spotify Lyrics for Mac</a> or browse the <a href="/guides/">desktop guides</a>. The browser tool translates lyrics you paste or open from a local file.</p></details>
         </section>
       </article>
     </div>
@@ -224,6 +239,7 @@
   <footer class="site-footer wrap">
     <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Footer navigation">
+      <a href="/guides/">Guides</a>
       <a href="/lyrics-downloader/">Lyrics Downloader</a><a href="/lyrics-translator/">Lyrics Translator</a><a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a><a href="/lyrics-card-generator/">Lyrics Card Generator</a><a href="/lrc-tools/">LRC Tools</a>
       <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
     </nav>

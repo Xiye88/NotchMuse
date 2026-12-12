@@ -75,15 +75,23 @@
       "name": "Where do the lyrics come from?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Results come from the LRCLIB catalog. Some tracks also have album cover and release information from Apple Music."
+        "text": "The downloader searches LRCLIB by song title and artist. When Apple Music matches the track, the result can also show album and release information."
       }
     },
     {
       "@type": "Question",
-      "name": "Why is the LRC or SRT download disabled?",
+      "name": "Can I download lyrics directly from a Spotify link?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "LRC and SRT both need timestamps. If only plain lyrics are available, download TXT or try another version."
+        "text": "The downloader does not extract lyrics directly from Spotify links or DRM-protected streams. Search LRCLIB using the song title and artist. If Spotify’s own lyrics are the issue, see why Spotify lyrics can be wrong or what to check when Spotify lyrics are missing. You can also browse all guides."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why is the .lrc or .srt download disabled?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Both .lrc and .srt need timestamps. If only plain lyrics are available, download .txt or try another version."
       }
     },
     {
@@ -91,7 +99,7 @@
       "name": "Can I fix lyrics that start too early or too late?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Open the matched lyrics in LRC Tools and apply a positive or negative offset using the LRC Time Shifter."
+        "text": "Follow the LRC timing guide to apply a positive or negative offset in LRC Tools."
       }
     }
   ]
@@ -107,6 +115,7 @@
   <header class="site-header wrap">
     <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
       <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
       <a class="language-toggle" id="language-toggle" href="/zh/lyrics-downloader/" lang="zh-Hans">简体中文</a>
@@ -187,13 +196,15 @@
         <section class="guide-section" id="how-to">
           <h2>How to download synced lyrics</h2>
           <ol>
-            <li>Enter a song title and artist, or click a sample to start a search.</li>
-            <li>Compare album names and track lengths to find the version that matches your recording.</li>
-            <li>Preview the lyrics and download LRC, TXT, or SRT. Select lines if you want to turn them into a card.</li>
+            <li>Enter the song title and artist to search LRCLIB, or click a sample to start.</li>
+            <li>Compare track lengths and check the Apple Music album and release information when a match is available.</li>
+            <li>Preview the lyrics and choose a .lrc, .txt, or .srt export. You can also select lines for a lyrics card.</li>
           </ol>
+          <p>The downloader does not extract lyrics directly from Spotify links or DRM-protected streams. For Spotify’s own lyrics options, see <a href="/guides/can-you-download-spotify-lyrics/">Can You Download Lyrics from Spotify?</a></p>
         </section>
         <section class="guide-section" id="formats">
           <h2>LRC, TXT, and SRT compared</h2>
+          <p>Export a timed LRCLIB match as .lrc or .srt. Use .txt for plain lyrics or when you want a copy without timestamps.</p>
           <div class="guide-table-scroll">
             <table>
               <thead><tr><th scope="col">Format</th><th scope="col">Timing</th><th scope="col">Use it for</th></tr></thead>
@@ -207,9 +218,10 @@
         </section>
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
-          <details><summary>Where do the lyrics come from?</summary><p>Results come from the LRCLIB catalog. Some tracks also have album cover and release information from Apple Music.</p></details>
-          <details><summary>Why is the LRC or SRT download disabled?</summary><p>LRC and SRT both need timestamps. If only plain lyrics are available, download TXT or try another version.</p></details>
-          <details><summary>Can I fix lyrics that start too early or too late?</summary><p>Open the matched lyrics in LRC Tools and apply a positive or negative offset using the LRC Time Shifter.</p></details>
+          <details><summary>Where do the lyrics come from?</summary><p>The downloader searches LRCLIB by song title and artist. When Apple Music matches the track, the result can also show album and release information.</p></details>
+          <details><summary>Can I download lyrics directly from a Spotify link?</summary><p>The downloader does not extract lyrics directly from Spotify links or DRM-protected streams. Search LRCLIB using the song title and artist. If Spotify’s own lyrics are the issue, see <a href="/guides/why-spotify-lyrics-are-wrong/">why Spotify lyrics can be wrong</a> or <a href="/guides/spotify-lyrics-not-showing/">what to check when Spotify lyrics are missing</a>. You can also <a href="/guides/">browse all guides</a>.</p></details>
+          <details><summary>Why is the .lrc or .srt download disabled?</summary><p>Both .lrc and .srt need timestamps. If only plain lyrics are available, download .txt or try another version.</p></details>
+          <details><summary>Can I fix lyrics that start too early or too late?</summary><p>Follow the <a href="/guides/how-to-fix-lrc-timing/">LRC timing guide</a> to apply a positive or negative offset in LRC Tools.</p></details>
         </section>
       </article>
       <aside class="guide-toc" aria-label="On this page">
@@ -231,6 +243,7 @@
   <footer class="site-footer wrap">
     <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Footer navigation">
+      <a href="/guides/">Guides</a>
       <a href="/lyrics-translator/">Lyrics Translator</a>
       <a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a>
       <a href="/lyrics-downloader/">Lyrics Downloader</a>

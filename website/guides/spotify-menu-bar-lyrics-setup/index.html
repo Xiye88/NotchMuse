@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>How to Put Spotify Lyrics in the Mac Menu Bar</title>
+  <meta name="description" content="Set up Spotify lyrics in the Mac menu bar with NotchMuse. Compare Right Status Bar and Left Menu Bar, set permissions, and recover hidden lyrics.">
+  <link rel="canonical" href="https://notchmuse.com/guides/spotify-menu-bar-lyrics-setup/">
+  <meta property="og:title" content="How to Put Spotify Lyrics in the Mac Menu Bar">
+  <meta property="og:description" content="Set up Spotify lyrics in the Mac menu bar with NotchMuse. Compare Right Status Bar and Left Menu Bar, set permissions, and recover hidden lyrics.">
+  <meta property="og:url" content="https://notchmuse.com/guides/spotify-menu-bar-lyrics-setup/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:image" content="https://notchmuse.com/assets/media/status-bar-poster.webp">
+  <meta property="og:image:alt" content="NotchMuse displaying live lyrics on the right side of the Mac menu bar">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to Put Spotify Lyrics in the Mac Menu Bar">
+  <meta name="twitter:description" content="Set up Spotify lyrics in the Mac menu bar with NotchMuse. Compare Right Status Bar and Left Menu Bar, set permissions, and recover hidden lyrics.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/media/status-bar-poster.webp">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "NotchMuse", "item": "https://notchmuse.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://notchmuse.com/guides/" },
+      { "@type": "ListItem", "position": 3, "name": "How to Put Spotify Lyrics in the Mac Menu Bar", "item": "https://notchmuse.com/guides/spotify-menu-bar-lyrics-setup/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How to Put Spotify Lyrics in the Mac Menu Bar",
+    "description": "Set up Spotify lyrics in the Mac menu bar with NotchMuse. Compare Right Status Bar and Left Menu Bar, set permissions, and recover hidden lyrics.",
+    "url": "https://notchmuse.com/guides/spotify-menu-bar-lyrics-setup/",
+    "inLanguage": "en",
+    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "image": "https://notchmuse.com/assets/media/status-bar-poster.webp",
+    "datePublished": "2026-12-08",
+    "dateModified": "2026-12-08"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {"@type": "Question", "name": "Should I use Auto Detect or pick Spotify?", "acceptedAnswer": {"@type": "Answer", "text": "Use Auto Detect if NotchMuse follows your active player. Choose Spotify explicitly if multiple players are active or the wrong player is selected."}},
+      {"@type": "Question", "name": "Do I need Accessibility to put lyrics in the menu bar?", "acceptedAnswer": {"@type": "Answer", "text": "Right Status Bar works without Accessibility. Left Menu Bar requires Accessibility. Spotify Automation is a separate permission for playback access."}},
+      {"@type": "Question", "name": "Why are my menu bar lyrics cut off or missing?", "acceptedAnswer": {"@type": "Answer", "text": "The MacBook notch, active app menus, and status icons can leave too little space. Try a less crowded app menu, free up status bar space, or switch to a layout outside the menu bar."}}
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script defer src="/posthog-init.js"></script>
+</head>
+<body class="guide-page" data-download-version="0.9.1">
+  <a class="skip-link" href="#guide-content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
+    </nav>
+  </header>
+  <main>
+    <nav class="guide-breadcrumb wrap" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span aria-current="page">How to Put Spotify Lyrics in the Mac Menu Bar</span>
+    </nav>
+    <section class="guide-hero wrap">
+      <div>
+        <p class="eyebrow">VERIFIED DESKTOP GUIDE</p>
+        <h1>How to Put Spotify Lyrics in the Mac Menu Bar</h1>
+        <p class="lead">Choose Spotify as your player, then pick where the current lyric line should appear in the macOS menu bar.</p>
+        <div class="actions">
+          <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">Download for Mac <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#guide-content">Read the guide</a>
+        </div>
+      </div>
+      <figure class="guide-figure">
+        <div class="live-demo" data-demo>
+          <img class="demo-poster" src="/assets/media/status-bar-poster.webp" width="1280" height="720" alt="NotchMuse displaying live lyrics on the right side of the Mac menu bar">
+          <video muted loop playsinline preload="none" poster="/assets/media/status-bar-poster.webp" aria-label="NotchMuse displaying live lyrics on the right side of the Mac menu bar">
+            <source data-src="/assets/media/status-bar-demo.webm" type="video/webm">
+            <source data-src="/assets/media/status-bar-demo.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption>NotchMuse’s Right Status Bar layout shows the current lyric line beside the Mac’s status items.</figcaption>
+      </figure>
+    </section>
+    <div class="guide-layout wrap">
+      <article id="guide-content" class="guide-content" tabindex="-1">
+        <p class="guide-direct-answer">Play a track in Spotify Desktop. In NotchMuse, use <strong>Auto Detect</strong> or select <strong>Spotify</strong> explicitly, then choose <strong>Right Status Bar</strong> for lyrics beside your status icons. Allow Automation if macOS asks to let NotchMuse control Spotify. For lyrics on the left, choose <strong>Left Menu Bar</strong> and grant Accessibility.</p>
+        <div class="guide-meta-bar">
+          <span><strong>Checked:</strong> Dec 8, 2026</span>
+          <span>macOS 26.5.2 (arm64) · Spotify 1.3.11.2657</span>
+          <span>NotchMuse v0.9.1 (Build 111)</span>
+        </div>
+        <section class="guide-section" id="select-spotify">
+          <h2>Select Spotify as the player</h2>
+          <ol class="guide-checklist">
+            <li>Open Spotify Desktop and start with a track you know has synced lyrics.</li>
+            <li>Open NotchMuse and set the player to <strong>Auto Detect</strong>. If another supported player is active or detection picks the wrong app, select <strong>Spotify</strong> explicitly.</li>
+            <li>Allow the Automation prompt if macOS asks. If you previously denied access, go to <strong>System Settings → Privacy &amp; Security → Automation</strong> and enable Spotify for NotchMuse.</li>
+          </ol>
+        </section>
+        <section class="guide-section" id="layouts-permissions">
+          <h2>Choose a menu bar layout</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead><tr><th scope="col">Setting</th><th scope="col">What it controls</th><th scope="col">Permission</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Spotify Automation</th><td>Lets NotchMuse read playback from Spotify Desktop.</td><td>Allow Spotify under NotchMuse in Automation when prompted.</td></tr>
+                <tr><th scope="row">Right Status Bar</th><td>Places lyrics beside the status icons on the right.</td><td>No Accessibility permission needed.</td></tr>
+                <tr><th scope="row">Left Menu Bar</th><td>Places lyrics on the left side of the menu bar.</td><td>Enable NotchMuse in <strong>System Settings → Privacy &amp; Security → Accessibility</strong>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>If both layouts are empty, check player selection and Spotify Automation. If the right side works and the left side is empty, check Accessibility.</p>
+        </section>
+        <section class="guide-section" id="crowded-menu-bar">
+          <h2>Recover lyrics when the menu bar is crowded</h2>
+          <p>A MacBook notch limits the space available on each side of the menu bar. Long lyric lines can be truncated, and a crowded bar can hide the status item entirely.</p>
+          <ol class="guide-checklist">
+            <li>Switch to Finder or another app with fewer menus and see whether the lyric item comes back.</li>
+            <li>Hide unused status icons or reveal NotchMuse in your menu bar manager, if you use one. Try a narrower lyric width if the layout allows it.</li>
+            <li>If macOS hides the whole bar, move the pointer to the top edge or adjust the menu bar’s auto-hide setting. If space is still tight, try <a href="/guides/macbook-notch-lyrics-setup/">Notch Mode or Above-the-Dock</a>.</li>
+          </ol>
+        </section>
+        <section class="guide-section faq" id="faq">
+          <h2>FAQ</h2>
+          <details><summary>Should I use Auto Detect or pick Spotify?</summary><p>Use Auto Detect if NotchMuse follows your active player. Choose Spotify explicitly if multiple players are active or the wrong player is selected.</p></details>
+          <details><summary>Do I need Accessibility to put lyrics in the menu bar?</summary><p>Right Status Bar works without Accessibility. Left Menu Bar requires Accessibility. Spotify Automation is a separate permission for playback access.</p></details>
+          <details><summary>Why are my menu bar lyrics cut off or missing?</summary><p>The MacBook notch, active app menus, and status icons can leave too little space. Try a less crowded app menu, free up status bar space, or switch to a layout outside the menu bar.</p></details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page">
+        <p class="eyebrow">ON THIS PAGE</p>
+        <a href="#select-spotify">Select Spotify</a>
+        <a href="#layouts-permissions">Layouts and permissions</a>
+        <a href="#crowded-menu-bar">Recover hidden lyrics</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+    <section class="section wrap guide-related" aria-labelledby="related-title">
+      <p class="eyebrow">KEEP EXPLORING</p>
+      <h2 id="related-title">Related guides</h2>
+      <div class="guide-card-grid">
+        <a class="guide-card" href="/menu-bar-lyrics/">
+          <h3>Mac menu bar lyrics <span aria-hidden="true">↗</span></h3>
+          <p>See where live lyrics can appear in the menu bar.</p>
+        </a>
+        <a class="guide-card" href="/spotify-lyrics-mac/">
+          <h3>Spotify lyrics on Mac <span aria-hidden="true">↗</span></h3>
+          <p>Connect Spotify Desktop to NotchMuse.</p>
+        </a>
+        <a class="guide-card" href="/guides/macbook-notch-lyrics-setup/">
+          <h3>Set up MacBook notch lyrics <span aria-hidden="true">↗</span></h3>
+          <p>Try a display beside the notch or above the Dock.</p>
+        </a>
+        <a class="guide-card" href="/guides/how-to-keep-spotify-lyrics-on-screen/">
+          <h3>Keep Spotify lyrics on screen <span aria-hidden="true">↗</span></h3>
+          <p>Compare ways to keep lyrics visible while you work.</p>
+        </a>
+      </div>
+    </section>
+  <section class="closing">
+    <div class="wrap">
+      <h2>Keep lyrics in your flow.</h2>
+      <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">Download for Mac <span aria-hidden="true">↗</span></a>
+      <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple silicon</p>
+    </div>
+  </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Compatible Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a>
+      <a href="/#privacy">Privacy</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse · A small app for a more musical day.</p>
+  </footer>
+  <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/#privacy">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/showcase.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

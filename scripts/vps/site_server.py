@@ -17,6 +17,7 @@ import urllib.request
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from crash_ingest import CrashError, admit_crash, crash_ingest
+from feedback_ingest import FeedbackError, feedback_ingest, start_delivery_worker
 from llm_tools import Catalog, LLMTools, ToolError
 
 RELEASE_DIR = os.environ.get("NOTCHMUSE_RELEASE_DIR", "/opt/notchmuse-site/current")
@@ -531,6 +532,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
         path = self.path.partition("?")[0]
         if path in CRASH_PATHS:
             return self._serve_crash()
+        if path == TOOLS_PREFIX + "feedback":
+            return self._serve_feedback()
         if self.path.startswith("/t/"):
             self._proxy_posthog("POST")
             return
@@ -574,6 +577,79 @@ class SiteHandler(SimpleHTTPRequestHandler):
         except (OSError, sqlite3.Error):
             return self._crash_response(503, error="crash_ingest_unavailable")
         return self._crash_response(202, fingerprint=fingerprint)
+
+    def _serve_feedback(self):
+        self.close_connection = True
+
+        origin = self.headers.get("Origin")
+        if origin:
+            allowed = (
+                origin == "https://notchmuse.com"
+                or re.fullmatch(r"http://127\.0\.0\.1(?::[0-9]{1,5})?", origin)
+                or re.fullmatch(r"http://localhost(?::[0-9]{1,5})?", origin)
+            )
+            if not allowed:
+                return self._tool_error(403, "forbidden_origin")
+
+        try:
+            lengths = self.headers.get_all("Content-Length", ())
+            if (
+                len(lengths) != 1
+                or not re.fullmatch(r"[0-9]+", lengths[0])
+                or self.headers.get("Transfer-Encoding") is not None
+            ):
+                raise FeedbackError(400, "invalid_feedback")
+
+            digits = lengths[0].lstrip("0") or "0"
+            if len(digits) > 4 or int(digits) > 8192:
+                raise FeedbackError(413, "input_too_large")
+
+            length = int(digits)
+            if not length or self.headers.get_content_type() != "application/json":
+                raise FeedbackError(400, "invalid_feedback")
+
+            raw = self.rfile.read(length)
+            if len(raw) != length:
+                raise FeedbackError(400, "invalid_feedback")
+
+            body = json.loads(raw.decode("utf-8"))
+            if not isinstance(body, dict):
+                raise FeedbackError(400, "invalid_feedback")
+
+            # Reject lone surrogate escapes before validation or hashing.
+            json.dumps(body, ensure_ascii=False).encode("utf-8")
+
+            result = feedback_ingest(
+                body,
+                client_ip(self.headers, self.client_address[0]),
+                DAU_SALT,
+            )
+        except FeedbackError as error:
+            return self._tool_error(error.status, error.code)
+        except (ValueError, UnicodeError, RecursionError):
+            return self._tool_error(400, "invalid_feedback")
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except (OSError, sqlite3.Error):
+            return self._tool_error(503, "feedback_unavailable")
+
+        if result.get("honeypot"):
+            return self._send_json(
+                200,
+                {"ok": True, "deduplicated": False},
+                cache_control="no-store",
+            )
+
+        status = 200 if result.get("deduplicated") else 201
+        return self._send_json(
+            status,
+            {
+                "ok": True,
+                "id": result.get("id"),
+                "deduplicated": bool(result.get("deduplicated")),
+            },
+            cache_control="no-store",
+        )
 
     def _serve_llm_tool(self, path):
         try:
@@ -744,4 +820,5 @@ class SiteHandler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     os.chdir(RELEASE_DIR)
+    start_delivery_worker()
     SiteServer((BIND, PORT), SiteHandler).serve_forever()

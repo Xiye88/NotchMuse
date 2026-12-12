@@ -231,12 +231,29 @@
     activeTrack = undefined;
     trackPanel.hidden = true;
     $('lyrics-empty').hidden = false;
+    window.NotchMuseFeedback?.hideInline?.();
     try {
       const data = await tools.request('lyrics-search', params, { signal: current.signal });
       if (current !== controller) return;
       showResults(data.results);
       status.textContent = data.results.length ? messages.found(data.results.length) : messages.empty;
-      tools.track('tool_success', { action: 'search', result_count: data.results.length });
+      if (data.results.length > 0) {
+        tools.track('tool_success', {
+          action: 'search',
+          result_count: data.results.length,
+          has_results: true,
+          has_synced: data.results.some(track => Boolean(track.hasSynced))
+        });
+        window.NotchMuseFeedback?.showInline?.({ searchState: 'has_results' });
+      } else {
+        tools.track('tool_no_results', {
+          action: 'search',
+          result_count: 0,
+          has_results: false,
+          has_synced: false
+        });
+        window.NotchMuseFeedback?.showInline?.({ searchState: 'no_results' });
+      }
     } catch (error) {
       if (current !== controller) return;
       status.textContent = error.message === 'rate_limited' ? messages.limited
@@ -335,7 +352,13 @@
         if (current !== controller) return;
         showResults([{ ...track, artworkUrl: incoming.artworkUrl || track.artworkUrl }]);
         status.textContent = messages.found(1);
-        tools.track('tool_success', { action: 'search', result_count: 1 });
+        tools.track('tool_success', {
+          action: 'search',
+          result_count: 1,
+          has_results: true,
+          has_synced: Boolean(track.hasSynced)
+        });
+        window.NotchMuseFeedback?.showInline?.({ searchState: 'has_results' });
       }).catch(() => {
         if (current === controller) search(params);
       }).finally(() => {

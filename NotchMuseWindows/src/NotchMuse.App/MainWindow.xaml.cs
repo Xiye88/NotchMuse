@@ -1233,6 +1233,7 @@ public partial class MainWindow : Window
         {
             netEaseRunningWithoutSmtc = false;
             netEaseProcessCheckGeneration++;
+            ApplyNetEaseSmtcGuideState(false);
         }
         var nextKey = TrackKey(value);
         var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(nextKey, value?.Track);
@@ -1323,7 +1324,11 @@ public partial class MainWindow : Window
         }
         UpdateTrackChrome(value);
 
-        if (value is null) return;
+        if (value is null)
+        {
+            UpdateIdleDisplayStatus();
+            return;
+        }
         if (!shouldLookup)
         {
             if (wasShowingNetEaseGuide || trackChanged || previousMode != clockTracker.Mode || previouslyCouldSeek != CanControlPlayerPosition)
@@ -1504,7 +1509,6 @@ public partial class MainWindow : Window
         if (!hasTrack)
         {
             DockSourceTag.Text = "";
-            UpdateIdleDisplayStatus();
             taskbarOverlay.UpdateLyric(en ? "Waiting for music…" : "等待播放音乐…", null, 0, false);
             floatingOverlay.UpdateLyric(en ? "Waiting for music…" : "等待播放音乐…", null, 0, false);
         }
@@ -1512,12 +1516,45 @@ public partial class MainWindow : Window
 
     private void UpdateIdleDisplayStatus()
     {
-        var en = settings.EnglishLanguage;
-        DisplayStatusLine.Text = netEaseRunningWithoutSmtc
-            ? (en ? "NetEase Cloud Music detected · Enable \"SMTC\" in NetEase Settings → System"
-                  : "检测到网易云音乐正在运行 · 请在网易云右上角「设置」→「系统」中勾选「开启 SMTC」")
-            : (en ? "Waiting for a music player · Click any desktop card below to switch modes"
-                  : "等待播放器连接 · 点击下方桌面预览卡即可切换显示模式");
+        ApplyNetEaseSmtcGuideState(netEaseRunningWithoutSmtc);
+    }
+
+    internal void ApplyNetEaseSmtcGuideState(bool showAlert)
+    {
+        if (showAlert && snapshot is null)
+        {
+            var title = settings.EnglishLanguage
+                ? "NetEase Cloud Music is running — please enable SMTC"
+                : "检测到网易云音乐正在运行，请先开启 SMTC";
+            var body = settings.EnglishLanguage
+                ? "Enable \"SMTC\" so NetEase can share track info and lyrics with NotchMuse. It only syncs playback metadata and has no side effects.\nPath: NetEase top-right Settings → System → check \"Enable SMTC\".\nIf lyrics still do not appear, restart both NetEase Cloud Music and NotchMuse."
+                : "开启「SMTC」后网易云才能向 NotchMuse 同步歌曲与歌词，仅用于同步播放信息，不会对网易云造成任何影响。\n操作路径：打开网易云右上角「设置」→「系统」→ 勾选「开启 SMTC」。\n若勾选后仍未显示歌词，请将网易云音乐与 NotchMuse 一起重启即可。";
+
+            DisplayStatusDot.Visibility = Visibility.Collapsed;
+            DisplayStatusAlertBadge.Visibility = Visibility.Visible;
+            DisplayStatusTitle.Text = title;
+            DisplayStatusTitle.Visibility = Visibility.Visible;
+            DisplayStatusLine.Text = body;
+            DisplayStatusBorder.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x14, 0xE5, 0x48, 0x4D));
+            DisplayStatusBorder.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x66, 0xE5, 0x48, 0x4D));
+            LyricsNetEaseSmtcTitle.Text = title;
+            LyricsNetEaseSmtcBody.Text = body;
+            LyricsNetEaseSmtcBanner.Visibility = Visibility.Visible;
+            return;
+        }
+
+        DisplayStatusDot.Visibility = Visibility.Visible;
+        DisplayStatusAlertBadge.Visibility = Visibility.Collapsed;
+        DisplayStatusTitle.Visibility = Visibility.Collapsed;
+        DisplayStatusBorder.SetResourceReference(Border.BackgroundProperty, "CardBrush");
+        DisplayStatusBorder.SetResourceReference(Border.BorderBrushProperty, "BorderSubtleBrush");
+        LyricsNetEaseSmtcBanner.Visibility = Visibility.Collapsed;
+        if (snapshot is null)
+        {
+            DisplayStatusLine.Text = settings.EnglishLanguage
+                ? "Waiting for a music player · Click any desktop card below to switch modes"
+                : "等待播放器连接 · 点击下方桌面预览卡即可切换显示模式";
+        }
     }
 
     private static string ResolvePlayerLabel(PlaybackSnapshot snap)
@@ -2108,7 +2145,8 @@ public partial class MainWindow : Window
         UpdateNavVisuals();
         UpdateOffsetReadout();
         UpdateTrackChrome(snapshot);
-        if (!auditMode && snapshot is { } currentTrack) UpdateLyricsStatus(currentTrack);
+        if (snapshot is null) UpdateIdleDisplayStatus();
+        else if (!auditMode) UpdateLyricsStatus(snapshot);
         RefreshPreviewCards();
         MissingLyricsArt.Configure(settings.MissingLyricsStyle, snapshot is null, en);
         floatingOverlay.ApplyLanguage(en);

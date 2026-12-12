@@ -144,6 +144,67 @@ public sealed class M4Tests
         Assert.False(restoredFlag);
     }
 
+    [Fact]
+    public void NetEaseSmtcAlertShowsAcrossDisplayAndLyricsPagesAndClearsOnConnect()
+    {
+        Exception? failure = null;
+        var sta = new Thread(() =>
+        {
+            try
+            {
+                if (System.Windows.Application.Current is null)
+                    new NotchMuse.App.App().InitializeComponent();
+
+                var english = AppSettings.Load().EnglishLanguage;
+                var win = new MainWindow(isAuditMode: true);
+                var applyGuide = typeof(MainWindow).GetMethod("ApplyNetEaseSmtcGuideState",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .CreateDelegate<Action<bool>>(win);
+                applyGuide(true);
+
+                var displayBadge = (System.Windows.Controls.Border)win.FindName("DisplayStatusAlertBadge")!;
+                var displayDot = (System.Windows.Shapes.Ellipse)win.FindName("DisplayStatusDot")!;
+                var displayTitle = (System.Windows.Controls.TextBlock)win.FindName("DisplayStatusTitle")!;
+                var displayLine = (System.Windows.Controls.TextBlock)win.FindName("DisplayStatusLine")!;
+                var lyricsBanner = (System.Windows.Controls.Border)win.FindName("LyricsNetEaseSmtcBanner")!;
+                var lyricsTitle = (System.Windows.Controls.TextBlock)win.FindName("LyricsNetEaseSmtcTitle")!;
+                var lyricsBody = (System.Windows.Controls.TextBlock)win.FindName("LyricsNetEaseSmtcBody")!;
+
+                Assert.Equal(System.Windows.Visibility.Visible, displayBadge.Visibility);
+                Assert.Equal(System.Windows.Visibility.Collapsed, displayDot.Visibility);
+                Assert.Equal(System.Windows.Visibility.Visible, displayTitle.Visibility);
+                Assert.Equal(english
+                    ? "NetEase Cloud Music is running — please enable SMTC"
+                    : "检测到网易云音乐正在运行，请先开启 SMTC", displayTitle.Text);
+                Assert.Equal(english
+                    ? "Enable \"SMTC\" so NetEase can share track info and lyrics with NotchMuse. It only syncs playback metadata and has no side effects.\nPath: NetEase top-right Settings → System → check \"Enable SMTC\".\nIf lyrics still do not appear, restart both NetEase Cloud Music and NotchMuse."
+                    : "开启「SMTC」后网易云才能向 NotchMuse 同步歌曲与歌词，仅用于同步播放信息，不会对网易云造成任何影响。\n操作路径：打开网易云右上角「设置」→「系统」→ 勾选「开启 SMTC」。\n若勾选后仍未显示歌词，请将网易云音乐与 NotchMuse 一起重启即可。", displayLine.Text);
+                Assert.Equal(System.Windows.Visibility.Visible, lyricsBanner.Visibility);
+                Assert.Equal(displayTitle.Text, lyricsTitle.Text);
+                Assert.Equal(displayLine.Text, lyricsBody.Text);
+
+                applyGuide(false);
+
+                Assert.Equal(System.Windows.Visibility.Collapsed, displayBadge.Visibility);
+                Assert.Equal(System.Windows.Visibility.Collapsed, displayTitle.Visibility);
+                Assert.Equal(System.Windows.Visibility.Visible, displayDot.Visibility);
+                Assert.Equal(System.Windows.Visibility.Collapsed, lyricsBanner.Visibility);
+                Assert.Equal(english
+                    ? "Waiting for a music player · Click any desktop card below to switch modes"
+                    : "等待播放器连接 · 点击下方桌面预览卡即可切换显示模式", displayLine.Text);
+                win.Close();
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+            }
+        });
+        sta.SetApartmentState(ApartmentState.STA);
+        sta.Start();
+        Assert.True(sta.Join(TimeSpan.FromSeconds(10)), "NetEase SMTC alert STA test timed out.");
+        if (failure is not null) throw new Exception("NetEase SMTC alert STA test failed", failure);
+    }
+
     [Theory]
     [InlineData(CapsuleBackgroundPreset.SoftGray, "#3E3E44", 0.82)]
     [InlineData(CapsuleBackgroundPreset.FrostedPaper, "#F8F6F1", 0.88)]

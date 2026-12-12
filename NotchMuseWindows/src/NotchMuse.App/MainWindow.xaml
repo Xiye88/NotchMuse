@@ -319,6 +319,52 @@
                         <!-- Top & Bottom Soft Edge Fade Masks -->
                         <Border VerticalAlignment="Top" Height="68" Background="{DynamicResource TopStageFadeBrush}" IsHitTestVisible="False"/>
                         <Border VerticalAlignment="Bottom" Height="64" Background="{DynamicResource BottomStageFadeBrush}" IsHitTestVisible="False"/>
+
+                        <!-- NetEase SMTC Setup Guide -->
+                        <Border x:Name="LyricsNetEaseSmtcBanner"
+                                Visibility="Collapsed"
+                                VerticalAlignment="Top"
+                                HorizontalAlignment="Center"
+                                MaxWidth="560"
+                                Margin="24,22,24,0"
+                                CornerRadius="12"
+                                Background="#14E5484D"
+                                BorderBrush="#66E5484D"
+                                BorderThickness="1"
+                                Padding="14,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0"
+                                        Width="20" Height="20"
+                                        CornerRadius="10"
+                                        Background="#E5484D"
+                                        VerticalAlignment="Top"
+                                        Margin="0,2,10,0">
+                                    <TextBlock Text="!"
+                                               FontSize="13"
+                                               FontWeight="Bold"
+                                               Foreground="#FFFFFF"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock x:Name="LyricsNetEaseSmtcTitle"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="#D9383E"
+                                               TextWrapping="Wrap"
+                                               Margin="0,0,0,4"/>
+                                    <TextBlock x:Name="LyricsNetEaseSmtcBody"
+                                               FontSize="12"
+                                               LineHeight="18"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Grid>
 
                     <!-- Frosted Floating Bottom Playback Dock -->
@@ -464,22 +510,51 @@
                     <StackPanel MaxWidth="740" HorizontalAlignment="Stretch">
                         <TextBlock x:Name="DisplayHeaderTitle" Text="显示" FontFamily="{StaticResource StudioDisplayFont}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
 
-                        <!-- Compact 42px Live Connection Status Strip -->
-                        <Border Height="42"
+                        <!-- Live Connection Status Strip -->
+                        <Border x:Name="DisplayStatusBorder"
+                                MinHeight="42"
                                 Margin="0,14,0,20"
                                 CornerRadius="10"
                                 Background="{DynamicResource CardBrush}"
                                 BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1"
-                                Padding="14,0">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse x:Name="DisplayStatusDot" Width="8" Height="8" Fill="{DynamicResource StatusIdleBrush}" Margin="0,0,10,0"/>
-                                <TextBlock x:Name="DisplayStatusLine"
-                                           Text="等待播放器连接 · 切换下方桌面模式即时生效"
-                                           FontSize="12.5"
-                                           Foreground="{DynamicResource TextSecondaryBrush}"
-                                           TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
+                                Padding="14,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0" VerticalAlignment="Top" Margin="0,3,10,0">
+                                    <Ellipse x:Name="DisplayStatusDot" Width="8" Height="8" Fill="{DynamicResource StatusIdleBrush}"/>
+                                    <Border x:Name="DisplayStatusAlertBadge"
+                                            Width="18" Height="18"
+                                            CornerRadius="9"
+                                            Background="#E5484D"
+                                            Visibility="Collapsed">
+                                        <TextBlock Text="!"
+                                                   FontSize="12"
+                                                   FontWeight="Bold"
+                                                   Foreground="#FFFFFF"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock x:Name="DisplayStatusTitle"
+                                               Visibility="Collapsed"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="#D9383E"
+                                               TextWrapping="Wrap"
+                                               Margin="0,0,0,3"/>
+                                    <TextBlock x:Name="DisplayStatusLine"
+                                               Text="等待播放器连接 · 切换下方桌面模式即时生效"
+                                               FontSize="12"
+                                               LineHeight="18"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Grid>
                         </Border>
 
                         <!-- Live Desktop Preview Section (Sole Mode Switcher!) -->

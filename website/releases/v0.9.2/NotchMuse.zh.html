@@ -1,0 +1,183 @@
+<!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires updating signatures in appcasts that reference this file! This will involve re-running generate_appcast or sign_update.
+-->
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NotchMuse v0.9.2 更新说明</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0b0b0d;
+      --card: #161618;
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
+      --accent: #ff8a36;
+      --accent-soft: rgba(255, 138, 54, 0.14);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f5f5f7;
+        --card: #ffffff;
+        --border: rgba(0, 0, 0, 0.08);
+        --text: #1d1d1f;
+        --muted: #6e6e73;
+        --accent: #e06d1b;
+        --accent-soft: rgba(224, 109, 27, 0.10);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 22px 28px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro SC", "PingFang SC", sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .lang-radio { position: absolute; opacity: 0; pointer-events: none; }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .title-group h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600;
+    }
+    .lang-switch {
+      display: inline-flex; padding: 2px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border);
+      user-select: none; -webkit-user-select: none;
+    }
+    .lang-switch label {
+      display: inline-block; color: var(--muted); font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    }
+    #lang-zh:checked ~ .wrap label[for="lang-zh"],
+    #lang-en:checked ~ .wrap label[for="lang-en"] { background: var(--accent); color: #ffffff; }
+    #panel-zh, #panel-en { display: none; }
+    #lang-zh:checked ~ .wrap #panel-zh,
+    #lang-en:checked ~ .wrap #panel-en { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px; margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+    ul { margin: 0; padding-left: 18px; }
+    li { margin-bottom: 6px; }
+    .metrics {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px; margin: 10px 0 12px;
+    }
+    .metric {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
+    .metric strong { color: var(--accent); }
+    .qr-box { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .qr-box img {
+      width: 124px; height: 124px; border-radius: 10px;
+      background: #fff; padding: 4px; border: 1px solid var(--border);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <input class="lang-radio" type="radio" name="release-lang" id="lang-en">
+  <input class="lang-radio" type="radio" name="release-lang" id="lang-zh" checked>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>NotchMuse v0.9.2</h1>
+        <span class="badge">Build 112 · macOS 14+ &amp; Windows 11/10</span>
+      </div>
+      <div class="lang-switch" role="tablist" aria-label="Language">
+        <label for="lang-en" id="btn-en">English</label>
+        <label for="lang-zh" id="btn-zh">中文</label>
+      </div>
+    </div>
+
+    <div id="panel-en">
+      <div class="card">
+        <h2>1. Batch 3 Lyrics Precision Upgrade (macOS &amp; Windows)</h2>
+        <div class="metrics">
+          <div class="metric"><span>Batch 3 Net Vocal Recall</span><strong>+391 hits</strong></div>
+          <div class="metric"><span>Batch 1 &amp; 2 Regressions</span><strong>0 (Zero)</strong></div>
+          <div class="metric"><span>Minus One Guards</span><strong>Title + Album</strong></div>
+          <div class="metric"><span>Shared Cross-Platform Core</span><strong>Mac + Windows</strong></div>
+        </div>
+        <ul>
+          <li><strong>Trailing artist-credit normalization</strong>: Strips redundant trailing artist suffixes when they match the track artist field, recovering 391 vocal hits with zero timing regressions.</li>
+          <li><strong>Expanded guards &amp; timeline safety</strong>: Extends explicit <em>Minus One</em> guards across titles and albums and prefers corroborated clean timelines over broken timestamps.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>2. Windows Playback, Lyrics &amp; Domestic Player Overhaul</h2>
+        <ul>
+          <li><strong>Reading-order multi-line sweep</strong>: Wrapped multi-line lyrics now sweep cleanly line-by-line in reading order instead of highlighting both lines simultaneously.</li>
+          <li><strong>NetEase Cloud Music &amp; SMTC guidance</strong>: Adds 3-endpoint NetEase search fallback, unknown-duration matching &amp; read-only seek lock protection, plus a prominent in-app SMTC setup guide on both Lyrics and Display pages.</li>
+          <li><strong>Soda Music fallbacks &amp; 30s diagnostics</strong>: Supports static plain-lyrics fallback, read-only taskbar live-lyric capture (filtering Chromium host labels), and 30-second event recording in Settings.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Community &amp; Feedback</h2>
+        <div class="qr-box">
+          <img src="https://notchmuse.com/assets/qq-group-qr.png" alt="NotchMuse QQ User Group 1137981671 QR Code">
+          <div style="flex:1; min-width:220px;">
+            <p style="margin:0 0 8px;">Scan to join <strong>QQ User Group 1137981671</strong> (<a href="https://qm.qq.com/q/J6W0oSPtu0">Join directly</a>) for feedback and release updates.</p>
+            <p style="margin:0 0 6px;">Feedback &amp; collaboration: <a href="mailto:support@notchmuse.com">support@notchmuse.com</a></p>
+            <p style="margin:0;">Issues &amp; releases: <a href="https://github.com/Xiye88/NotchMuse">github.com/Xiye88/NotchMuse</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-zh">
+      <div class="card">
+        <h2>1. 双端歌词精准度 Batch 3 同步升级（Mac &amp; Windows）</h2>
+        <div class="metrics">
+          <div class="metric"><span>Batch 3 人声净增</span><strong>+391 组</strong></div>
+          <div class="metric"><span>Batch 1/2 历史回退</span><strong>0（零回退）</strong></div>
+          <div class="metric"><span>Minus One 伴奏守卫</span><strong>曲名 + 专辑</strong></div>
+          <div class="metric"><span>双端核心规则同步</span><strong>Mac + Windows</strong></div>
+        </div>
+        <ul>
+          <li><strong>艺人尾缀清洗追回召回</strong>：当歌名末尾带有与独立艺人字段相同的冗余署名时自动剥离后匹配，净增 391 组命中且零时轴降级。</li>
+          <li><strong>守卫与时轴保护增强</strong>：将 <code>Minus One</code> 显式伴奏拦截规则覆盖至专辑字段，并在同录音候选中自动选用干净的多源共识时轴。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>2. Windows 端多行扫词、网易云与汽水音乐全面优化</h2>
+        <ul>
+          <li><strong>修复多行扫词同时高亮</strong>：自动折行的长歌词按阅读顺序逐行推进扫光，并与 macOS 对齐 9 项核心选词、解析与容差规则。</li>
+          <li><strong>网易云搜词回退与 SMTC 醒目引导</strong>：新增三端点顺序回退搜索、支持受控无时长匹配与防假跳锁，未检测到 SMTC 时在「歌词」「显示」双页弹出醒目引导。</li>
+          <li><strong>汽水音乐兜底与 30 秒诊断</strong>：支持纯文本全词静态展示与任务栏只读实时单句兜底，内置 30 秒诊断事件录制。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>社区交流与反馈</h2>
+        <div class="qr-box">
+          <img src="https://notchmuse.com/assets/qq-group-qr.png" alt="NotchMuse QQ 用户交流群 1137981671 二维码">
+          <div style="flex:1; min-width:220px;">
+            <p style="margin:0 0 8px;">扫码加入 <strong>QQ 用户交流群 1137981671</strong>（<a href="https://qm.qq.com/q/J6W0oSPtu0">点击直达加群</a>），直接交流反馈与获取新版本动态。</p>
+            <p style="margin:0 0 6px;">反馈与商务合作：<a href="mailto:support@notchmuse.com">support@notchmuse.com</a></p>
+            <p style="margin:0;">GitHub 仓库：<a href="https://github.com/Xiye88/NotchMuse">github.com/Xiye88/NotchMuse</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

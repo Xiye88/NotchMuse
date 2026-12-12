@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.2 — macOS Build 112 / Windows 0.9.2
+
+**Released 2026-12-12; Batch 3 (+391) cross-platform lyrics precision upgrade, Windows NetEase & Soda Music compatibility overhaul, and built-in SMTC onboarding & diagnostics.**
+
+- Cross-platform lyrics precision (macOS & Windows): recovered **+391** vocal hits on the 4,000-track Batch 3 benchmark via trailing artist-credit trimming without regressions on Batch 1 or Batch 2, expanded explicit `Minus One` title/album instrumental guards (`127 → 118` flagged items), and added corroborated clean-timeline fallback.
+- Windows lyrics & player compatibility: aligned 9 core matcher/sanitizer/parser/ranking rules with macOS (verified via cross-platform differential tests), fixed multi-line reading-order sweep highlighting, added controlled unknown-duration matching and zero-duration slider lock, added NetEase multi-endpoint search fallback (`search/get` → `cloudsearch/pc` → `search/get/web`), added NetEase SMTC setup guide across Display & Lyrics stages, and added Soda Music plain-lyrics & UIA live-lyric fallback (filtering `Chrome Legacy Window` host labels).
+- Windows diagnostics: added 30-second event recording and one-click diagnostic copy under Settings.
+- [Bilingual release notes](docs/releases/v0.9.2/RELEASE_NOTES.en.md).
+
 ## 0.9.1 — macOS Build 111 / Windows 0.9.1
 
 **Released 2026-12-05; Batch 2 4,000-track guard & timeline fixes, slimmed Windows Setup/Portable `.zip`, global CDN, and opt-out crash reporting.**

@@ -19,11 +19,16 @@
   <a href="mailto:support@notchmuse.com"><img src="docs/assets/readme/button-contact.svg" alt="Feedback &amp; Collab" width="180" height="42"></a>
 </p>
 
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#whats-new-v091">What's New</a> · <a href="#macos-showcase">macOS Showcase</a> · <a href="#windows-showcase">Windows Showcase</a> · <a href="#39-supported-players">39+ Players</a> · <a href="#quick-start">Quick Start</a> · <a href="#community--support">Community &amp; Support</a> · <a href="#contact">Contact</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#whats-new-v092">What's New</a> · <a href="#macos-showcase">macOS Showcase</a> · <a href="#windows-showcase">Windows Showcase</a> · <a href="#39-supported-players">39+ Players</a> · <a href="#quick-start">Quick Start</a> · <a href="#community--support">Community &amp; Support</a> · <a href="#contact">Contact</a></p>
 
-<a name="whats-new-v091"></a>
+<a name="whats-new-v092"></a>
 
-## What's New · v0.9.1
+## What's New · v0.9.2
+
+- **+391 Lyrics Recall Upgrade & Expanded Guards (macOS + Windows).** Synced Batch 3 precision improvements across both platforms: trailing artist-credit normalization recovered **391** vocal hits with zero regressions on Batch 1/2, paired with explicit `Minus One` title/album guards and corroborated clean-timeline fallback.
+- **Windows Playback & Lyrics Parity Overhaul.** Aligned 9 core matcher/parser/ranking rules with macOS, fixed multi-line reading-order sweep highlighting, added controlled unknown-duration matching & lock-on-readonly-slider protection, added NetEase multi-endpoint search fallback, built-in NetEase SMTC setup guidance, Soda Music plain/taskbar fallback, and 30s diagnostics recording.
+
+### Highlights from v0.9.1
 
 - **Zero guard false positives across 2,549 checks (Batch 1 + Batch 2).** Blocked `Instrumental with Background Vocals` vocal-lyric false positives on both platforms while preserving 100% of Batch 1's **90.72% (15,423/17,000)** match baseline and fixing reversed-timeline sources.
 - **Slimmed Windows Installer & Portable `.zip`.** Removed WinForms runtime dependencies via native Win32 interop (~11 MB smaller) and now ships both `NotchMuse-Windows-Setup.exe` and `NotchMuse-Windows-win-x64-portable.zip`.

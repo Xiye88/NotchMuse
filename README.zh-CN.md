@@ -19,11 +19,16 @@
   <a href="mailto:support@notchmuse.com"><img src="docs/assets/readme/button-contact.svg" alt="反馈与合作" width="180" height="42"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="#whats-new-v091">版本亮点</a> · <a href="#macos-showcase">macOS 演示</a> · <a href="#windows-showcase">Windows 演示</a> · <a href="#39-supported-players">39+ 款播放器</a> · <a href="#quick-start">快速上手</a> · <a href="#community--support">社区与支持</a> · <a href="#contact">联系方式</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="#whats-new-v092">版本亮点</a> · <a href="#macos-showcase">macOS 演示</a> · <a href="#windows-showcase">Windows 演示</a> · <a href="#39-supported-players">39+ 款播放器</a> · <a href="#quick-start">快速上手</a> · <a href="#community--support">社区与支持</a> · <a href="#contact">联系方式</a></p>
 
-<a name="whats-new-v091"></a>
+<a name="whats-new-v092"></a>
 
-## v0.9.1 版本亮点
+## v0.9.2 版本亮点
+
+- **+391 首歌词召回提升与伴奏守卫扩展（macOS + Windows 双端同步）。** 合入 Batch 3 艺人尾缀清洗优化，在 Batch 1/2 零回退前提下新增 **391 组**人声命中，并补齐显式 `Minus One` 曲名/专辑拦截及多源时轴回退。
+- **Windows 端歌词精准度与国产播放器体验重构。** 与 macOS 对齐 9 项核心选词/解析/清洗规则，修复多行歌词扫词同步错乱、支持无时长受控匹配与零时长进度条防假跳保护，新增网易云多端点搜索回退与「开启 SMTC」醒目引导、汽水音乐纯文本与任务栏实时歌词兜底，以及内置 30 秒诊断录制。
+
+### v0.9.1 更新回顾
 
 - **4,000 首极端曲库守卫零误配（Batch 1+2 合计 `0/2,549`）。** 双端同步拦截含和声伴奏版（`Instrumental with Background Vocals`），修复 CV/客演检索署名与倒退时轴源，Batch 1 保持 **90.72% (`15,423/17,000`)** 零回退。
 - **Windows 安装包瘦身 + 双形态分发。** 移除 WinForms 依赖改用原生 Win32 调用，体积缩小约 11 MB，现同步提供标准安装版 `NotchMuse-Windows-Setup.exe` 与免安装 `NotchMuse-Windows-win-x64-portable.zip`。

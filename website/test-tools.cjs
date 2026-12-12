@@ -20,7 +20,7 @@ const pages = slugs.flatMap(slug => ['', '/zh'].map(prefix => ({
 const analyticsProps = new Set([
   'tool_pillar', 'tool_name', 'lang', 'device_type', 'referrer_host', 'format', 'template',
   'aspect_ratio', 'target_tool', 'placement', 'platform', 'action', 'error_code',
-  'result_count', 'line_count', 'bilingual'
+  'result_count', 'line_count', 'bilingual', 'has_results', 'has_synced', 'feedback_type'
 ]);
 const requiredEvents = [
   'tool_view', 'tool_start', 'tool_success', 'tool_error', 'tool_copy',

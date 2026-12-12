@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="/guides.css?v=5">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
   <link rel="stylesheet" href="/tools/tools-common.css">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=1">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -148,6 +149,7 @@
           <p class="tool-status" id="lyrics-status" role="status">Pick a song above or enter your own search.</p>
           <div class="tool-skeleton" id="lyrics-loading" aria-hidden="true" hidden><span></span><span></span><span></span></div>
           <ul id="lyrics-results" class="track-results" aria-label="Matching versions" hidden></ul>
+          <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
         </section>
 
         <section class="tool-panel tool-console" aria-labelledby="console-title">
@@ -260,6 +262,7 @@
   <script src="/analytics.js?v=2" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/tools/tools-common.js" defer></script>
+  <script src="/tools/feedback-widget.js?v=1" defer></script>
   <script src="/lyrics-downloader/lyrics-downloader.js" defer></script>
 </body>
 </html>

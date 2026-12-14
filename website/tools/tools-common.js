@@ -6,30 +6,40 @@
   const supportEmail = 'support@notchmuse.com';
   const handoffKey = 'notchmuse.tool_handoff.v1';
   const handoffTTL = 15 * 60 * 1000;
-  const tools = ['lyrics_downloader', 'lyrics_card_generator', 'lyrics_translator', 'song_finder_by_lyrics'];
+  const tools = [
+    'lyrics_downloader', 'lyrics_card_generator', 'lyrics_translator', 'song_finder_by_lyrics',
+    'lrc_tools', 'lrc_to_srt', 'srt_to_lrc', 'lyrics_to_pdf'
+  ];
   const pillars = ['lyrics_lab', 'music_discovery', 'music_creation'];
-  const destinations = [...tools, 'lrc_tools'];
+  const destinations = [...tools];
   const events = new Set([
     'tool_view', 'tool_start', 'tool_success', 'tool_no_results', 'tool_error', 'tool_copy', 'tool_export',
     'tool_handoff', 'tool_app_download_click', 'tool_feedback_open', 'tool_feedback_submit'
   ]);
   const enums = {
-    format: ['lrc', 'txt', 'srt', 'png'],
+    format: ['lrc', 'txt', 'srt', 'png', 'pdf'],
     template: ['vinyl-dark', 'warm-alabaster', 'misty-sage', 'midnight-glass', 'editorial-cream', 'sunset-vinyl'],
     aspect_ratio: ['1:1', '4:5', '9:16', '16:9'],
     target_tool: destinations,
-    placement: ['nav', 'lyrics-downloader-banner', 'lyrics-card-generator-banner', 'lyrics-translator-banner', 'song-finder-banner', 'floating', 'results_inline'],
+    placement: [
+      'nav', 'lyrics-downloader-banner', 'lyrics-card-generator-banner', 'lyrics-translator-banner', 'song-finder-banner',
+      'lrc-tools-banner', 'lrc-to-srt-banner', 'srt-to-lrc-banner', 'lyrics-to-pdf-banner',
+      'floating', 'results_inline'
+    ],
     platform: ['mac', 'windows'],
-    action: ['search', 'translate', 'find_song', 'cover_search', 'cover_load', 'edit', 'export', 'copy', 'handoff'],
+    action: [
+      'search', 'translate', 'find_song', 'cover_search', 'cover_load', 'edit', 'export', 'copy', 'handoff',
+      'convert_lrc_to_srt', 'convert_srt_to_lrc', 'shift_lrc', 'strip_timestamps', 'generate_pdf'
+    ],
     feedback_type: ['feature_request', 'missing_lyrics', 'wrong_lyrics_match', 'download_format', 'download_failed', 'view_only', 'positive'],
     error_code: [
       'invalid_query', 'rate_limited', 'upstream_unavailable', 'forbidden_host', 'invalid_image',
       'image_too_large', 'invalid_input', 'input_too_large', 'budget_exceeded', 'daily_limit_reached',
       'llm_not_configured', 'llm_unavailable', 'invalid_llm_response', 'network', 'clipboard', 'no_results', 'export_failed', 'storage',
-      'invalid_feedback', 'forbidden_origin', 'feedback_unavailable'
+      'invalid_feedback', 'forbidden_origin', 'feedback_unavailable', 'invalid_lrc', 'invalid_srt', 'empty_input', 'pdf_failed'
     ]
   };
-  const counts = { result_count: 20, line_count: 120 };
+  const counts = { result_count: 20, line_count: 2000 };
   const pending = [];
   let referrerHost = '';
   try { referrerHost = new URL(document.referrer).hostname; } catch {}

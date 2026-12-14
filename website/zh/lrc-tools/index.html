@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=16">
   <link rel="stylesheet" href="/guides.css?v=4">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=1">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -58,7 +59,7 @@
           data-api="https://in.pvuv.ai"></script>
   <script defer src="/posthog-init.js?v=2"></script>
 </head>
-<body class="guide-page" data-private-tool>
+<body class="guide-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lrc_tools">
   <a class="skip-link" href="#tool-workspace">跳到工具区</a>
   <header class="site-header wrap">
     <a class="brand" href="/zh/" aria-label="NotchMuse 首页"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
@@ -219,10 +220,10 @@
       </section>
 
       <div class="lyrics-funnel">
-        <p><strong>想在听歌时直接在桌面实时看同步歌词？</strong> NotchMuse 支持 36+ 款播放器，可在 MacBook 刘海旁、顶部菜单栏或桌面悬浮层实时滚动歌词。</p>
+        <p><strong>想在听歌时直接在桌面实时看同步歌词？</strong> NotchMuse 支持 39+ 款播放器，可在 MacBook 刘海旁、顶部菜单栏或桌面悬浮层实时滚动歌词。</p>
         <div class="actions">
-          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">下载 Mac 版 ↗</a>
-          <a class="button button-small button-quiet" href="/zh/windows/">查看 Windows 预览 →</a>
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-tools-banner" data-platform="mac">下载 Mac 版 ↗</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="lrc-tools-banner" data-platform="windows">下载 Windows 版 ↗</a>
         </div>
       </div>
     </section>
@@ -246,8 +247,11 @@
           <details><summary>同行包含多个时间戳（如副歌复用）能正常转 SRT 吗？</summary><p>可以。转换器会自动拆分如 <code>[00:32.00][01:48.50]歌词</code> 的复合时间标签，并按播放顺序生成连续编号的 SRT 字幕。</p></details>
         </section>
         <section class="guide-section" aria-labelledby="related-tools">
-          <h2 id="related-tools">相关工具</h2>
+          <h2 id="related-tools">专项 LRC 与歌词工具</h2>
           <div class="guide-card-grid">
+            <a class="guide-card" href="/zh/lrc-to-srt/"><h3>LRC 转 SRT 转换器<span aria-hidden="true">→</span></h3><p>独立字幕转换工具，支持末行时长与多时间轴排序。</p></a>
+            <a class="guide-card" href="/zh/srt-to-lrc/"><h3>SRT 转 LRC 转换器<span aria-hidden="true">→</span></h3><p>将 SRT 字幕转为同步歌词，支持精度与元数据头配置。</p></a>
+            <a class="guide-card" href="/zh/lyrics-to-pdf/"><h3>歌词转 PDF<span aria-hidden="true">→</span></h3><p>将歌词排版为可打印 A4 / Letter PDF，支持中文与自动分页。</p></a>
             <a class="guide-card" href="/zh/lyrics-downloader/"><h3>歌词下载器<span aria-hidden="true">→</span></h3><p>搜索歌词版本，导出 LRC、TXT 或 SRT。</p></a>
             <a class="guide-card" href="/zh/lyrics-translator/"><h3>歌词翻译器<span aria-hidden="true">→</span></h3><p>翻译歌词并导出带时间戳的双语 LRC。</p></a>
             <a class="guide-card" href="/zh/song-finder-by-lyrics/"><h3>歌词找歌<span aria-hidden="true">→</span></h3><p>凭记住的几句歌词找歌。</p></a>
@@ -286,6 +290,7 @@
   <script src="/analytics.js?v=1" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/tools/tools-common.js" defer></script>
-  <script src="/lrc-tools/lrc-tools.js?v=3" defer></script>
+  <script src="/tools/feedback-widget.js?v=1" defer></script>
+  <script src="/lrc-tools/lrc-tools.js?v=4" defer></script>
 </body>
 </html>

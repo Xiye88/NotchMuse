@@ -247,6 +247,8 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     ux?.play('landed', event);
     ux?.toast(msg.downloaded);
+    var extMatch = filename.match(/\.(srt|lrc|txt)$/i);
+    if (extMatch) window.NotchMuseTools?.track?.('tool_export', { format: extMatch[1].toLowerCase() });
   }
 
   async function copyText(text, event) {
@@ -256,6 +258,7 @@
       await navigator.clipboard.writeText(text);
       ux?.play('landed', event);
       ux?.toast(msg.copied);
+      window.NotchMuseTools?.track?.('tool_copy');
     } catch {
       ux?.toast(msg.copyFail);
     }

@@ -46,7 +46,8 @@ LRCLIB = "https://lrclib.net/api"
 ITUNES = "https://itunes.apple.com/search"
 ARTWORK_HOST = re.compile(r"is[1-5]-ssl\.mzstatic\.com")
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
-TOOL_ASSET_PATHS = ("/tools/", "/lrc-tools/", "/lyrics-downloader/", "/lyrics-card-generator/",
+TOOL_ASSET_PATHS = ("/tools/", "/lrc-tools/", "/lrc-to-srt/", "/srt-to-lrc/", "/lyrics-to-pdf/",
+                    "/lyrics-downloader/", "/lyrics-card-generator/",
                     "/lyrics-translator/", "/song-finder-by-lyrics/")
 TOOL_ASSET_PREFIXES = TOOL_ASSET_PATHS + tuple("/zh" + path for path in TOOL_ASSET_PATHS)
 DOWNLOAD_VERSION = r"v[0-9]+\.[0-9]+\.[0-9]+"

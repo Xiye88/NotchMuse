@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=16">
   <link rel="stylesheet" href="/guides.css?v=4">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=1">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -58,7 +59,7 @@
           data-api="https://in.pvuv.ai"></script>
   <script defer src="/posthog-init.js?v=2"></script>
 </head>
-<body class="guide-page" data-private-tool>
+<body class="guide-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lrc_tools">
   <a class="skip-link" href="#tool-workspace">Skip to tool</a>
   <header class="site-header wrap">
     <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
@@ -223,8 +224,8 @@
       <div class="lyrics-funnel">
         <p><strong>Want live synced lyrics on your desktop while you listen?</strong> NotchMuse displays real-time lyrics around the MacBook notch, in the menu bar, or as a click-through floating overlay across 39+ players.</p>
         <div class="actions">
-          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">Download for Mac ↗</a>
-          <a class="button button-small button-quiet" href="/windows/">NotchMuse for Windows →</a>
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-tools-banner" data-platform="mac">Download for Mac ↗</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="lrc-tools-banner" data-platform="windows">Download for Windows ↗</a>
         </div>
       </div>
     </section>
@@ -249,8 +250,11 @@
           <details><summary>Does LRC to SRT support multiple timestamps on one line?</summary><p>Yes. Repeated chorus lines such as <code>[00:32.00][01:48.50]Line text</code> are expanded and sorted in timeline order before generating numbered SRT cues. If lyrics still do not line up in a player, see <a href="/guides/spotify-lyrics-not-syncing/">Spotify lyrics timing checks</a>.</p></details>
         </section>
         <section class="guide-section" aria-labelledby="related-tools">
-          <h2 id="related-tools">Related tools</h2>
+          <h2 id="related-tools">Dedicated LRC &amp; lyrics tools</h2>
           <div class="guide-card-grid">
+            <a class="guide-card" href="/lrc-to-srt/"><h3>LRC to SRT Converter<span aria-hidden="true">→</span></h3><p>Dedicated converter with end-time controls and multi-timestamp sorting.</p></a>
+            <a class="guide-card" href="/srt-to-lrc/"><h3>SRT to LRC Converter<span aria-hidden="true">→</span></h3><p>Turn SubRip subtitles into synced LRC with precision and metadata options.</p></a>
+            <a class="guide-card" href="/lyrics-to-pdf/"><h3>Lyrics to PDF<span aria-hidden="true">→</span></h3><p>Format lyrics into clean printable A4 or US Letter PDF sheets.</p></a>
             <a class="guide-card" href="/lyrics-downloader/"><h3>Lyrics Downloader<span aria-hidden="true">→</span></h3><p>Find a lyric version and export LRC, TXT, or SRT.</p></a>
             <a class="guide-card" href="/lyrics-translator/"><h3>Lyrics Translator<span aria-hidden="true">→</span></h3><p>Translate lyrics and export a timed bilingual LRC.</p></a>
             <a class="guide-card" href="/song-finder-by-lyrics/"><h3>Song Finder by Lyrics<span aria-hidden="true">→</span></h3><p>Identify a song from a few words you remember.</p></a>
@@ -289,6 +293,7 @@
   <script src="/analytics.js?v=2" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/tools/tools-common.js" defer></script>
-  <script src="/lrc-tools/lrc-tools.js?v=3" defer></script>
+  <script src="/tools/feedback-widget.js?v=1" defer></script>
+  <script src="/lrc-tools/lrc-tools.js?v=4" defer></script>
 </body>
 </html>

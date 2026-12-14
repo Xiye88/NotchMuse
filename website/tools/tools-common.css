@@ -216,3 +216,10 @@
   .tool-translator .tool-studio-form textarea { height: 94px; }
   .tool-translator [data-translation-sample] { padding-inline: 8px; }
 }
+
+/* Lyrics to PDF multi-page preview */
+.pdf-preview { display: grid; gap: 16px; margin-top: 12px; max-height: 540px; overflow-y: auto; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #090e17; }
+.pdf-preview:empty { display: none; }
+.pdf-page { margin: 0; display: grid; gap: 6px; justify-items: center; }
+.pdf-page canvas { display: block; width: 100%; max-width: 520px; height: auto; border-radius: 4px; box-shadow: 0 10px 28px rgba(0, 0, 0, .45); background: #fff; }
+.pdf-page-label { color: var(--muted); font-size: .78rem; }

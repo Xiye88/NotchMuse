@@ -205,6 +205,13 @@
         if (activeTrack === track) return;
         tools.playSound('step', event);
         choose(track, button);
+        const rect = trackPanel.getBoundingClientRect();
+        if (rect.top < 0 || rect.top > window.innerHeight * 0.72) {
+          trackPanel.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'nearest'
+          });
+        }
       });
       item.append(button);
       return item;
@@ -212,9 +219,9 @@
     results.replaceChildren(...rows);
     results.hidden = !tracks.length;
     if (!tracks.length) return;
-    const preferred = tracks.findIndex(track => track.hasSynced && track.artworkUrl && !track.instrumental);
-    const firstTimed = tracks.findIndex(track => track.hasSynced);
-    const best = preferred >= 0 ? preferred : Math.max(0, firstTimed);
+    const firstSynced = tracks.findIndex(track => track.hasSynced && !track.instrumental);
+    const firstPlayable = tracks.findIndex(track => (track.hasPlain || track.hasSynced) && !track.instrumental);
+    const best = firstSynced >= 0 ? firstSynced : firstPlayable >= 0 ? firstPlayable : 0;
     choose(tracks[best], rows[best].firstElementChild);
   }
 
@@ -226,6 +233,7 @@
     status.textContent = messages.searching;
     loading.hidden = false;
     results.hidden = true;
+    form.querySelector('button[type="submit"]')?.setAttribute('aria-busy', 'true');
     thumbnailObserver.disconnect();
     results.replaceChildren();
     activeTrack = undefined;
@@ -259,8 +267,12 @@
       status.textContent = error.message === 'rate_limited' ? messages.limited
         : error.message === 'invalid_query' ? messages.invalid : messages.error;
       tools.track('tool_error', { action: 'search', error_code: error.message });
+      window.NotchMuseFeedback?.showInline?.({ searchState: 'no_results' });
     } finally {
-      if (current === controller) loading.hidden = true;
+      if (current === controller) {
+        loading.hidden = true;
+        form.querySelector('button[type="submit"]')?.setAttribute('aria-busy', 'false');
+      }
     }
   }
 
@@ -269,7 +281,11 @@
     const q = query.value.trim();
     const filter = artist.value.trim();
     if (q) search(filter ? { q, artist: filter } : { q }, event);
-    else status.textContent = messages.invalid;
+    else if (filter) search({ q: filter }, event);
+    else {
+      status.textContent = messages.invalid;
+      query.focus();
+    }
   });
 
   for (const button of document.querySelectorAll('[data-song]')) {
@@ -283,7 +299,7 @@
   for (const tab of tabs) {
     tab.addEventListener('click', event => {
       tools.playSound('tick', event);
-      showRaw = tab.dataset.format !== 'lrc';
+      showRaw = tab.dataset.format === 'srt';
       setFormat(tab.dataset.format);
     });
   }
@@ -364,6 +380,20 @@
       }).finally(() => {
         if (current === controller) loading.hidden = true;
       });
+    }
+  }
+
+  if (!incoming) {
+    const params = new URLSearchParams(window.location.search);
+    const q = (params.get('q') || '').trim().slice(0, 200);
+    const track = (params.get('track') || '').trim().slice(0, 200);
+    const artistName = (params.get('artist') || '').trim().slice(0, 200);
+    if (q || track || artistName) {
+      query.value = q || track;
+      artist.value = artistName;
+      search(q ? { q, ...(artistName ? { artist: artistName } : {}) }
+        : track ? { track, ...(artistName ? { artist: artistName } : {}) }
+        : { q: artistName });
     }
   }
 })();

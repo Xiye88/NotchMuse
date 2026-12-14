@@ -1,5 +1,6 @@
+from collections import OrderedDict
 import unittest
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 
 import site_server
 
@@ -60,11 +61,11 @@ class LyricsSearchTests(unittest.TestCase):
 
         results = site_server.lyrics_search(QUERY, "", "")
 
-        self.assertEqual([row["id"] for row in results], [2, 3, 1, 5, 4])
+        self.assertEqual([row["id"] for row in results], [2, 1, 5, 4, 3])
         self.assertTrue(results[0]["hasSynced"])
         self.assertFalse(results[0]["instrumental"])
         self.assertEqual(results[0]["artworkUrl"], ARTWORK)
-        self.assertEqual(results[3]["artworkUrl"], ARTWORK)
+        self.assertEqual(results[2]["artworkUrl"], ARTWORK)
         self.assertEqual(music.call_args_list, [call(QUERY), call(QUERY, country="tw")])
         self.assertCountEqual(
             lyrics.call_args_list,
@@ -119,6 +120,52 @@ class LyricsSearchTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in results], [2, 3])
         lyrics.assert_called_once_with(q="Yellow Coldplay")
         music.assert_called_once_with("Yellow Coldplay")
+
+    @patch.object(site_server, "music_search", return_value=[])
+    @patch.object(site_server, "lrclib_search")
+    def test_instrumental_title_demoted_unless_requested(self, lyrics, music):
+        for title, artist in (("夜に駆ける", "YOASOBI"), ("Yellow", "Coldplay")):
+            lyrics.return_value = [
+                lyric_row(1, f"{title}(inst)", artist, synced=True),
+                lyric_row(2, title, artist),
+            ]
+            for artist_filter in ("", artist):
+                for query, expected in ((title, [2, 1]), (f"{title} inst", [1, 2])):
+                    with self.subTest(query=query, artist=artist_filter):
+                        results = site_server.lyrics_search(query, "", artist_filter)
+                        self.assertEqual([row["id"] for row in results], expected)
+
+    def test_lyric_result_matches_cover_for_parenthetical_artist_alias(self):
+        row = lyric_row(1, TITLE, "孫燕姿 (Yanzi Sun)")
+        cover = music_row(TITLE, "孫燕姿", ARTWORK)
+        cover["appleMusicUrl"] = "https://music.apple.com/us/song/123"
+
+        result = site_server.lyric_result(row, [cover])
+
+        self.assertEqual(result["artworkUrl"], ARTWORK)
+        self.assertEqual(result["appleMusicUrl"], cover["appleMusicUrl"])
+
+        exact = {**cover, "artistName": row["artistName"], "artworkUrl": "exact"}
+        result = site_server.lyric_result(row, [cover, exact])
+        self.assertEqual(result["artworkUrl"], exact["artworkUrl"])
+
+    @patch.object(site_server, "_cache", new_callable=OrderedDict)
+    @patch.object(site_server.time, "monotonic")
+    def test_cached_uses_short_ttl_for_empty_results(self, clock, cache):
+        for value, ttl in (([], 30), ([1], 600)):
+            with self.subTest(value=value):
+                loader = Mock(side_effect=[value, [2]])
+                key = ("lyrics-search", ttl)
+                clock.return_value = 1000
+                self.assertEqual(site_server.cached(key, 600, loader, empty_ttl=30), value)
+
+                clock.return_value = 1000 + ttl - 1
+                self.assertEqual(site_server.cached(key, 600, loader, empty_ttl=30), value)
+                loader.assert_called_once_with()
+
+                clock.return_value = 1000 + ttl
+                self.assertEqual(site_server.cached(key, 600, loader, empty_ttl=30), [2])
+                self.assertEqual(loader.call_count, 2)
 
     @patch.object(site_server, "music_search")
     @patch.object(site_server, "lrclib_search")

@@ -96,18 +96,19 @@ def rate_allowed(ip):
         return True
 
 
-def cached(key, ttl, load):
+def cached(key, ttl, loader, empty_ttl=None):
     with _cache_lock:
         entry = _cache.pop(key, None)
         if entry and entry[0] > time.monotonic():
             _cache[key] = entry
             return entry[1]
-    value = load()
+    value = loader()
+    expires_in = empty_ttl if empty_ttl is not None and not value else ttl
     with _cache_lock:
         now = time.monotonic()
         for expired in [name for name, (expires, _) in _cache.items() if expires <= now]:
             del _cache[expired]
-        _cache[key] = (now + ttl, value)
+        _cache[key] = (now + expires_in, value)
         _cache.move_to_end(key)
         while len(_cache) > 200:
             _cache.popitem(last=False)
@@ -216,11 +217,20 @@ def lyric_result(row, artwork=()):
     title, artist, album = (
         row.get(key) or "" for key in ("trackName", "artistName", "albumName")
     )
-    matches = [
+    title_key, artist_key = normalized(title), normalized(artist)
+    title_matches = [
         candidate for candidate in artwork
-        if normalized(candidate["trackName"]) == normalized(title)
-        and normalized(candidate["artistName"]) == normalized(artist)
+        if normalized(candidate["trackName"]) == title_key
     ]
+    matches = [
+        candidate for candidate in title_matches
+        if normalized(candidate["artistName"]) == artist_key
+    ]
+    if not matches and artist_key:
+        for candidate in title_matches:
+            candidate_artist = normalized(candidate["artistName"])
+            if candidate_artist and (candidate_artist in artist_key or artist_key in candidate_artist):
+                matches.append(candidate)
     exact_album = next(
         (
             candidate for candidate in matches
@@ -245,6 +255,10 @@ def lyric_result(row, artwork=()):
 
 
 CJK_QUERY_RE = re.compile(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]")
+INSTRUMENTAL_TITLE_RE = re.compile(
+    r"(?:\binst(?:rumental)?\b|\boff[\s_-]*vocal\b|\bkaraoke\b|伴奏|カラオケ|纯音乐|純音樂)",
+    re.IGNORECASE,
+)
 
 
 def _optional_search(search, *args, **kwargs):
@@ -263,6 +277,13 @@ def lyrics_search(q, track, artist):
     best_query = " ".join(
         part for part in (q or track, "" if includes_artist else artist) if part
     )
+    wants_instrumental = bool(INSTRUMENTAL_TITLE_RE.search(best_query))
+
+    def is_instrumental(row):
+        return bool(row.get("instrumental")) or bool(
+            INSTRUMENTAL_TITLE_RE.search(row.get("trackName") or "")
+        )
+
     params = {"q": best_query} if q else {"track_name": track}
     if artist and not q:
         params["artist_name"] = artist
@@ -277,6 +298,8 @@ def lyrics_search(q, track, artist):
             artwork = []
 
     if not CJK_QUERY_RE.search(best_query):
+        if not wants_instrumental:
+            rows = sorted(rows, key=is_instrumental)
         if not artist:
             return [lyric_result(row, artwork) for row in rows[:20]]
         wanted_rows = [
@@ -346,9 +369,9 @@ def lyrics_search(q, track, artist):
             or any(parts <= words for parts in alias_words)
         )
         return (
+            not wants_instrumental and is_instrumental(row),
             not matches,
             not bool(row.get("syncedLyrics")),
-            bool(row.get("instrumental")),
         )
 
     # Python's stable sort preserves upstream order for ties.
@@ -878,7 +901,9 @@ class SiteHandler(SimpleHTTPRequestHandler):
                 if not (q or track):
                     return self._tool_error(400, "invalid_query")
                 key = ("lyrics-search", q.casefold(), track.casefold(), artist.casefold())
-                results = cached(key, 600, lambda: lyrics_search(q, track, artist))
+                results = cached(
+                    key, 600, lambda: lyrics_search(q, track, artist), empty_ttl=30
+                )
                 return self._send_json(200, {"ok": True, "source": "LRCLIB + iTunes", "results": results})
             if path == TOOLS_PREFIX + "lyrics-get":
                 track_id = params.get("id", [""])[0]

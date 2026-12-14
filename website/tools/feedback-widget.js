@@ -51,9 +51,18 @@
     more: ['More…', '其他反馈…'],
     category: ['Feedback type', '反馈类型'],
     message: ['Your feedback (optional)', '你的建议（选填）'],
+    email: ['Email for updates (optional)', '通知邮箱（选填）'],
+    emailHint: [
+      'If we fix this issue or add these lyrics, we’ll email you. No marketing emails, ever.',
+      '如果我们修复了这个问题或补充了这首歌的歌词，会通过邮件通知你。平时绝不发送任何营销邮件。'
+    ],
+    invalidEmail: [
+      'Please enter a valid email address, or leave it blank.',
+      '邮箱格式似乎不正确，请检查后再提交。'
+    ],
     privacy: [
-      'No login or email needed. Includes page URL, tool name, language, and timestamp only — please do not paste full lyrics or personal info.',
-      '无需登录或邮箱，仅附带当前页面、工具名、语言与提交时间，请勿粘贴完整歌词或个人信息。'
+      'No login required. Includes page URL, tool name, language, and timestamp only — please do not paste full lyrics.',
+      '无需登录；仅附带当前页面、工具名、语言与提交时间，请勿粘贴完整歌词。'
     ],
     close: ['Close', '关闭'],
     submit: ['Send feedback', '发送反馈'],
@@ -231,6 +240,7 @@
     const form = element('form', 'nm-feedback-form');
     form.method = 'post';
     form.autocomplete = 'off';
+    form.noValidate = true;
 
     const field = element('div', 'nm-feedback-field');
     const label = element('label', 'nm-feedback-label', text('message'));
@@ -247,6 +257,22 @@
     privacy.id = privacyId;
     field.append(label, message, counter, privacy);
 
+    const emailField = element('div', 'nm-feedback-email-field');
+    const emailLabel = element('label', 'nm-feedback-label', text('email'));
+    const email = element('input', 'nm-feedback-input');
+    email.type = 'email';
+    email.id = 'nm-feedback-email';
+    email.name = 'contact_email';
+    email.maxLength = 254;
+    email.autocomplete = 'email';
+    email.inputMode = 'email';
+    email.placeholder = 'name@example.com';
+    const emailHint = element('p', 'nm-feedback-hint', text('emailHint'));
+    emailHint.id = 'nm-feedback-email-hint';
+    emailLabel.htmlFor = email.id;
+    email.setAttribute('aria-describedby', emailHint.id);
+    emailField.append(emailLabel, email, emailHint);
+
     const honeypot = element('input', 'nm-feedback-hp');
     honeypot.type = 'text';
     honeypot.name = 'website';
@@ -262,7 +288,7 @@
     formActions.appendChild(submit);
     const formFooter = element('div');
     formFooter.append(error, formActions);
-    form.append(makeTypeFieldset(), field, honeypot, formFooter);
+    form.append(makeTypeFieldset(), field, emailField, honeypot, formFooter);
     form.addEventListener('submit', submitFeedback);
 
     const success = element('div', 'nm-feedback-success');
@@ -282,7 +308,7 @@
     success.append(successMessage, successActions);
 
     sheet.append(header, form, success);
-    ui = { fab, sheet, title, form, message, counter, honeypot, error, submit, success, successMessage };
+    ui = { fab, sheet, title, form, message, email, counter, honeypot, error, submit, success, successMessage };
     resetForm(defaultType);
 
     fab.addEventListener('click', event => {
@@ -409,6 +435,7 @@
   }
 
   function feedbackError(status, code) {
+    if (code === 'invalid_email') return 'invalidEmail';
     if (status === 429 && code === 'rate_limited') return 'rateLimited';
     if (status === 400 && code === 'input_too_large') return 'tooLarge';
     return 'rejected';
@@ -425,6 +452,14 @@
       return;
     }
 
+    const contactEmail = ui.email.value.trim();
+    if (contactEmail && !/^[^\s@<>(),;:"[\]\\]+@[^\s@<>(),;:"[\]\\]+\.[^\s@<>(),;:"[\]\\]{2,}$/.test(contactEmail)) {
+      ui.error.textContent = text('invalidEmail');
+      ui.email.focus();
+      play('bump', event);
+      return;
+    }
+
     const submittedSession = session;
     const payload = {
       project_name: 'NotchMuse',
@@ -436,6 +471,7 @@
       search_state: context.searchState || 'idle',
       feedback_type: selectedType,
       message,
+      contact_email: contactEmail,
       website: ui.honeypot.value
     };
 

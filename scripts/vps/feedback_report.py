@@ -30,6 +30,7 @@ REPORT_FIELDS = (
     "duplicate_hits",
     "feishu_status",
 )
+JSONL_FIELDS = REPORT_FIELDS + ("contact_email",)
 
 
 def _db_path(value):
@@ -57,10 +58,19 @@ def _where(args):
     return " AND ".join(conditions), values
 
 
-def _rows(path, args):
+def _contact_email_column(db):
+    columns = db.execute("PRAGMA table_info(feedback_items)")
+    if any(column[1] == "contact_email" for column in columns):
+        return "COALESCE(contact_email, '') AS contact_email"
+    return "'' AS contact_email"
+
+
+def _rows(path, args, *, include_email=False):
     where, values = _where(args)
     columns = ", ".join(REPORT_FIELDS)
     with closing(_readonly_connect(path)) as db:
+        if include_email:
+            columns += ", " + _contact_email_column(db)
         return db.execute(
             f"""
             SELECT {columns}
@@ -130,7 +140,8 @@ def _summary(path, args):
         ).fetchall()
         recent = db.execute(
             f"""
-            SELECT id, ts_utc, tool_name, source_page, feedback_type, message
+            SELECT id, ts_utc, tool_name, source_page, feedback_type, message,
+                   {_contact_email_column(db)}
             FROM feedback_items
             WHERE {where} AND message <> ''
             ORDER BY id DESC
@@ -159,15 +170,16 @@ def _summary(path, args):
         message = " ".join(row[5].split())
         if len(message) > 160:
             message = message[:157] + "..."
+        contact = f" · 联系邮箱 {row[6]}" if row[6] else ""
         print(
             f"  #{row[0]} {row[1]} {row[2]} {row[3]} "
-            f"{row[4]} {message}"
+            f"{row[4]} {message}{contact}"
         )
 
 
 def _jsonl(rows):
     for row in rows:
-        print(json.dumps(dict(zip(REPORT_FIELDS, row)), ensure_ascii=False))
+        print(json.dumps(dict(zip(JSONL_FIELDS, row)), ensure_ascii=False))
 
 
 def _csv(rows):
@@ -202,7 +214,7 @@ def main():
         _summary(path, args)
         return
 
-    rows = _rows(path, args)
+    rows = _rows(path, args, include_email=args.format == "jsonl")
     if args.format == "jsonl":
         _jsonl(rows)
     else:

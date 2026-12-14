@@ -149,9 +149,11 @@ def lrclib_search(**params):
     return upstream_json(f"{LRCLIB}/search?{urlencode(params)}")
 
 
-def music_results(query):
-    params = urlencode({"media": "music", "entity": "song", "limit": 8, "term": query})
-    results = upstream_json(f"{ITUNES}?{params}")["results"]
+def music_results(query, country=None):
+    params = {"media": "music", "entity": "song", "limit": 8, "term": query}
+    if country:
+        params["country"] = country
+    results = upstream_json(f"{ITUNES}?{urlencode(params)}")["results"]
     return [
         {
             "trackName": row.get("trackName") or "",
@@ -159,51 +161,82 @@ def music_results(query):
             "albumName": row.get("collectionName") or "",
             "artworkUrl": art.replace("100x100bb", "600x600bb") if art else None,
             "artworkThumb": art,
-            "duration": row["trackTimeMillis"] / 1000 if isinstance(row.get("trackTimeMillis"), (float, int)) else None,
-            # A numeric Apple Music permalink keeps catalog titles out of outbound-click analytics.
-            "appleMusicUrl": f"https://music.apple.com/us/song/{row['trackId']}"
-            if isinstance(row.get("trackId"), int) else None,
+            "duration": (
+                row["trackTimeMillis"] / 1000
+                if isinstance(row.get("trackTimeMillis"), (float, int))
+                else None
+            ),
+            # A numeric Apple Music permalink keeps titles out of click analytics.
+            "appleMusicUrl": (
+                f"https://music.apple.com/us/song/{row['trackId']}"
+                if isinstance(row.get("trackId"), int)
+                else None
+            ),
         }
         for row in results[:8]
         if isinstance(row, dict) and row.get("trackName") and row.get("artistName")
-        for art in [row.get("artworkUrl100") if is_artwork_url(row.get("artworkUrl100")) else None]
+        for art in [
+            row.get("artworkUrl100")
+            if is_artwork_url(row.get("artworkUrl100"))
+            else None
+        ]
     ]
 
 
-def artwork_search(query):
-    return [row for row in music_search(query) if row["artworkUrl"]]
+def artwork_search(query, country=None):
+    rows = music_search(query, country=country) if country else music_search(query)
+    return [row for row in rows if row["artworkUrl"]]
 
 
-def music_search(query):
-    return cached(("music", query.casefold()), 1800, lambda: music_results(query))
+def music_search(query, country=None):
+    return cached(
+        ("music", query.casefold(), country or ""),
+        1800,
+        lambda: music_results(query, country=country) if country else music_results(query),
+    )
 
 
 def llm_tools():
     global _llm_tools
     with _llm_lock:
         if _llm_tools is None:
-            _llm_tools = LLMTools(Catalog(lrclib_search, music_search), catalog_admit=rate_allowed)
+            _llm_tools = LLMTools(
+                Catalog(lrclib_search, music_search), catalog_admit=rate_allowed
+            )
         return _llm_tools
 
 
 def normalized(text):
-    return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text or "").casefold()))
+    return " ".join(
+        re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text or "").casefold())
+    )
 
 
 def lyric_result(row, artwork=()):
-    title, artist, album = (row.get(key) or "" for key in ("trackName", "artistName", "albumName"))
+    title, artist, album = (
+        row.get(key) or "" for key in ("trackName", "artistName", "albumName")
+    )
     matches = [
         candidate for candidate in artwork
         if normalized(candidate["trackName"]) == normalized(title)
         and normalized(candidate["artistName"]) == normalized(artist)
     ]
-    exact_album = next((candidate for candidate in matches if normalized(candidate["albumName"]) == normalized(album)), None)
+    exact_album = next(
+        (
+            candidate for candidate in matches
+            if normalized(candidate["albumName"]) == normalized(album)
+        ),
+        None,
+    )
     cover = exact_album or (matches[0] if matches else {})
     synced = row.get("syncedLyrics")
     plain = row.get("plainLyrics")
     return {
         "id": row["id"], "trackName": title, "artistName": artist,
-        "albumName": (exact_album or {}).get("albumName") or album or cover.get("albumName") or "",
+        "albumName": (
+            (exact_album or {}).get("albumName") or album
+            or cover.get("albumName") or ""
+        ),
         "duration": row.get("duration"), "instrumental": bool(row.get("instrumental")),
         "hasSynced": bool(synced), "hasPlain": bool(plain),
         "syncedLyrics": synced, "plainLyrics": plain,
@@ -211,13 +244,29 @@ def lyric_result(row, artwork=()):
     }
 
 
+CJK_QUERY_RE = re.compile(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]")
+
+
+def _optional_search(search, *args, **kwargs):
+    try:
+        return search(*args, **kwargs)
+    except urllib.error.HTTPError as error:
+        error.close()
+        return []
+    except Exception:
+        return []
+
+
 def lyrics_search(q, track, artist):
     wanted = normalized(artist)
     includes_artist = wanted and f" {wanted} " in f" {normalized(q)} "
-    best_query = " ".join(part for part in (q or track, "" if includes_artist else artist) if part)
+    best_query = " ".join(
+        part for part in (q or track, "" if includes_artist else artist) if part
+    )
     params = {"q": best_query} if q else {"track_name": track}
     if artist and not q:
         params["artist_name"] = artist
+
     with ThreadPoolExecutor(max_workers=2) as pool:
         lyrics = pool.submit(lrclib_search, **params)
         covers = pool.submit(artwork_search, best_query)
@@ -226,8 +275,84 @@ def lyrics_search(q, track, artist):
             artwork = covers.result()
         except (OSError, HTTPException, ValueError, KeyError, TypeError):
             artwork = []
-    if q and wanted:
-        rows = [row for row in rows if f" {wanted} " in f" {normalized(row.get('artistName'))} "]
+
+    if not CJK_QUERY_RE.search(best_query):
+        if not artist:
+            return [lyric_result(row, artwork) for row in rows[:20]]
+        wanted_rows = [
+            row for row in rows
+            if wanted
+            and f" {wanted} " in f" {normalized(row.get('artistName'))} "
+        ]
+        if wanted_rows:
+            return [lyric_result(row, artwork) for row in wanted_rows[:20]]
+
+    tw_results = _optional_search(music_search, best_query, country="tw")
+    tw_track = tw_results[0]["trackName"] if tw_results else ""
+    title = normalized(tw_track or (artwork[0]["trackName"] if artwork else ""))
+    candidates = {}
+    # Try the top TW result first, then look for alternate names for that title.
+    for entry in tw_results[:1] + artwork + tw_results[1:]:
+        track_name, artist_name = entry["trackName"], entry["artistName"]
+        artist_key = normalized(artist_name)
+        if normalized(track_name) == title and title and artist_key:
+            candidates.setdefault(artist_key, (track_name, artist_name))
+        if len(candidates) == 3:
+            break
+
+    artwork = artwork + [row for row in tw_results if row.get("artworkUrl")]
+    artist_aliases = {wanted} if wanted else set()
+    for _, artist_name in candidates.values():
+        artist_aliases.add(normalized(artist_name))
+        artist_aliases.update(
+            alias for part in re.split(r"[()（）]", artist_name)
+            if (alias := normalized(part))
+        )
+    # Some LRCLIB entries reverse the order of an English artist's names.
+    alias_words = [
+        set(alias.split()) for alias in artist_aliases
+        if alias.isascii() and " " in alias
+    ]
+
+    by_id = {}
+    for row in rows:
+        by_id.setdefault(row["id"], row)
+
+    if candidates:
+        with ThreadPoolExecutor(max_workers=len(candidates)) as pool:
+            searches = [
+                pool.submit(
+                    _optional_search, lrclib_search,
+                    track_name=track_name, artist_name=artist_name,
+                )
+                for track_name, artist_name in candidates.values()
+            ]
+            for search in searches:
+                for row in search.result():
+                    by_id.setdefault(row["id"], row)
+
+    if tw_track and len(by_id) < 3:
+        for row in _optional_search(lrclib_search, track_name=tw_track):
+            by_id.setdefault(row["id"], row)
+    if q and artist and not by_id:
+        for row in _optional_search(lrclib_search, q=q):
+            by_id.setdefault(row["id"], row)
+
+    def sort_key(row):
+        name = normalized(row.get("artistName"))
+        words = set(name.split())
+        matches = (
+            any(alias in name for alias in artist_aliases)
+            or any(parts <= words for parts in alias_words)
+        )
+        return (
+            not matches,
+            not bool(row.get("syncedLyrics")),
+            bool(row.get("instrumental")),
+        )
+
+    # Python's stable sort preserves upstream order for ties.
+    rows = sorted(by_id.values(), key=sort_key)
     return [lyric_result(row, artwork) for row in rows[:20]]
 
 

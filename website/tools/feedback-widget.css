@@ -18,7 +18,8 @@
 .nm-feedback-chip:focus-visible,
 .nm-feedback-close:focus-visible,
 .nm-feedback-submit:focus-visible,
-.nm-feedback-message:focus-visible {
+.nm-feedback-message:focus-visible,
+.nm-feedback-input:focus-visible {
   outline: 2px solid var(--orange);
   outline-offset: 2px;
 }
@@ -90,7 +91,8 @@ body.has-feedback-widget .bencho-toast-stack {
   right: max(18px, env(safe-area-inset-right));
   bottom: max(70px, calc(env(safe-area-inset-bottom) + 58px));
   max-height: calc(100vh - 94px);
-  max-height: calc(100dvh - max(70px, calc(env(safe-area-inset-bottom) + 58px)) - 16px);
+  max-height: calc(100dvh - 32px);
+  max-height: min(calc(100dvh - 32px), calc(100dvh - max(70px, calc(env(safe-area-inset-bottom) + 58px)) - 16px));
   overflow-y: auto;
   overscroll-behavior-y: contain;
   padding: 16px;
@@ -205,19 +207,19 @@ body.has-feedback-widget .bencho-toast-stack {
   color: #ffcca7;
 }
 
-.nm-feedback-field {
+.nm-feedback-field,
+.nm-feedback-email-field {
   display: grid;
   min-width: 0;
   gap: 5px;
 }
 
-.nm-feedback-message {
+.nm-feedback-message,
+.nm-feedback-input {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 88px;
   padding: 8px 10px;
-  resize: vertical;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg);
@@ -227,11 +229,18 @@ body.has-feedback-widget .bencho-toast-stack {
   line-height: 1.4;
 }
 
-.nm-feedback-message::placeholder {
+.nm-feedback-message {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.nm-feedback-message::placeholder,
+.nm-feedback-input::placeholder {
   color: var(--muted);
   opacity: 1;
 }
 
+.nm-feedback-hint,
 .nm-feedback-privacy,
 .nm-feedback-counter,
 .nm-feedback-inline-label,
@@ -242,6 +251,7 @@ body.has-feedback-widget .bencho-toast-stack {
   line-height: 1.45;
 }
 
+.nm-feedback-hint,
 .nm-feedback-privacy,
 .nm-feedback-counter,
 .nm-feedback-inline-label {
@@ -341,11 +351,13 @@ body.has-feedback-widget .bencho-toast-stack {
     width: auto;
     bottom: max(10px, env(safe-area-inset-bottom));
     max-height: 82vh;
-    max-height: 82dvh;
+    max-height: calc(100dvh - 32px);
+    max-height: min(calc(100dvh - 32px), calc(100dvh - max(10px, env(safe-area-inset-bottom)) - 16px));
     overflow-y: auto;
   }
 
-  .nm-feedback-message {
+  .nm-feedback-message,
+  .nm-feedback-input {
     font-size: 1rem;
   }
 }

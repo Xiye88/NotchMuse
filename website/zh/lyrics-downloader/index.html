@@ -23,9 +23,9 @@
   <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
   <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
-  <link rel="stylesheet" href="/style.css?v=16">
-  <link rel="stylesheet" href="/guides.css?v=5">
-  <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
   <link rel="stylesheet" href="/tools/tools-common.css">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
@@ -123,7 +123,7 @@
       <noscript><p class="tool-nojs">启用 JavaScript 后即可使用工具。下方的使用指南和格式说明可以直接阅读。</p></noscript>
       <section class="tool-panel tool-search" aria-label="搜索歌词">
         <form id="lyrics-search" autocomplete="off">
-          <label class="tool-field">歌曲名 + 歌手<input type="search" id="lyrics-query" required maxlength="200" placeholder="例如：晴天"></label>
+          <label class="tool-field">歌曲名 + 歌手<input type="search" id="lyrics-query" maxlength="200" placeholder="例如：晴天"></label>
           <label class="tool-field">歌手筛选（选填）<input type="search" id="lyrics-artist" maxlength="200" placeholder="例如：周杰伦"></label>
           <button type="submit" class="button button-small">搜索歌词</button>
         </form>
@@ -247,9 +247,9 @@
     <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝统计</button><button type="button" class="button button-small" data-consent-accept>允许统计</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div>
   </aside>
   <script src="/analytics.js?v=2" defer></script>
-  <script src="/bencho-ux.js?v=1" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
   <script src="/tools/tools-common.js" defer></script>
   <script src="/tools/feedback-widget.js?v=2" defer></script>
-  <script src="/lyrics-downloader/lyrics-downloader.js" defer></script>
+  <script src="/lyrics-downloader/lyrics-downloader.js?v=2" defer></script>
 </body>
 </html>

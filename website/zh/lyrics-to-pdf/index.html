@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>歌词转 PDF 排版工具 — 在线免费生成可打印 A4 歌词单 | NotchMuse</title>
+  <meta name="description" content="粘贴歌词或打开 TXT、LRC 文件，免费生成可打印的歌词 PDF。支持自动去除时间标签、A4 和美式 Letter 纸张、单双栏排版和分页预览。">
+  <link rel="canonical" href="https://notchmuse.com/zh/lyrics-to-pdf/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lyrics-to-pdf/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lyrics-to-pdf/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lyrics-to-pdf/">
+  <meta property="og:title" content="歌词转 PDF 排版工具 — 在线免费生成可打印 A4 歌词单 | NotchMuse">
+  <meta property="og:description" content="粘贴歌词或打开 TXT、LRC 文件，免费生成可打印的歌词 PDF。支持自动去除时间标签、A4 和美式 Letter 纸张、单双栏排版和分页预览。">
+  <meta property="og:url" content="https://notchmuse.com/zh/lyrics-to-pdf/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="歌词转 PDF 排版工具 — 在线免费生成可打印 A4 歌词单 | NotchMuse">
+  <meta name="twitter:description" content="粘贴歌词或打开 TXT、LRC 文件，免费生成可打印的歌词 PDF。支持自动去除时间标签、A4 和美式 Letter 纸张、单双栏排版和分页预览。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=16">
+  <link rel="stylesheet" href="/guides.css?v=5">
+  <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/tools-common.css">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=1">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "歌词转 PDF",
+  "url": "https://notchmuse.com/zh/lyrics-to-pdf/",
+  "inLanguage": "zh-Hans",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "现代浏览器",
+  "browserRequirements": "交互功能需要 JavaScript",
+  "description": "粘贴歌词或打开 TXT、LRC 文件，免费生成可打印的歌词 PDF。支持自动去除时间标签、A4 和美式 Letter 纸张、单双栏排版和分页预览。",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "NotchMuse",
+      "item": "https://notchmuse.com/zh/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "歌词转 PDF",
+      "item": "https://notchmuse.com/zh/lyrics-to-pdf/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "LRC 转成 PDF 时能去掉时间标签吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。打开 LRC 文件或粘贴其中的文字，保留「去除 LRC 时间标签」选项。预览会去除逐行和逐字时间标签，以及常见的 LRC 元数据标签。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "中文、日文、韩文和英文可以印在同一张歌词单上吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。浏览器会用设备已有的字体在同一张歌词单上显示这四种语言。若部分字符显示为方框，请换用已安装相应字体的设备打开此页面。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "歌词或文件会被上传吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不会。浏览器在你的设备上读取文件并生成 PDF。生成 PDF 时不会请求外部字体或 CDN。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "预览空白或点打印没反应怎么办？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "如果预览空白，请粘贴歌词正文或打开包含正文的文件。如果去除时间标签后预览变空，可以取消勾选「去除 LRC 时间标签」来检查原文。如果点打印没反应，可以先下载 PDF，再用 PDF 阅读器打印。"
+      }
+    }
+  ]
+}
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script defer src="/posthog-init.js?v=2"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lyrics_to_pdf">
+  <a class="skip-link" href="#tool-workspace">跳到工具</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
+      <a class="language-toggle" id="language-toggle" href="/lyrics-to-pdf/" lang="en">English</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="面包屑导航">
+        <a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">歌词转 PDF</span>
+      </nav>
+      <h1>歌词转 PDF</h1>
+      <p class="lead">粘贴歌词或打开 TXT、LRC 文件，排成可打印的歌词单。确认预览后，即可下载 A4 或美式 Letter 尺寸的 PDF。</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">请启用 JavaScript，以便在浏览器中预览、下载或打印歌词单。</p></noscript>
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="pdf-editor-title">
+          <h2 id="pdf-editor-title">歌词与排版</h2>
+          <div id="pdf-dropzone" class="tool-dropzone">
+            <label class="tool-field" for="pdf-file">将 TXT 或 LRC 文件拖到这里，或选择文件</label>
+            <input id="pdf-file" type="file" accept=".txt,.lrc,text/plain">
+          </div>
+          <div class="tool-actions" aria-label="管理歌词">
+            <button id="pdf-sample" type="button" class="tool-chip">载入示例</button>
+            <button id="pdf-clear" type="button" class="tool-chip">清空歌词</button>
+          </div>
+          <label class="tool-field" for="pdf-input">歌词</label>
+          <textarea id="pdf-input" rows="12" placeholder="在这里粘贴纯文本或 LRC 歌词。"></textarea>
+          <label class="tool-field">歌曲名
+            <input id="pdf-title" type="text">
+          </label>
+          <label class="tool-field">歌手
+            <input id="pdf-artist" type="text">
+          </label>
+          <div class="tool-actions">
+            <label><input id="pdf-strip-lrc" type="checkbox" checked> 去除 LRC 时间标签</label>
+            <label><input id="pdf-page-numbers" type="checkbox" checked> 显示页码</label>
+          </div>
+          <label class="tool-field">纸张尺寸
+            <select id="pdf-paper">
+              <option value="a4" selected>A4</option>
+              <option value="letter">美式 Letter</option>
+            </select>
+          </label>
+          <label class="tool-field">字号
+            <select id="pdf-font-size">
+              <option value="sm">小</option>
+              <option value="md" selected>中</option>
+              <option value="lg">大</option>
+            </select>
+          </label>
+          <label class="tool-field">栏数
+            <select id="pdf-columns">
+              <option value="1" selected>单栏</option>
+              <option value="2">双栏</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="tool-panel tool-console" aria-labelledby="pdf-preview-title">
+          <h2 id="pdf-preview-title">预览与导出</h2>
+          <p id="pdf-status" class="tool-status" role="status"></p>
+          <div class="tool-actions" aria-label="导出歌词单">
+            <button id="pdf-download" type="button" class="button button-small" disabled>下载 .pdf</button>
+            <button id="pdf-print" type="button" class="button button-small button-quiet" disabled>打印</button>
+          </div>
+          <div id="pdf-preview" class="pdf-preview" aria-label="PDF 页面预览"></div>
+          <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+        </section>
+      </div>
+
+      <aside class="tool-banner" aria-label="NotchMuse 桌面应用">
+        <p><strong>用 NotchMuse 边听歌边看同步歌词。</strong><br><span class="tool-meta">歌词随音乐逐行显示在刘海、菜单栏或悬浮窗口。</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lyrics-to-pdf-banner" data-platform="mac">下载 Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="lyrics-to-pdf-banner" data-platform="windows">下载 Windows 版</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>怎样制作可打印的歌词单？</h2>
+          <ol>
+            <li>粘贴歌词或打开 TXT、LRC 文件。也可以先用双语示例试排。</li>
+            <li>按需填写歌曲名和歌手，添加到首页，再选择纸张、字号和栏数。</li>
+            <li>确认预览后，点击「下载 .pdf」或「打印」。打印时，将打印对话框中的纸张尺寸设为排版时选择的尺寸。</li>
+          </ol>
+        </section>
+
+        <section class="guide-section" id="use-cases">
+          <h2>歌词单适合哪些场景？</h2>
+          <ul>
+            <li><strong>排练用乐谱夹。</strong> 在首页加上歌曲名和歌手，多页歌词保留页码，方便归位和翻找。</li>
+            <li><strong>合唱排练和舞台提词。</strong> 用大字号和单栏排版，抬眼就能找到下一句。</li>
+            <li><strong>语言学习用双语歌词。</strong> 把译文放在对应原文的下一行，用单栏预览逐句对照的效果。</li>
+            <li><strong>歌词本归档。</strong> 给不同歌曲选用相同的纸张尺寸和版式，方便装订和整理。</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="layout">
+          <h2>支持的格式、语言与分页</h2>
+          <p>可直接粘贴文字，也可打开 TXT 或 LRC 文件。默认自动去除 LRC 时间标签。浏览器使用设备已有的字体及备用字体，清晰排版中文、日文、韩文和英文，同一行也可以混排多种语言。</p>
+          <p>支持 A4 和美式 Letter 纸张、单栏和双栏，以及小、中、大三档字号。超出栏宽的歌词会自动换行，长文本会自动分页。导出前可以逐页查看换行和换页位置，需要整理散页时可保留页码。</p>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>PDF 完全在浏览器本地生成</h2>
+          <p>读取文件、排版、预览和生成 PDF 都在你的设备上完成。工具不会上传文件或发送粘贴的歌词。生成 PDF 使用设备已有的字体，无需请求外部字体或 CDN。</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>预览空白怎么排查？</h2>
+          <ul>
+            <li><strong>输入框为空。</strong> 粘贴至少一行歌词，或打开包含歌词正文的文件。只填写歌曲名、歌手或空格时，导出按钮会保持停用。</li>
+            <li><strong>去除时间标签后没有正文。</strong> 取消勾选「去除 LRC 时间标签」来检查原文。如果文件只有时间标签或元数据，请换成包含歌词正文的版本。</li>
+          </ul>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>常见问题</h2>
+          <details>
+            <summary>LRC 转成 PDF 时能去掉时间标签吗？</summary>
+            <p>可以。打开 LRC 文件或粘贴其中的文字，保留「去除 LRC 时间标签」选项。预览会去除逐行和逐字时间标签，以及常见的 LRC 元数据标签。</p>
+          </details>
+          <details>
+            <summary>中文、日文、韩文和英文可以印在同一张歌词单上吗？</summary>
+            <p>可以。浏览器会用设备已有的字体在同一张歌词单上显示这四种语言。若部分字符显示为方框，请换用已安装相应字体的设备打开此页面。</p>
+          </details>
+          <details>
+            <summary>歌词或文件会被上传吗？</summary>
+            <p>不会。浏览器在你的设备上读取文件并生成 PDF。生成 PDF 时不会请求外部字体或 CDN。</p>
+          </details>
+          <details>
+            <summary>预览空白或点打印没反应怎么办？</summary>
+            <p>如果预览空白，请粘贴歌词正文或打开包含正文的文件。如果去除时间标签后预览变空，可以取消勾选「去除 LRC 时间标签」来检查原文。如果点打印没反应，可以先下载 PDF，再用 PDF 阅读器打印。</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="本页目录">
+        <a href="#tool-workspace">工具区</a>
+        <a href="#how-to">制作歌词单</a>
+        <a href="#use-cases">适用场景</a>
+        <a href="#layout">格式与排版</a>
+        <a href="#privacy">隐私说明</a>
+        <a href="#troubleshooting">排查空白预览</a>
+        <a href="#faq">常见问题</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">相关工具</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lyrics-downloader/"><h3>歌词下载器<span aria-hidden="true">→</span></h3><p>搜索歌词，下载 TXT 或 LRC 后再排版。</p></a>
+        <a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>编辑同步歌词，或整体调整 LRC 时间轴。</p></a>
+        <a class="guide-card" href="/zh/srt-to-lrc/"><h3>SRT 转 LRC<span aria-hidden="true">→</span></h3><p>将 SRT 字幕转为 LRC 后导入歌词单。</p></a>
+        <a class="guide-card" href="/zh/lrc-to-srt/"><h3>LRC 转 SRT<span aria-hidden="true">→</span></h3><p>把带时间轴的歌词转成视频字幕。</p></a>
+        <a class="guide-card" href="/zh/lyrics-card-generator/"><h3>歌词卡片生成器<span aria-hidden="true">→</span></h3><p>把选中的歌词排成可分享的图片。</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="页脚导航">
+      <a href="/zh/lyrics-downloader/">歌词下载器</a>
+      <a href="/zh/lyrics-card-generator/">歌词卡片生成器</a>
+      <a href="/zh/lrc-tools/">LRC 工具</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">允许网站统计？</strong>
+      <p>网站统计仅衡量工具使用和下载点击，不记录歌词或文件内容。 <a href="/zh/#privacy">隐私说明</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>拒绝统计</button>
+      <button type="button" class="button button-small" data-consent-accept>允许统计</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>关闭</button>
+    </div>
+  </aside>
+  <script defer src="/analytics.js?v=2"></script>
+  <script defer src="/bencho-ux.js?v=1"></script>
+  <script defer src="/tools/tools-common.js"></script>
+  <script defer src="/tools/feedback-widget.js?v=1"></script>
+  <script defer src="/lyrics-to-pdf/lyrics-to-pdf.js"></script>
+</body>
+</html>

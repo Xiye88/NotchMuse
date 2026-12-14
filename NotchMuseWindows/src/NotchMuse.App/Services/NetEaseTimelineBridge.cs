@@ -15,6 +15,7 @@ public sealed class NetEaseTimelineBridge
     private const int MaxDepth = 10;
     private const int FailureLimit = 5;
     private readonly object probeLock = new();
+    private readonly UiaEmptyProbeBackoff emptyProbeBackoff = new();
     private int consecutiveFailures;
     private long cooldownUntil;
     private (IntPtr Window, int[] RuntimeId)? lastSeekTarget;
@@ -27,13 +28,6 @@ public sealed class NetEaseTimelineBridge
         lock (probeLock)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (IsCoolingDown)
-            {
-                lastSeekTarget = null;
-                LastProbeSummary = "cooldown";
-                return null;
-            }
-
             try
             {
                 var probe = Probe(knownDurationSeconds, cancellationToken);
@@ -89,7 +83,30 @@ public sealed class NetEaseTimelineBridge
     private (NetEaseTimelineSample? Sample, TimelineRange? Range, string Summary) Probe(
         double knownDuration, CancellationToken cancellationToken)
     {
-        var windows = FindWindows(cancellationToken);
+        var pids = new HashSet<uint>();
+        foreach (var process in Process.GetProcessesByName("cloudmusic"))
+        {
+            using (process) pids.Add((uint)process.Id);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (emptyProbeBackoff.ShouldSkipProbe(pids, Stopwatch.GetElapsedTime(0)))
+            return (null, null, "backoff_no_uia");
+        if (IsCoolingDown)
+            return (null, null, "cooldown");
+
+        var windows = FindWindows(pids, cancellationToken);
+        var probe = ProbeWindows(windows, knownDuration, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return emptyProbeBackoff.RecordProbe(windows.Count > 0, probe.Sample is not null, Stopwatch.GetElapsedTime(0))
+            ? (null, null, "backoff_no_uia")
+            : probe;
+    }
+
+    private (NetEaseTimelineSample? Sample, TimelineRange? Range, string Summary) ProbeWindows(
+        List<(IntPtr Handle, double BottomRegion, int Width)> windows,
+        double knownDuration, CancellationToken cancellationToken)
+    {
         var summary = $"win={windows.Count}";
         foreach (var window in windows)
         {
@@ -241,15 +258,10 @@ public sealed class NetEaseTimelineBridge
             label?.Contains("音量", StringComparison.Ordinal) == true;
     }
 
-    private static List<(IntPtr Handle, double BottomRegion, int Width)> FindWindows(CancellationToken cancellationToken)
+    private static List<(IntPtr Handle, double BottomRegion, int Width)> FindWindows(
+        HashSet<uint> pids, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var pids = new HashSet<uint>();
-        foreach (var process in Process.GetProcessesByName("cloudmusic"))
-        {
-            using (process) pids.Add((uint)process.Id);
-        }
-
         var windows = new List<(IntPtr, double, int)>(MaxWindows);
         if (pids.Count == 0) return windows;
 

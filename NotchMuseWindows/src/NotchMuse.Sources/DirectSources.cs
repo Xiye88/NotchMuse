@@ -141,6 +141,7 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
         "https://music.163.com/api/cloudsearch/pc",
         "https://music.163.com/api/search/get/web"
     ];
+    private int preferredEndpointIndex;
 
     public override string Name => "NetEase";
 
@@ -158,10 +159,13 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
             LyricsCandidate[] candidates = [];
             HttpRequestException? lastHttpError = null;
             var httpFailures = 0;
-            foreach (var endpoint in SearchEndpoints)
+            var preferredIndex = Volatile.Read(ref preferredEndpointIndex);
+            for (var offset = 0; offset < SearchEndpoints.Length; offset++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var usePcHeaders = endpoint != SearchEndpoints[0];
+                var endpointIndex = (preferredIndex + offset) % SearchEndpoints.Length;
+                var endpoint = SearchEndpoints[endpointIndex];
+                var usePcHeaders = endpointIndex != 0;
                 using var content = new StringContent(form, Encoding.UTF8);
                 content.Headers.ContentType =
                     new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-www-form-urlencoded");
@@ -171,7 +175,11 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
                         userAgent: usePcHeaders ? DesktopUserAgent : null, cookie: usePcHeaders ? PcSearchCookie : null);
                     candidates = ParseSearchCandidates(json, matchingTrack);
                     receivedSearchReply = true;
-                    if (candidates.Length > 0) break;
+                    if (candidates.Length > 0)
+                    {
+                        Volatile.Write(ref preferredEndpointIndex, endpointIndex);
+                        break;
+                    }
                 }
                 catch (Exception e) when (!cancellationToken.IsCancellationRequested &&
                     e is HttpRequestException or JsonException or InvalidDataException or InvalidOperationException)

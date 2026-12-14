@@ -344,6 +344,15 @@ public sealed class M4Tests
     public void KeepMainWindowFrontOnModeSwitchStateMachine(bool isVisible, System.Windows.WindowState state, bool expectedKeepFront) =>
         Assert.Equal(expectedKeepFront, MainWindow.ShouldKeepFrontAfterModeSwitch(isVisible, state));
 
+    [Theory]
+    [InlineData(false, System.Windows.WindowState.Normal, false)]
+    [InlineData(true, System.Windows.WindowState.Minimized, false)]
+    [InlineData(true, System.Windows.WindowState.Normal, true)]
+    [InlineData(true, System.Windows.WindowState.Maximized, true)]
+    public void IdleNetEaseProcessCheckRequiresAVisibleNonMinimizedWindow(
+        bool isVisible, System.Windows.WindowState state, bool expected) =>
+        Assert.Equal(expected, MainWindow.CanCheckIdleNetEaseProcess(isVisible, state));
+
     [Fact]
     public void WndProcClickThroughReturnsHtTransparentOnlyWhenLocked()
     {

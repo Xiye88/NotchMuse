@@ -40,6 +40,9 @@ public static class PlayerLiveLyricFilter
         @"\s*(?:\([^()]+\)|（[^（）]+）)\s*\z",
         RegexOptions.CultureInvariant);
 
+    public static bool IsPlayerProcessId(int pid, IReadOnlySet<uint> playerPids) =>
+        pid > 0 && playerPids.Contains((uint)pid);
+
     public static string? SelectBestLine(
         IEnumerable<string?> rawTexts,
         string? trackTitle,

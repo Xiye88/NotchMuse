@@ -194,6 +194,7 @@ public partial class MainWindow : Window
         SyncControlsFromSettings();
 
         frameTimer.Tick += (_, _) => OnAnimationTick();
+        IsVisibleChanged += (_, _) => ResetIdleNetEaseCheckIfVisible();
         fullscreenTimer.Tick += (_, _) => CheckFullscreenAndTaskbarZOrder();
         appearanceSyncTimer.Tick += (_, _) =>
         {
@@ -1668,7 +1669,8 @@ public partial class MainWindow : Window
         var now = DateTimeOffset.UtcNow;
         if (snapshot is null)
         {
-            if (!auditMode && !closed && !netEaseProcessCheckInFlight && now >= nextNetEaseProcessCheckAt)
+            if (CanCheckIdleNetEaseProcess(IsVisible, WindowState) &&
+                !auditMode && !closed && !netEaseProcessCheckInFlight && now >= nextNetEaseProcessCheckAt)
             {
                 nextNetEaseProcessCheckAt = now.AddSeconds(3);
                 _ = CheckNetEaseProcessAsync();
@@ -2222,7 +2224,16 @@ public partial class MainWindow : Window
         InteractionSoundEngine.Play(InteractionSoundCue.Tick);
     }
 
-    private void OnStateChanged(object? sender, EventArgs e) { }
+    private void OnStateChanged(object? sender, EventArgs e) => ResetIdleNetEaseCheckIfVisible();
+
+    public static bool CanCheckIdleNetEaseProcess(bool isVisible, WindowState state) =>
+        isVisible && state != WindowState.Minimized;
+
+    private void ResetIdleNetEaseCheckIfVisible()
+    {
+        if (snapshot is null && CanCheckIdleNetEaseProcess(IsVisible, WindowState))
+            nextNetEaseProcessCheckAt = DateTimeOffset.MinValue;
+    }
 
     private void OnQuickThemeToggle(object sender, RoutedEventArgs e)
     {

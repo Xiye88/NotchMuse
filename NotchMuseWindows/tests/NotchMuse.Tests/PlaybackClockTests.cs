@@ -10,6 +10,65 @@ public sealed class PlaybackClockTests
     private static readonly Track Song = new("晴天", "周杰伦", "", 0);
     private static readonly TrackIdentity Identity = new(Song.Title, Song.Artist, "QQMusic.exe");
 
+    [Fact]
+    public void UiTimelineBacksOffAfterThreeEmptyProbesAndRetriesOncePerMinute()
+    {
+        var backoff = new UiaEmptyProbeBackoff();
+        HashSet<uint> pids = [100];
+
+        for (var second = 0; second < 3; second++)
+        {
+            var now = TimeSpan.FromSeconds(second);
+            Assert.False(backoff.ShouldSkipProbe(pids, now));
+            Assert.Equal(second == 2, backoff.RecordProbe(hasVisibleWindows: true, hasSample: false, now));
+        }
+
+        Assert.True(backoff.ShouldSkipProbe(pids, TimeSpan.FromSeconds(2.5)));
+        Assert.True(backoff.ShouldSkipProbe(pids, TimeSpan.FromSeconds(61.999)));
+        var retryAt = TimeSpan.FromSeconds(62);
+        Assert.False(backoff.ShouldSkipProbe(pids, retryAt));
+        Assert.True(backoff.RecordProbe(hasVisibleWindows: true, hasSample: false, retryAt));
+        Assert.True(backoff.ShouldSkipProbe(pids, TimeSpan.FromSeconds(121.999)));
+        Assert.False(backoff.ShouldSkipProbe(pids, TimeSpan.FromSeconds(122)));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void UiTimelineSuccessOrNoVisibleWindowBreaksTheEmptyStreak(bool hasVisibleWindows, bool hasSample)
+    {
+        var backoff = new UiaEmptyProbeBackoff();
+        HashSet<uint> pids = [100];
+        Assert.False(backoff.ShouldSkipProbe(pids, TimeSpan.Zero));
+        Assert.False(backoff.RecordProbe(true, false, TimeSpan.Zero));
+        Assert.False(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(1)));
+        Assert.False(backoff.RecordProbe(hasVisibleWindows, hasSample, TimeSpan.FromSeconds(2)));
+        Assert.False(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(3)));
+        Assert.False(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(4)));
+        Assert.True(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(5)));
+
+        var retryAt = TimeSpan.FromSeconds(65);
+        Assert.False(backoff.ShouldSkipProbe(pids, retryAt));
+        Assert.False(backoff.RecordProbe(hasVisibleWindows, hasSample, retryAt));
+        Assert.False(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(66)));
+    }
+
+    [Fact]
+    public void UiTimelineProcessChangeCancelsBackoffAndStartsANewStreak()
+    {
+        var backoff = new UiaEmptyProbeBackoff();
+        Assert.False(backoff.ShouldSkipProbe([100, 101], TimeSpan.Zero));
+        Assert.False(backoff.RecordProbe(true, false, TimeSpan.Zero));
+        Assert.False(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(1)));
+        Assert.True(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(2)));
+
+        Assert.True(backoff.ShouldSkipProbe([101, 100], TimeSpan.FromSeconds(3)));
+        Assert.False(backoff.ShouldSkipProbe([101, 102], TimeSpan.FromSeconds(4)));
+        Assert.False(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(4)));
+        Assert.False(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(5)));
+        Assert.True(backoff.RecordProbe(true, false, TimeSpan.FromSeconds(6)));
+    }
+
     [Theory]
     [InlineData("00:00", 0)]
     [InlineData("1:23", 83)]

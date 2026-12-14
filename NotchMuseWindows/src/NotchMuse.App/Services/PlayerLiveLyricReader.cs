@@ -81,11 +81,11 @@ public sealed class PlayerLiveLyricReader
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (IsCoolingDown) break;
-                    ReadWindow(window, taskbar: false, candidates, cancellationToken);
+                    ReadWindow(window, taskbar: false, playerPids, candidates, cancellationToken);
                 }
 
                 if (scanTaskbar && !IsCoolingDown)
-                    ReadWindow(primaryTaskbar, taskbar: true, candidates, cancellationToken);
+                    ReadWindow(primaryTaskbar, taskbar: true, playerPids, candidates, cancellationToken);
 
                 cancellationToken.ThrowIfCancellationRequested();
                 return PlayerLiveLyricFilter.SelectBestLine(
@@ -181,7 +181,8 @@ public sealed class PlayerLiveLyricReader
     }
 
     private void ReadWindow(
-        IntPtr window, bool taskbar, List<string> candidates, CancellationToken cancellationToken)
+        IntPtr window, bool taskbar, HashSet<uint> playerPids, List<string> candidates,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!TryAutomation(() => AutomationElement.FromHandle(window), out var root) || root is null)
@@ -240,6 +241,8 @@ public sealed class PlayerLiveLyricReader
             if (taskbar)
             {
                 if ((type != ControlType.Text && type != ControlType.Button && type != ControlType.Custom) ||
+                    !TryAutomation(() => element.Current.ProcessId, out var pid) ||
+                    !PlayerLiveLyricFilter.IsPlayerProcessId(pid, playerPids) ||
                     !TryAutomation(() => element.Current.BoundingRectangle, out var bounds) ||
                     bounds.IsEmpty || bounds.Width <= 0 || bounds.Height <= 0 ||
                     bounds.Left >= taskbarLeftLimit)

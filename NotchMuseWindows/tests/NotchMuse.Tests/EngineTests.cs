@@ -213,9 +213,38 @@ public sealed class EngineTests
         Assert.Equal(expectedPaths, handler.Paths);
     }
 
+    [Fact]
+    public async Task NetEaseSearchPrefersLastWorkingEndpointAndSwitchesAfterFailure()
+    {
+        using var handler = new NetEaseFallbackHandler("""{"code":400}""", cloudSearchFails: false)
+        {
+            InitialStatusCode = System.Net.HttpStatusCode.BadRequest
+        };
+        using var client = new HttpClient(handler);
+        var source = new NetEaseSource(client);
+
+        Assert.NotNull(await source.FetchAsync(Song, CancellationToken.None));
+        Assert.Equal(new[] { "/api/search/get", "/api/cloudsearch/pc", "/api/song/lyric/v1" }, handler.Paths);
+
+        handler.Paths.Clear();
+        Assert.NotNull(await source.FetchAsync(Song, CancellationToken.None));
+        Assert.Equal(new[] { "/api/cloudsearch/pc", "/api/song/lyric/v1" }, handler.Paths);
+
+        handler.Paths.Clear();
+        handler.CloudSearchFails = true;
+        Assert.NotNull(await source.FetchAsync(Song, CancellationToken.None));
+        Assert.Equal(new[] { "/api/cloudsearch/pc", "/api/search/get/web", "/api/song/lyric/v1" }, handler.Paths);
+
+        handler.Paths.Clear();
+        Assert.NotNull(await source.FetchAsync(Song, CancellationToken.None));
+        Assert.Equal(new[] { "/api/search/get/web", "/api/song/lyric/v1" }, handler.Paths);
+    }
+
     private sealed class NetEaseFallbackHandler(string initialReply, bool cloudSearchFails) : HttpMessageHandler
     {
         public List<string> Paths { get; } = [];
+        public System.Net.HttpStatusCode InitialStatusCode { get; init; } = System.Net.HttpStatusCode.OK;
+        public bool CloudSearchFails { get; set; } = cloudSearchFails;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -231,7 +260,7 @@ public sealed class EngineTests
                 Assert.False(request.Headers.Contains("Cookie"));
             }
 
-            if (path == "/api/cloudsearch/pc" && cloudSearchFails)
+            if (path == "/api/cloudsearch/pc" && CloudSearchFails)
                 return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden));
 
             var body = path switch
@@ -246,7 +275,8 @@ public sealed class EngineTests
                 "/api/song/lyric/v1" => """{"code":200,"lrc":{"lyric":"[00:10.00]Vocal line"}}""",
                 _ => throw new NotSupportedException(path)
             };
-            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(body) });
+            var statusCode = path == "/api/search/get" ? InitialStatusCode : System.Net.HttpStatusCode.OK;
+            return Task.FromResult(new HttpResponseMessage(statusCode) { Content = new StringContent(body) });
         }
     }
 

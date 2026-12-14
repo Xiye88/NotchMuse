@@ -6,6 +6,16 @@ namespace NotchMuse.Tests;
 public sealed class PlayerLiveLyricFilterTests
 {
     [Theory]
+    [InlineData(100, true)]
+    [InlineData(101, true)]
+    [InlineData(200, false)]
+    [InlineData(201, false)]
+    [InlineData(0, false)]
+    [InlineData(-1, false)]
+    public void TaskbarTextRequiresAnExactPositivePlayerPid(int pid, bool expected) =>
+        Assert.Equal(expected, PlayerLiveLyricFilter.IsPlayerProcessId(pid, new HashSet<uint> { 100, 101, 0, uint.MaxValue }));
+
+    [Theory]
     [InlineData("Chrome Legacy Window")]
     [InlineData("Chrome_WidgetWin_0")]
     [InlineData("Chrome_WidgetWin_1")]

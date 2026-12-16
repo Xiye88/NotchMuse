@@ -44,6 +44,7 @@
 - [NetEase Cloud Music Lyrics for Mac](https://notchmuse.com/netease-cloud-music-lyrics-mac/): Synced desktop and menu bar lyrics for the NetEase Cloud Music Mac desktop app.
 - [QQ Music Lyrics for Mac](https://notchmuse.com/qq-music-lyrics-mac/): Synced lyrics for the QQ Music Mac desktop app via macOS Now Playing.
 - [Soda Music Lyrics for Mac](https://notchmuse.com/soda-music-lyrics-mac/): Synced lyrics for the Soda Music Mac desktop app in Notch or Status Bar Mode.
+- [NotchMuse Brand Pack](https://notchmuse.com/brandpack/): Official verified copy in 4 lengths, logo files, 1440×900 product screenshots, official links, and press/directory guardrails.
 
 ## Guides
 

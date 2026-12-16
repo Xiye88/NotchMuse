@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>LRC 歌词生成器 — 本地导入音频逐行打点制作同步歌词 | NotchMuse</title>
+  <meta name="description" content="导入本地音频，粘贴或导入歌词，跟着实际播放逐行打点。在浏览器中预览、复制或下载与音频同步的 LRC 歌词。">
+  <link rel="canonical" href="https://notchmuse.com/zh/lrc-generator/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-generator/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-generator/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-generator/">
+  <meta property="og:title" content="LRC 歌词生成器 — 本地导入音频逐行打点制作同步歌词 | NotchMuse">
+  <meta property="og:description" content="导入本地音频，粘贴或导入歌词，跟着实际播放逐行打点。在浏览器中预览、复制或下载与音频同步的 LRC 歌词。">
+  <meta property="og:url" content="https://notchmuse.com/zh/lrc-generator/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LRC 歌词生成器 — 本地导入音频逐行打点制作同步歌词 | NotchMuse">
+  <meta name="twitter:description" content="导入本地音频，粘贴或导入歌词，跟着实际播放逐行打点。在浏览器中预览、复制或下载与音频同步的 LRC 歌词。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=2">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "LRC 歌词生成器",
+  "url": "https://notchmuse.com/zh/lrc-generator/",
+  "inLanguage": "zh-Hans",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "现代浏览器",
+  "browserRequirements": "需要启用 JavaScript，且浏览器须支持所选音频格式",
+  "description": "导入本地音频，粘贴或导入歌词，跟着实际播放逐行打点。在浏览器中预览、复制或下载与音频同步的 LRC 歌词。",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "NotchMuse",
+      "item": "https://notchmuse.com/zh/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "LRC 歌词生成器",
+      "item": "https://notchmuse.com/zh/lrc-generator/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "没有音频文件也能生成同步 LRC 吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "生成器需要音频来记录实际播放时间。手头只有歌词文本时，可以用「歌词转 LRC」生成带估算时间戳的草稿。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "有一行打点打晚了，怎么改？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "如果刚打完这一行，可以直接撤销。也可以选中该行，把播放位置移到这句歌词的开头，再打一次点来覆盖原时间。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "还没打点的歌词行会怎样？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "输出只包含已打点的歌词行和你填写的歌名、歌手、专辑标签。下载前可以核对已打点的行数。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "我的音频和歌词会被上传吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "音频播放、歌词文件读取和 LRC 生成都在浏览器本地完成。生成器不会上传音频、歌词或生成的 LRC。"
+      }
+    }
+  ]
+}
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js"
+          data-site="f9FFRntt"
+          data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lrc_generator">
+  <a class="skip-link" href="#tool-workspace">跳到工具</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
+      <a class="language-toggle" id="language-toggle" href="/lrc-generator/" lang="en">English</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">LRC 歌词生成器</span></nav>
+      <h1>LRC 歌词生成器</h1>
+      <p class="lead">手头有音频和歌词？导入音频并播放，在每句歌词唱起时打点，就能在浏览器本地从零制作与这份录音同步的 LRC。</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">启用 JavaScript 后即可导入音频、为歌词打点并导出 LRC 文件。下方的操作说明可以直接阅读。</p></noscript>
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="lrcgen-audio-heading">
+          <h2 id="lrcgen-audio-heading">音频</h2>
+          <div class="tool-dropzone" id="lrcgen-audio-drop">
+            <label class="tool-field" for="lrcgen-audio-file">将音频拖到这里，或选择文件</label>
+            <input type="file" id="lrcgen-audio-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac,.opus">
+          </div>
+          <p class="tool-meta" id="lrcgen-audio-name" role="status">尚未选择音频文件。</p>
+          <audio id="lrcgen-audio" controls preload="metadata" aria-label="音频轨道"></audio>
+          <div class="tool-actions" role="group" aria-label="播放控制">
+            <button type="button" class="tool-chip" id="lrcgen-play-btn" disabled>播放</button>
+            <button type="button" class="tool-chip" id="lrcgen-back-btn" disabled>后退 2 秒</button>
+            <button type="button" class="tool-chip" id="lrcgen-fwd-btn" disabled>前进 2 秒</button>
+            <label class="tool-field" for="lrcgen-rate">播放速度
+              <select id="lrcgen-rate">
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.25">1.25×</option>
+              </select>
+            </label>
+            <span class="tool-badge" id="lrcgen-clock">[00:00.00]</span>
+          </div>
+        </section>
+
+        <section class="tool-panel" aria-labelledby="lrcgen-lyrics-heading">
+          <h2 id="lrcgen-lyrics-heading">歌词</h2>
+          <div class="tool-actions">
+            <label class="tool-field" for="lrcgen-title">歌名（选填）
+              <input type="text" id="lrcgen-title">
+            </label>
+            <label class="tool-field" for="lrcgen-artist">歌手（选填）
+              <input type="text" id="lrcgen-artist">
+            </label>
+            <label class="tool-field" for="lrcgen-album">专辑（选填）
+              <input type="text" id="lrcgen-album">
+            </label>
+          </div>
+          <label class="tool-field" for="lrcgen-lyrics-file">导入歌词文本文件</label>
+          <input type="file" id="lrcgen-lyrics-file" accept=".txt,.lrc,text/plain">
+          <div class="tool-actions">
+            <button type="button" class="tool-chip" id="lrcgen-sample">载入示例</button>
+            <button type="button" class="tool-chip" id="lrcgen-clear">清空歌词</button>
+          </div>
+          <label class="tool-field" for="lrcgen-lyrics-input">歌词（每句一行）</label>
+          <textarea id="lrcgen-lyrics-input" rows="8" spellcheck="false" placeholder="粘贴或输入歌词，每句单独一行"></textarea>
+          <div class="tool-actions">
+            <button type="button" class="tool-chip" id="lrcgen-load-lines">载入歌词行</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="lrcgen-timing-heading">
+          <h2 id="lrcgen-timing-heading">逐行打点</h2>
+          <p class="tool-meta" id="lrcgen-timing-help">选中一行，在听到这句开头时打点。打点后会自动选中下一行。焦点离开输入框、下拉菜单和按钮时，可按空格或 Enter 打点，按 Backspace 撤销。</p>
+          <div class="tool-actions">
+            <button type="button" class="button button-small" id="lrcgen-stamp-btn">为当前行打点</button>
+            <button type="button" class="tool-chip" id="lrcgen-undo-btn" disabled>撤销打点</button>
+            <button type="button" class="tool-chip" id="lrcgen-reset-stamps-btn" disabled>清除全部时间戳</button>
+          </div>
+          <ol class="lrcgen-line-list" id="lrcgen-line-list" aria-label="歌词行" aria-describedby="lrcgen-timing-help"></ol>
+        </section>
+
+        <section class="tool-panel tool-console" aria-labelledby="lrcgen-output-heading">
+          <h2 id="lrcgen-output-heading">LRC 输出</h2>
+          <p class="tool-status" id="lrcgen-stats" role="status">请输入或导入歌词。</p>
+          <label class="tool-field" for="lrcgen-output">生成的 LRC 歌词</label>
+          <textarea id="lrcgen-output" rows="12" spellcheck="false" readonly></textarea>
+          <div class="tool-actions" role="group" aria-label="LRC 导出选项">
+            <button type="button" class="button button-small button-quiet" id="lrcgen-copy" disabled>复制 LRC</button>
+            <button type="button" class="button button-small" id="lrcgen-download" disabled>下载 .lrc</button>
+            <button type="button" class="button button-small button-quiet" id="lrcgen-to-editor" disabled>在 LRC 编辑器中打开</button>
+          </div>
+          <div data-feedback-inline-slot></div>
+        </section>
+      </div>
+
+      <aside class="tool-banner" aria-label="NotchMuse 桌面歌词应用">
+        <p><strong>下载 NotchMuse 桌面歌词应用</strong><br><span class="tool-meta">播放音乐时同步显示歌词。要保存刚打点的歌词，请点击上方的「下载 .lrc」。</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-generator-banner" data-platform="mac">下载 Mac 应用（.dmg）</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="lrc-generator-banner" data-platform="windows">下载 Windows 应用（.exe）</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>为什么要跟着音频逐行打点？</h2>
+          <p>同一首歌的不同录音可能有不同长度的前奏、间奏和停顿。用最终要播放的音频逐行打点，可以记录每句歌词真正唱起的时刻，也能标准副歌每次出现的时间。</p>
+          <ol>
+            <li>导入音频，再粘贴或导入歌词。每句单独一行，重复的副歌按演唱顺序写入每次出现的位置。</li>
+            <li>开始播放，听到每句的第一个音节时点击「为当前行打点」。遇到难抓准的开头，可以切换到 0.75 倍速，或后退 2 秒重听。</li>
+            <li>回听几个段落，核对打点位置。确认后复制结果，或点击「下载 .lrc」保存文件。</li>
+          </ol>
+        </section>
+
+        <section class="guide-section" id="formats">
+          <h2>输入与输出格式</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">项目</th><th scope="col">格式</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">音频输入</th><td>浏览器可以播放的本地音频文件，例如 MP3、WAV 或 M4A。实际支持情况取决于浏览器和音频编码。</td></tr>
+                <tr><th scope="row">歌词输入</th><td>粘贴纯文本，或导入 <code>.txt</code>、<code>.lrc</code> 等文本文件。导入 LRC 时会提取歌词，供重新打点。</td></tr>
+                <tr><th scope="row">歌词输出</th><td><code>.lrc</code> 文本文件。每个已打点的歌词行带有 <code>[00:12.34]</code> 这样的开始时间戳，也可包含 <code>[ti:...]</code>、<code>[ar:...]</code> 和 <code>[al:...]</code> 标签。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="guide-section" id="choose-tool">
+          <h2>该用哪个 LRC 工具？</h2>
+          <ul>
+            <li><strong>LRC 歌词生成器</strong>适合已有音频和歌词的情况。跟着实际播放逐行打点，从零制作同步歌词。</li>
+            <li><a href="/zh/lyrics-to-lrc/">歌词转 LRC</a>适合手头只有纯文本歌词的情况，可以先生成一份带估算时间戳的草稿。</li>
+            <li><a href="/zh/lrc-editor/">LRC 编辑器</a>适合已有 LRC 文件的情况，可以在原有时间轴上修正时间戳或歌词。</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>音频和歌词在浏览器本地处理</h2>
+          <p>播放音频、读取歌词和生成 LRC 都在你的设备上完成。生成器不会上传音频、歌词或生成的文件。网站统计仅衡量工具操作和下载点击，不记录歌词或文件内容。</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>核对打点误差与后续使用</h2>
+          <ul>
+            <li><strong>个别歌词出现得太早或太晚。</strong> 选中该行，把播放位置移到第一个音节，再补打一次。也可以先暂停，确认位置后再打点。</li>
+            <li><strong>整首歌的歌词都对不上。</strong> 先核对打点所用音频与最终播放的录音是否为同一版本。如果各行偏差基本一致，可以在 <a href="/zh/lrc-editor/">LRC 编辑器</a>中调整时间轴。</li>
+            <li><strong>漏了一段重复的副歌。</strong> 按演唱顺序补齐副歌歌词，并在每次实际唱起时逐行打点。导出会跳过未打点的行。</li>
+            <li><strong>要给视频配字幕。</strong> 保存 LRC 后，使用 <a href="/zh/lrc-to-srt/">LRC 转 SRT</a>生成带开始和结束时间的字幕。</li>
+          </ul>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>常见问题</h2>
+          <details><summary>没有音频文件也能生成同步 LRC 吗？</summary><p>生成器需要音频来记录实际播放时间。手头只有歌词文本时，可以用「歌词转 LRC」生成带估算时间戳的草稿。</p></details>
+          <details><summary>有一行打点打晚了，怎么改？</summary><p>如果刚打完这一行，可以直接撤销。也可以选中该行，把播放位置移到这句歌词的开头，再打一次点来覆盖原时间。</p></details>
+          <details><summary>还没打点的歌词行会怎样？</summary><p>输出只包含已打点的歌词行和你填写的歌名、歌手、专辑标签。下载前可以核对已打点的行数。</p></details>
+          <details><summary>我的音频和歌词会被上传吗？</summary><p>音频播放、歌词文件读取和 LRC 生成都在浏览器本地完成。生成器不会上传音频、歌词或生成的 LRC。</p></details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="本页目录">
+        <a href="#tool-workspace">工具区</a>
+        <a href="#how-to">跟着音频打点</a>
+        <a href="#formats">输入与输出格式</a>
+        <a href="#choose-tool">选择 LRC 工具</a>
+        <a href="#privacy">本地处理</a>
+        <a href="#troubleshooting">打点误差与后续使用</a>
+        <a href="#faq">常见问题</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">相关工具</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>查找制作、编辑和转换同步歌词的工具。</p></a>
+        <a class="guide-card" href="/zh/lyrics-to-lrc/"><h3>歌词转 LRC<span aria-hidden="true">→</span></h3><p>用纯文本歌词生成带估算时间戳的草稿。</p></a>
+        <a class="guide-card" href="/zh/lrc-editor/"><h3>LRC 编辑器<span aria-hidden="true">→</span></h3><p>修改现有 LRC 文件的歌词和时间戳。</p></a>
+        <a class="guide-card" href="/zh/lrc-to-srt/"><h3>LRC 转 SRT<span aria-hidden="true">→</span></h3><p>把带时间轴的歌词转成视频字幕。</p></a>
+        <a class="guide-card" href="/zh/lyrics-downloader/"><h3>歌词下载器<span aria-hidden="true">→</span></h3><p>按歌名和歌手查找已有的同步歌词。</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="页脚导航">
+      <a href="/zh/lyrics-downloader/">歌词下载器</a>
+      <a href="/zh/lrc-tools/">LRC 工具</a>
+      <a href="/zh/lrc-editor/">LRC 编辑器</a>
+      <a href="/zh/lrc-to-srt/">LRC 转 SRT</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词或文件内容。 <a href="/zh/#privacy">隐私说明</a></p></div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>拒绝统计</button>
+      <button type="button" class="button button-small" data-consent-accept>允许统计</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>关闭</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=2" defer></script>
+  <script src="/lrc-generator/lrc-generator.js?v=1" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+</body>
+</html>

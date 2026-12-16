@@ -235,7 +235,7 @@
         <section id="how-it-works" class="guide-section">
           <h2>How these local LRC tools work</h2>
           <p>Every conversion runs purely in JavaScript inside your browser tab. No lyric files, subtitles, or text are uploaded to NotchMuse servers or third-party APIs. For timing problems, see <a href="/guides/how-to-fix-lrc-timing/">how to fix LRC timing</a>.</p>
-          <p>New to timed lyrics? Start with <a href="/guides/what-are-synced-lyrics/">What Are Synced Lyrics?</a> For a subtitle export walkthrough, see <a href="/guides/how-to-convert-lrc-to-srt/">How to Convert an LRC File to SRT</a>.</p>
+          <p>New to timed lyrics? Read <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a> or <a href="/guides/what-are-synced-lyrics/">What Are Synced Lyrics?</a> For a subtitle export walkthrough, see <a href="/guides/how-to-convert-lrc-to-srt/">How to Convert an LRC File to SRT</a>.</p>
           <ul>
             <li><strong>LRC to SRT:</strong> Parses standard <code>[mm:ss.xx]</code> and millisecond <code>[mm:ss.xxx]</code> tags, sorts multi-timestamp chorus lines chronologically, and sets each cue's end time to the next line's start time (with a customizable duration for the final line).</li>
             <li><strong>LRC Time Shifter:</strong> Adds or subtracts milliseconds or seconds from every timestamp tag in the file while preserving metadata tags (<code>[ti:]</code>, <code>[ar:]</code>, <code>[al:]</code>). Any result below zero is safely clamped to <code>[00:00.00]</code>.</li>
@@ -255,6 +255,9 @@
             <a class="guide-card" href="/lrc-to-srt/"><h3>LRC to SRT Converter<span aria-hidden="true">→</span></h3><p>Dedicated converter with end-time controls and multi-timestamp sorting.</p></a>
             <a class="guide-card" href="/srt-to-lrc/"><h3>SRT to LRC Converter<span aria-hidden="true">→</span></h3><p>Turn SubRip subtitles into synced LRC with precision and metadata options.</p></a>
             <a class="guide-card" href="/lyrics-to-pdf/"><h3>Lyrics to PDF<span aria-hidden="true">→</span></h3><p>Format lyrics into clean printable A4 or US Letter PDF sheets.</p></a>
+            <a class="guide-card" href="/lrc-generator/"><h3>LRC Generator<span aria-hidden="true">→</span></h3><p>Load a local audio file and tap line by line to create real synced LRC lyrics.</p></a>
+            <a class="guide-card" href="/lyrics-to-lrc/"><h3>Lyrics to LRC<span aria-hidden="true">→</span></h3><p>Turn plain text lyrics into an estimated LRC draft using start time and interval.</p></a>
+            <a class="guide-card" href="/lrc-editor/"><h3>LRC Editor<span aria-hidden="true">→</span></h3><p>Fix lyric text, nudge individual timestamps, shift offsets, and edit LRC metadata.</p></a>
             <a class="guide-card" href="/lyrics-downloader/"><h3>Lyrics Downloader<span aria-hidden="true">→</span></h3><p>Find a lyric version and export LRC, TXT, or SRT.</p></a>
             <a class="guide-card" href="/lyrics-translator/"><h3>Lyrics Translator<span aria-hidden="true">→</span></h3><p>Translate lyrics and export a timed bilingual LRC.</p></a>
             <a class="guide-card" href="/song-finder-by-lyrics/"><h3>Song Finder by Lyrics<span aria-hidden="true">→</span></h3><p>Identify a song from a few words you remember.</p></a>

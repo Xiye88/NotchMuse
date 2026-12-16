@@ -217,5 +217,7 @@ html[lang="zh-Hans"] .guide-section h2{line-height:1.28;letter-spacing:-0.01em}
 .guide-draft-banner{margin:0 0 26px;padding:16px 18px;border:1px dashed #ff8a3680;border-radius:12px;background:#ff8a360d;color:#ffcfad;font-size:.9rem;line-height:1.65}
 .guide-draft-banner strong{display:block;margin-bottom:4px;color:#ffb27d}
 .guide-card[data-guide-card][hidden]{display:none}
+.guide-content pre{max-width:100%;overflow-x:auto;margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#090e17;color:#d6dce6;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86rem;line-height:1.6}
+.guide-content pre code{background:transparent;padding:0;border:0;font-size:inherit}
 @media(max-width:760px){.guide-meta-bar{grid-template-columns:1fr 1fr}.guide-roadmap-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.guide-meta-bar{grid-template-columns:1fr}.guide-direct-answer{padding:16px}.guide-hub-controls{align-items:flex-start;flex-direction:column}}

@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>What Is an LRC File? Synced Lyrics Format Explained | NotchMuse</title>
+  <meta name="description" content="Learn how LRC files sync lyrics to music, read line and word timestamps, compare LRC with SRT and TXT, and fix common timing and encoding errors.">
+  <link rel="canonical" href="https://notchmuse.com/guides/what-is-an-lrc-file/">
+  <meta property="og:title" content="What Is an LRC File? Synced Lyrics Format Explained | NotchMuse">
+  <meta property="og:description" content="Learn how LRC files sync lyrics to music, read line and word timestamps, compare LRC with SRT and TXT, and fix common timing and encoding errors.">
+  <meta property="og:url" content="https://notchmuse.com/guides/what-is-an-lrc-file/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:image" content="https://notchmuse.com/assets/media/appearance-poster.webp">
+  <meta property="og:image:alt" content="NotchMuse synced lyrics in a desktop overlay">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="What Is an LRC File? Synced Lyrics Format Explained | NotchMuse">
+  <meta name="twitter:description" content="Learn how LRC files sync lyrics to music, read line and word timestamps, compare LRC with SRT and TXT, and fix common timing and encoding errors.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/media/appearance-poster.webp">
+  <meta name="twitter:image:alt" content="NotchMuse synced lyrics in a desktop overlay">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "NotchMuse", "item": "https://notchmuse.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://notchmuse.com/guides/" },
+      { "@type": "ListItem", "position": 3, "name": "What Is an LRC File?", "item": "https://notchmuse.com/guides/what-is-an-lrc-file/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "What Is an LRC File?",
+    "description": "Learn how LRC files sync lyrics to music, read line and word timestamps, compare LRC with SRT and TXT, and fix common timing and encoding errors.",
+    "url": "https://notchmuse.com/guides/what-is-an-lrc-file/",
+    "mainEntityOfPage": "https://notchmuse.com/guides/what-is-an-lrc-file/",
+    "inLanguage": "en",
+    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "image": "https://notchmuse.com/assets/media/appearance-poster.webp",
+    "datePublished": "2026-12-16",
+    "dateModified": "2026-12-16"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Can I open an LRC file in a text editor?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Open the .lrc file in any plain-text editor to read or edit the lyrics and timestamps. To see the lines advance during playback, use a player that supports LRC and load the file with the matching audio."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does an LRC file contain audio?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "An LRC file contains lyric text, timestamps, and optional metadata. Playback requires a separate audio source, and the timestamps need to match that recording."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can an LRC file highlight each word as it is sung?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, if the file uses an enhanced LRC variant with inline word timestamps and the player supports that variant. Basic LRC timestamps mark when each line starts."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why are my LRC lyrics out of sync with the song?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "If every line is early or late by about the same amount, check the offset tag and compare the first sung line with the audio. If the difference changes as the song plays, check that the LRC matches your recording and compare timestamps near the beginning, middle, and end."
+        }
+      }
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script defer src="/posthog-init.js"></script>
+</head>
+<body class="guide-page" data-download-version="0.9.1">
+  <a class="skip-link" href="#guide-content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
+    </nav>
+  </header>
+  <main>
+    <nav class="guide-breadcrumb wrap" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span aria-current="page">What Is an LRC File?</span>
+    </nav>
+    <section class="guide-hero wrap">
+      <div>
+        <p class="eyebrow">LYRICS GUIDE</p>
+        <h1>What Is an LRC File?</h1>
+        <p class="lead">LRC timestamps tell a compatible player when each lyric line starts. See what those timestamps look like, how LRC compares with subtitle files, and how to fix lyrics that appear at the wrong time.</p>
+        <div class="actions">
+          <a class="button" href="/lrc-tools/">Open LRC Tools <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="#guide-content">Read the guide</a>
+        </div>
+      </div>
+      <figure class="guide-figure">
+        <img class="demo-poster" src="/assets/media/appearance-poster.webp" width="1280" height="720" alt="NotchMuse showing lyric lines in a desktop overlay.">
+        <figcaption>Synced lyrics displayed in the NotchMuse desktop overlay.</figcaption>
+      </figure>
+    </section>
+    <div class="guide-layout wrap">
+      <article id="guide-content" class="guide-content" tabindex="-1">
+        <p class="guide-direct-answer">An <code>.lrc</code> file is a plain-text synced lyrics file that pairs lyric lines with <code>[mm:ss.xx]</code> timestamps and should be saved as UTF-8.</p>
+        <div class="guide-meta-bar">
+          <span><strong>Updated</strong><time datetime="2026-12-16">December 16, 2026</time></span>
+          <span><strong>File extension</strong><code>.lrc</code></span>
+          <span><strong>Tool</strong><a href="/lrc-tools/">NotchMuse LRC Tools</a></span>
+        </div>
+
+        <section class="guide-section" id="lrc-syntax">
+          <h2>LRC file syntax and examples</h2>
+          <p>In basic LRC, each timestamp marks the start of a lyric line relative to the beginning of the recording. Optional metadata tags usually appear at the top of the file. This example uses original lyrics.</p>
+          <pre><code>[ti:Paper Lanterns]
+[ar:Example Artist]
+[al:Evening Sketches]
+[by:Example Transcriber]
+[offset:0]
+[00:12.34]Paper lanterns drift across the bay
+[00:24.00][01:12.00]Follow the light across the water
+[00:43.50]The far shore fades into the blue</code></pre>
+          <ul>
+            <li><strong>Metadata.</strong> <code>[ti:]</code> gives the track title, <code>[ar:]</code> the artist, <code>[al:]</code> the album, and <code>[by:]</code> the LRC creator or transcriber. <code>[offset:]</code> specifies a global timing adjustment in milliseconds in players that honor it. A value of <code>0</code> specifies no shift.</li>
+            <li><strong>Line timing.</strong> <code>[00:12.34]</code> starts a line 12.34 seconds into the track. The two digits after the decimal point represent hundredths of a second.</li>
+            <li><strong>Repeated lines.</strong> <code>[00:24.00][01:12.00]</code> schedules the same chorus line at 24 seconds and again at 1 minute, 12 seconds. If your player only reads the first timestamp, write the lyric on two separate lines, one per timestamp.</li>
+          </ul>
+          <h3>Enhanced LRC adds word timing</h3>
+          <p>Some enhanced LRC variants combine a square-bracket line timestamp with angle-bracket timestamps before individual words. Each inline timestamp is measured from the start of the track.</p>
+          <pre><code>[00:12.34]&lt;00:12.34&gt;Paper &lt;00:12.70&gt;lanterns &lt;00:13.14&gt;drift</code></pre>
+          <p>In this example, the line and “Paper” start at 12.34 seconds, “lanterns” starts at 12.70 seconds, and “drift” starts at 13.14 seconds. Check the target player’s support for enhanced LRC before relying on word highlighting.</p>
+        </section>
+
+        <section class="guide-section" id="format-comparison">
+          <h2>LRC vs. SRT vs. TXT</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Format</th>
+                  <th scope="col">Timestamp format</th>
+                  <th scope="col">End time</th>
+                  <th scope="col">Common use</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">LRC</th>
+                  <td><code>[mm:ss.xx]</code>, for example <code>[00:12.34]</code></td>
+                  <td>Basic LRC provides a start time only. A player typically advances at the next timestamp.</td>
+                  <td>Synced lyrics during music playback</td>
+                </tr>
+                <tr>
+                  <th scope="row">SRT</th>
+                  <td><code>HH:MM:SS,mmm</code>, for example <code>00:00:12,340 --&gt; 00:00:15,000</code></td>
+                  <td>Each cue specifies both a start and an end time.</td>
+                  <td>Video subtitles and captions</td>
+                </tr>
+                <tr>
+                  <th scope="row">TXT</th>
+                  <td>No built-in timestamp convention</td>
+                  <td>No built-in end time</td>
+                  <td>Untimed lyrics, transcripts, and drafts</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>When converting LRC to SRT, review the generated end times, especially the final cue, which has no following lyric timestamp to use. When converting SRT to basic LRC, cue start times carry over and explicit end times are dropped.</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>Common LRC errors and how to fix them</h2>
+          <ul>
+            <li><strong>Garbled characters.</strong> Open the original file with its source encoding so the lyrics display correctly, then save a copy as UTF-8. Resaving text that already contains replacement characters will preserve those characters, so return to the original file if you can.</li>
+            <li><strong>Centiseconds confused with milliseconds.</strong> In <code>[00:12.34]</code>, the fraction is 34 centiseconds, or 340 milliseconds. An equivalent SRT start time is <code>00:00:12,340</code>. Some LRC readers accept three fractional digits, but two-digit fractions are a safer choice for basic LRC compatibility.</li>
+            <li><strong>Missing leading zeros.</strong> Write <code>[01:02.05]</code> for 1 minute and 2.05 seconds. Padding the minute, second, and fraction fields to two digits helps readers that expect <code>[mm:ss.xx]</code>. The fraction <code>.05</code> means 50 milliseconds, while <code>.50</code> means 500 milliseconds.</li>
+            <li><strong>Offset behavior differs by player.</strong> Some players ignore <code>[offset:]</code>, and implementations can interpret its sign differently. Test a known lyric in your target player. For portable timing, apply the required shift directly to the line timestamps and remove the offset tag or set it to zero. Shift inline word timestamps by the same amount if the file uses them.</li>
+          </ul>
+          <p>If the gap grows or changes during playback, compare lines near the beginning, middle, and end. A live version, radio edit, or recording with a different intro can require line-by-line retiming.</p>
+        </section>
+
+        <section class="guide-section" id="next-steps">
+          <h2>Find, create, edit, or convert synced lyrics</h2>
+          <ul class="guide-checklist">
+            <li><strong>Find existing synced lyrics.</strong> Search with the <a href="/lyrics-downloader/">lyrics downloader</a> and check that the result matches your recording.</li>
+            <li><strong>Time lyrics from scratch with audio.</strong> Use the <a href="/lrc-generator/">LRC generator</a> to mark each line as the recording plays.</li>
+            <li><strong>Start with plain text.</strong> Use <a href="/lyrics-to-lrc/">Lyrics to LRC</a> to create a draft, then check and adjust its timestamps against the audio.</li>
+            <li><strong>Edit an existing LRC file.</strong> Use the <a href="/lrc-editor/">LRC editor</a> to correct lyric text or adjust the timeline.</li>
+            <li><strong>Convert between lyrics and subtitles.</strong> Use <a href="/lrc-to-srt/">LRC to SRT</a> for video subtitles or <a href="/srt-to-lrc/">SRT to LRC</a> to turn subtitle cue starts into lyric timestamps.</li>
+            <li><strong>Browse the full collection.</strong> Find all these workflows in <a href="/lrc-tools/">NotchMuse LRC Tools</a>.</li>
+            <li><strong>Work from the words you have.</strong> Use the <a href="/lyrics-translator/">lyrics translator</a> to translate lyrics or the <a href="/song-finder-by-lyrics/">song finder by lyrics</a> to identify a track from a remembered line.</li>
+            <li><strong>See lyrics sync on your desktop.</strong> Download the <a href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="guide">NotchMuse App for macOS</a> or visit <a href="/windows/">NotchMuse for Windows</a>.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>FAQ</h2>
+          <details>
+            <summary>Can I open an LRC file in a text editor?</summary>
+            <p>Yes. Open the <code>.lrc</code> file in any plain-text editor to read or edit the lyrics and timestamps. To see the lines advance during playback, use a player that supports LRC and load the file with the matching audio.</p>
+          </details>
+          <details>
+            <summary>Does an LRC file contain audio?</summary>
+            <p>An LRC file contains lyric text, timestamps, and optional metadata. Playback requires a separate audio source, and the timestamps need to match that recording.</p>
+          </details>
+          <details>
+            <summary>Can an LRC file highlight each word as it is sung?</summary>
+            <p>Yes, if the file uses an enhanced LRC variant with inline word timestamps and the player supports that variant. Basic LRC timestamps mark when each line starts.</p>
+          </details>
+          <details>
+            <summary>Why are my LRC lyrics out of sync with the song?</summary>
+            <p>If every line is early or late by about the same amount, check the offset tag and compare the first sung line with the audio. If the difference changes as the song plays, check that the LRC matches your recording and compare timestamps near the beginning, middle, and end.</p>
+          </details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page">
+        <p class="eyebrow">ON THIS PAGE</p>
+        <a href="#lrc-syntax">LRC syntax and examples</a>
+        <a href="#format-comparison">LRC vs. SRT vs. TXT</a>
+        <a href="#troubleshooting">Common errors</a>
+        <a href="#next-steps">Find, create, edit, or convert</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+
+    <section class="section wrap guide-related" aria-labelledby="related-title">
+      <p class="eyebrow">KEEP EXPLORING</p>
+      <h2 id="related-title">Related guides</h2>
+      <div class="guide-card-grid">
+        <a class="guide-card" href="/guides/what-are-synced-lyrics/">
+          <h3>What are synced lyrics? <span aria-hidden="true">↗</span></h3>
+          <p>Learn how lyric timestamps keep words aligned with music playback.</p>
+        </a>
+        <a class="guide-card" href="/guides/how-to-fix-lrc-timing/">
+          <h3>How to fix LRC timing <span aria-hidden="true">↗</span></h3>
+          <p>Diagnose lyrics that start early, appear late, or drift during playback.</p>
+        </a>
+        <a class="guide-card" href="/guides/how-to-convert-lrc-to-srt/">
+          <h3>How to convert an LRC file to SRT <span aria-hidden="true">↗</span></h3>
+          <p>Turn timestamped lyric lines into subtitle cues with start and end times.</p>
+        </a>
+        <a class="guide-card" href="/guides/can-you-download-spotify-lyrics/">
+          <h3>Can you download Spotify lyrics? <span aria-hidden="true">↗</span></h3>
+          <p>Learn what Spotify offers for lyrics and how to find a separate lyric file.</p>
+        </a>
+      </div>
+    </section>
+    <section class="closing">
+      <div class="wrap">
+        <h2>Create, edit, or convert an LRC file.</h2>
+        <a class="button" href="/lrc-tools/">Open LRC Tools <span aria-hidden="true">↗</span></a>
+        <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple silicon</p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Compatible Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a>
+      <a href="/#privacy">Privacy</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse · A small app for a more musical day.</p>
+  </footer>
+  <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/#privacy">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/showcase.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

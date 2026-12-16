@@ -20,7 +20,7 @@ const topics = [
 ];
 const urls = ['/', '/zh/', ...topics.flatMap(slug => [`/${slug}/`, `/zh/${slug}/`])];
 const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
-const otherPages = ['windows', 'compatible-players', 'lrc-tools', 'lrc-to-srt', 'srt-to-lrc', 'lyrics-to-pdf', 'lyrics-downloader', 'lyrics-card-generator', 'lyrics-translator', 'song-finder-by-lyrics']
+const otherPages = ['windows', 'compatible-players', 'lrc-tools', 'lrc-to-srt', 'srt-to-lrc', 'lyrics-to-pdf', 'lrc-generator', 'lyrics-to-lrc', 'lrc-editor', 'lyrics-downloader', 'lyrics-card-generator', 'lyrics-translator', 'song-finder-by-lyrics']
   .flatMap(slug => ['/' + slug + '/', '/zh/' + slug + '/']);
 const publishedGuidePages = [
   { suffix: '/guides/', schemaType: 'CollectionPage' },
@@ -42,6 +42,7 @@ const publishedGuidePages = [
   { suffix: '/guides/how-to-convert-lrc-to-srt/', schemaType: 'Article', h1: 'How to Convert an LRC File to SRT', requiredLinks: ['/guides/'] },
   { suffix: '/guides/best-lyrics-apps-for-mac/', schemaType: 'Article', h1: 'Best Lyrics Apps for Mac: A Hands-On Comparison', requiredLinks: ['/guides/'] },
   { suffix: '/guides/spotify-vs-apple-music-lyrics/', schemaType: 'Article', h1: 'Spotify vs. Apple Music Lyrics on Desktop', requiredLinks: ['/guides/'] },
+  { suffix: '/guides/what-is-an-lrc-file/', schemaType: 'Article', h1: 'What Is an LRC File?', requiredLinks: ['/guides/', '/lrc-tools/', '/lrc-generator/', '/lyrics-to-lrc/', '/lrc-editor/'] },
 ];
 const publishedGuidePaths = publishedGuidePages.map(page => page.suffix);
 const batch1ProductPaths = [
@@ -53,7 +54,7 @@ const batch1ProductPaths = [
 ];
 const batch2ProductPaths = ['/youtube-music-desktop-lyrics/'];
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
-assert.equal(sitemapPaths.length, 64);
+assert.equal(sitemapPaths.length, 71);
 assert.equal(new Set(sitemapPaths).size, sitemapPaths.length, 'Unique sitemap paths');
 assert.deepEqual(sitemapPaths, [
   ...urls.slice(0, 2),
@@ -341,9 +342,9 @@ for (const suffix of [
     }
 
     await guidePage.goto(base + '/guides/', { waitUntil: 'networkidle' });
-    const filterCounts = { all: 18, spotify: 11, other: 2, tools: 3, comparisons: 2 };
+    const filterCounts = { all: 19, spotify: 11, other: 2, tools: 4, comparisons: 2 };
     const filterLabels = { all: 'All', spotify: 'Spotify', other: 'Other players', tools: 'Lyrics tools', comparisons: 'Comparisons' };
-    assert.equal(await guidePage.locator('#guide-count-status').textContent(), 'Showing 18 of 18 published guides');
+    assert.equal(await guidePage.locator('#guide-count-status').textContent(), 'Showing 19 of 19 published guides');
     for (const [filter, count] of Object.entries(filterCounts)) {
       const chip = guidePage.locator(`[data-guide-filter="${filter}"]`);
       assert.equal(await chip.textContent(), `${filterLabels[filter]} (${count})`);

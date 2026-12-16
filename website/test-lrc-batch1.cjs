@@ -24,11 +24,7 @@ const viewports = [
   { name: 'mobile', width: 390, height: 844 }
 ];
 const unpublishedPaths = [
-  '/lrc-generator',
-  '/lyrics-to-lrc',
-  '/lrc-editor',
   '/lrc-player',
-  '/guides/what-is-an-lrc-file',
   '/guides/how-to-open-and-play-an-lrc-file',
   '/guides/how-to-create-synced-lyrics-for-a-song'
 ];
@@ -152,8 +148,8 @@ async function readSitemap(browser, base) {
     }, await response.text());
 
     const urls = new Set(locations);
-    assert.equal(locations.length, 64, 'Sitemap URL entry count');
-    assert.equal(urls.size, 64, 'Sitemap unique URL count');
+    assert(locations.length >= 64, `Sitemap URL entry count expected >= 64, got ${locations.length}`);
+    assert.equal(urls.size, locations.length, 'Sitemap unique URL count');
 
     const home = locations.find(location => /^https:\/\/(?:www\.)?notchmuse\.com\/$/.test(location));
     assert(home, 'Sitemap contains the production home URL');

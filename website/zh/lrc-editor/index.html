@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>LRC 歌词编辑器 — 在线本地逐行修正歌词文本与时间戳 | NotchMuse</title>
+  <meta name="description" content="在浏览器本地编辑已有的 LRC 歌词文件。逐行修正错字、微调单行或整体平移时间戳、编辑歌曲元数据，预览并导出整理后的 .lrc 文件。">
+  <link rel="canonical" href="https://notchmuse.com/zh/lrc-editor/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-editor/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-editor/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-editor/">
+  <meta property="og:title" content="LRC 歌词编辑器 — 在线本地逐行修正歌词文本与时间戳 | NotchMuse">
+  <meta property="og:description" content="在浏览器本地编辑已有的 LRC 歌词文件。逐行修正错字、微调单行或整体平移时间戳、编辑歌曲元数据，预览并导出整理后的 .lrc 文件。">
+  <meta property="og:url" content="https://notchmuse.com/zh/lrc-editor/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LRC 歌词编辑器 — 在线本地逐行修正歌词文本与时间戳 | NotchMuse">
+  <meta name="twitter:description" content="在浏览器本地编辑已有的 LRC 歌词文件。逐行修正错字、微调单行或整体平移时间戳、编辑歌曲元数据，预览并导出整理后的 .lrc 文件。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=2">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "LRC 歌词编辑器",
+  "url": "https://notchmuse.com/zh/lrc-editor/",
+  "inLanguage": "zh-Hans",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "现代浏览器",
+  "browserRequirements": "编辑功能需要 JavaScript",
+  "description": "在浏览器本地编辑已有的 LRC 歌词文件。逐行修正错字、微调单行或整体平移时间戳、编辑歌曲元数据，预览并导出整理后的 .lrc 文件。",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "LRC 工具",
+      "item": "https://notchmuse.com/zh/lrc-tools/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "LRC 歌词编辑器",
+      "item": "https://notchmuse.com/zh/lrc-editor/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "只有音频或纯文本歌词时，该用哪个工具？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "想从零为歌词打时间戳，可以用 LRC 生成器边听音频边逐行打点。手头只有纯文本歌词时，可以用歌词转 LRC 估算每行的开始时间，生成草稿后再到这里校对。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "全局平移和 offset 标签有什么区别？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "全局平移会直接改写每行的时间戳，正值让歌词推迟，负值让歌词提前。offset 字段只写入文件的偏移标签，实际播放效果取决于播放器是否支持该标签。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "一行歌词有多个时间戳时会怎样？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "导入时，每个时间戳都会拆成一行，保留相同的歌词文字，方便分别校正。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "编辑时会上传我的歌词吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "读取文件、编辑歌词和生成 LRC 都在浏览器本地完成。编辑器不会上传粘贴的歌词、导入的文件或生成的内容。"
+      }
+    }
+  ]
+}
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js"
+          data-site="f9FFRntt"
+          data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lrc_editor">
+  <a class="skip-link" href="#tool-workspace">跳到工具</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/zh/lrc-tools/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="面包屑导航">
+        <a href="/zh/lrc-tools/">LRC 工具</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">LRC 歌词编辑器</span>
+      </nav>
+      <h1>LRC 歌词编辑器</h1>
+      <p class="lead">导入已有的 LRC 文件，在浏览器本地逐行修正歌词错字、微调单行或整体平移时间戳、编辑歌曲元数据，再导出整理后的 <code>.lrc</code> 文件。</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">启用 JavaScript 后即可导入、编辑和导出 LRC。下方的使用说明可以直接阅读。</p></noscript>
+
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="lrced-input-heading">
+          <h2 id="lrced-input-heading">导入 LRC</h2>
+          <div class="tool-dropzone" id="lrced-dropzone">
+            <label class="tool-field" for="lrced-file">将 LRC 文件拖到这里，或选择文件</label>
+            <input type="file" id="lrced-file" accept=".lrc,.txt,text/plain">
+          </div>
+          <div class="tool-actions">
+            <button type="button" class="tool-chip" id="lrced-sample">载入示例</button>
+            <button type="button" class="tool-chip" id="lrced-clear">清空歌词</button>
+          </div>
+          <label class="tool-field" for="lrced-raw-input">原始 LRC 内容</label>
+          <textarea id="lrced-raw-input" rows="10" spellcheck="false" aria-describedby="lrced-import-help" placeholder="[00:04.20]在这里粘贴带时间戳的歌词"></textarea>
+          <p class="tool-meta" id="lrced-import-help">粘贴后点击「载入到编辑区」。导入文件会直接更新编辑区。</p>
+          <div class="tool-actions">
+            <button type="button" class="button button-small" id="lrced-load-btn">载入到编辑区</button>
+          </div>
+        </section>
+
+        <section class="tool-panel" aria-labelledby="lrced-metadata-heading">
+          <h2 id="lrced-metadata-heading">歌曲元数据</h2>
+          <label class="tool-field" for="lrced-title">歌名（ti）</label>
+          <input type="text" id="lrced-title">
+          <label class="tool-field" for="lrced-artist">歌手（ar）</label>
+          <input type="text" id="lrced-artist">
+          <label class="tool-field" for="lrced-album">专辑（al）</label>
+          <input type="text" id="lrced-album">
+          <label class="tool-field" for="lrced-offset">偏移标签（offset，毫秒）</label>
+          <input type="number" id="lrced-offset" step="1" aria-describedby="lrced-offset-help">
+          <p class="tool-meta" id="lrced-offset-help">此字段只写入 <code>[offset:…]</code> 标签。要改写每行的时间戳，请使用下方的「应用全局平移」。</p>
+        </section>
+      </div>
+
+      <section class="tool-panel" aria-labelledby="lrced-editor-heading">
+        <h2 id="lrced-editor-heading">逐行编辑歌词</h2>
+        <p class="tool-meta" id="lrced-rows-help">在每行直接修改时间和文字。时间可写成 <code>00:12.34</code>，也可用行内按钮提前或推迟 0.1 秒或 0.5 秒。</p>
+        <div class="tool-actions">
+          <label class="tool-field" for="lrced-shift-ms">全局平移（毫秒）
+            <input type="number" id="lrced-shift-ms" step="1" value="0" aria-describedby="lrced-shift-help">
+          </label>
+          <button type="button" class="button button-small" id="lrced-apply-shift">应用全局平移</button>
+          <button type="button" class="tool-chip" id="lrced-sort-btn">按时间排序</button>
+          <button type="button" class="tool-chip" id="lrced-clean-btn">移除空白歌词行</button>
+          <button type="button" class="tool-chip" id="lrced-add-row-btn">添加一行</button>
+        </div>
+        <p class="tool-meta" id="lrced-shift-help">正值推迟，负值提前。提前后的时间戳最低为 <code>00:00.00</code>。</p>
+        <div class="lrced-rows" id="lrced-rows" role="group" aria-labelledby="lrced-editor-heading" aria-describedby="lrced-rows-help"></div>
+      </section>
+
+      <section class="tool-panel tool-console" aria-labelledby="lrced-output-heading">
+        <h2 id="lrced-output-heading">LRC 输出</h2>
+        <p class="tool-status" id="lrced-stats" role="status">请输入或导入 LRC 内容。</p>
+        <label class="tool-field" for="lrced-output">导出预览</label>
+        <textarea id="lrced-output" rows="10" spellcheck="false" readonly></textarea>
+        <div class="tool-actions" aria-label="复制或下载歌词">
+          <button type="button" class="button button-small button-quiet" id="lrced-copy" disabled>复制 LRC</button>
+          <button type="button" class="button button-small" id="lrced-download" disabled>下载 .lrc</button>
+        </div>
+        <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+      </section>
+
+      <aside class="tool-banner" aria-label="NotchMuse 桌面歌词应用">
+        <p><strong>下载 NotchMuse 桌面歌词应用</strong><br><span class="tool-meta">播放音乐时同步显示歌词。要保存编辑后的歌词文件，请点击上方的「下载 .lrc」。</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-editor-banner" data-platform="mac">下载 Mac 应用（.dmg）</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="lrc-editor-banner" data-platform="windows">下载 Windows 应用（.exe）</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>如何修正已有的 LRC 歌词？</h2>
+          <p>已有带时间戳的歌词时，可以在这里校对错字和同步时间。需要从零为歌词打点时，使用<a href="/zh/lrc-generator/">LRC 生成器</a>边听音频边逐行标记。手头只有纯文本歌词时，使用<a href="/zh/lyrics-to-lrc/">歌词转 LRC</a>估算时间戳，生成草稿后再逐行校对。</p>
+          <ol>
+            <li>导入 <code>.lrc</code> 文件，或粘贴带时间戳的歌词，再点击「载入到编辑区」。</li>
+            <li>逐行改字和微调时间。整首都早了或晚了同样的时长时，填写毫秒数并点击「应用全局平移」。</li>
+            <li>核对歌名、歌手、专辑和偏移标签。需要时按时间排序，并移除不需要的空白歌词行。</li>
+            <li>检查输出预览，点击「下载 .lrc」保存，再随歌曲播放核对同步效果。</li>
+          </ol>
+        </section>
+
+        <section class="guide-section" id="formats">
+          <h2>时间戳和元数据如何导出？</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">项目</th><th scope="col">编辑方式</th><th scope="col">导出结果</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">单行时间戳</th><td>直接填写 <code>00:12.34</code>，或点击行内微调按钮。</td><td>时间戳用方括号包住，后面紧跟歌词。</td></tr>
+                <tr><th scope="row">全局平移</th><td>以毫秒设置所有行的时间改变量，例如 <code>500</code> 表示推迟半秒。</td><td>每行写入平移后的时间戳。</td></tr>
+                <tr><th scope="row">歌曲元数据</th><td>填写歌名、歌手和专辑，按需设置偏移标签。</td><td>已填写的字段以 <code>[ti:…]</code>、<code>[ar:…]</code>、<code>[al:…]</code> 或 <code>[offset:…]</code> 写在文件开头。</td></tr>
+                <tr><th scope="row">多个时间标签</th><td>导入时把一行的多个时间戳拆成多条可独立编辑的歌词。</td><td>每个编辑行单独写入一个时间戳及对应歌词。</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>编辑全程在浏览器本地完成</h2>
+          <p>读取文件、编辑时间戳和生成 LRC 都在你的浏览器中完成。编辑器不会上传粘贴的歌词、导入的文件或生成的内容。网站统计仅衡量工具使用和下载点击，不记录歌词或文件内容。</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>常见问题排查</h2>
+          <ul>
+            <li><strong>找不到有效时间戳。</strong> 检查原始歌词是否带有 <code>[00:12.34]</code> 这样的时间标签。也可以用<a href="/zh/lyrics-downloader/">歌词下载器</a>查找已有时间轴的版本。</li>
+            <li><strong>修改后无法复制或下载。</strong> 检查编辑区标出的时间戳，把它改成 <code>00:12.34</code> 这样的格式。至少需要保留一行。</li>
+            <li><strong>导入后出现乱码。</strong> 用文本编辑器按原编码打开文件，另存为 UTF-8 后重新导入。</li>
+            <li><strong>更换文件后发现旧的歌名或偏移。</strong> 新文件缺少某个元数据标签时，编辑器会保留该字段的现有值。导出前可手动清除或更新这些字段。</li>
+          </ul>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>常见问题</h2>
+          <details><summary>只有音频或纯文本歌词时，该用哪个工具？</summary><p>想从零为歌词打时间戳，可以用 LRC 生成器边听音频边逐行打点。手头只有纯文本歌词时，可以用歌词转 LRC 估算每行的开始时间，生成草稿后再到这里校对。</p></details>
+          <details><summary>全局平移和 offset 标签有什么区别？</summary><p>全局平移会直接改写每行的时间戳，正值让歌词推迟，负值让歌词提前。offset 字段只写入文件的偏移标签，实际播放效果取决于播放器是否支持该标签。</p></details>
+          <details><summary>一行歌词有多个时间戳时会怎样？</summary><p>导入时，每个时间戳都会拆成一行，保留相同的歌词文字，方便分别校正。</p></details>
+          <details><summary>编辑时会上传我的歌词吗？</summary><p>读取文件、编辑歌词和生成 LRC 都在浏览器本地完成。编辑器不会上传粘贴的歌词、导入的文件或生成的内容。</p></details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="本页目录">
+        <a href="#tool-workspace">工具区</a>
+        <a href="#how-to">编辑已有的 LRC</a>
+        <a href="#formats">时间戳和元数据</a>
+        <a href="#privacy">本地处理</a>
+        <a href="#troubleshooting">常见问题排查</a>
+        <a href="#faq">常见问题</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">相关工具</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>查看同步歌词的生成、编辑和转换工具。</p></a>
+        <a class="guide-card" href="/zh/lrc-generator/"><h3>LRC 生成器<span aria-hidden="true">→</span></h3><p>播放音频，从零为每行歌词打点。</p></a>
+        <a class="guide-card" href="/zh/lyrics-to-lrc/"><h3>歌词转 LRC<span aria-hidden="true">→</span></h3><p>为纯文本歌词估算时间戳，生成可校对的草稿。</p></a>
+        <a class="guide-card" href="/zh/lrc-to-srt/"><h3>LRC 转 SRT<span aria-hidden="true">→</span></h3><p>把校对好的歌词转换为视频字幕。</p></a>
+        <a class="guide-card" href="/zh/lyrics-downloader/"><h3>歌词下载器<span aria-hidden="true">→</span></h3><p>按歌曲名和歌手查找带时间轴的歌词。</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/zh/lrc-tools/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="页脚导航">
+      <a href="/zh/lrc-tools/">LRC 工具</a>
+      <a href="/zh/lrc-generator/">LRC 生成器</a>
+      <a href="/zh/lyrics-to-lrc/">歌词转 LRC</a>
+      <a href="/zh/lrc-to-srt/">LRC 转 SRT</a>
+      <a href="/zh/lyrics-downloader/">歌词下载器</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
+    </nav>
+    <p>© NotchMuse</p>
+  </footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词或文件内容。 <a href="#privacy">隐私说明</a></p></div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>拒绝统计</button>
+      <button type="button" class="button button-small" data-consent-accept>允许统计</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>关闭</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=2" defer></script>
+  <script src="/lrc-editor/lrc-editor.js?v=1" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+</body>
+</html>

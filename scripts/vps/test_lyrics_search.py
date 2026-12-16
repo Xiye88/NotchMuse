@@ -1,7 +1,12 @@
+import base64
 from collections import OrderedDict
+from io import BytesIO
+import json
 import unittest
 from unittest.mock import Mock, call, patch
+from urllib.parse import parse_qs, urlsplit
 
+import cn_lyrics_fallback
 import site_server
 
 
@@ -121,9 +126,12 @@ class LyricsSearchTests(unittest.TestCase):
         lyrics.assert_called_once_with(q="Yellow Coldplay")
         music.assert_called_once_with("Yellow Coldplay")
 
+    @patch.object(site_server, "search_cn_lyrics", return_value=[])
     @patch.object(site_server, "music_search", return_value=[])
     @patch.object(site_server, "lrclib_search")
-    def test_instrumental_title_demoted_unless_requested(self, lyrics, music):
+    def test_instrumental_title_demoted_unless_requested(
+        self, lyrics, music, fallback
+    ):
         for title, artist in (("夜に駆ける", "YOASOBI"), ("Yellow", "Coldplay")):
             lyrics.return_value = [
                 lyric_row(1, f"{title}(inst)", artist, synced=True),
@@ -134,6 +142,15 @@ class LyricsSearchTests(unittest.TestCase):
                     with self.subTest(query=query, artist=artist_filter):
                         results = site_server.lyrics_search(query, "", artist_filter)
                         self.assertEqual([row["id"] for row in results], expected)
+        self.assertEqual(
+            fallback.call_args_list,
+            [
+                call("夜に駆ける"),
+                call("夜に駆ける inst"),
+                call("夜に駆ける YOASOBI"),
+                call("夜に駆ける inst YOASOBI"),
+            ],
+        )
 
     def test_lyric_result_matches_cover_for_parenthetical_artist_alias(self):
         row = lyric_row(1, TITLE, "孫燕姿 (Yanzi Sun)")
@@ -221,6 +238,176 @@ class LyricsSearchTests(unittest.TestCase):
                 call(q="我怀念的"),
             ],
         )
+
+    @patch.object(site_server, "search_cn_lyrics")
+    @patch.object(site_server, "music_search")
+    @patch.object(site_server, "lrclib_search", return_value=[])
+    def test_cn_fallback_triggered_when_cjk_lrclib_empty(
+        self, lyrics, music, fallback
+    ):
+        title, artist = "西海谣", "旦增尼玛"
+        query = f"{artist} {title}"
+        music.side_effect = [
+            [music_row(title, artist, ARTWORK)],
+            [music_row("西海謠", "旦增尼瑪")],
+        ]
+        synced = "[00:01.00]测试歌词"
+        fallback.return_value = [{
+            **lyric_row("qq:mid", title, artist),
+            "source": "qq",
+            "syncedLyrics": synced,
+            "plainLyrics": "测试歌词",
+        }]
+
+        results = site_server.lyrics_search(query, "", "")
+
+        self.assertCountEqual(
+            lyrics.call_args_list,
+            [
+                call(q=query),
+                call(track_name="西海謠", artist_name="旦增尼瑪"),
+                call(track_name="西海謠"),
+            ],
+        )
+        fallback.assert_called_once_with(query)
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["id"], "qq:mid")
+        self.assertEqual(results[0]["source"], "qq")
+        self.assertEqual(results[0]["syncedLyrics"], synced)
+        self.assertTrue(results[0]["hasSynced"])
+        self.assertEqual(results[0]["artworkUrl"], ARTWORK)
+
+    @patch.object(site_server, "search_cn_lyrics")
+    @patch.object(site_server, "music_search", return_value=[])
+    @patch.object(site_server, "lrclib_search")
+    def test_cn_fallback_not_triggered_when_lrclib_has_vocal_lyrics(
+        self, lyrics, music, fallback
+    ):
+        for fields in (
+            {"syncedLyrics": "[00:01.00]测试歌词"},
+            {"plainLyrics": "测试歌词"},
+        ):
+            with self.subTest(fields=fields):
+                lyrics.return_value = [
+                    {**lyric_row(1, "西海谣", "旦增尼玛"), **fields}
+                ]
+
+                results = site_server.lyrics_search("旦增尼玛 西海谣", "", "")
+
+                self.assertEqual([row["id"] for row in results], [1])
+                self.assertEqual(results[0]["source"], "lrclib")
+
+        fallback.assert_not_called()
+
+    @patch.object(cn_lyrics_fallback, "urlopen")
+    def test_cn_fallback_qq_and_netease_parsing_and_dedup(self, urlopen):
+        query = "旦增尼玛 西海谣"
+        qq_songs = [
+            {"mid": "inst", "name": "间奏", "singer": "旦增尼玛"},
+            {"mid": "vocal", "name": "西海谣", "singer": "旦增尼玛"},
+        ]
+        ne_songs = [
+            {"id": 1, "name": "西海谣", "artists": [{"name": "旦增尼玛"}]},
+            {
+                "id": 2,
+                "name": "另一首歌",
+                "artists": [{"name": "甲"}, {"name": "乙"}],
+                "album": {"name": "专辑"},
+                "duration": 123500,
+            },
+            {"id": 3, "name": "未收录", "artists": [{"name": "甲"}]},
+        ]
+        qq_lyrics = {
+            "inst": "[00:00.00]此歌曲为没有填词的纯音乐\r\n[00:01.0]",
+            "vocal": "[ti:西海谣]\r\n[00:01.00][00:02.000]山 &amp; 海\r风",
+        }
+        ne_lyrics = {
+            "1": "[00:01.00]重复版本",
+            "2": "[ar:甲、乙]\r\n[offset:0]\r\n[00:01.000]甲 &amp; 乙",
+            "3": "[00:00.00]暂无歌词",
+        }
+
+        def respond(request, timeout):
+            url = urlsplit(request.full_url)
+            params = parse_qs(url.query)
+            if url.path.endswith("/smartbox_new.fcg"):
+                payload = {"data": {"song": {"itemlist": qq_songs}}}
+            elif url.path.endswith("/fcg_query_lyric_new.fcg"):
+                lyric = qq_lyrics[params["songmid"][0]]
+                payload = {"lyric": base64.b64encode(lyric.encode()).decode("ascii")}
+            elif url.path == "/api/search/get":
+                payload = {"result": {"songs": ne_songs}}
+            else:
+                payload = {"lrc": {"lyric": ne_lyrics[params["id"][0]]}}
+            return BytesIO(json.dumps(payload).encode("utf-8"))
+
+        urlopen.side_effect = respond
+
+        rows = cn_lyrics_fallback.search_cn_lyrics(query)
+
+        self.assertEqual(
+            [row["id"] for row in rows], ["qq:vocal", "ne:2", "qq:inst"]
+        )
+        qq, ne, instrumental = rows
+        self.assertEqual(qq["source"], "qq")
+        self.assertEqual(qq["plainLyrics"], "山 & 海\n风")
+        self.assertEqual(
+            qq["syncedLyrics"], "[ti:西海谣]\n[00:01.00][00:02.000]山 & 海\n风"
+        )
+        self.assertEqual(ne["source"], "netease")
+        self.assertEqual(ne["artistName"], "甲, 乙")
+        self.assertEqual(ne["albumName"], "专辑")
+        self.assertEqual(ne["duration"], 123.5)
+        self.assertEqual(ne["plainLyrics"], "甲 & 乙")
+        self.assertIn("[00:01.000]甲 & 乙", ne["syncedLyrics"])
+        self.assertTrue(instrumental["instrumental"])
+        self.assertIsNone(instrumental["syncedLyrics"])
+        self.assertIsNone(instrumental["plainLyrics"])
+
+        self.assertEqual(urlopen.call_count, 7)
+        requests = [entry.args[0] for entry in urlopen.call_args_list]
+        qq_search = next(req for req in requests if "smartbox_new" in req.full_url)
+        ne_search = next(req for req in requests if req.get_method() == "POST")
+        self.assertEqual(
+            parse_qs(urlsplit(qq_search.full_url).query),
+            {"key": [query], "format": ["json"]},
+        )
+        self.assertEqual(qq_search.get_header("Referer"), "https://y.qq.com/")
+        self.assertEqual(
+            parse_qs(ne_search.data.decode("ascii")),
+            {"s": [query], "type": ["1"], "limit": ["3"], "offset": ["0"]},
+        )
+        self.assertEqual(ne_search.get_header("Referer"), "https://music.163.com/")
+        self.assertTrue(
+            all(entry.kwargs == {"timeout": 4} for entry in urlopen.call_args_list)
+        )
+
+    @patch.object(cn_lyrics_fallback, "urlopen")
+    def test_cn_fallback_tolerates_single_source_failure(self, urlopen):
+        for qq_failure in (TimeoutError("QQ timed out"), b"invalid JSON"):
+            with self.subTest(qq_failure=qq_failure):
+                def respond(request, timeout):
+                    url = urlsplit(request.full_url)
+                    if url.hostname == "c.y.qq.com":
+                        if isinstance(qq_failure, TimeoutError):
+                            raise qq_failure
+                        return BytesIO(qq_failure)
+                    if url.path == "/api/search/get":
+                        payload = {"result": {"songs": [{
+                            "id": 42, "name": "西海谣",
+                            "artists": [{"name": "旦增尼玛"}],
+                        }]}}
+                    else:
+                        payload = {"lrc": {"lyric": "[00:01.00]测试歌词"}}
+                    return BytesIO(json.dumps(payload).encode("utf-8"))
+
+                urlopen.side_effect = respond
+
+                rows = cn_lyrics_fallback.search_cn_lyrics("旦增尼玛 西海谣")
+
+                self.assertEqual([row["id"] for row in rows], ["ne:42"])
+                self.assertEqual(rows[0]["source"], "netease")
+                self.assertEqual(rows[0]["plainLyrics"], "测试歌词")
 
 
 if __name__ == "__main__":

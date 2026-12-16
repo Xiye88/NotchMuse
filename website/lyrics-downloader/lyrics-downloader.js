@@ -15,7 +15,7 @@
     copyError: '浏览器未能访问剪贴板，可切换到原始文本手动复制。',
     exported: format => '已下载 .' + format, handoffError: '当前浏览器无法传递歌词。',
     synced: '同步 .lrc', plain: '纯文本 .txt', instrumentalBadge: '纯音乐',
-    catalog: 'LRCLIB 开放歌词库', apple: 'Apple Music ↗'
+    catalog: 'LRCLIB 开放歌词库', cnCatalog: '补充中文歌词源', apple: 'Apple Music ↗'
   } : {
     searching: 'Finding versions…', found: n => n + (n === 1 ? ' version found.' : ' versions found.'),
     empty: 'No lyrics found. Try the full song title and artist.',
@@ -27,7 +27,7 @@
     copyError: 'Clipboard access failed. Open Raw text to copy manually.',
     exported: format => 'Downloaded .' + format, handoffError: 'This browser could not pass lyrics to the other tool.',
     synced: 'Synced .lrc', plain: 'Plain .txt', instrumentalBadge: 'Instrumental',
-    catalog: 'LRCLIB open lyrics catalog', apple: 'Apple Music ↗'
+    catalog: 'LRCLIB open lyrics catalog', cnCatalog: 'Extended CJK lyrics', apple: 'Apple Music ↗'
   };
 
   const form = $('lyrics-search');
@@ -107,7 +107,11 @@
     const header = $('track-header');
     const text = node('div');
     const badges = node('div', 'tool-badges');
-    badges.append(externalBadge(messages.catalog, 'https://lrclib.net/'));
+    if (track.source && track.source !== 'lrclib') {
+      badges.append(node('span', 'tool-badge', messages.cnCatalog));
+    } else {
+      badges.append(externalBadge(messages.catalog, 'https://lrclib.net/'));
+    }
     if (/^https:\/\/(?:music|itunes)\.apple\.com\//i.test(track.appleMusicUrl || '')) {
       badges.append(externalBadge(messages.apple, track.appleMusicUrl));
     }

@@ -19,6 +19,7 @@ async function regionalConsentEntry(page) {
   return entry.analytics_storage;
 }
 async function interceptAnalytics(context, onGoogleRequest = () => {}, geoLoc = 'DE') {
+  await context.route('https://pagead2.googlesyndication.com/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
   await context.route(/https:\/\/[^/]*(?:google-analytics|googletagmanager|analytics\.google)\.com\//, route => {
     onGoogleRequest();
     return route.fulfill({ contentType: 'application/javascript', body: 'window.__gaTestLoaded = true;' });

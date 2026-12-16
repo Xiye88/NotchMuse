@@ -54,7 +54,7 @@ const batch1ProductPaths = [
 ];
 const batch2ProductPaths = ['/youtube-music-desktop-lyrics/'];
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
-assert.equal(sitemapPaths.length, 71);
+assert.equal(sitemapPaths.length, 72);
 assert.equal(new Set(sitemapPaths).size, sitemapPaths.length, 'Unique sitemap paths');
 assert.deepEqual(sitemapPaths, [
   ...urls.slice(0, 2),
@@ -63,6 +63,7 @@ assert.deepEqual(sitemapPaths, [
   ...publishedGuidePaths.slice(0, 5),
   ...batch2ProductPaths,
   ...publishedGuidePaths.slice(5),
+  '/brandpack/',
 ]);
 const titles = new Set();
 const descriptions = new Set();
@@ -209,6 +210,7 @@ for (const suffix of [
     for (const slug of topics) {
       const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 1000 } });
       const google = [], media = [], errors = [];
+      await context.route('https://pagead2.googlesyndication.com/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
       await context.route(/https:\/\/[^/]*(?:google-analytics|googletagmanager|analytics\.google)\.com\//, route => {
         google.push(route.request().url());
         return route.fulfill({ contentType: 'application/javascript', body: 'window.__localGATest = true;' });
@@ -283,6 +285,7 @@ for (const suffix of [
     }
     const noJS = await browser.newContext({ javaScriptEnabled: false });
     await noJS.route('https://www.pvuv.ai/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
+    await noJS.route('https://pagead2.googlesyndication.com/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
     const page = await noJS.newPage();
     for (const suffix of urls) {
       await page.goto(base + suffix);

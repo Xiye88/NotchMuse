@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from cn_lyrics_fallback import search_cn_lyrics
 from crash_ingest import CrashError, admit_crash, crash_ingest
 from feedback_ingest import FeedbackError, feedback_ingest, start_delivery_worker
 from llm_tools import Catalog, LLMTools, ToolError
@@ -250,6 +251,7 @@ def lyric_result(row, artwork=()):
         "duration": row.get("duration"), "instrumental": bool(row.get("instrumental")),
         "hasSynced": bool(synced), "hasPlain": bool(plain),
         "syncedLyrics": synced, "plainLyrics": plain,
+        "source": row.get("source") or "lrclib",
         "artworkUrl": cover.get("artworkUrl"), "appleMusicUrl": cover.get("appleMusicUrl"),
     }
 
@@ -277,6 +279,7 @@ def lyrics_search(q, track, artist):
     best_query = " ".join(
         part for part in (q or track, "" if includes_artist else artist) if part
     )
+    is_cjk = bool(CJK_QUERY_RE.search(best_query))
     wants_instrumental = bool(INSTRUMENTAL_TITLE_RE.search(best_query))
 
     def is_instrumental(row):
@@ -297,7 +300,7 @@ def lyrics_search(q, track, artist):
         except (OSError, HTTPException, ValueError, KeyError, TypeError):
             artwork = []
 
-    if not CJK_QUERY_RE.search(best_query):
+    if not is_cjk:
         if not wants_instrumental:
             rows = sorted(rows, key=is_instrumental)
         if not artist:
@@ -359,6 +362,17 @@ def lyrics_search(q, track, artist):
             by_id.setdefault(row["id"], row)
     if q and artist and not by_id:
         for row in _optional_search(lrclib_search, q=q):
+            by_id.setdefault(row["id"], row)
+
+    if is_cjk and not any(
+        not is_instrumental(row)
+        and (
+            (row.get("syncedLyrics") or "").strip()
+            or (row.get("plainLyrics") or "").strip()
+        )
+        for row in by_id.values()
+    ):
+        for row in _optional_search(search_cn_lyrics, best_query):
             by_id.setdefault(row["id"], row)
 
     def sort_key(row):

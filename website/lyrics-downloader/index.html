@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b101a">
-  <title>Lyrics Downloader — Find LRC, TXT &amp; SRT Lyrics | NotchMuse</title>
-  <meta name="description" content="Find song lyrics in LRCLIB, compare versions, and download synced LRC, plain TXT, or SRT subtitles. Select lines for a lyrics card or adjust timing in LRC Tools.">
+  <title>Lyrics Lookup &amp; LRC/TXT/SRT Formatter | NotchMuse</title>
+  <meta name="description" content="Look up synced LRC metadata in LRCLIB, compare timing versions, and format LRC, plain TXT, or SRT files for personal study or your own licensed lyrics.">
   <link rel="canonical" href="https://notchmuse.com/lyrics-downloader/">
   <link rel="alternate" hreflang="en" href="https://notchmuse.com/lyrics-downloader/">
   <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lyrics-downloader/">
   <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lyrics-downloader/">
-  <meta property="og:title" content="Lyrics Downloader — Find LRC, TXT &amp; SRT Lyrics | NotchMuse">
-  <meta property="og:description" content="Find song lyrics in LRCLIB, compare versions, and download synced LRC, plain TXT, or SRT subtitles. Select lines for a lyrics card or adjust timing in LRC Tools.">
+  <meta property="og:title" content="Lyrics Lookup &amp; LRC/TXT/SRT Formatter | NotchMuse">
+  <meta property="og:description" content="Look up synced LRC metadata in LRCLIB, compare timing versions, and format LRC, plain TXT, or SRT files for personal study or your own licensed lyrics.">
   <meta property="og:url" content="https://notchmuse.com/lyrics-downloader/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NotchMuse">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Lyrics Downloader — Find LRC, TXT &amp; SRT Lyrics | NotchMuse">
-  <meta name="twitter:description" content="Find song lyrics in LRCLIB, compare versions, and download synced LRC, plain TXT, or SRT subtitles. Select lines for a lyrics card or adjust timing in LRC Tools.">
+  <meta name="twitter:title" content="Lyrics Lookup &amp; LRC/TXT/SRT Formatter | NotchMuse">
+  <meta name="twitter:description" content="Look up synced LRC metadata in LRCLIB, compare timing versions, and format LRC, plain TXT, or SRT files for personal study or your own licensed lyrics.">
   <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
   <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
@@ -128,27 +128,22 @@
     <header class="tool-header">
       <nav class="guide-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Lyrics Downloader</span></nav>
       <h1>Lyrics Downloader</h1>
-      <p class="lead">Find a song, compare lyric versions, and export timed lyrics, plain text, or subtitles.</p>
+      <p class="lead">Look up synced lyric versions, check timing alignment, and format LRC, plain TXT, or SRT files for personal study or your own authorized lyrics.</p>
     </header>
     <div id="tool-workspace">
       <noscript><p class="tool-nojs">Enable JavaScript to use this workspace. The guide and format information below are available now.</p></noscript>
       <section class="tool-panel tool-search" aria-label="Search for lyrics">
         <form id="lyrics-search" autocomplete="off">
-          <label class="tool-field">Song title + Artist<input type="search" id="lyrics-query" maxlength="200" placeholder="e.g. Yellow Coldplay"></label>
-          <label class="tool-field">Artist filter (optional)<input type="search" id="lyrics-artist" maxlength="200" placeholder="e.g. Coldplay"></label>
+          <label class="tool-field">Song title + Artist<input type="search" id="lyrics-query" maxlength="200" placeholder="Enter a song title or artist name"></label>
+          <label class="tool-field">Artist filter (optional)<input type="search" id="lyrics-artist" maxlength="200" placeholder="Optional artist filter"></label>
           <button type="submit" class="button button-small">Search lyrics</button>
         </form>
-        <div class="tool-chips" aria-label="Try a song">
-          <button class="tool-chip" type="button" data-song="Bohemian Rhapsody" data-artist="Queen">Bohemian Rhapsody — Queen</button>
-          <button class="tool-chip" type="button" data-song="Blinding Lights" data-artist="The Weeknd">Blinding Lights — The Weeknd</button>
-          <button class="tool-chip" type="button" data-song="Yellow" data-artist="Coldplay">Yellow — Coldplay</button>
-          <button class="tool-chip" type="button" data-song="夜に駆ける" data-artist="YOASOBI">夜に駆ける — YOASOBI</button>
-        </div>
+        <p class="tool-meta" style="margin-top:10px">Copyright notice: This tool is intended solely for personal study, language reference, or organizing lyrics you own or have permission to use. NotchMuse does not host or claim ownership of third-party lyrics and responds promptly to rightsholder requests at <a href="mailto:support@notchmuse.com">support@notchmuse.com</a>.</p>
       </section>
       <div class="tool-grid">
         <section class="tool-panel" aria-labelledby="results-title">
           <h2 id="results-title">Version results</h2>
-          <p class="tool-status" id="lyrics-status" role="status">Pick a song above or enter your own search.</p>
+          <p class="tool-status" id="lyrics-status" role="status">Enter a song title or artist above to look up timing versions.</p>
           <div class="tool-skeleton" id="lyrics-loading" aria-hidden="true" hidden><span></span><span></span><span></span></div>
           <ul id="lyrics-results" class="track-results" aria-label="Matching versions" hidden></ul>
           <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
@@ -198,13 +193,13 @@
     <div class="guide-layout">
       <article class="guide-content">
         <section class="guide-section" id="how-to">
-          <h2>How to download synced lyrics</h2>
+          <h2>How to look up and format synced lyrics</h2>
           <ol>
-            <li>Enter the song title and artist to search LRCLIB, or click a sample to start.</li>
-            <li>Compare track lengths and check the Apple Music album and release information when a match is available.</li>
-            <li>Preview the lyrics and choose a .lrc, .txt, or .srt export. You can also select lines for a lyrics card.</li>
+            <li>Enter a song title and optional artist to look up available timing records in LRCLIB.</li>
+            <li>Compare track lengths and check album/release metadata when a match is available.</li>
+            <li>Preview the timing and export a .lrc, .txt, or .srt file for personal study or your own licensed/authorized library.</li>
           </ol>
-          <p>The downloader does not extract lyrics directly from Spotify links or DRM-protected streams. For Spotify’s own lyrics options, see <a href="/guides/can-you-download-spotify-lyrics/">Can You Download Lyrics from Spotify?</a></p>
+          <p>This utility does not extract lyrics from Spotify links or DRM-protected streams, and it is strictly intended for personal study or organizing lyrics you own or have permission to use. For Spotify’s built-in options, see <a href="/guides/can-you-download-spotify-lyrics/">Can You Download Lyrics from Spotify?</a></p>
         </section>
         <section class="guide-section" id="formats">
           <h2>LRC, TXT, and SRT compared</h2>
@@ -253,15 +248,15 @@
       <a href="/lyrics-downloader/">Lyrics Downloader</a>
       <a href="/lyrics-card-generator/">Lyrics Card Generator</a>
       <a href="/lrc-tools/">LRC Tools</a>
-      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+      <a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
     </nav>
     <p>© NotchMuse</p>
-  </footer>
+  <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
   <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
-    <div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/#privacy">Privacy details</a></p></div>
+    <div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/privacy/">Privacy details</a></p></div>
     <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>Reject analytics</button><button type="button" class="button button-small" data-consent-accept>Allow analytics</button><button type="button" class="language-toggle" data-consent-close hidden>Close</button></div>
   </aside>
-  <script src="/analytics.js?v=2" defer></script>
+  <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=2" defer></script>
   <script src="/tools/tools-common.js" defer></script>
   <script src="/tools/feedback-widget.js?v=2" defer></script>

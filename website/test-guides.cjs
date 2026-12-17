@@ -54,7 +54,7 @@ const batch1ProductPaths = [
 ];
 const batch2ProductPaths = ['/youtube-music-desktop-lyrics/'];
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
-assert.equal(sitemapPaths.length, 72);
+assert.equal(sitemapPaths.length, 75);
 assert.equal(new Set(sitemapPaths).size, sitemapPaths.length, 'Unique sitemap paths');
 assert.deepEqual(sitemapPaths, [
   ...urls.slice(0, 2),
@@ -64,6 +64,9 @@ assert.deepEqual(sitemapPaths, [
   ...batch2ProductPaths,
   ...publishedGuidePaths.slice(5),
   '/brandpack/',
+  '/about/',
+  '/privacy/',
+  '/terms/',
 ]);
 const titles = new Set();
 const descriptions = new Set();

@@ -55,7 +55,12 @@
   const applyConsent = next => {
     if (typeof window.gtag !== 'function') return;
     if (next === 'granted') {
-      window.gtag('consent', 'update', { analytics_storage: 'granted' });
+      window.gtag('consent', 'update', {
+        analytics_storage: 'granted',
+        ad_storage: 'granted',
+        ad_user_data: 'granted',
+        ad_personalization: 'granted',
+      });
     } else {
       window.gtag('consent', 'update', {
         analytics_storage: 'denied',
@@ -73,9 +78,9 @@
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag('consent', 'default', {
       analytics_storage: 'granted',
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied',
+      ad_storage: 'granted',
+      ad_user_data: 'granted',
+      ad_personalization: 'granted',
     });
     window.gtag('consent', 'default', {
       analytics_storage: 'denied',
@@ -85,7 +90,12 @@
       region: eeaRegions,
     });
     if (choice === 'granted') {
-      window.gtag('consent', 'update', { analytics_storage: 'granted' });
+      window.gtag('consent', 'update', {
+        analytics_storage: 'granted',
+        ad_storage: 'granted',
+        ad_user_data: 'granted',
+        ad_personalization: 'granted',
+      });
     } else if (choice === 'denied') {
       window.gtag('consent', 'update', {
         analytics_storage: 'denied',
@@ -95,10 +105,7 @@
       });
     }
     window.gtag('js', new Date());
-    window.gtag('config', measurementId, {
-      allow_google_signals: false,
-      allow_ad_personalization_signals: false,
-    });
+    window.gtag('config', measurementId);
     const tag = document.createElement('script');
     tag.async = true;
     tag.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;

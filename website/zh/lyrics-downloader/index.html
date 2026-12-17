@@ -4,22 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b101a">
-  <title>歌词下载器 — 在线搜索并下载 LRC、TXT 和 SRT 歌词 | NotchMuse</title>
-  <meta name="description" content="在 LRCLIB 搜索歌曲和歌手，比较歌词版本，下载带时间轴的 LRC、纯文本 TXT 或 SRT 字幕，也可选句制作歌词卡片。">
+  <title>歌词查询与 LRC / TXT / SRT 格式整理工具 | NotchMuse</title>
+  <meta name="description" content="通过 LRCLIB 检索同步歌词时间轴版本，支持本地格式化整理为 LRC、纯文本 TXT 或 SRT 字幕，仅供个人学习参考或自有授权歌词管理。">
   <link rel="canonical" href="https://notchmuse.com/zh/lyrics-downloader/">
   <link rel="alternate" hreflang="en" href="https://notchmuse.com/lyrics-downloader/">
   <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lyrics-downloader/">
   <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lyrics-downloader/">
-  <meta property="og:title" content="歌词下载器 — 在线搜索并下载 LRC、TXT 和 SRT 歌词 | NotchMuse">
-  <meta property="og:description" content="在 LRCLIB 搜索歌曲和歌手，比较歌词版本，下载带时间轴的 LRC、纯文本 TXT 或 SRT 字幕，也可选句制作歌词卡片。">
+  <meta property="og:title" content="歌词查询与 LRC / TXT / SRT 格式整理工具 | NotchMuse">
+  <meta property="og:description" content="通过 LRCLIB 检索同步歌词时间轴版本，支持本地格式化整理为 LRC、纯文本 TXT 或 SRT 字幕，仅供个人学习参考或自有授权歌词管理。">
   <meta property="og:url" content="https://notchmuse.com/zh/lyrics-downloader/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NotchMuse">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="歌词下载器 — 在线搜索并下载 LRC、TXT 和 SRT 歌词 | NotchMuse">
-  <meta name="twitter:description" content="在 LRCLIB 搜索歌曲和歌手，比较歌词版本，下载带时间轴的 LRC、纯文本 TXT 或 SRT 字幕，也可选句制作歌词卡片。">
+  <meta name="twitter:title" content="歌词查询与 LRC / TXT / SRT 格式整理工具 | NotchMuse">
+  <meta name="twitter:description" content="通过 LRCLIB 检索同步歌词时间轴版本，支持本地格式化整理为 LRC、纯文本 TXT 或 SRT 字幕，仅供个人学习参考或自有授权歌词管理。">
   <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
   <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
@@ -119,27 +119,22 @@
     <header class="tool-header">
       <nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">歌词下载器</span></nav>
       <h1>歌词下载器</h1>
-      <p class="lead">搜索歌曲，比较歌词版本，再导出同步歌词、纯文本或字幕。</p>
+      <p class="lead">检索歌词时间轴版本，核对时长匹配，并将 LRC、纯文本或 SRT 整理用于个人学习参考或自有/已授权歌词管理。</p>
     </header>
     <div id="tool-workspace">
       <noscript><p class="tool-nojs">启用 JavaScript 后即可使用工具。下方的使用指南和格式说明可以直接阅读。</p></noscript>
       <section class="tool-panel tool-search" aria-label="搜索歌词">
         <form id="lyrics-search" autocomplete="off">
-          <label class="tool-field">歌曲名 + 歌手<input type="search" id="lyrics-query" maxlength="200" placeholder="例如：晴天"></label>
-          <label class="tool-field">歌手筛选（选填）<input type="search" id="lyrics-artist" maxlength="200" placeholder="例如：周杰伦"></label>
+          <label class="tool-field">歌曲名 + 歌手<input type="search" id="lyrics-query" maxlength="200" placeholder="请输入歌曲名或歌手名"></label>
+          <label class="tool-field">歌手筛选（选填）<input type="search" id="lyrics-artist" maxlength="200" placeholder="选填：歌手名"></label>
           <button type="submit" class="button button-small">搜索歌词</button>
         </form>
-        <div class="tool-chips" aria-label="试搜一首歌">
-          <button class="tool-chip" type="button" data-song="晴天" data-artist="周杰伦">晴天 — 周杰伦</button>
-          <button class="tool-chip" type="button" data-song="十年" data-artist="陈奕迅">十年 — 陈奕迅</button>
-          <button class="tool-chip" type="button" data-song="夜に駆ける" data-artist="YOASOBI">夜に駆ける — YOASOBI</button>
-          <button class="tool-chip" type="button" data-song="Blinding Lights" data-artist="The Weeknd">Blinding Lights — The Weeknd</button>
-        </div>
+        <p class="tool-meta" style="margin-top:10px">版权合规提示：本工具仅限个人学习参考、语言对照或整理你自有/已获授权的歌词文件，禁止用于未经授权的商业分发或侵权用途。NotchMuse 不主张任何第三方歌词版权，权利人如有移除需求请联系 <a href="mailto:support@notchmuse.com">support@notchmuse.com</a>。</p>
       </section>
       <div class="tool-grid">
         <section class="tool-panel" aria-labelledby="results-title">
           <h2 id="results-title">歌词版本</h2>
-          <p class="tool-status" id="lyrics-status" role="status">点击上方示例，或输入你想找的歌曲。</p>
+          <p class="tool-status" id="lyrics-status" role="status">在上方输入歌曲名或歌手以检索对应时间轴版本。</p>
           <div class="tool-skeleton" id="lyrics-loading" aria-hidden="true" hidden><span></span><span></span><span></span></div>
           <ul id="lyrics-results" class="track-results" aria-label="匹配到的版本" hidden></ul>
           <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
@@ -189,11 +184,11 @@
     <div class="guide-layout">
       <article class="guide-content">
         <section class="guide-section" id="how-to">
-          <h2>怎么下载同步歌词？</h2>
+          <h2>如何检索并整理同步歌词？</h2>
           <ol>
-            <li>输入歌曲名和歌手，或者点击示例开始搜索。</li>
-            <li>对照专辑和时长，选择与你的录音对应的版本。</li>
-            <li>预览歌词后下载 LRC、TXT 或 SRT。也可以选句制作歌词卡片。</li>
+            <li>输入歌曲名与选填歌手，在 LRCLIB 等公开索引中检索匹配的时间轴版本。</li>
+            <li>对照专辑与时长，确认与你本地音频对应的版本。</li>
+            <li>预览后按需导出 LRC、TXT 或 SRT，仅用于个人学习参考或自有/已获授权的歌词整理。</li>
           </ol>
         </section>
         <section class="guide-section" id="formats">
@@ -240,15 +235,15 @@
       <a href="/zh/lyrics-downloader/">歌词下载器</a>
       <a href="/zh/lyrics-card-generator/">歌词卡片生成器</a>
       <a href="/zh/lrc-tools/">LRC 工具</a>
-      <button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
+      <a href="/about/">关于</a><a href="/privacy/">隐私政策</a><a href="/terms/">使用条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
     </nav>
     <p>© NotchMuse</p>
-  </footer>
+  <p class="footer-disclaimer">NotchMuse 为独立软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐、网易云音乐等均无官方隶属、背书或赞助关系；相关商标归各自权利人所有。</p></footer>
   <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
-    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词、搜索内容或图片。 <a href="/zh/#privacy">隐私说明</a></p></div>
+    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词、搜索内容或图片。 <a href="/privacy/">隐私说明</a></p></div>
     <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝统计</button><button type="button" class="button button-small" data-consent-accept>允许统计</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div>
   </aside>
-  <script src="/analytics.js?v=2" defer></script>
+  <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=2" defer></script>
   <script src="/tools/tools-common.js" defer></script>
   <script src="/tools/feedback-widget.js?v=2" defer></script>

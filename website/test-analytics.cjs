@@ -10,6 +10,8 @@ const installer = 'NotchMuse-Windows-Setup.exe';
 const portableZip = 'NotchMuse-Windows-win-x64-portable.zip';
 const consentState = page => page.evaluate(() =>
   window.dataLayer.filter(item => item[0] === 'consent' && !item[2]?.region).at(-1)[2].analytics_storage);
+const adConsentState = page => page.evaluate(() =>
+  window.dataLayer.filter(item => item[0] === 'consent' && !item[2]?.region).at(-1)[2].ad_storage);
 async function regionalConsentEntry(page) {
   const entry = await page.evaluate(() =>
     window.dataLayer.find(item => item[0] === 'consent' && item[1] === 'default' && Array.isArray(item[2]?.region))?.[2]);
@@ -89,6 +91,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}, geoLoc = 
       assert.equal(googleRequests, 1);
       assert.equal(await configs(), 1);
       assert.equal(await consentState(page), 'granted');
+      assert.equal(await adConsentState(page), 'granted');
       assert.equal(await regionalConsentEntry(page), 'denied');
       assert((await context.cookies()).some(cookie => cookie.name === '_ga'), 'Initial load preserves the analytics cookie');
       await download('hero');
@@ -157,6 +160,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}, geoLoc = 
       await page.goto(url + suffix, { waitUntil: 'networkidle' });
       assert.equal(await banner.isVisible(), false);
       assert.equal(await consentState(page), 'granted');
+      assert.equal(await adConsentState(page), 'granted');
       assert.equal(await regionalConsentEntry(page), 'denied');
 
       await settings.click();

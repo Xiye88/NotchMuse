@@ -48,7 +48,9 @@ for (const [file, lang, canonical, alternate, title, description, h1, subtitle] 
   assert(html.includes('twitter:card" content="summary_large_image"'));
   assert(html.includes('id="privacy"'));
   assert.equal((html.match(/data-analytics-settings/g) || []).length, 1);
-  assert(html.includes('href="#privacy"'));
+  assert(html.includes('href="/privacy/"'));
+  assert(html.includes('href="/terms/"'));
+  assert(html.includes('href="/about/"'));
 
 }
 const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');

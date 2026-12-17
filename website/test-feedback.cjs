@@ -174,7 +174,7 @@ async function interceptAnalytics(context) {
     body: 'loc=US\n'
   }));
   await context.route(
-    /^https:\/\/(?:[^/]+\.)?(?:googletagmanager\.com|google-analytics\.com|pvuv\.ai)\//,
+    /^https:\/\/(?:[^/]+\.)?(?:googletagmanager\.com|google-analytics\.com|googlesyndication\.com|pvuv\.ai)\//,
     route => route.fulfill({
       contentType: 'application/javascript',
       body: ''

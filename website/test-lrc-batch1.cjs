@@ -23,11 +23,7 @@ const viewports = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'mobile', width: 390, height: 844 }
 ];
-const unpublishedPaths = [
-  '/lrc-player',
-  '/guides/how-to-open-and-play-an-lrc-file',
-  '/guides/how-to-create-synced-lyrics-for-a-song'
-];
+const unpublishedPaths = [];
 
 const launchSite = `
 import http.server
@@ -166,7 +162,7 @@ async function interceptAnalytics(context) {
     body: 'loc=US\n'
   }));
   await context.route(
-    /^https:\/\/(?:[^/]+\.)?(?:googletagmanager\.com|google-analytics\.com|pvuv\.ai)\//,
+    /^https:\/\/(?:[^/]+\.)?(?:googletagmanager\.com|google-analytics\.com|googlesyndication\.com|pvuv\.ai)\//,
     route => route.fulfill({ status: 200, contentType: 'application/javascript', body: '' })
   );
   await context.route('**/t/static/array.js', route => route.fulfill({
@@ -308,7 +304,7 @@ async function checkPage(page, base, sitemap, item) {
   // Scripts injected at runtime (gtag, PostHog) are async by design; check the served HTML.
   const servedHtml = await response.text();
   metadata.scriptsWithoutDefer = [...servedHtml.matchAll(/<script\b([^>]*)>/gi)]
-    .filter(([, attrs]) => /\bsrc=/.test(attrs) && !/\bdefer\b/.test(attrs))
+    .filter(([, attrs]) => /\bsrc=/.test(attrs) && !/\b(?:defer|async)\b/.test(attrs))
     .map(([, attrs]) => attrs.match(/\bsrc="([^"]*)"/)?.[1]);
   assert.equal(metadata.inlineScriptCount, 0, 'Inline script count');
   assert.deepEqual(metadata.scriptsWithoutDefer, [], 'External scripts missing defer');

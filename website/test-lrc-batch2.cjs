@@ -23,12 +23,7 @@ const viewports = [
 ];
 const toolRoutes = ['lrc-generator', 'lyrics-to-lrc', 'lrc-editor'];
 const guideUrl = '/guides/what-is-an-lrc-file/';
-const unpublishedPaths = new Set([
-  '/lrc-player',
-  '/zh/lrc-player',
-  '/guides/how-to-open-and-play-an-lrc-file',
-  '/guides/how-to-create-synced-lyrics-for-a-song'
-]);
+const unpublishedPaths = new Set();
 const lyrics = [
   '海风把城市的灯光吹向远方',
   'Old piers keep every quiet echo',

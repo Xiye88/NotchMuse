@@ -176,7 +176,8 @@
             <div class="tool-actions" aria-label="Continue in another tool">
               <a class="button button-small button-quiet" id="make-card" href="/lyrics-card-generator/">Make Lyrics Card →</a>
               <a class="button button-small button-quiet" id="translate-lyrics" href="/lyrics-translator/">Translate Lyrics →</a>
-              <a class="button button-small button-quiet" id="edit-lrc" href="/lrc-tools/">Edit / Shift in LRC Tools →</a>
+              <a class="button button-small button-quiet" id="edit-lrc" href="/lrc-editor/">Edit in LRC Editor →</a>
+              <a class="button button-small button-quiet" id="play-lrc" href="/lrc-player/">Play in LRC Player →</a>
             </div>
           </div>
         </section>
@@ -202,18 +203,20 @@
           <p>This utility does not extract lyrics from Spotify links or DRM-protected streams, and it is strictly intended for personal study or organizing lyrics you own or have permission to use. For Spotify’s built-in options, see <a href="/guides/can-you-download-spotify-lyrics/">Can You Download Lyrics from Spotify?</a></p>
         </section>
         <section class="guide-section" id="formats">
-          <h2>LRC, TXT, and SRT compared</h2>
-          <p>Export a timed LRCLIB match as .lrc or .srt. Use .txt for plain lyrics or when you want a copy without timestamps.</p>
+          <h2>Plain lyrics, synced LRC files, and the desktop app compared</h2>
+          <p>Use this workspace to preview a timed LRCLIB match and export a local lyric file (<code>.lrc</code>, <code>.txt</code>, or <code>.srt</code>) for personal study or your own authorized library. Exporting a lyric file in your browser is separate from installing the NotchMuse desktop app for live playback overlays.</p>
           <div class="guide-table-scroll">
             <table>
-              <thead><tr><th scope="col">Format</th><th scope="col">Timing</th><th scope="col">Use it for</th></tr></thead>
+              <thead><tr><th scope="col">Option</th><th scope="col">What you get</th><th scope="col">Best for</th></tr></thead>
               <tbody>
-              <tr><td>.lrc</td><td>Line start times</td><td>Synced lyrics in compatible music players</td></tr>
-              <tr><td>.txt</td><td>Plain lyric lines</td><td>Reading, notes, and lyric cards</td></tr>
-              <tr><td>.srt</td><td>Numbered cues with start and end times</td><td>Subtitles in video players and editors</td></tr>
+              <tr><td>Synced <code>.lrc</code> file</td><td>Lyric lines with <code>[mm:ss.xx]</code> start timestamps</td><td>Synced playback in <a href="/lrc-player/">LRC Player</a> or compatible local music players</td></tr>
+              <tr><td>Plain <code>.txt</code> file</td><td>Clean lyric text without timestamps</td><td>Reading, language study notes, lyric cards, or <a href="/lyrics-to-pdf/">printable PDF sheets</a></td></tr>
+              <tr><td>Subtitle <code>.srt</code> file</td><td>Numbered cues with start and end times</td><td>Video subtitles; convert existing files in <a href="/lrc-to-srt/">LRC to SRT</a></td></tr>
+              <tr><td>NotchMuse Desktop App</td><td>macOS <code>.dmg</code> or Windows installer (<code>.exe</code>)</td><td>Automatic live desktop lyrics while playing music across 39+ players</td></tr>
               </tbody>
             </table>
           </div>
+          <p>Need to verify sync against your own audio file? Open <a href="/lrc-player/">LRC Player</a>, adjust timestamps in <a href="/lrc-editor/">LRC Editor</a>, or read <a href="/guides/how-to-open-and-play-an-lrc-file/">How to Open and Play an LRC File</a> and <a href="/guides/how-to-create-synced-lyrics-for-a-song/">How to Create Synced Lyrics for a Song</a>.</p>
         </section>
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
@@ -233,9 +236,13 @@
     <section class="tool-hub guide-related" aria-labelledby="related-tools">
       <h2 id="related-tools">Related tools</h2>
       <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/lrc-player/"><h3>LRC Player<span aria-hidden="true">→</span></h3><p>Play your local audio alongside an LRC file with live highlight and click-to-seek.</p></a>
+        <a class="guide-card" href="/lrc-editor/"><h3>LRC Editor<span aria-hidden="true">→</span></h3><p>Fix lyric text, adjust single-line timestamps, or shift global LRC offsets.</p></a>
+        <a class="guide-card" href="/lrc-to-srt/"><h3>LRC to SRT Converter<span aria-hidden="true">→</span></h3><p>Turn synced LRC files into video-ready SRT subtitles locally.</p></a>
+        <a class="guide-card" href="/lrc-generator/"><h3>LRC Generator<span aria-hidden="true">→</span></h3><p>Tap-sync plain lyrics against a local audio file from scratch.</p></a>
+        <a class="guide-card" href="/lrc-tools/"><h3>LRC Tools Hub<span aria-hidden="true">→</span></h3><p>Browse all local LRC converters, shifters, editors, and PDF tools.</p></a>
         <a class="guide-card" href="/lyrics-card-generator/"><h3>Lyrics Card Generator<span aria-hidden="true">→</span></h3><p>Turn selected lines into a shareable PNG.</p></a>
-        <a class="guide-card" href="/lrc-tools/"><h3>LRC Tools<span aria-hidden="true">→</span></h3><p>Convert subtitle files or shift an LRC timeline.</p></a>
-        <a class="guide-card" href="/compatible-players/"><h3>Compatible Players<span aria-hidden="true">→</span></h3><p>See where NotchMuse can show desktop lyrics.</p></a>
+        <a class="guide-card" href="/compatible-players/"><h3>Compatible Players<span aria-hidden="true">→</span></h3><p>See where the NotchMuse desktop app shows live lyrics.</p></a>
       </div>
     </section>
   </main>
@@ -258,8 +265,8 @@
   </aside>
   <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=2" defer></script>
-  <script src="/tools/tools-common.js" defer></script>
+  <script src="/tools/tools-common.js?v=3" defer></script>
   <script src="/tools/feedback-widget.js?v=2" defer></script>
-  <script src="/lyrics-downloader/lyrics-downloader.js?v=3" defer></script>
+  <script src="/lyrics-downloader/lyrics-downloader.js?v=4" defer></script>
 </body>
 </html>

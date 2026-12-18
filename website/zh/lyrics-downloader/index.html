@@ -167,7 +167,8 @@
             <div class="tool-actions" aria-label="在其他工具中继续">
               <a class="button button-small button-quiet" id="make-card" href="/zh/lyrics-card-generator/">制作歌词卡片 →</a>
               <a class="button button-small button-quiet" id="translate-lyrics" href="/zh/lyrics-translator/">翻译歌词 →</a>
-              <a class="button button-small button-quiet" id="edit-lrc" href="/zh/lrc-tools/">用 LRC 工具编辑或偏移 →</a>
+              <a class="button button-small button-quiet" id="edit-lrc" href="/zh/lrc-editor/">在 LRC 编辑器中修正 →</a>
+              <a class="button button-small button-quiet" id="play-lrc" href="/zh/lrc-player/">在 LRC 播放器中试听 →</a>
             </div>
           </div>
         </section>
@@ -192,17 +193,20 @@
           </ol>
         </section>
         <section class="guide-section" id="formats">
-          <h2>LRC、TXT 和 SRT 有什么区别？</h2>
+          <h2>纯歌词文件、同步 LRC 与桌面 App 有什么区别？</h2>
+          <p>在网页工作区中导出的 <code>.lrc</code>、<code>.txt</code> 或 <code>.srt</code> 属于本地歌词文本文件，仅用于个人学习或自有/授权歌词整理；它与安装 NotchMuse 桌面端 App（用于听歌时自动在桌面实时展示歌词）是两类独立操作。</p>
           <div class="guide-table-scroll">
             <table>
-              <thead><tr><th scope="col">格式</th><th scope="col">时间信息</th><th scope="col">适用场景</th></tr></thead>
+              <thead><tr><th scope="col">类型</th><th scope="col">包含内容</th><th scope="col">适用场景</th></tr></thead>
               <tbody>
-              <tr><td>.lrc</td><td>每行的开始时间</td><td>在兼容播放器中同步显示歌词</td></tr>
-              <tr><td>.txt</td><td>纯文字</td><td>阅读、笔记和歌词卡片</td></tr>
-              <tr><td>.srt</td><td>编号及起止时间</td><td>在视频播放器或剪辑软件中使用字幕</td></tr>
+              <tr><td>同步 <code>.lrc</code> 文件</td><td>带 <code>[mm:ss.xx]</code> 逐行开始时间戳的歌词</td><td>在 <a href="/zh/lrc-player/">LRC 播放器</a> 或兼容本地音乐播放器中同步高亮</td></tr>
+              <tr><td>纯文本 <code>.txt</code> 文件</td><td>不含时间戳的纯歌词文本</td><td>阅读、语言学习笔记、制作歌词卡片或 <a href="/zh/lyrics-to-pdf/">导出可打印 PDF</a></td></tr>
+              <tr><td>字幕 <code>.srt</code> 文件</td><td>带编号与起止时间的字幕条目</td><td>视频剪辑与播放器字幕；已有 LRC 可用 <a href="/zh/lrc-to-srt/">LRC 转 SRT</a> 转换</td></tr>
+              <tr><td>NotchMuse 桌面 App</td><td>macOS <code>.dmg</code> 或 Windows 安装包（<code>.exe</code>）</td><td>听歌时在刘海、菜单栏或悬浮窗自动跟随 39+ 播放器实时显示歌词</td></tr>
               </tbody>
             </table>
           </div>
+          <p>需要配合本地音频核对同步效果？可直接使用 <a href="/zh/lrc-player/">LRC 播放器</a> 试听跳转，或在 <a href="/zh/lrc-editor/">LRC 编辑器</a> 中逐行微调时间戳。</p>
         </section>
         <section class="guide-section faq" id="faq">
           <h2>常见问题</h2>
@@ -221,9 +225,13 @@
     <section class="tool-hub guide-related" aria-labelledby="related-tools">
       <h2 id="related-tools">相关工具</h2>
       <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lrc-player/"><h3>LRC 歌词播放器<span aria-hidden="true">→</span></h3><p>导入本地音频与 LRC 歌词，实时高亮跟随并点击跳转。</p></a>
+        <a class="guide-card" href="/zh/lrc-editor/"><h3>LRC 歌词编辑器<span aria-hidden="true">→</span></h3><p>逐行修正错字、微调单行或全局时间戳与元数据。</p></a>
+        <a class="guide-card" href="/zh/lrc-to-srt/"><h3>LRC 转 SRT 转换器<span aria-hidden="true">→</span></h3><p>在浏览器本地将同步 LRC 歌词转为视频 SRT 字幕。</p></a>
+        <a class="guide-card" href="/zh/lrc-generator/"><h3>LRC 歌词生成器<span aria-hidden="true">→</span></h3><p>导入本地音频边听边逐行打点，从零制作同步歌词。</p></a>
+        <a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具聚合中心<span aria-hidden="true">→</span></h3><p>集中使用格式转换、时间轴偏移、编辑与 PDF 排版工具。</p></a>
         <a class="guide-card" href="/zh/lyrics-card-generator/"><h3>歌词卡片生成器<span aria-hidden="true">→</span></h3><p>把选中的歌词排成可分享的高清图片。</p></a>
-        <a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>转换字幕文件，或整体移动 LRC 时间轴。</p></a>
-        <a class="guide-card" href="/zh/compatible-players/"><h3>兼容播放器<span aria-hidden="true">→</span></h3><p>查看 NotchMuse 支持显示桌面歌词的播放器。</p></a>
+        <a class="guide-card" href="/zh/compatible-players/"><h3>兼容播放器<span aria-hidden="true">→</span></h3><p>查看 NotchMuse 桌面端支持实时歌词的播放器列表。</p></a>
       </div>
     </section>
   </main>
@@ -245,8 +253,8 @@
   </aside>
   <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=2" defer></script>
-  <script src="/tools/tools-common.js" defer></script>
+  <script src="/tools/tools-common.js?v=3" defer></script>
   <script src="/tools/feedback-widget.js?v=2" defer></script>
-  <script src="/lyrics-downloader/lyrics-downloader.js?v=3" defer></script>
+  <script src="/lyrics-downloader/lyrics-downloader.js?v=4" defer></script>
 </body>
 </html>

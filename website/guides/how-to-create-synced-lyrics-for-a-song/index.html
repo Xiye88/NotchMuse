@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>How to Create Synced Lyrics for a Song (Step-by-Step LRC Guide) | NotchMuse</title>
+  <meta name="description" content="Learn how to create synced LRC lyrics for a song: prepare clean lyric lines, tap-sync against local audio, verify timing in LRC Player, and export clean LRC or SRT.">
+  <link rel="canonical" href="https://notchmuse.com/guides/how-to-create-synced-lyrics-for-a-song/">
+  <meta property="og:title" content="How to Create Synced Lyrics for a Song (Step-by-Step LRC Guide) | NotchMuse">
+  <meta property="og:description" content="Learn how to create synced LRC lyrics for a song: prepare clean lyric lines, tap-sync against local audio, verify timing in LRC Player, and export clean LRC or SRT.">
+  <meta property="og:url" content="https://notchmuse.com/guides/how-to-create-synced-lyrics-for-a-song/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:image" content="https://notchmuse.com/assets/media/appearance-poster.webp">
+  <meta property="og:image:alt" content="NotchMuse synced lyrics in a desktop overlay">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to Create Synced Lyrics for a Song (Step-by-Step LRC Guide) | NotchMuse">
+  <meta name="twitter:description" content="Learn how to create synced LRC lyrics for a song: prepare clean lyric lines, tap-sync against local audio, verify timing in LRC Player, and export clean LRC or SRT.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/media/appearance-poster.webp">
+  <meta name="twitter:image:alt" content="NotchMuse synced lyrics in a desktop overlay">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "NotchMuse", "item": "https://notchmuse.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://notchmuse.com/guides/" },
+      { "@type": "ListItem", "position": 3, "name": "How to Create Synced Lyrics for a Song", "item": "https://notchmuse.com/guides/how-to-create-synced-lyrics-for-a-song/" }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "How to Create Synced Lyrics for a Song",
+    "description": "Learn how to create synced LRC lyrics for a song: prepare clean lyric lines, tap-sync against local audio, verify timing in LRC Player, and export clean LRC or SRT.",
+    "url": "https://notchmuse.com/guides/how-to-create-synced-lyrics-for-a-song/",
+    "mainEntityOfPage": "https://notchmuse.com/guides/how-to-create-synced-lyrics-for-a-song/",
+    "inLanguage": "en",
+    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "image": "https://notchmuse.com/assets/media/appearance-poster.webp",
+    "datePublished": "2026-12-18",
+    "dateModified": "2026-12-18"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What do I need before creating synced lyrics for a song?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "You need the exact local audio file you plan to play (such as MP3, WAV, or M4A) and the clean plain-text lyrics with repeated choruses written out line by line."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the difference between LRC Generator and Lyrics to LRC?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "LRC Generator plays your local audio so you can tap-sync every line to the real vocal entrance. Lyrics to LRC creates an estimated draft from plain text using a start time and fixed interval when you do not have audio yet; estimated timestamps do not match real song timing until refined against audio."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I verify my finished LRC file?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Load both your local audio and the exported .lrc file into LRC Player, play through the intro, first chorus, and ending, and click lines to check jump accuracy. If a few lines are early or late, adjust them in LRC Editor."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I convert my synced LRC file into video subtitles?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Once your LRC timestamps are verified, open the file in LRC to SRT to generate numbered subtitle cues with start and end times for video editors."
+        }
+      }
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script defer src="/posthog-init.js"></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page" data-download-version="0.9.1">
+  <a class="skip-link" href="#guide-content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
+    </nav>
+  </header>
+  <main>
+    <nav class="guide-breadcrumb wrap" aria-label="Breadcrumb">
+      <a href="/">Home</a><span aria-hidden="true">/</span><a href="/guides/">Guides</a><span aria-hidden="true">/</span><span aria-current="page">How to Create Synced Lyrics for a Song</span>
+    </nav>
+    <section class="guide-hero wrap">
+      <div>
+        <p class="eyebrow">LYRICS GUIDE</p>
+        <h1>How to Create Synced Lyrics for a Song</h1>
+        <p class="lead">Build an accurate <code>.lrc</code> file in your browser by pairing your local audio with clean lyric lines, marking each vocal entrance, and verifying the playback before export.</p>
+        <div class="actions">
+          <a class="button" href="/lrc-generator/">Open LRC Generator <span aria-hidden="true">↗</span></a>
+          <a class="button button-quiet" href="/lrc-player/">Test in LRC Player</a>
+        </div>
+      </div>
+      <aside class="guide-callout" aria-label="Quick answer">
+        <strong>Three ways to start</strong>
+        <p>Have audio + text? Tap-sync in <a href="/lrc-generator/">LRC Generator</a>. Only have text? Draft in <a href="/lyrics-to-lrc/">Lyrics to LRC</a>. Fixing an existing file? Use <a href="/lrc-editor/">LRC Editor</a>.</p>
+      </aside>
+    </section>
+
+    <div class="guide-layout wrap">
+      <article class="guide-content" id="guide-content">
+        <section class="guide-section" id="choose-workflow">
+          <h2>1. Pick the right starting workflow</h2>
+          <p>Creating synced lyrics works best when you match the tool to what you already have. Do not treat an estimated text draft the same as a song-synced file:</p>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">What you have</th>
+                  <th scope="col">Recommended tool</th>
+                  <th scope="col">Resulting accuracy</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Local audio file + plain lyrics</td>
+                  <td><a href="/lrc-generator/">LRC Generator</a></td>
+                  <td>Real playback-synced <code>.lrc</code> timestamps marked as you listen.</td>
+                </tr>
+                <tr>
+                  <td>Plain lyrics only (no audio yet)</td>
+                  <td><a href="/lyrics-to-lrc/">Lyrics to LRC</a></td>
+                  <td>Estimated draft using a start time and fixed line interval. <strong>Not real song sync</strong>—verify against audio later.</td>
+                </tr>
+                <tr>
+                  <td>An existing <code>.lrc</code> file that is slightly off</td>
+                  <td><a href="/lrc-editor/">LRC Editor</a></td>
+                  <td>Fix typos, nudge individual lines, or shift the global offset without re-timing the whole song.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Before timing a track from scratch, you can also check whether a public timing record already exists via <a href="/lyrics-downloader/">Lyrics Downloader</a> or locate the song title with <a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a>.</p>
+        </section>
+
+        <section class="guide-section" id="prepare-lyrics">
+          <h2>2. Prepare clean lyric text and the exact audio file</h2>
+          <p>Small preparation mistakes cause most sync headaches later. Check these four details before you press play:</p>
+          <ul>
+            <li><strong>Match the exact recording:</strong> An album version, radio edit, live recording, and music video often have different intro lengths. Always time against the exact audio file you intend to play.</li>
+            <li><strong>Write out repeated choruses:</strong> Expand labels like <code>[Chorus x2]</code> into full sung lines so every repetition gets its own timestamp.</li>
+            <li><strong>Keep one singable phrase per line:</strong> Split very long sentences into natural breath-sized lines so players highlight cleanly on desktop and mobile screens.</li>
+            <li><strong>Remove section headers if you do not want them highlighted:</strong> Strip tags like <code>[Verse 1]</code> or <code>[Bridge]</code> unless you want them shown during playback.</li>
+          </ul>
+          <p>New to LRC formatting rules? See <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a> for timestamp syntax and <code>[ti:]</code> / <code>[ar:]</code> metadata tags.</p>
+        </section>
+
+        <section class="guide-section" id="tap-sync">
+          <h2>3. Tap-sync each line against your audio</h2>
+          <ol>
+            <li>Open <a href="/lrc-generator/">LRC Generator</a> (everything stays local in your browser—your audio and lyrics are never uploaded).</li>
+            <li>Load your local audio file (MP3, WAV, M4A, or another format your browser can decode) and paste or import your prepared lyric lines.</li>
+            <li>Fill in optional metadata tags such as song title (<code>[ti:]</code>), artist (<code>[ar:]</code>), and album (<code>[al:]</code>).</li>
+            <li>Start playback and press the timestamp button (or shortcut) right as the vocalist starts each line.</li>
+            <li>If you tap late on a line, undo the last timestamp or select that line, seek back a few seconds, and mark it again.</li>
+            <li>Download the finished UTF-8 <code>.lrc</code> file once every line has a timestamp.</li>
+          </ol>
+<pre><code>[ti:Harbor Lights]
+[ar:NotchMuse Original Sample]
+[00:02.00]Harbor winds are lighting ships afar
+[00:06.00]Pier lights keep watch beside the sleeping shore
+[00:10.00]Tides write every star into the night
+[00:14.00]We follow gentle light toward tomorrow</code></pre>
+        </section>
+
+        <section class="guide-section" id="verify-and-refine">
+          <h2>4. Play back, verify, and fix small timing errors</h2>
+          <p>Even careful tap-syncing can leave a slight reaction delay (typically 150–300 ms) or one line that entered early:</p>
+          <ol>
+            <li>Open <a href="/lrc-player/">LRC Player</a> and load both your audio file and the new <code>.lrc</code> file.</li>
+            <li>Listen to the opening verse, the first chorus, and the final bridge. Click individual lyric lines to confirm seek accuracy.</li>
+            <li>If every line feels consistently 200 ms late, test a <code>-200 ms</code> offset directly in LRC Player and export the adjusted file—or open <a href="/lrc-editor/">LRC Editor</a> to nudge individual lines.</li>
+            <li>For persistent drift or multi-recording mismatches, follow <a href="/guides/how-to-fix-lrc-timing/">How to Fix Lyrics Timing in an LRC File</a>.</li>
+          </ol>
+          <p>For a complete walkthrough of opening and testing LRC files across text editors, browsers, and music players, read <a href="/guides/how-to-open-and-play-an-lrc-file/">How to Open and Play an LRC File</a>.</p>
+        </section>
+
+        <section class="guide-section" id="next-steps">
+          <h2>5. Convert, translate, or display live on desktop</h2>
+          <ul>
+            <li><strong>Need video subtitles?</strong> Convert your verified LRC into numbered cues with start and end times in <a href="/lrc-to-srt/">LRC to SRT</a> (see <a href="/guides/how-to-convert-lrc-to-srt/">How to Convert an LRC File to SRT</a>).</li>
+            <li><strong>Need bilingual study lyrics?</strong> Translate your timed lyrics while keeping line structure in <a href="/lyrics-translator/">Lyrics Translator</a>.</li>
+            <li><strong>Need all LRC utilities in one place?</strong> Visit the <a href="/lrc-tools/">LRC Tools hub</a> for converters, shifters, PDF lyric sheets, and editors.</li>
+            <li><strong>Want automatic live lyrics while you listen?</strong> <a href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="guide-inline">Download NotchMuse for Mac</a> to follow synced lyrics in the MacBook notch, menu bar, or floating overlay across 39+ players.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>Frequently asked questions</h2>
+          <details>
+            <summary>What do I need before creating synced lyrics for a song?</summary>
+            <p>You need the exact local audio file you plan to play (such as MP3, WAV, or M4A) and the clean plain-text lyrics with repeated choruses written out line by line.</p>
+          </details>
+          <details>
+            <summary>What is the difference between LRC Generator and Lyrics to LRC?</summary>
+            <p>LRC Generator plays your local audio so you can tap-sync every line to the real vocal entrance. Lyrics to LRC creates an estimated draft from plain text using a start time and fixed interval when you do not have audio yet; estimated timestamps do not match real song timing until refined against audio.</p>
+          </details>
+          <details>
+            <summary>How do I verify my finished LRC file?</summary>
+            <p>Load both your local audio and the exported <code>.lrc</code> file into <a href="/lrc-player/">LRC Player</a>, play through the intro, first chorus, and ending, and click lines to check jump accuracy. If a few lines are early or late, adjust them in <a href="/lrc-editor/">LRC Editor</a>.</p>
+          </details>
+          <details>
+            <summary>Can I convert my synced LRC file into video subtitles?</summary>
+            <p>Yes. Once your LRC timestamps are verified, open the file in <a href="/lrc-to-srt/">LRC to SRT</a> to generate numbered subtitle cues with start and end times for video editors.</p>
+          </details>
+        </section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page">
+        <p class="eyebrow">ON THIS PAGE</p>
+        <a href="#choose-workflow">1. Pick a workflow</a>
+        <a href="#prepare-lyrics">2. Prepare audio &amp; text</a>
+        <a href="#tap-sync">3. Tap-sync lines</a>
+        <a href="#verify-and-refine">4. Verify &amp; refine</a>
+        <a href="#next-steps">5. Convert or display live</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+
+    <section class="section wrap guide-related" aria-labelledby="related-title">
+      <p class="eyebrow">KEEP EXPLORING</p>
+      <h2 id="related-title">Related guides</h2>
+      <div class="guide-card-grid">
+        <a class="guide-card" href="/guides/what-is-an-lrc-file/">
+          <h3>What Is an LRC File? <span aria-hidden="true">↗</span></h3>
+          <p>Understand LRC timestamps, metadata tags, UTF-8 encoding, and how LRC compares with SRT.</p>
+        </a>
+        <a class="guide-card" href="/guides/how-to-open-and-play-an-lrc-file/">
+          <h3>How to Open and Play an LRC File <span aria-hidden="true">↗</span></h3>
+          <p>Open LRC files in a text editor or play them synced with local audio in your browser.</p>
+        </a>
+        <a class="guide-card" href="/guides/how-to-fix-lrc-timing/">
+          <h3>How to Fix Lyrics Timing in an LRC File <span aria-hidden="true">↗</span></h3>
+          <p>Fix lyrics that appear too early, lag behind, or drift over the length of a track.</p>
+        </a>
+        <a class="guide-card" href="/guides/how-to-convert-lrc-to-srt/">
+          <h3>How to Convert an LRC File to SRT <span aria-hidden="true">↗</span></h3>
+          <p>Turn synced LRC lines into numbered SRT subtitle cues for video editors.</p>
+        </a>
+      </div>
+    </section>
+    <section class="closing">
+      <div class="wrap">
+        <h2>Build and test your synced lyrics locally.</h2>
+        <a class="button" href="/lrc-generator/">Open LRC Generator <span aria-hidden="true">↗</span></a>
+        <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Apple silicon</p>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/">Home</a>
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Compatible Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a><a href="/brandpack/">Brand Pack</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/about/">About</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse · A small app for a more musical day.</p>
+  <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
+  <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/privacy/">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/showcase.js?v=2" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

@@ -337,8 +337,10 @@
     });
   }
 
-  for (const [id, targetTool] of [['make-card', 'lyrics_card_generator'], ['translate-lyrics', 'lyrics_translator'], ['edit-lrc', 'lrc_tools']]) {
-    $(id).addEventListener('click', event => {
+  for (const [id, targetTool] of [['make-card', 'lyrics_card_generator'], ['translate-lyrics', 'lyrics_translator'], ['edit-lrc', 'lrc_editor'], ['play-lrc', 'lrc_player']]) {
+    const link = $(id);
+    if (!link) continue;
+    link.addEventListener('click', event => {
       const selectedLines = [...selected].sort((a, b) => a - b).map(index => lyricLines[index].text);
       const saved = tools.handoff.send({
         title: activeTrack.trackName, artist: activeTrack.artistName, album: activeTrack.albumName,

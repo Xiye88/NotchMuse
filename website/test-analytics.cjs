@@ -246,7 +246,7 @@ async function interceptAnalytics(context, onGoogleRequest = () => {}, geoLoc = 
       for (const placement of ['nav', 'footer']) {
         assert.equal(await windowsPage.locator(`[data-download-placement="${placement}"]`).getAttribute('href'), mirror + installer);
       }
-      for (const [link, asset] of [[primary, installer], [secondary, portableZip]]) {
+      for (const [link, asset] of [[primary, portableZip], [secondary, installer]]) {
         assert.equal(await link.getAttribute('href', { timeout: 5000 }), mirror + asset);
         await Promise.all([windowsPage.waitForEvent('download'), link.click()]);
       }

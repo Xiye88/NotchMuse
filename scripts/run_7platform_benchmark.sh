@@ -173,7 +173,7 @@ swiftc -parse-as-library -O -swift-version 5 \
   "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Players/MediaRemotePlayerAdapter.swift" \
   "$BUILD_DIR/TrackMatcher.swift" \
   "$BUILD_DIR/LyricsHTTP.swift" \
-  "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/ManualLyricsStore.swift" "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/LyricsCandidate.swift" \
+  "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/ManualLyricsStore.swift" "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/LyricsCorrectionSync.swift" "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/LyricsCandidate.swift" \
   "$BUILD_DIR/LyricsSelection.swift" \
   "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/LyricsBackendShadow.swift" \
   "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/SpotifyIdentityResolver.swift" \

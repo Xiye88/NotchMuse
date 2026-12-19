@@ -30,6 +30,9 @@ final class LyricsClient {
     private var manualDocumentCache: [String: (document: TimedLyricDocument, expiry: Double)] = [:]
     private var recentEvidence: (key: String, candidates: [ManualLyricCandidate])?
     private let manualStore: ManualLyricsStore?
+    typealias MappingLoader = @Sendable (ManualLyricCandidate) async throws -> TimedLyricDocument
+    private let mappingStore: PublicLyricsMappingStore?
+    private let mappingLoader: MappingLoader
     private(set) var selectedOverride: ManualLyricOverride?
     private(set) var selectedProvider: String?
     private(set) var instrumentalProvider: String?
@@ -90,7 +93,10 @@ final class LyricsClient {
     // Array injection is retained for legacy self-tests; production uses evidence sources.
     init(sources: [Source]? = nil, candidateSources: [CandidateSource]? = nil, names: [String]? = nil,
          identityResolver: IdentityResolver? = nil, backendShadow: LyricsBackendShadow? = nil,
-         manualStore: ManualLyricsStore? = nil) {
+         manualStore: ManualLyricsStore? = nil, mappingStore: PublicLyricsMappingStore? = nil,
+         mappingLoader: @escaping MappingLoader = { try await PublicLyricsMappingStore.fetch($0) }) {
+        self.mappingStore = mappingStore
+        self.mappingLoader = mappingLoader
         self.manualStore = manualStore
         self.backendShadow = backendShadow ?? LyricsBackendShadow()
         self.legacySources = sources
@@ -121,10 +127,40 @@ final class LyricsClient {
             commitManualDocument(manual)
             return manual.document.normalizedLines
         }
-        let task = Task { try await resolveLyrics(for: track, bypassCache: bypassCache, fallback: fallback,
-            exactSource: exactSource, playerSource: playerSource, nativeTrackID: nativeTrackID, isrc: isrc) }
+        let task = Task {
+            if let mappingStore, !LyricsSelection.isExplicitInstrumental(track.name, album: track.album) {
+                await mappingStore.refresh(force: bypassCache)
+                try Task.checkCancellation()
+                if let lines = await mappedLyrics(mappingStore, key: key, track: track, platform: playerSource, isrc: isrc) {
+                    return lines
+                }
+            }
+            return try await resolveLyrics(for: track, bypassCache: bypassCache, fallback: fallback,
+                exactSource: exactSource, playerSource: playerSource, nativeTrackID: nativeTrackID, isrc: isrc)
+        }
         activeResolution = task
         return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
+    }
+
+    private func mappedLyrics(_ store: PublicLyricsMappingStore, key: String, track: SpotifyTrack,
+                              platform: String?, isrc: String?) async -> [LyricLine]? {
+        guard let mapping = store.lookup(key: key, track: track, platform: platform, isrc: isrc) else { return nil }
+        let candidate = ManualLyricCandidate(provider: mapping.provider, providerID: mapping.provider_id,
+            title: track.name, artist: track.artist, album: track.album, duration: track.duration)
+        let deadline = ProcessInfo.processInfo.systemUptime + 3
+        let document = try? await LyricsHTTP.$deadline.withValue(deadline) { try await mappingLoader(candidate) }
+        guard !Task.isCancelled, let document, !document.lines.isEmpty, !document.hasBackwardStarts,
+              mapping.document_hash == nil || mapping.document_hash == ManualLyricsStore.hash(document),
+              store.lookup(key: key, track: track, platform: platform, isrc: isrc) == mapping else { return nil }
+        let verified = LyricsCandidate(document: document, provider: mapping.provider, sourceTrackID: mapping.provider_id,
+            sourceTitle: track.name, sourceArtist: track.artist, sourceAlbum: track.album, sourceDuration: track.duration)
+        let context = LyricsSelectionContext(track: track, playerSource: platform, nativeTrackID: mapping.native_track_id, isrc: isrc)
+        guard LyricsSelection.rejection(verified, context: context) == nil else { return nil }
+        selectedDocument = document
+        selectedProvider = mapping.provider
+        selectedCandidate = verified
+        selectionDiagnostics = "Resolution Status: verified public mapping\nChosen Provider: \(mapping.provider)"
+        return document.normalizedLines
     }
 
     private func resolveLyrics(for track: SpotifyTrack, bypassCache: Bool, fallback: Source?,

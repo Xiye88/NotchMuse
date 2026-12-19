@@ -55,14 +55,19 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
     private let spinner = NSProgressIndicator()
     private let offsetLabel = NSTextField(labelWithString: "0.0s")
     private var offsetButtons: [NSButton] = []
+    private let shareButton = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private let isrc: String?
+    private let automaticSources: [String]
     private let applyButton = NSButton()
     private let restoreButton = NSButton()
 
-    init(lyricsClient: LyricsClient, track: SpotifyTrack, recordingKey: String,
+    init(lyricsClient: LyricsClient, track: SpotifyTrack, recordingKey: String, isrc: String?,
          existing: ManualLyricOverride?, automatic: ManualLyricCandidate?, rejected: [ManualLyricCandidate],
          onPreview: @escaping (ManualLyricsPreview?) -> Void,
          onCommit: @escaping (ManualLyricOverride?) async throws -> Void) {
         self.lyricsClient = lyricsClient
+        self.isrc = isrc
+        automaticSources = (rejected + [automatic].compactMap { $0 }).map(\.provider)
         targetTrack = track
         targetRecordingKey = recordingKey
         currentRecordingKey = recordingKey
@@ -229,11 +234,17 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
         applyButton.font = .systemFont(ofSize: 13, weight: .semibold)
         let cancel = NSButton(title: zh ? "取消" : "Cancel", target: self, action: #selector(cancel))
         cancel.keyEquivalent = "\u{1b}"
+        shareButton.title = zh ? "分享本次修正，帮助改进歌词匹配" : "Share this fix to improve lyrics matching"
+        shareButton.state = .off
+        shareButton.toolTip = zh
+            ? "仅上传歌曲元数据和所选来源 ID，不上传歌词正文、音频、个人路径或时间偏移。"
+            : "Only song metadata and the chosen source ID are shared. Lyrics, audio, personal paths and timing offsets stay private."
+        let sharing = row([shareButton, NSView()])
         let actions = row([importButton, restoreButton, NSView(), cancel, applyButton])
         let separator = NSBox()
         separator.boxType = .separator
         separator.translatesAutoresizingMaskIntoConstraints = false
-        for view in [fields, status, body, offsets, separator, actions] {
+        for view in [fields, status, body, offsets, separator, sharing, actions] {
             content.addSubview(view)
             view.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20).isActive = true
             view.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20).isActive = true
@@ -250,7 +261,8 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
             body.bottomAnchor.constraint(equalTo: offsets.topAnchor, constant: -15),
             value.widthAnchor.constraint(equalToConstant: 108),
             offsets.bottomAnchor.constraint(equalTo: separator.topAnchor, constant: -14),
-            separator.bottomAnchor.constraint(equalTo: actions.topAnchor, constant: -14),
+            separator.bottomAnchor.constraint(equalTo: sharing.topAnchor, constant: -10),
+            sharing.bottomAnchor.constraint(equalTo: actions.topAnchor, constant: -8),
             actions.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -17)
         ])
         refreshControls()
@@ -403,6 +415,9 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
         for button in offsetButtons {
             button.isEnabled = commitTask == nil && selection != nil && selection?.candidate.precision != .plain
         }
+        let eligible = selection.map { LyricsCorrectionSync.providers.contains($0.candidate.provider) } ?? false
+        shareButton.isEnabled = commitTask == nil && eligible
+        if !eligible { shareButton.state = .off }
         applyButton.isEnabled = commitTask == nil && selection != nil
         restoreButton.isEnabled = commitTask == nil && existing != nil
         tableView.isEnabled = commitTask == nil
@@ -420,10 +435,18 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
         guard currentRecordingKey == targetRecordingKey, commitTask == nil else { return }
         searchTask?.cancel()
         spinner.startAnimation(nil)
+        let consent = shareButton.isEnabled && shareButton.state == .on
+        let title = titleField.stringValue, artist = artistField.stringValue
         commitTask = Task { [weak self] in
             guard let self, !Task.isCancelled else { return }
             do {
                 try await onCommit(record)
+                if consent, let record {
+                    Task { [targetTrack, automaticSources, isrc] in
+                        await LyricsCorrectionSync().share(consent: consent, record: record, track: targetTrack,
+                            searchTitle: title, searchArtist: artist, sources: automaticSources, isrc: isrc)
+                    }
+                }
                 isPreviewing = false
                 close()
             } catch {

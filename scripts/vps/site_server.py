@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+import lyrics_correction_store as corrections
 from crash_ingest import CrashError, admit_crash, crash_ingest
 from feedback_ingest import FeedbackError, feedback_ingest, start_delivery_worker
 from llm_tools import Catalog, LLMTools, ToolError
@@ -39,6 +40,8 @@ except Exception:
 _LOG_LOCK = threading.Lock()
 
 TOOLS_PREFIX = "/api/tools/"
+CORRECTION_PATH = "/api/v1/lyrics-corrections"
+MAPPING_PATH = "/api/v1/lyrics-mappings"
 CRASH_PATHS = ("/t/crash", "/t/crash/")
 MAX_CRASH_BYTES = 32 * 1024
 USER_AGENT = "NotchMuse-WebTools/1.0 (+https://notchmuse.com)"
@@ -530,6 +533,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.partition("?")[0]
+        if path == CORRECTION_PATH:
+            return self._lyrics_correction()
         if path in CRASH_PATHS:
             return self._serve_crash()
         if path == TOOLS_PREFIX + "feedback":
@@ -542,6 +547,43 @@ class SiteHandler(SimpleHTTPRequestHandler):
         if path.startswith(TOOLS_PREFIX):
             return self._tool_error(405, "method_not_allowed")
         self.send_error(405)
+
+    def _lyrics_correction(self):
+        self.close_connection = True
+        def respond(status):
+            self._send_json(status, {"ok": status == 202}, cache_control="no-store")
+
+        def unique(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError()
+            return result
+
+        ip = client_ip(self.headers, self.client_address[0])
+        device = self.headers.get("X-Device-Hash", "")
+        if device and not re.fullmatch("[0-9a-f]{64}", device):
+            return respond(400)
+        if not corrections.admit(ip, device):
+            return respond(429)
+        lengths = self.headers.get_all("Content-Length", ())
+        if (self.path != CORRECTION_PATH or self.headers.get_content_type() != "application/json"
+                or "Transfer-Encoding" in self.headers or "Content-Encoding" in self.headers
+                or len(lengths) != 1 or not re.fullmatch("[0-9]{1,9}", lengths[0])):
+            return respond(400)
+        length = int(lengths[0])
+        if length > corrections.MAX_BYTES:
+            return respond(413)
+        try:
+            self.connection.settimeout(5)
+            data = self.rfile.read(length)
+            if len(data) != length:
+                return respond(400)
+            corrections.submit(json.loads(data.decode(), object_pairs_hook=unique), [DAU_SALT, device or ip])
+        except (ValueError, RecursionError, OverflowError):
+            return respond(400)
+        except (OSError, sqlite3.Error):
+            return respond(503)
+        return respond(202)
 
     def _crash_response(self, status, **fields):
         self._send_json(status, {"ok": status == 202, **fields}, cache_control="no-store")
@@ -685,6 +727,8 @@ class SiteHandler(SimpleHTTPRequestHandler):
         sys.stderr.write("HTTP request error\n")
 
     def log_request(self, code="-", size="-"):
+        if getattr(self, "path", "").partition("?")[0] in (CORRECTION_PATH, MAPPING_PATH):
+            return
         if getattr(self, "path", "").partition("?")[0] in CRASH_PATHS:
             sys.stderr.write(f"crash API {code} {size}\n")
             return
@@ -785,6 +829,14 @@ class SiteHandler(SimpleHTTPRequestHandler):
         if self.path.startswith("/t/"):
             return self._proxy_posthog("GET")
         path, _, query = self.path.partition("?")
+        if path == CORRECTION_PATH:
+            return self._tool_error(405, "method_not_allowed")
+        if path == MAPPING_PATH:
+            try:
+                catalog = corrections.export_public()
+            except (OSError, sqlite3.Error, ValueError):
+                return self._tool_error(503, "catalog_unavailable")
+            return self._send_json(200, catalog, cache_control="no-store")
         if path.startswith(TOOLS_PREFIX):
             return self._serve_tool(path, query)
         record_anonymous_active(path, self.headers, self.client_address[0])

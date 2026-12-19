@@ -1,5 +1,15 @@
 # NotchMuse Current Handoff
 
+## WP3–WP5 lyrics corrections — 2026-12-19
+
+Local candidate on `feat/batch1-foundation` (v0.9.2, macOS Build 112 baseline). The empty-state button now says “Manual Match” / “手动匹配”. Applying a manual selection writes locally first. A fresh, unchecked consent box permits one asynchronous metadata post after a successful save. Local imports and restoring automatic matching never submit. The ephemeral request bucket rotates on launch. Raw addresses and device identifiers stay out of the queue.
+
+The macOS client resolves a local lock first, then a verified mapping, then the existing strict selector. The catalog GET carries no track query. Preview and stable caches are separate. The client normally checks for updates on lookup every five minutes or on forced refresh, applies revocations on receipt, rejects lower versions and falls back after failed revalidation. Snapshots expire after 24 hours. SHA-256 covers compact, sorted UTF-8 JSON without the digest field. Provider documents are fetched separately. WP3 results with only content IDs (including LRCMux) require a fresh result with the exact same hash.
+
+For isolated operation set `NOTCHMUSE_CORRECTIONS_DB` to the same private SQLite file outside the web root for the handler and `python3 scripts/vps/lyrics_correction_cli.py`. Use `list-pending` and `cluster` for triage. Only `verify --id ID --evidence TEXT --reviewer NAME` promotes a submission. Use `reject --id ID --reason TEXT`, `revoke --key KEY --reason TEXT`, `rollback --version N` and `export-public` for review and recovery. Rollback restores previously reviewed IDs under a new, increasing catalog version. No votes promote records.
+
+The Swift build passed. The final offline run of `scripts/run_wp5_regression_gate.sh` is in progress. The macOS rematch integration precedes automatic matching. The shared matcher, Windows consumer and common vectors remain unchanged. The Windows test project targets WPF and requires Windows CI before release. Host UI review and live provider checks remain open. No deployment, app release or live benchmark.
+
 ## WP2 source and WP3 manual lyrics — 2026-12-19
 
 Local WP3 UI integration complete on `feat/batch1-foundation` (v0.9.2, macOS Build 112 baseline). Rematch uses the shared manual store, recording-scoped evidence, a player recheck before writes and reversible offset previews. Swift build and standalone manual, timing (147) and bilingual (23) checks passed. Optional real YRC fixture unavailable. No live provider or seven-platform benchmark run. Host Preview playback, track switching, offset cancellation and light/dark screenshots remain pending.

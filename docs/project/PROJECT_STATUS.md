@@ -1,5 +1,9 @@
 # NotchMuse Project Status
 
+## WP3–WP5 lyrics corrections — 2026-12-19
+
+Local macOS build passed. WP4 uses an isolated review queue and loopback tests. WP5 final verification is in progress. No VPS deployment. [Handoff](PROJECT_HANDOFF.md)
+
 ## Online web tools Phase 2 — 2026-12-04
 
 **Local verification passed.** Phase 2 is on `feat/web-tools-phase2`. The browser tests used live LRCLIB/iTunes catalogs and a loopback LLM fixture. Neon screenshot review and confirmation of the live provider key are pending. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-2--2026-12-04)

@@ -40,6 +40,16 @@ struct LRCLIBLyricsSource {
         return candidates
     }
 
+    func loadManualCandidate(_ candidate: ManualLyricCandidate) async throws -> TimedLyricDocument {
+        guard let id = Int(candidate.providerID), id > 0 else { throw ManualLyricsError.empty }
+        var request = URLRequest(url: URL(string: "https://lrclib.net/api/get/\(id)")!)
+        request.setValue("NotchMuse/0.3 (macOS)", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await LyricsHTTP.data(for: request)
+        let row = try JSONDecoder().decode(Result.self, from: LyricsHTTP.validate(data: data, response: response))
+        guard row.id == id, let text = row.syncedLyrics else { throw ManualLyricsError.empty }
+        return ManualLyricCandidate.textDocument(text, provider: "LRCLIB").0
+    }
+
     func parse(_ data: Data, for track: SpotifyTrack) throws -> [LyricLine] {
         try parseCandidate(data, for: track)?.document.normalizedLines ?? []
     }

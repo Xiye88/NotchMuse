@@ -264,7 +264,7 @@ final class MissingLyricsAnimationView: NSView {
         captionLabel.textColor = .secondaryLabelColor
         captionLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        retryButton.title = AppPreferences.language == .simplifiedChinese ? "重试匹配" : "Retry Match"
+        retryButton.title = AppPreferences.language == .simplifiedChinese ? "手动匹配" : "Manual Match"
         retryButton.bezelStyle = .rounded
         retryButton.controlSize = .regular
         retryButton.target = self

@@ -9,7 +9,7 @@ swiftc -emit-library -emit-module -module-name LyricsCore MenuBarLyrics/Sources/
     -o "$BUILD/libLyricsCore.dylib" -emit-module-path "$BUILD/LyricsCore.swiftmodule"
 swiftc -parse-as-library -swift-version 6 -module-cache-path "$BUILD/modules" -I "$BUILD" -L "$BUILD" -lLyricsCore -Xlinker -rpath -Xlinker "$BUILD" \
     MenuBarLyrics/Tests/ManualLyricsTests.swift "$SRC/Players/SpotifyReader.swift" "$L/"*LyricsSource.swift \
-    "$L/ManualLyricsStore.swift" "$L/LyricsHTTP.swift" "$L/TrackMatcher.swift" "$L/LyricsCandidate.swift" \
+    "$L/ManualLyricsStore.swift" "$L/LyricsCorrectionSync.swift" "$L/LyricsHTTP.swift" "$L/TrackMatcher.swift" "$L/LyricsCandidate.swift" \
     "$L/LyricsSelection.swift" "$L/LyricsClient.swift" "$L/LyricsBackendShadow.swift" "$L/SpotifyIdentityResolver.swift" \
     -o "$BUILD/tests"
 "$BUILD/tests" "$@"

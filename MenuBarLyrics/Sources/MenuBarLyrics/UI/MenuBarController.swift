@@ -61,7 +61,7 @@ final class MenuBarController: NSObject {
         return item
     }()
     private let overlay = OverlayLyricsWindow()
-    private let lyricsClient = LyricsClient(manualStore: .shared)
+    private let lyricsClient = LyricsClient(manualStore: .shared, mappingStore: .shared)
     private var player: any MusicPlayerAdapter = SpotifyAdapter()
     private var lastPlayingSource: PlayerSource?
     private var displayMode = AppPreferences.displayMode
@@ -936,7 +936,7 @@ final class MenuBarController: NSObject {
             return
         }
         let controller = LyricRematchSheetController(
-            lyricsClient: lyricsClient, track: track, recordingKey: key,
+            lyricsClient: lyricsClient, track: track, recordingKey: key, isrc: currentPlayerTrack?.isrc,
             existing: ManualLyricsStore.shared.override(for: key),
             automatic: currentLyricDocument == nil ? nil : lyricsClient.selectedCandidate.map(ManualLyricCandidate.init),
             rejected: lyricsClient.manualEvidence(for: key),

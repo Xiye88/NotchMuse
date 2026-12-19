@@ -1,5 +1,9 @@
 # NotchMuse — Master Project Handoff
 
+## WP3–WP5 lyrics corrections — 2026-12-19
+
+Local macOS candidate adds opt-in corrections, evidence-based review, revocable provider mappings and an offline regression gate. Automatic matching rules and Windows remain unchanged. [Handoff](PROJECT_HANDOFF.md)
+
 ## Online web tools Phase 2 — 2026-12-04
 
 **Verified local candidate.** Phase 2 adds English and Chinese Lyrics Translator and Song Finder by Lyrics, links the four online tools and LRC Tools, and introduces a configurable LLM router, private cache and usage ledger. Python and browser verification passed. Neon visual review and provider credentials are pending. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-2--2026-12-04)

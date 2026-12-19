@@ -1,5 +1,9 @@
 # NotchMuse Thread Registry
 
+## WP3–WP5 lyrics corrections — 2026-12-19
+
+The existing web-tools-phase1 worktree is reused on `feat/batch1-foundation` for the macOS manual correction flow, local review service and offline gate. No public release. [Handoff](PROJECT_HANDOFF.md)
+
 ## Online web tools Phase 2 — 2026-12-04
 
 Phase 2 reuses the tools worktree at `/Users/carlos/Documents/歌词/.worktrees/web-tools-phase1` on `feat/web-tools-phase2`. Local implementation and verification are complete. Neon has the screenshot review and subsequent Git decision. [Handoff and verification](PROJECT_HANDOFF.md#online-web-tools-phase-2--2026-12-04)

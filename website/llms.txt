@@ -6,8 +6,8 @@
 
 - **Price & Account**: Free to download and use; no account or login required.
 - **Platforms & Requirements**:
-  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest stable v0.9.1 Build 111).
-  - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.1 Installer (.exe) and Portable (.zip).
+  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest GitHub Release v0.9.2 Build 112).
+  - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.2 Installer (.exe) and Portable (.zip).
 - **Supported Players (39+)**: Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music, Soda Music, Kugou, Kuwo, Migu, Bodian, Qianqian, LX Music, YesPlayMusic, AlgerMusicPlayer, Listen 1, SPlayer, TIDAL, Qobuz, Amazon Music, Deezer, Cider, Plexamp, Roon, foobar2000, MusicBee, Audirvana, Swinsian, VOX, Pine Player, Cog, Feishin, Supersonic, SoundCloud, Bandcamp, browser web players, plus manual-only IINA, VLC, and Bilibili.
 - **Display Modes**:
   - **Notch Mode (macOS)**: Dynamic Island–style synced lyrics around the MacBook notch or positioned above the Dock.
@@ -17,8 +17,21 @@
 - **Local LRC Tools**: 100% in-browser LRC to SRT converter, LRC time shifter (±ms / ±s with automatic zero-clamping), SRT to LRC converter, and plain-text extractor. Zero file uploads.
 - **Privacy**: The desktop app does not read or upload audio and requires no account. Track metadata (title and artist) may be sent to lyrics providers to find a match.
 - **Latest Download**: https://github.com/Xiye88/NotchMuse/releases/latest
+- **Structured Release Metadata**: https://notchmuse.com/release.json
+- **Full Bilingual Corpus**: https://notchmuse.com/llms-full.txt
+- **Agent Skills Discovery**: https://notchmuse.com/.well-known/agent-skills/index.json
+- **Install Skill (Markdown)**: https://notchmuse.com/skills/install-notchmuse/SKILL.md
 - **GitHub Repository**: https://github.com/Xiye88/NotchMuse
 - **Support**: support@notchmuse.com
+
+## Markdown Mirrors (Core Pages)
+
+- [Home (EN)](https://notchmuse.com/index.md) · [首页 (ZH)](https://notchmuse.com/zh/index.md)
+- [Windows (EN)](https://notchmuse.com/windows/index.md) · [Windows 版 (ZH)](https://notchmuse.com/zh/windows/index.md)
+- [Compatible Players (EN)](https://notchmuse.com/compatible-players/index.md) · [兼容播放器 (ZH)](https://notchmuse.com/zh/compatible-players/index.md)
+- [LRC Tools (EN)](https://notchmuse.com/lrc-tools/index.md) · [LRC 工具箱 (ZH)](https://notchmuse.com/zh/lrc-tools/index.md)
+- [Guides Index (EN)](https://notchmuse.com/guides/index.md)
+- [Brand Pack (EN)](https://notchmuse.com/brandpack/index.md)
 
 ## English Pages
 

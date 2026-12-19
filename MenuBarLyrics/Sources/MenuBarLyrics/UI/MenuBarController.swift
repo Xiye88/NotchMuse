@@ -61,7 +61,7 @@ final class MenuBarController: NSObject {
         return item
     }()
     private let overlay = OverlayLyricsWindow()
-    private let lyricsClient = LyricsClient()
+    private let lyricsClient = LyricsClient(manualStore: .shared)
     private var player: any MusicPlayerAdapter = SpotifyAdapter()
     private var lastPlayingSource: PlayerSource?
     private var displayMode = AppPreferences.displayMode
@@ -98,6 +98,22 @@ final class MenuBarController: NSObject {
     private var latestArtworkTrackIdentity: String?
     private var latestArtworkImage: NSImage?
     private var currentLines: [LyricLine] = []
+    private var currentLyricDocument: TimedLyricDocument?
+    private var currentRecordingKey: String? {
+        didSet {
+            guard oldValue != currentRecordingKey else { return }
+            manualPreview = nil
+            lyricRematchSheetController?.currentRecordingKey = currentRecordingKey
+            lyricRematchSheetController = nil
+        }
+    }
+    private var currentManualOverride: ManualLyricOverride?
+    private var manualPreview: ManualLyricsPreview?
+    private var displayedLines: [LyricLine] { manualPreview?.lines ?? currentLines }
+    private var displayedPrecision: ManualLyricCandidate.Precision? {
+        manualPreview?.candidate.precision ?? currentManualOverride?.precision
+    }
+    private var lyricRematchSheetController: LyricRematchSheetController?
     private var latestPlayerPosition: TimeInterval?
     private var latestPlayerUptime: TimeInterval?
     private var displayHighlight: LyricHighlight?
@@ -234,6 +250,7 @@ final class MenuBarController: NSObject {
         updateTimingOffsetMenuTitle()
 
         menu.addItem(NSMenuItem(title: L10n.text("Refresh Lyrics"), action: #selector(refreshLyrics), keyEquivalent: "r"))
+        menu.addItem(NSMenuItem(title: AppPreferences.language == .simplifiedChinese ? "重新匹配歌词…" : "Rematch Lyrics…", action: #selector(openRematchLyrics), keyEquivalent: ""))
         if UpdateController.shared.isAvailable {
             menu.addItem(NSMenuItem(title: L10n.text("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: ""))
         }
@@ -328,7 +345,7 @@ final class MenuBarController: NSObject {
             setTrackInfo(nil)
             await updateTrackIfNeeded(track, identity: nowPlaying.observationIdentity, force: forceLyricsRefresh)
             stopProgressTimer()
-            let text = LyricClock.moment(at: position, in: currentLines)?.text ?? unpausedFallbackText()
+            let text = displayFrame(at: currentPlaybackPosition() ?? position).moment?.text ?? unpausedFallbackText()
             setDisplay(L10n.format("Paused: %@", text))
         case let .playing(nowPlaying):
             if lastPlayingSource != nowPlaying.playerSource {
@@ -358,21 +375,26 @@ final class MenuBarController: NSObject {
         stopProgressTimer()
         latestPlayerUptime = nil
         isPlayerStopped = true
+        currentRecordingKey = nil
         isPlaybackPaused = true
         guard AppPreferences.playerStopBehavior == .keep, currentTrack != nil else {
             currentTrack = nil
             currentTrackIdentity = nil
             currentPlayerTrack = nil
             currentLines = []
+            currentLyricDocument = nil
+            currentManualOverride = nil
             setDisplay(display)
             return
         }
         let position = latestPlayerPosition ?? 0
-        let text = LyricClock.moment(at: position, in: currentLines)?.text ?? unpausedFallbackText()
+        let text = displayFrame(at: currentPlaybackPosition() ?? position).moment?.text ?? unpausedFallbackText()
         setDisplay(L10n.format("Paused: %@", text))
     }
 
     private func updateTrackIfNeeded(_ track: SpotifyTrack, identity: String, force: Bool, resumed: Bool = false) async {
+        currentRecordingKey = ManualLyricsStore.recordingKey(for: track, playerSource: currentPlayerTrack?.playerSource.rawValue,
+            nativeTrackID: currentPlayerTrack?.nativeTrackID, isrc: currentPlayerTrack?.isrc)
         guard Self.shouldUpdateTrack(current: currentTrack, currentIdentity: currentTrackIdentity, next: track, nextIdentity: identity, force: force,
                                     resumed: resumed, playerSource: currentPlayerTrack?.playerSource,
                                     identityRecoveryEnabled: LyricsRuntimeCapabilities.current) else { return }
@@ -383,6 +405,9 @@ final class MenuBarController: NSObject {
         currentTrack = track
         currentTrackIdentity = identity
         currentLines = []
+        currentLyricDocument = nil
+        currentManualOverride = nil
+        displayTranslation = nil
         lyricTimingOffset = 0
         updateTimingOffsetMenuTitle()
         setLyricsFeedback(.searching)
@@ -428,11 +453,14 @@ final class MenuBarController: NSObject {
                       confirmed.currentTrack?.observationIdentity == identity else {
                     currentTrack = nil
                     currentTrackIdentity = nil
+                    currentRecordingKey = nil
                     lyricsClient.clearDiagnostics("Track title: unavailable\nResolution Status: playback changed during collection; previous report cleared")
                     DebugLog.lyricsDiagnostic("selection.apply rejected=playback_changed_during_collection")
                     return
                 }
+                currentManualOverride = lyricsClient.selectedOverride
                 currentLines = lines
+                currentLyricDocument = lyricsClient.selectedDocument ?? TimedLyricDocument(lines: lines)
                 if Bundle.main.object(forInfoDictionaryKey: "NotchMusePreview") as? Bool == true,
                    lyricsClient.selectedProvider == "NetEaseExactID (Preview)", !lines.isEmpty {
                     Logger(subsystem: "app.notchmuse.mac.preview", category: "ExactID").notice("fallback_applied provider=NetEaseExactID line_count=\(lines.count) feedback=available")
@@ -516,8 +544,8 @@ final class MenuBarController: NSObject {
         }
         let nextLyric: String? = displayIdentity.flatMap { idx in
             let nextIdx = idx + 1
-            guard currentLines.indices.contains(nextIdx) else { return nil }
-            let t = currentLines[nextIdx].text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard displayedLines.indices.contains(nextIdx) else { return nil }
+            let t = displayedLines[nextIdx].text.trimmingCharacters(in: .whitespacesAndNewlines)
             return t.isEmpty ? nil : t
         }
         let overflows = overlay.show(
@@ -574,6 +602,12 @@ final class MenuBarController: NSObject {
         pushLiveStatusToSettings()
     }
 
+    private func displayFrame(at position: TimeInterval) -> LyricFrame {
+        guard displayedPrecision != .plain else { return LyricFrame(playbackTime: position) }
+        let document = manualPreview?.document ?? currentLyricDocument ?? TimedLyricDocument(lines: currentLines)
+        return LyricClock.frame(at: position, in: document)
+    }
+
     private func pushLiveStatusToSettings() {
         let needsPermission: PermissionFixKind?
         if AccessibilityManager.requiresAccess(mode: displayMode, position: position) && !AccessibilityManager.isTrusted {
@@ -602,10 +636,14 @@ final class MenuBarController: NSObject {
             artworkImage: artworkImage
         )
         let currentPos = currentPlaybackPosition() ?? latestPlayerPosition ?? 0
-        let activeIdx = currentLines.lastIndex { $0.time <= currentPos } ?? -1
+        let activeIdx = displayFrame(at: currentPos).activeLineIndex ?? -1
         let lineProg = computeImmersiveLineProgress(position: currentPos, activeIndex: activeIdx)
+        updateStage(activeIdx, progress: lineProg, artwork: artworkImage, source: activeSource)
+    }
+
+    private func updateStage(_ activeIdx: Int, progress lineProg: CGFloat, artwork artworkImage: NSImage?, source activeSource: PlayerSource) {
         settingsWindowController?.updateImmersiveLyrics(
-            lines: currentLines,
+            lines: displayedLines,
             activeIndex: activeIdx,
             lineProgress: lineProg,
             trackTitle: currentTrack?.name,
@@ -616,9 +654,12 @@ final class MenuBarController: NSObject {
             isPaused: !isPlayerStopped && isPlaybackPaused && currentTrack != nil,
             position: currentPlaybackPosition(applyingLyricOffset: false) ?? 0,
             duration: currentTrack?.duration ?? 0,
-            lyricsFeedback: latestLyricsFeedback,
+            lyricsFeedback: manualPreview == nil ? latestLyricsFeedback : .available,
             trackIdentity: currentPlayerTrack?.observationIdentity,
-            activeSource: activeSource
+            activeSource: activeSource,
+            lyricsProvider: manualPreview?.candidate.provider ?? currentLyricDocument?.metadata.provider,
+            manualOverride: manualPreview == nil && currentManualOverride != nil,
+            lyricsPrecision: displayedPrecision
         )
     }
 
@@ -653,51 +694,19 @@ final class MenuBarController: NSObject {
         let artworkImage = currentTrack.flatMap { track in
             latestArtworkTrackIdentity == artworkIdentity(for: track, source: activeSource) ? latestArtworkImage : nil
         }
-        let frame = LyricClock.frame(at: position, in: TimedLyricDocument(lines: currentLines))
+        let frame = displayFrame(at: position)
         if let moment = frame.moment {
             displayTranslation = AppPreferences.bilingualLyricsEnabled ? moment.translation : nil
-            setDisplay(moment.text, progress: moment.progress, identity: moment.identity, highlight: moment.highlight,
+            setDisplay(isPlaybackPaused ? L10n.format("Paused: %@", moment.text) : moment.text,
+                       progress: moment.progress, identity: moment.identity, highlight: moment.highlight,
                        staticText: moment.timingFidelity == .lineStartOnly || moment.timingFidelity == .estimated)
-            settingsWindowController?.updateLiveLyricLine(moment.text)
-            let activeIdx = frame.activeLineIndex ?? -1
-            let lineProg = moment.progress
-            settingsWindowController?.updateImmersiveLyrics(
-                lines: currentLines,
-                activeIndex: activeIdx,
-                lineProgress: lineProg,
-                trackTitle: currentTrack?.name,
-                artistName: currentTrack?.artist,
-                albumName: currentTrack?.album,
-                artworkImage: artworkImage,
-                isPlaying: !isPlayerStopped && !isPlaybackPaused && currentTrack != nil,
-                isPaused: !isPlayerStopped && isPlaybackPaused && currentTrack != nil,
-                position: currentPlaybackPosition(applyingLyricOffset: false) ?? 0,
-                duration: currentTrack?.duration ?? 0,
-                lyricsFeedback: latestLyricsFeedback,
-                trackIdentity: currentPlayerTrack?.observationIdentity,
-                activeSource: activeSource
-            )
         } else {
             displayTranslation = nil
-            setDisplay(fallbackText())
-            settingsWindowController?.updateLiveLyricLine(nil)
-            settingsWindowController?.updateImmersiveLyrics(
-                lines: currentLines,
-                activeIndex: -1,
-                lineProgress: 0,
-                trackTitle: currentTrack?.name,
-                artistName: currentTrack?.artist,
-                albumName: currentTrack?.album,
-                artworkImage: artworkImage,
-                isPlaying: !isPlayerStopped && !isPlaybackPaused && currentTrack != nil,
-                isPaused: !isPlayerStopped && isPlaybackPaused && currentTrack != nil,
-                position: currentPlaybackPosition(applyingLyricOffset: false) ?? 0,
-                duration: currentTrack?.duration ?? 0,
-                lyricsFeedback: latestLyricsFeedback,
-                trackIdentity: currentPlayerTrack?.observationIdentity,
-                activeSource: activeSource
-            )
+            let fallback = displayedLines.isEmpty ? latestLyricsFeedback.displayText : (currentTrack?.name ?? fallbackText())
+            setDisplay(isPlaybackPaused ? L10n.format("Paused: %@", fallback) : fallback)
         }
+        settingsWindowController?.updateLiveLyricLine(frame.moment?.text)
+        updateStage(frame.activeLineIndex ?? -1, progress: frame.moment?.progress ?? 0, artwork: artworkImage, source: activeSource)
         updateProgressTimer()
     }
 
@@ -729,6 +738,7 @@ final class MenuBarController: NSObject {
     }
 
     private func computeImmersiveLineProgress(position: TimeInterval, activeIndex: Int) -> CGFloat {
+        let currentLines = displayedLines
         guard currentLines.indices.contains(activeIndex) else { return 0 }
         let line = currentLines[activeIndex]
         let nextTime: TimeInterval
@@ -751,11 +761,13 @@ final class MenuBarController: NSObject {
         } else {
             base = latestPlayerPosition
         }
-        return max(0, base + (applyingLyricOffset ? lyricTimingOffset : 0))
+        guard applyingLyricOffset else { return max(0, base) }
+        let trackOffset = manualPreview?.offset ?? currentManualOverride?.offsetSeconds ?? 0
+        return ManualLyricTiming.position(base, global: lyricTimingOffset, track: trackOffset)
     }
 
     private func updateProgressTimer() {
-        guard !isLyricsHidden, latestPlayerUptime != nil, !currentLines.isEmpty else {
+        guard !isLyricsHidden, latestPlayerUptime != nil, !displayedLines.isEmpty, displayedPrecision != .plain else {
             stopProgressTimer()
             return
         }
@@ -912,6 +924,56 @@ final class MenuBarController: NSObject {
         startPoll(forceLyricsRefresh: true)
     }
 
+    @objc private func openRematchLyrics() { showLyricRematchSheet() }
+
+    private func showLyricRematchSheet() {
+        guard let track = currentTrack, let key = currentRecordingKey else { return }
+        if let window = lyricRematchSheetController?.window, window.isVisible {
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        let controller = LyricRematchSheetController(
+            lyricsClient: lyricsClient, track: track, recordingKey: key,
+            existing: ManualLyricsStore.shared.override(for: key),
+            automatic: currentLyricDocument == nil ? nil : lyricsClient.selectedCandidate.map(ManualLyricCandidate.init),
+            rejected: lyricsClient.manualEvidence(for: key),
+            onPreview: { [weak self] preview in
+                guard let self, currentRecordingKey == key else { return }
+                manualPreview = preview
+                updatePlayingDisplay()
+            },
+            onCommit: { [weak self] record in
+                guard let self, currentRecordingKey == key else { throw ManualLyricsError.changedTrack }
+                // A player can change songs between the last poll and the click.
+                let snapshot = await player.snapshot()
+                try Task.checkCancellation()
+                guard let playing = snapshot.currentTrack,
+                      playing.observationIdentity == currentTrackIdentity,
+                      ManualLyricsStore.recordingKey(for: playing.spotifyTrack, playerSource: playing.playerSource.rawValue,
+                          nativeTrackID: playing.nativeTrackID, isrc: playing.isrc) == key else {
+                    throw ManualLyricsError.changedTrack
+                }
+                try ManualLyricsStore.shared.update(record, target: key, current: currentRecordingKey)
+                lyricsTask?.cancel()
+                manualPreview = nil
+                currentManualOverride = record
+                if let record {
+                    lyricsClient.commitManualDocument(record)
+                    let document = record.document
+                    currentLyricDocument = document
+                    currentLines = document.normalizedLines
+                    setLyricsFeedback(.available)
+                    updatePlayingDisplay()
+                } else {
+                    pollTask?.cancel()
+                    pollTask = nil
+                    startPoll(forceLyricsRefresh: true)
+                }
+            })
+        lyricRematchSheetController = controller
+        controller.showWindow(nil)
+    }
+
     @objc func showLyricsSelection() {
         guard Bundle.main.object(forInfoDictionaryKey: "NotchMusePreview") as? Bool == true else { return }
         let alert = NSAlert()
@@ -985,7 +1047,10 @@ final class MenuBarController: NSObject {
                 self?.isLyricsHidden = false
             }
             settingsWindowController?.onRetryLyricsMatch = { [weak self] in
-                self?.startPoll(forceLyricsRefresh: true)
+                self?.showLyricRematchSheet()
+            }
+            settingsWindowController?.onOpenLyricRematch = { [weak self] in
+                self?.showLyricRematchSheet()
             }
             settingsWindowController?.onMediaCommand = { [weak self] command in
                 guard let self else { return }

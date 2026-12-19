@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## WP2 source and WP3 manual lyrics — 2026-12-19
+
+Local WP3 UI integration complete on `feat/batch1-foundation` (v0.9.2, macOS Build 112 baseline). Rematch uses the shared manual store, recording-scoped evidence, a player recheck before writes and reversible offset previews. Swift build and standalone manual, timing (147) and bilingual (23) checks passed. Optional real YRC fixture unavailable. No live provider or seven-platform benchmark run. Host Preview playback, track switching, offset cancellation and light/dark screenshots remain pending.
+
 ## WP2 Immersive Lyrics Studio polish — 2026-12-19
 
 Local candidate on branch `feat/batch1-foundation`, current source v0.9.2 / macOS Build 112. The requested WP2 layout A pass is in progress. Scope is limited to the macOS immersive lyrics UI and live status propagation.

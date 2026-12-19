@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## WP2 source and WP3 manual lyrics — 2026-12-19
+
+Local WP3 UI integration complete on `feat/batch1-foundation` (v0.9.2, macOS Build 112 baseline). Rematch uses the shared manual store, recording-scoped evidence, a player recheck before writes and reversible offset previews. Swift build and standalone manual, timing (147) and bilingual (23) checks passed. Optional real YRC fixture unavailable. No live provider or seven-platform benchmark run. Host Preview playback, track switching, offset cancellation and light/dark screenshots remain pending.
+
 ## WP2 Immersive Lyrics Studio polish — 2026-12-19
 
 - **LOCAL CANDIDATE COMPLETE**: Fixed live artwork retention in the 60fps immersive update path, centered the Studio information stack, added artwork shadow and placeholder treatment, refined source pill typography, made the transport bar responsive, replaced the volume text label with an SF Symbol control, and removed the lyrics scroller. Swift package build and Free Lyrics self-test passed. Real-device screenshot verification remains open.

@@ -23,6 +23,23 @@ struct LRCLIBLyricsSource {
         return try parseCandidate(LyricsHTTP.validate(data: data, response: response), for: track)
     }
 
+    func manualCandidates(for track: SpotifyTrack, limit: Int = 5) async throws -> [ManualLyricCandidate] {
+        let (data, response) = try await LyricsHTTP.data(for: request(for: track))
+        let rows = try JSONDecoder().decode([Result].self, from: LyricsHTTP.validate(data: data, response: response))
+        var candidates: [ManualLyricCandidate] = []
+        for row in rows {
+            guard let text = [row.syncedLyrics, row.plainLyrics].compactMap({ $0 }).first(where: {
+                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }) else { continue }
+            let (document, precision) = ManualLyricCandidate.textDocument(text, provider: "LRCLIB")
+            candidates.append(ManualLyricCandidate(provider: "LRCLIB", providerID: row.id.map(String.init) ?? ManualLyricsStore.hash(document),
+                title: row.trackName, artist: row.artistName, album: row.albumName, duration: row.duration,
+                precision: precision, preloadedDocument: document))
+            if candidates.count == limit { break }
+        }
+        return candidates
+    }
+
     func parse(_ data: Data, for track: SpotifyTrack) throws -> [LyricLine] {
         try parseCandidate(data, for: track)?.document.normalizedLines ?? []
     }
@@ -181,6 +198,7 @@ private struct Result: Decodable {
     let artistName: String
     let duration: Double?
     let syncedLyrics: String?
+    let plainLyrics: String?
 
     var candidate: TrackMatcher.Candidate {
         TrackMatcher.Candidate(title: trackName, artists: [artistName], durationMs: Int((duration ?? 0) * 1000))

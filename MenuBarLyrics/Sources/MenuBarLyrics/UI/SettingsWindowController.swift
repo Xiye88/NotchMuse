@@ -432,6 +432,7 @@ final class SettingsWindowController: NSWindowController {
     private let vinylDeck = VinylDeckCardView()
     private let sidebarQuickActions = SettingsSidebarQuickActionsView()
     var onRetryLyricsMatch: (() -> Void)?
+    var onOpenLyricRematch: (() -> Void)?
     var onMediaCommand: ((MediaTransportCommand) -> Void)?
     var onMediaSeek: ((TimeInterval) -> Void)?
     private var supportWindow: SupportWindowController?
@@ -1180,6 +1181,7 @@ final class SettingsWindowController: NSWindowController {
         scrollView.documentView = document
 
         immersiveLyricsView.onRetryMatch = { [weak self] in self?.onRetryLyricsMatch?() }
+        immersiveLyricsView.onOpenRematch = { [weak self] in self?.onOpenLyricRematch?() }
         immersiveLyricsView.onTransportCommand = { [weak self] cmd in self?.onMediaCommand?(cmd) }
         immersiveLyricsView.onSeek = { [weak self] seconds in self?.onMediaSeek?(seconds) }
         immersiveLyricsView.animationStyle = AppPreferences.missingLyricsAnimationStyle
@@ -2340,7 +2342,10 @@ final class SettingsWindowController: NSWindowController {
         duration: TimeInterval,
         lyricsFeedback: LyricsFeedback,
         trackIdentity: String? = nil,
-        activeSource: PlayerSource? = nil
+        activeSource: PlayerSource? = nil,
+        lyricsProvider: String? = nil,
+        manualOverride: Bool = false,
+        lyricsPrecision: ManualLyricCandidate.Precision? = nil
     ) {
         let synced = !lines.isEmpty && lyricsFeedback == .available
         let missing = lyricsFeedback == .notFound || lyricsFeedback == .timeout || lyricsFeedback == .networkFailure
@@ -2359,7 +2364,10 @@ final class SettingsWindowController: NSWindowController {
             duration: duration,
             lyricsMissing: missing,
             trackIdentity: trackIdentity,
-            activeSource: activeSource
+            activeSource: activeSource,
+            lyricsProvider: lyricsProvider,
+            manualOverride: manualOverride,
+            lyricsPrecision: lyricsPrecision
         )
     }
 

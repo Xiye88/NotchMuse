@@ -4,7 +4,7 @@ public enum TimingFidelity: String, Equatable, Sendable {
     case word, lineWithEnd, lineStartOnly, estimated
 }
 
-public struct LyricSegment: Equatable, Sendable {
+public struct LyricSegment: Equatable, Sendable, Codable {
     public let time: TimeInterval
     public let endTime: TimeInterval
     public let text: String
@@ -18,7 +18,7 @@ public struct LyricSegment: Equatable, Sendable {
     }
 }
 
-public struct LyricLine: Equatable, Sendable {
+public struct LyricLine: Equatable, Sendable, Codable {
     public let time: TimeInterval
     public let text: String
     public let translation: String?

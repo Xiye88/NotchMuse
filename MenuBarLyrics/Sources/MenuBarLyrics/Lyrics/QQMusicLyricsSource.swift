@@ -18,6 +18,35 @@ struct QQMusicLyricsSource {
         }
     }
 
+    func manualCandidates(for track: SpotifyTrack, limit: Int = 5) async throws -> [ManualLyricCandidate] {
+        let query = "\(track.name) \(track.artist)".trimmingCharacters(in: .whitespaces)
+        do {
+            let (data, response) = try await LyricsHTTP.data(for: searchRequest(query: query))
+            let songs = try JSONDecoder().decode(SearchResponse.self, from: LyricsHTTP.validate(data: data, response: response))
+                .request.data.body.song.list
+            var seen = Set<String>()
+            let rows = songs.filter { !$0.mid.isEmpty && seen.insert($0.mid).inserted }
+            if !rows.isEmpty {
+                return rows.prefix(limit).map { song in
+                    ManualLyricCandidate(provider: "QQ", providerID: song.mid, title: song.title,
+                        artist: song.singer.map(\.name).joined(separator: ", "), album: song.album?.name,
+                        duration: Double(song.interval))
+                }
+            }
+        } catch { try Task.checkCancellation() }
+        let (data, response) = try await LyricsHTTP.data(for: smartboxRequest(query: query))
+        let songs = try JSONDecoder().decode(SmartboxResponse.self, from: LyricsHTTP.validate(data: data, response: response))
+            .data.song.itemlist
+        return songs.prefix(limit).map {
+            ManualLyricCandidate(provider: "QQ", providerID: $0.mid, title: $0.name, artist: $0.singer)
+        }
+    }
+
+    func loadManualCandidate(_ candidate: ManualLyricCandidate) async throws -> TimedLyricDocument {
+        let (data, response) = try await LyricsHTTP.data(for: lyricRequest(songMID: candidate.providerID))
+        return try parseLyricDocument(LyricsHTTP.validate(data: data, response: response))
+    }
+
     private func fetchCandidate(for track: SpotifyTrack) async throws -> LyricsCandidate? {
         var lastError: Error?
         var song: QQSong?

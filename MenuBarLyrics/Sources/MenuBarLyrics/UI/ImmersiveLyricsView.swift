@@ -1442,10 +1442,58 @@ private final class FadedScrollContainerView: NSView {
 }
 
 @MainActor
+enum ManualLyricsProviderPresentation {
+    static func displayName(_ provider: String?, manual: Bool = false) -> String {
+        guard let provider, !provider.isEmpty else { return "" }
+        let zh = AppPreferences.language == .simplifiedChinese
+        let name = switch provider {
+        case "NetEase", "NetEaseExactID (Preview)": zh ? "网易云" : "NetEase"
+        case "QQ": zh ? "QQ音乐" : "QQ Music"
+        case "Kugou": zh ? "酷狗" : "Kugou"
+        case "LRCLIB", "LRCMux": provider
+        case "Soda": zh ? "汽水" : "Soda"
+        case "LocalLRC": zh ? "本地LRC" : "Local LRC"
+        default: provider
+        }
+        return manual ? name + (zh ? " · 已手选" : " · Manual") : name
+    }
+
+    static func precisionName(_ precision: ManualLyricCandidate.Precision?) -> String {
+        let zh = AppPreferences.language == .simplifiedChinese
+        switch precision {
+        case .word: return zh ? "逐字" : "Word timed"
+        case .line: return zh ? "逐行" : "Line timed"
+        case .plain: return zh ? "纯文本" : "Plain text"
+        case nil: return zh ? "待预览" : "Not loaded"
+        }
+    }
+}
+
+@MainActor
+private final class RematchPillView: AppearanceSurfaceView {
+    var onClick: (() -> Void)?
+    private var tracking: NSTrackingArea?
+    private var hovered = false { didSet { refreshHover() } }
+
+    override func updateTrackingAreas() {
+        if let tracking { removeTrackingArea(tracking) }
+        let area = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
+        addTrackingArea(area); tracking = area
+        super.updateTrackingAreas()
+    }
+    override func mouseEntered(with event: NSEvent) { hovered = true }
+    override func mouseExited(with event: NSEvent) { hovered = false }
+    override func mouseDown(with event: NSEvent) { onClick?() }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    private func refreshHover() { surfaceColor = AppearanceSurfaceColors.accent.withAlphaComponent(hovered ? 0.17 : 0.10) }
+}
+
+@MainActor
 final class ImmersiveLyricsView: NSView {
     var onTransportCommand: ((MediaTransportCommand) -> Void)?
     var onSeek: ((TimeInterval) -> Void)?
     var onRetryMatch: (() -> Void)?
+    var onOpenRematch: (() -> Void)?
 
     private let stageBackground = AppearanceSurfaceView()
     private let studioPanel = AppearanceSurfaceView()
@@ -1455,8 +1503,9 @@ final class ImmersiveLyricsView: NSView {
     private let studioArtworkPlaceholderView = NSImageView()
     private let studioTitleLabel = NSTextField(labelWithString: "")
     private let studioArtistLabel = NSTextField(labelWithString: "")
-    private let studioSourcePill = AppearanceSurfaceView()
+    private let studioSourcePill = RematchPillView()
     private let studioSourcePillLabel = NSTextField(labelWithString: "")
+    private let studioSourcePillIcon = NSImageView()
     private var stageLeadingConstraint: NSLayoutConstraint!
     private var lyricsLeadingConstraint: NSLayoutConstraint!
     private let scrollFadeContainer = FadedScrollContainerView()
@@ -1492,6 +1541,7 @@ final class ImmersiveLyricsView: NSView {
     private var sharePopover: NSPopover?
     private var swatchButtons: [ThemeSwatchDotButton] = []
     private var isPlayingState = false
+    private var isPlainText = false
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -1591,7 +1641,7 @@ final class ImmersiveLyricsView: NSView {
         studioArtistLabel.lineBreakMode = .byTruncatingTail
         studioArtistLabel.translatesAutoresizingMaskIntoConstraints = false
         studioSourcePill.wantsLayer = true
-        studioSourcePill.layer?.cornerRadius = 9.5
+        studioSourcePill.layer?.cornerRadius = 11
         studioSourcePill.layer?.cornerCurve = .continuous
         studioSourcePill.layer?.borderWidth = 0.5
         studioSourcePill.translatesAutoresizingMaskIntoConstraints = false
@@ -1600,6 +1650,11 @@ final class ImmersiveLyricsView: NSView {
         studioSourcePillLabel.alignment = .center
         studioSourcePillLabel.translatesAutoresizingMaskIntoConstraints = false
         studioSourcePill.addSubview(studioSourcePillLabel)
+        studioSourcePillIcon.image = NSImage(systemSymbolName: "arrow.triangle.2.circlepath", accessibilityDescription: "Rematch lyrics")?.withSymbolConfiguration(.init(pointSize: 10, weight: .medium))
+        studioSourcePillIcon.contentTintColor = AppearanceSurfaceColors.accent
+        studioSourcePillIcon.translatesAutoresizingMaskIntoConstraints = false
+        studioSourcePill.addSubview(studioSourcePillIcon)
+        studioSourcePill.onClick = { [weak self] in self?.onOpenRematch?() }
         studioPanel.addSubview(studioContentStack)
         studioContentStack.addArrangedSubview(studioArtworkShadowBox)
         studioContentStack.addArrangedSubview(studioTitleLabel)
@@ -1746,11 +1801,14 @@ final class ImmersiveLyricsView: NSView {
             studioArtworkPlaceholderView.bottomAnchor.constraint(equalTo: studioArtworkShadowBox.bottomAnchor),
             studioTitleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 228),
             studioArtistLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 228),
-            studioSourcePill.heightAnchor.constraint(equalToConstant: 19),
+            studioSourcePill.heightAnchor.constraint(equalToConstant: 22),
             studioSourcePillLabel.leadingAnchor.constraint(equalTo: studioSourcePill.leadingAnchor, constant: 10),
-            studioSourcePillLabel.trailingAnchor.constraint(equalTo: studioSourcePill.trailingAnchor, constant: -10),
-            studioSourcePillLabel.topAnchor.constraint(equalTo: studioSourcePill.topAnchor),
-            studioSourcePillLabel.bottomAnchor.constraint(equalTo: studioSourcePill.bottomAnchor),
+            studioSourcePillLabel.trailingAnchor.constraint(equalTo: studioSourcePillIcon.leadingAnchor, constant: -6),
+            studioSourcePillLabel.centerYAnchor.constraint(equalTo: studioSourcePill.centerYAnchor),
+            studioSourcePillIcon.trailingAnchor.constraint(equalTo: studioSourcePill.trailingAnchor, constant: -8),
+            studioSourcePillIcon.centerYAnchor.constraint(equalTo: studioSourcePill.centerYAnchor),
+            studioSourcePillIcon.widthAnchor.constraint(equalToConstant: 10),
+            studioSourcePillIcon.heightAnchor.constraint(equalToConstant: 12),
             stageLeadingConstraint,
             stageBackground.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
             stageBackground.topAnchor.constraint(equalTo: topAnchor),
@@ -1912,7 +1970,10 @@ final class ImmersiveLyricsView: NSView {
         duration: TimeInterval,
         lyricsMissing: Bool,
         trackIdentity: String?,
-        activeSource: PlayerSource? = nil
+        activeSource: PlayerSource? = nil,
+        lyricsProvider: String? = nil,
+        manualOverride: Bool = false,
+        lyricsPrecision: ManualLyricCandidate.Precision? = nil
     ) {
         isPlayingState = isPlaying
         currentDuration = duration.isFinite ? max(0, duration) : 0
@@ -1932,8 +1993,12 @@ final class ImmersiveLyricsView: NSView {
         studioArtworkPlaceholderView.isHidden = currentArtworkImage != nil
         studioTitleLabel.stringValue = hasTrack ? (trackTitle ?? "") : (AppPreferences.language == .simplifiedChinese ? "未在播放" : "Not Playing")
         studioArtistLabel.stringValue = artistName?.isEmpty == false ? artistName! : "NotchMuse"
-        let fidelity = lines.first.map { $0.timingFidelity == .word ? (AppPreferences.language == .simplifiedChinese ? "逐字" : "Word timed") : (AppPreferences.language == .simplifiedChinese ? "逐行" : "Line timed") } ?? ""
-        studioSourcePillLabel.stringValue = [activeSource?.displayName() ?? "", fidelity].filter { !$0.isEmpty }.joined(separator: " · ")
+        let fidelity = lines.first.map { line in
+            ManualLyricsProviderPresentation.precisionName(lyricsPrecision ?? (line.timingFidelity == .word ? .word : .line))
+        } ?? ""
+        let source = ManualLyricsProviderPresentation.displayName(lyricsProvider, manual: manualOverride)
+        studioSourcePillLabel.stringValue = [source, fidelity].filter { !$0.isEmpty }.joined(separator: " · ")
+        studioSourcePill.toolTip = AppPreferences.language == .simplifiedChinese ? "更换歌词或调整时间偏移" : "Rematch lyrics or adjust offset"
         studioSourcePill.isHidden = !hasTrack || studioSourcePillLabel.stringValue.isEmpty
         updateVolumeControl(for: activeSource)
         playPauseButton.image = NSImage(systemSymbolName: isPlaying ? "pause.fill" : "play.fill", accessibilityDescription: nil)?
@@ -1979,8 +2044,10 @@ final class ImmersiveLyricsView: NSView {
         missingView.setActive(false)
         scrollFadeContainer.isHidden = false
 
-        if lines != currentLines {
+        if lines != currentLines || isPlainText != (lyricsPrecision == .plain) {
+            isPlainText = lyricsPrecision == .plain
             rebuildLines(lines)
+            if isPlainText { scrollView.contentView.scroll(to: .zero) }
         }
         let lineChanged = activeIndex != self.activeIndex
         if lineChanged {
@@ -2070,8 +2137,12 @@ final class ImmersiveLyricsView: NSView {
             let view = SweepLyricLineView(primaryText: line.text, translationText: line.translation, lineTime: line.time)
             view.customSweepColor = sweep
             view.customNormalColor = normal
-            view.onSeek = { [weak self] seconds in
-                self?.onSeek?(seconds)
+            if isPlainText {
+                view.distanceFromActive = 1
+            } else {
+                view.onSeek = { [weak self] seconds in
+                    self?.onSeek?(seconds)
+                }
             }
             view.onHoverChanged = { [weak self] entered in
                 guard let self else { return }

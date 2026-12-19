@@ -27,6 +27,10 @@ final class LyricsClient {
     private var cacheKeys: [String] = []
     private var candidateCacheExpiry: [String: Double] = [:]
     private var candidateCacheStatuses: [String: [String: String]] = [:]
+    private var manualDocumentCache: [String: (document: TimedLyricDocument, expiry: Double)] = [:]
+    private var recentEvidence: (key: String, candidates: [ManualLyricCandidate])?
+    private let manualStore: ManualLyricsStore?
+    private(set) var selectedOverride: ManualLyricOverride?
     private(set) var selectedProvider: String?
     private(set) var instrumentalProvider: String?
     private(set) var selectedDocument: TimedLyricDocument?
@@ -85,7 +89,9 @@ final class LyricsClient {
 
     // Array injection is retained for legacy self-tests; production uses evidence sources.
     init(sources: [Source]? = nil, candidateSources: [CandidateSource]? = nil, names: [String]? = nil,
-         identityResolver: IdentityResolver? = nil, backendShadow: LyricsBackendShadow? = nil) {
+         identityResolver: IdentityResolver? = nil, backendShadow: LyricsBackendShadow? = nil,
+         manualStore: ManualLyricsStore? = nil) {
+        self.manualStore = manualStore
         self.backendShadow = backendShadow ?? LyricsBackendShadow()
         self.legacySources = sources
         if let identityResolver { self.identityResolver = identityResolver }
@@ -108,6 +114,13 @@ final class LyricsClient {
                       nativeTrackID: String? = nil, isrc: String? = nil) async throws -> [LyricLine] {
         try Task.checkCancellation()
         clearDiagnostics()
+        let key = ManualLyricsStore.recordingKey(for: track, playerSource: playerSource, nativeTrackID: nativeTrackID, isrc: isrc)
+        if recentEvidence?.key != key { recentEvidence = nil }
+        selectedOverride = nil
+        if let manual = manualStore?.override(for: key) {
+            commitManualDocument(manual)
+            return manual.document.normalizedLines
+        }
         let task = Task { try await resolveLyrics(for: track, bypassCache: bypassCache, fallback: fallback,
             exactSource: exactSource, playerSource: playerSource, nativeTrackID: nativeTrackID, isrc: isrc) }
         activeResolution = task
@@ -274,11 +287,97 @@ final class LyricsClient {
         return timedOut && !definitiveEmpty
     }
 
+    func manualEvidence(for key: String) -> [ManualLyricCandidate] {
+        recentEvidence?.key == key ? recentEvidence?.candidates ?? [] : []
+    }
+
+    // Explicit searches always reach the providers, irrespective of automatic misses.
+    func searchManualCandidates(title: String, artist: String, track: SpotifyTrack,
+                                progress: (@MainActor (ManualLyricsSearchReport) -> Void)? = nil) async -> ManualLyricsSearchReport {
+        let queryTrack = SpotifyTrack(name: title, artist: artist, album: track.album, duration: track.duration)
+        let sources: [(String, @Sendable () async throws -> [ManualLyricCandidate])] = [
+            ("NetEase", { try await NetEaseLyricsSource().manualCandidates(for: queryTrack) }),
+            ("QQ", { try await QQMusicLyricsSource().manualCandidates(for: queryTrack) }),
+            ("Kugou", { try await KugouLyricsSource().manualCandidates(for: queryTrack) }),
+            ("LRCLIB", { try await LRCLIBLyricsSource().manualCandidates(for: queryTrack) }),
+            ("LRCMux", { try await LRCMuxLyricsSource().manualCandidates(for: queryTrack) })
+        ]
+        return await withTaskGroup(of: (String, [ManualLyricCandidate], ManualLyricsSearchReport.Status).self) { group in
+            for (name, source) in sources {
+                group.addTask {
+                    do {
+                        let values = try await Self.boundedManual(source)
+                        return (name, values, values.isEmpty ? .empty : .success)
+                    } catch is CancellationError { return (name, [], .cancelled) }
+                    catch let error as URLError where error.code == .timedOut { return (name, [], .timeout) }
+                    catch { return (name, [], .error) }
+                }
+            }
+            var report = ManualLyricsSearchReport()
+            for await (name, values, status) in group {
+                guard !Task.isCancelled else { group.cancelAll(); break }
+                report.statuses[name] = status
+                report.append(values)
+                progress?(report)
+            }
+            return report
+        }
+    }
+
+    func loadManualCandidateLines(_ candidate: ManualLyricCandidate) async throws -> TimedLyricDocument {
+        try Task.checkCancellation()
+        if let document = candidate.preloadedDocument, !document.lines.isEmpty { return document }
+        let now = ProcessInfo.processInfo.systemUptime
+        manualDocumentCache = manualDocumentCache.filter { $0.value.expiry > now }
+        if let cached = manualDocumentCache[candidate.id] { return cached.document }
+        let document = try await LyricsHTTP.$deadline.withValue(now + 8) {
+            switch candidate.provider {
+            case "NetEase": return try await NetEaseLyricsSource().loadManualCandidate(candidate)
+            case "QQ": return try await QQMusicLyricsSource().loadManualCandidate(candidate)
+            case "Kugou": return try await KugouLyricsSource().loadManualCandidate(candidate)
+            default: throw ManualLyricsError.empty
+            }
+        }
+        try Task.checkCancellation()
+        guard !document.lines.isEmpty else { throw ManualLyricsError.empty }
+        if manualDocumentCache.count >= 32, let oldest = manualDocumentCache.min(by: { $0.value.expiry < $1.value.expiry }) {
+            manualDocumentCache.removeValue(forKey: oldest.key)
+        }
+        manualDocumentCache[candidate.id] = (document, now + 120)
+        return document
+    }
+
+    func commitManualDocument(_ record: ManualLyricOverride) {
+        clearDiagnostics()
+        selectedOverride = record
+        selectedCandidate = nil
+        selectedProvider = record.provider
+        selectedDocument = record.document
+        selectionDiagnostics = "Track title: \(Self.diagnosticValue(record.title))\nResolution Status: manual override\nChosen Provider: \(Self.diagnosticValue(record.provider))"
+    }
+
+    private nonisolated static func boundedManual(_ source: @escaping @Sendable () async throws -> [ManualLyricCandidate]) async throws -> [ManualLyricCandidate] {
+        try await withThrowingTaskGroup(of: [ManualLyricCandidate].self) { group in
+            group.addTask {
+                try await LyricsHTTP.$deadline.withValue(ProcessInfo.processInfo.systemUptime + 6) { try await source() }
+            }
+            group.addTask { try await Task.sleep(for: .seconds(6)); throw URLError(.timedOut) }
+            defer { group.cancelAll() }
+            return try await group.next()!
+        }
+    }
+
     private func record(_ decision: LyricsSelection.Decision, context: LyricsSelectionContext, statuses: [String: String], candidates: [LyricsCandidate],
                         requestContext: LyricsSelectionContext, requestID: UUID, cacheStatus: String, started: TimeInterval) -> [LyricLine] {
         let winner = decision.winner
         guard diagnosticsRequestID == requestID, !Task.isCancelled else { return [] }
         DebugLog.lyricsDiagnostic("performance.primary_winner request=\(requestID) uptime=\(ProcessInfo.processInfo.systemUptime) provider=\(winner?.provider ?? "none")")
+        if manualStore != nil {
+            let key = ManualLyricsStore.recordingKey(for: requestContext.track, playerSource: requestContext.playerSource,
+                                                      nativeTrackID: requestContext.nativeTrackID, isrc: requestContext.isrc)
+            let rejected = candidates.filter { !$0.document.lines.isEmpty && $0 != winner }
+            recentEvidence = (key, rejected.map(ManualLyricCandidate.init))
+        }
         selectedCandidate = winner; selectedProvider = winner?.provider
         if decision.reason == "instrumental_recording" {
             instrumentalProvider = candidates.first { LyricsSelection.confirmsInstrumental($0, context: context) }?.provider

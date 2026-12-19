@@ -28,6 +28,42 @@ struct LRCMuxLyricsSource {
         return try parseCandidate(LyricsHTTP.validate(data: data, response: response), for: track)
     }
 
+    func manualCandidates(for track: SpotifyTrack, limit: Int = 5) async throws -> [ManualLyricCandidate] {
+        // /get selects one result per request. Ask each upstream independently.
+        try await withThrowingTaskGroup(of: ManualLyricCandidate?.self) { group in
+            for source in ["deezer", "kugou", "ytmusic"].prefix(limit) {
+                group.addTask {
+                    var url = URLComponents(string: "https://api.lrcmux.dev/get")!
+                    url.queryItems = [URLQueryItem(name: "title", value: track.name),
+                                      URLQueryItem(name: "artist", value: track.artist),
+                                      URLQueryItem(name: "sources", value: source),
+                                      URLQueryItem(name: "strict", value: "false"),
+                                      URLQueryItem(name: "level", value: "word")]
+                    let (data, response) = try await LyricsHTTP.data(for: URLRequest(url: url.url!))
+                    if (response as? HTTPURLResponse)?.statusCode == 404 { return nil }
+                    let payload = try JSONDecoder().decode(Response.self, from: LyricsHTTP.validate(data: data, response: response))
+                    let lines = lyricLines(payload)
+                    guard !lines.isEmpty else { return nil }
+                    let document = TimedLyricDocument(lines: lines, metadata: LyricsMetadata(provider: "LRCMux"))
+                    return ManualLyricCandidate(provider: "LRCMux", providerID: ManualLyricsStore.hash(document),
+                        title: payload.track.title, artist: payload.track.artist, album: payload.track.album,
+                        duration: Double(payload.track.duration), precision: payload.meta.level == "none" ? .plain : .timed(document),
+                        preloadedDocument: document)
+                }
+            }
+            var result = ManualLyricsSearchReport()
+            var failure: Error?
+            while let response = await group.nextResult() {
+                switch response {
+                case .success(let row): if let row { result.append([row]) }
+                case .failure(let error): failure = error
+                }
+            }
+            if result.candidates.isEmpty, let failure { throw failure }
+            return result.candidates
+        }
+    }
+
     func parse(_ data: Data, for track: SpotifyTrack) throws -> [LyricLine] {
         try parseCandidate(data, for: track)?.document.normalizedLines ?? []
     }
@@ -41,12 +77,7 @@ struct LRCMuxLyricsSource {
         )
         guard TrackMatcher.score(track, candidate: candidate) >= TrackMatcher.acceptanceThreshold,
               !hasLanguageConflict(payload, for: track) else { return nil }
-        let synthesizedEnd = payload.meta.level == "line" && ["lrclib", "netease", "musixmatch"].contains(payload.meta.source.id.lowercased())
-        let lines = payload.lines.filter { !$0.text.isEmpty }.map { line in
-            LyricLine(time: Double(line.start) / 1000, text: line.text, endTime: Double(line.end) / 1000,
-                      segments: (line.words ?? []).map { LyricSegment(time: Double($0.start) / 1000, endTime: Double($0.end) / 1000, text: $0.text) },
-                      endTimeIsEstimated: synthesizedEnd)
-        }
+        let lines = lyricLines(payload)
         guard !lines.isEmpty else { return nil }
         let platform = payload.meta.source.id.lowercased()
         let sourceID = sourceTrackID(url: payload.meta.source.url, platform: platform)
@@ -57,6 +88,15 @@ struct LRCMuxLyricsSource {
             sourceTitle: payload.track.title, sourceArtist: payload.track.artist, sourceAlbum: payload.track.album,
             sourceDuration: Double(payload.track.duration), sourceISRC: payload.track.isrc,
             matcherScore: TrackMatcher.score(track, candidate: candidate))
+    }
+
+    private func lyricLines(_ payload: Response) -> [LyricLine] {
+        let synthesizedEnd = payload.meta.level == "line" && ["lrclib", "netease", "musixmatch"].contains(payload.meta.source.id.lowercased())
+        return payload.lines.filter { !$0.text.isEmpty }.map { line in
+            LyricLine(time: Double(line.start) / 1000, text: line.text, endTime: Double(line.end) / 1000,
+                      segments: (line.words ?? []).map { LyricSegment(time: Double($0.start) / 1000, endTime: Double($0.end) / 1000, text: $0.text) },
+                      endTimeIsEstimated: synthesizedEnd)
+        }
     }
 
     private func sourceTrackID(url: String, platform: String) -> String? {

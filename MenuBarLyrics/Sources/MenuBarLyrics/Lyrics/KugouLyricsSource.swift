@@ -54,6 +54,32 @@ struct KugouLyricsSource {
         }
     }
 
+    func manualCandidates(for track: SpotifyTrack, limit: Int = 5) async throws -> [ManualLyricCandidate] {
+        let (data, response) = try await LyricsHTTP.data(for: songSearchRequest(for: track))
+        let payload = try JSONDecoder().decode(SongSearchResponse.self, from: LyricsHTTP.validate(data: data, response: response))
+        guard payload.status == 1 else { throw URLError(.badServerResponse) }
+        var hashes = Set<String>()
+        let songs = payload.data.info.flatMap { [$0] + ($0.group ?? []) }.filter {
+            !$0.hash.isEmpty && hashes.insert($0.hash).inserted
+        }
+        return songs.prefix(limit).map {
+            ManualLyricCandidate(provider: "Kugou", providerID: $0.hash, title: $0.title, artist: $0.artist,
+                                 album: $0.albumName, duration: Double($0.duration))
+        }
+    }
+
+    func loadManualCandidate(_ candidate: ManualLyricCandidate) async throws -> TimedLyricDocument {
+        let request = lyricsSearchRequest(keyword: "\(candidate.title) \(candidate.artist)",
+                                          duration: Int(candidate.duration ?? 0), hash: candidate.providerID)
+        let (data, response) = try await LyricsHTTP.data(for: request)
+        let rows = try JSONDecoder().decode(LyricsSearchResponse.self, from: LyricsHTTP.validate(data: data, response: response))
+        guard rows.status == 200, let item = rows.candidates.first else { throw ManualLyricsError.empty }
+        let bytes = try await downloadLyricData(id: item.id, accessKey: item.accessKey)
+        let payload = try JSONDecoder().decode(DownloadResponse.self, from: bytes)
+        guard payload.status == 200, let content = payload.content, !content.isEmpty else { throw ManualLyricsError.empty }
+        return LyricParser.parseKRCDocument(try decryptKRC(content))
+    }
+
     private func fetchCandidate(for track: SpotifyTrack) async throws -> LyricsCandidate? {
         let (songData, songResponse) = try await LyricsHTTP.data(for: songSearchRequest(for: track))
         guard let song = try matchingSong(in: LyricsHTTP.validate(data: songData, response: songResponse), for: track) else {

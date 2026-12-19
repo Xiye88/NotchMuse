@@ -21,6 +21,20 @@ struct NetEaseLyricsSource {
         return makeCandidate(song: song, lines: payload.lines, for: track, evidence: payload.evidence, hasBackwardStarts: payload.hasBackwardStarts)
     }
 
+    func manualCandidates(for track: SpotifyTrack, limit: Int = 5) async throws -> [ManualLyricCandidate] {
+        let songs = try await search(track)
+        return Array(songs.prefix(limit)).map { song in
+            ManualLyricCandidate(provider: "NetEase", providerID: String(song.id), title: song.name,
+                artist: song.artists.map(\.name).joined(separator: ", "), album: song.album?.name,
+                duration: Double(song.duration) / 1000)
+        }
+    }
+
+    func loadManualCandidate(_ candidate: ManualLyricCandidate) async throws -> TimedLyricDocument {
+        guard let payload = try await lyricPayload(songID: candidate.providerID) else { throw ManualLyricsError.empty }
+        return TimedLyricDocument(lines: payload.lines, metadata: LyricsMetadata(provider: "NetEase", platformTrackID: candidate.providerID), hasBackwardStarts: payload.hasBackwardStarts)
+    }
+
     func selectedSong(_ songs: [Song], for track: SpotifyTrack) -> Song? {
         // Apply the existing recording gate before ranking; another album must
         // not hide the requested release during metadata deduplication.

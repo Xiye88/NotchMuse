@@ -1,5 +1,14 @@
 # NotchMuse Current Handoff
 
+## WP2 Immersive Lyrics Studio polish — 2026-12-19
+
+Local candidate on branch `feat/batch1-foundation`, current source v0.9.2 / macOS Build 112. The requested WP2 layout A pass is in progress. Scope is limited to the macOS immersive lyrics UI and live status propagation.
+
+Current status: LOCAL CANDIDATE COMPLETE / no public release or deployment.
+Completed: artwork retention on live updates, centered Studio layout, refined artwork/source styling, responsive transport controls, and a successful Swift package build. Free Lyrics geometry and policy self-test passed.
+Open issues: real-device screenshot verification remains pending. Settings interaction self-test cannot run in this headless environment because its existing window-size precondition fails before the affected view is exercised. Packaged self-test also remains blocked by the existing packaged-configuration check.
+Next step: host-side Preview build and real-device screenshot acceptance for WP2 layout A.
+
 ## Cloudflare Geo-Scoped Analytics Consent Banner — 2026-12-07
 
 Updated `website/analytics.js`, `website/test-analytics.cjs`, `website/test-guides.cjs`, and `website/test-showcase.cjs` on branch `feat/geo-consent-banner` (branched from `origin/main` at `13df688`):

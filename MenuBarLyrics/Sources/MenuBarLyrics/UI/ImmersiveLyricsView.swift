@@ -1449,11 +1449,16 @@ final class ImmersiveLyricsView: NSView {
 
     private let stageBackground = AppearanceSurfaceView()
     private let studioPanel = AppearanceSurfaceView()
+    private let studioContentStack = NSStackView()
+    private let studioArtworkShadowBox = NSView()
     private let studioArtworkView = NSImageView()
+    private let studioArtworkPlaceholderView = NSImageView()
     private let studioTitleLabel = NSTextField(labelWithString: "")
     private let studioArtistLabel = NSTextField(labelWithString: "")
-    private let studioSourceLabel = NSTextField(labelWithString: "")
+    private let studioSourcePill = AppearanceSurfaceView()
+    private let studioSourcePillLabel = NSTextField(labelWithString: "")
     private var stageLeadingConstraint: NSLayoutConstraint!
+    private var lyricsLeadingConstraint: NSLayoutConstraint!
     private let scrollFadeContainer = FadedScrollContainerView()
     private let scrollView = ImmersiveLyricsScrollView()
     private let documentView = FlippedImmersiveDocumentView()
@@ -1462,6 +1467,7 @@ final class ImmersiveLyricsView: NSView {
     private var currentLines: [LyricLine] = []
     private var currentAlbumName: String = ""
     private var currentArtworkImage: NSImage?
+    private var lastTrackIdentity: String?
     private var activeIndex: Int = -1
     private(set) var hoveredLineIndex: Int?
     private var currentDuration: TimeInterval = 0
@@ -1475,7 +1481,9 @@ final class ImmersiveLyricsView: NSView {
     private let trackArtistLabel = NSTextField(labelWithString: "")
     private let timeLabel = NSTextField(labelWithString: "00:00 / 00:00")
     private let volumeSlider = NSSlider(value: 0.75, minValue: 0, maxValue: 1, target: nil, action: nil)
-    private let volumeLabel = NSTextField(labelWithString: "")
+    private let volumeIconView = NSImageView()
+    private var metaBottomRowTopConstraint: NSLayoutConstraint!
+    private var metaBottomRowCenterConstraint: NSLayoutConstraint!
     private var volumeSource: PlayerSource?
     private lazy var prevButton = TransportButton(symbol: "backward.fill", size: 13, isCapsulePrimary: false, target: self, action: #selector(prevClicked(_:)))
     private lazy var playPauseButton = TransportButton(symbol: "play.fill", size: 15, isCapsulePrimary: true, target: self, action: #selector(playPauseClicked(_:)))
@@ -1544,38 +1552,67 @@ final class ImmersiveLyricsView: NSView {
         stageBackground.layer?.cornerCurve = .continuous
         stageBackground.translatesAutoresizingMaskIntoConstraints = false
         studioPanel.wantsLayer = true
-        studioPanel.layer?.cornerRadius = 12
+        studioPanel.surfaceColor = .clear
+        studioPanel.surfaceBorderColor = .clear
+        studioPanel.layer?.cornerRadius = 0
         studioPanel.layer?.cornerCurve = .continuous
         studioPanel.translatesAutoresizingMaskIntoConstraints = false
+        studioContentStack.orientation = .vertical
+        studioContentStack.alignment = .centerX
+        studioContentStack.spacing = 0
+        studioContentStack.translatesAutoresizingMaskIntoConstraints = false
+        studioArtworkShadowBox.wantsLayer = true
+        studioArtworkShadowBox.layer?.masksToBounds = false
+        studioArtworkShadowBox.translatesAutoresizingMaskIntoConstraints = false
         studioArtworkView.imageScaling = .scaleProportionallyUpOrDown
         studioArtworkView.imageAlignment = .alignCenter
         studioArtworkView.wantsLayer = true
-        studioArtworkView.layer?.cornerRadius = 18
+        studioArtworkView.layer?.cornerRadius = 16
+        studioArtworkView.layer?.cornerCurve = .continuous
         studioArtworkView.layer?.masksToBounds = true
         studioArtworkView.translatesAutoresizingMaskIntoConstraints = false
-        studioTitleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
+        studioArtworkView.layer?.contentsGravity = .resizeAspectFill
+        studioArtworkPlaceholderView.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "No artwork")?
+            .withSymbolConfiguration(.init(pointSize: 34, weight: .regular))
+        studioArtworkPlaceholderView.imageScaling = .scaleProportionallyUpOrDown
+        studioArtworkPlaceholderView.wantsLayer = true
+        studioArtworkPlaceholderView.translatesAutoresizingMaskIntoConstraints = false
+        studioArtworkShadowBox.addSubview(studioArtworkView)
+        studioArtworkShadowBox.addSubview(studioArtworkPlaceholderView)
+        studioTitleLabel.font = .systemFont(ofSize: 14.5, weight: .semibold)
         studioTitleLabel.alignment = .center
         studioTitleLabel.lineBreakMode = .byTruncatingTail
+        studioTitleLabel.maximumNumberOfLines = 2
+        studioTitleLabel.cell?.usesSingleLineMode = false
         studioTitleLabel.translatesAutoresizingMaskIntoConstraints = false
-        studioArtistLabel.font = .systemFont(ofSize: 13)
+        studioArtistLabel.font = .systemFont(ofSize: 12, weight: .regular)
         studioArtistLabel.textColor = .secondaryLabelColor
         studioArtistLabel.alignment = .center
         studioArtistLabel.lineBreakMode = .byTruncatingTail
         studioArtistLabel.translatesAutoresizingMaskIntoConstraints = false
-        studioSourceLabel.font = .systemFont(ofSize: 11, weight: .medium)
-        studioSourceLabel.textColor = AppearanceSurfaceColors.accent
-        studioSourceLabel.alignment = .center
-        studioSourceLabel.translatesAutoresizingMaskIntoConstraints = false
-        studioPanel.addSubview(studioArtworkView)
-        studioPanel.addSubview(studioTitleLabel)
-        studioPanel.addSubview(studioArtistLabel)
-        studioPanel.addSubview(studioSourceLabel)
+        studioSourcePill.wantsLayer = true
+        studioSourcePill.layer?.cornerRadius = 9.5
+        studioSourcePill.layer?.cornerCurve = .continuous
+        studioSourcePill.layer?.borderWidth = 0.5
+        studioSourcePill.translatesAutoresizingMaskIntoConstraints = false
+        studioSourcePillLabel.font = .systemFont(ofSize: 10.5, weight: .medium)
+        studioSourcePillLabel.textColor = AppearanceSurfaceColors.accent
+        studioSourcePillLabel.alignment = .center
+        studioSourcePillLabel.translatesAutoresizingMaskIntoConstraints = false
+        studioSourcePill.addSubview(studioSourcePillLabel)
+        studioPanel.addSubview(studioContentStack)
+        studioContentStack.addArrangedSubview(studioArtworkShadowBox)
+        studioContentStack.addArrangedSubview(studioTitleLabel)
+        studioContentStack.addArrangedSubview(studioArtistLabel)
+        studioContentStack.addArrangedSubview(studioSourcePill)
+        studioContentStack.setCustomSpacing(14, after: studioArtworkShadowBox)
+        studioContentStack.setCustomSpacing(4, after: studioTitleLabel)
+        studioContentStack.setCustomSpacing(10, after: studioArtistLabel)
 
         scrollView.drawsBackground = false
-        scrollView.hasVerticalScroller = true
-        scrollView.autohidesScrollers = true
+        scrollView.hasVerticalScroller = false
+        scrollView.autohidesScrollers = false
         scrollView.scrollerStyle = .overlay
-        scrollView.verticalScroller = SlimOverlayScroller()
         scrollView.hasHorizontalScroller = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.onUserScroll = { [weak self] in
@@ -1632,8 +1669,8 @@ final class ImmersiveLyricsView: NSView {
         trackArtistLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         trackArtistLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        timeLabel.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
-        timeLabel.textColor = .tertiaryLabelColor
+        timeLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+        timeLabel.textColor = .secondaryLabelColor
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         timeLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -1642,10 +1679,11 @@ final class ImmersiveLyricsView: NSView {
         volumeSlider.translatesAutoresizingMaskIntoConstraints = false
         volumeSlider.target = self
         volumeSlider.action = #selector(volumeChanged(_:))
-        volumeLabel.font = .systemFont(ofSize: 10)
-        volumeLabel.textColor = .tertiaryLabelColor
-        volumeLabel.alignment = .right
-        volumeLabel.translatesAutoresizingMaskIntoConstraints = false
+        volumeIconView.image = NSImage(systemSymbolName: "speaker.wave.2.fill", accessibilityDescription: "Volume")?
+            .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
+        volumeIconView.contentTintColor = .secondaryLabelColor
+        volumeIconView.imageScaling = .scaleProportionallyUpOrDown
+        volumeIconView.translatesAutoresizingMaskIntoConstraints = false
 
         let metaBottomRow = NSStackView(views: [trackArtistLabel, timeLabel])
         metaBottomRow.orientation = .horizontal
@@ -1675,9 +1713,10 @@ final class ImmersiveLyricsView: NSView {
         transportBar.addSubview(swatchRow)
         transportBar.addSubview(shareButton)
         transportBar.addSubview(volumeSlider)
-        transportBar.addSubview(volumeLabel)
+        transportBar.addSubview(volumeIconView)
 
         stageLeadingConstraint = stageBackground.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4)
+        lyricsLeadingConstraint = scrollFadeContainer.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4)
         addSubview(stageBackground)
         addSubview(studioPanel)
         addSubview(scrollFadeContainer)
@@ -1686,28 +1725,38 @@ final class ImmersiveLyricsView: NSView {
 
         NSLayoutConstraint.activate([
             studioPanel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
-            studioPanel.widthAnchor.constraint(equalToConstant: 264),
+            studioPanel.widthAnchor.constraint(equalToConstant: 268),
             studioPanel.topAnchor.constraint(equalTo: topAnchor),
             studioPanel.bottomAnchor.constraint(equalTo: transportBar.topAnchor, constant: -10),
-            studioArtworkView.topAnchor.constraint(equalTo: studioPanel.topAnchor, constant: 24),
-            studioArtworkView.centerXAnchor.constraint(equalTo: studioPanel.centerXAnchor),
-            studioArtworkView.widthAnchor.constraint(equalToConstant: 210),
-            studioArtworkView.heightAnchor.constraint(equalToConstant: 210),
-            studioTitleLabel.topAnchor.constraint(equalTo: studioArtworkView.bottomAnchor, constant: 18),
-            studioTitleLabel.leadingAnchor.constraint(equalTo: studioPanel.leadingAnchor, constant: 18),
-            studioTitleLabel.trailingAnchor.constraint(equalTo: studioPanel.trailingAnchor, constant: -18),
-            studioArtistLabel.topAnchor.constraint(equalTo: studioTitleLabel.bottomAnchor, constant: 6),
-            studioArtistLabel.leadingAnchor.constraint(equalTo: studioTitleLabel.leadingAnchor),
-            studioArtistLabel.trailingAnchor.constraint(equalTo: studioTitleLabel.trailingAnchor),
-            studioSourceLabel.topAnchor.constraint(equalTo: studioArtistLabel.bottomAnchor, constant: 12),
-            studioSourceLabel.leadingAnchor.constraint(equalTo: studioTitleLabel.leadingAnchor),
-            studioSourceLabel.trailingAnchor.constraint(equalTo: studioTitleLabel.trailingAnchor),
+            studioContentStack.centerXAnchor.constraint(equalTo: studioPanel.centerXAnchor),
+            studioContentStack.centerYAnchor.constraint(equalTo: studioPanel.centerYAnchor, constant: -8),
+            studioContentStack.leadingAnchor.constraint(greaterThanOrEqualTo: studioPanel.leadingAnchor, constant: 16),
+            studioContentStack.trailingAnchor.constraint(lessThanOrEqualTo: studioPanel.trailingAnchor, constant: -16),
+            studioContentStack.topAnchor.constraint(greaterThanOrEqualTo: studioPanel.topAnchor, constant: 16),
+            studioContentStack.bottomAnchor.constraint(lessThanOrEqualTo: studioPanel.bottomAnchor, constant: -16),
+            studioArtworkShadowBox.widthAnchor.constraint(equalToConstant: 196),
+            studioArtworkShadowBox.heightAnchor.constraint(equalToConstant: 196),
+            studioArtworkView.leadingAnchor.constraint(equalTo: studioArtworkShadowBox.leadingAnchor),
+            studioArtworkView.trailingAnchor.constraint(equalTo: studioArtworkShadowBox.trailingAnchor),
+            studioArtworkView.topAnchor.constraint(equalTo: studioArtworkShadowBox.topAnchor),
+            studioArtworkView.bottomAnchor.constraint(equalTo: studioArtworkShadowBox.bottomAnchor),
+            studioArtworkPlaceholderView.leadingAnchor.constraint(equalTo: studioArtworkShadowBox.leadingAnchor),
+            studioArtworkPlaceholderView.trailingAnchor.constraint(equalTo: studioArtworkShadowBox.trailingAnchor),
+            studioArtworkPlaceholderView.topAnchor.constraint(equalTo: studioArtworkShadowBox.topAnchor),
+            studioArtworkPlaceholderView.bottomAnchor.constraint(equalTo: studioArtworkShadowBox.bottomAnchor),
+            studioTitleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 228),
+            studioArtistLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 228),
+            studioSourcePill.heightAnchor.constraint(equalToConstant: 19),
+            studioSourcePillLabel.leadingAnchor.constraint(equalTo: studioSourcePill.leadingAnchor, constant: 10),
+            studioSourcePillLabel.trailingAnchor.constraint(equalTo: studioSourcePill.trailingAnchor, constant: -10),
+            studioSourcePillLabel.topAnchor.constraint(equalTo: studioSourcePill.topAnchor),
+            studioSourcePillLabel.bottomAnchor.constraint(equalTo: studioSourcePill.bottomAnchor),
             stageLeadingConstraint,
             stageBackground.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
             stageBackground.topAnchor.constraint(equalTo: topAnchor),
             stageBackground.bottomAnchor.constraint(equalTo: transportBar.topAnchor, constant: -10),
 
-            scrollFadeContainer.leadingAnchor.constraint(equalTo: stageBackground.leadingAnchor),
+            lyricsLeadingConstraint,
             scrollFadeContainer.trailingAnchor.constraint(equalTo: stageBackground.trailingAnchor),
             scrollFadeContainer.topAnchor.constraint(equalTo: stageBackground.topAnchor),
             scrollFadeContainer.bottomAnchor.constraint(equalTo: stageBackground.bottomAnchor),
@@ -1722,7 +1771,7 @@ final class ImmersiveLyricsView: NSView {
             linesStack.topAnchor.constraint(equalTo: documentView.topAnchor),
             linesStack.bottomAnchor.constraint(equalTo: documentView.bottomAnchor),
 
-            missingView.leadingAnchor.constraint(equalTo: stageBackground.leadingAnchor),
+            missingView.leadingAnchor.constraint(equalTo: scrollFadeContainer.leadingAnchor),
             missingView.trailingAnchor.constraint(equalTo: stageBackground.trailingAnchor),
             missingView.topAnchor.constraint(equalTo: stageBackground.topAnchor),
             missingView.bottomAnchor.constraint(equalTo: stageBackground.bottomAnchor),
@@ -1743,7 +1792,6 @@ final class ImmersiveLyricsView: NSView {
             trackTitleLabel.trailingAnchor.constraint(lessThanOrEqualTo: prevButton.leadingAnchor, constant: -10),
 
             metaBottomRow.leadingAnchor.constraint(equalTo: trackTitleLabel.leadingAnchor),
-            metaBottomRow.topAnchor.constraint(equalTo: trackTitleLabel.bottomAnchor, constant: 2),
             metaBottomRow.trailingAnchor.constraint(lessThanOrEqualTo: prevButton.leadingAnchor, constant: -10),
 
             // Soda Music iconic 56x34 rounded capsule Play/Pause button centered
@@ -1769,21 +1817,27 @@ final class ImmersiveLyricsView: NSView {
 
             volumeSlider.trailingAnchor.constraint(equalTo: shareButton.leadingAnchor, constant: -12),
             volumeSlider.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor),
-            volumeSlider.widthAnchor.constraint(equalToConstant: 112),
-            volumeLabel.trailingAnchor.constraint(equalTo: volumeSlider.leadingAnchor, constant: -5),
-            volumeLabel.centerYAnchor.constraint(equalTo: volumeSlider.centerYAnchor),
-            volumeLabel.widthAnchor.constraint(equalToConstant: 62),
+            volumeSlider.widthAnchor.constraint(equalToConstant: 76),
+            volumeIconView.trailingAnchor.constraint(equalTo: volumeSlider.leadingAnchor, constant: -6),
+            volumeIconView.centerYAnchor.constraint(equalTo: volumeSlider.centerYAnchor),
+            volumeIconView.widthAnchor.constraint(equalToConstant: 16),
+            volumeIconView.heightAnchor.constraint(equalToConstant: 16),
 
-            swatchRow.trailingAnchor.constraint(equalTo: volumeLabel.leadingAnchor, constant: -8),
+            swatchRow.trailingAnchor.constraint(equalTo: volumeIconView.leadingAnchor, constant: -12),
             swatchRow.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor),
             swatchRow.leadingAnchor.constraint(greaterThanOrEqualTo: nextButton.trailingAnchor, constant: 10)
         ])
+        metaBottomRowTopConstraint = metaBottomRow.topAnchor.constraint(equalTo: trackTitleLabel.bottomAnchor, constant: 2)
+        metaBottomRowCenterConstraint = metaBottomRow.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor)
+        metaBottomRowTopConstraint.isActive = true
         refreshTransportAppearance()
+        refreshStudioArtworkAppearance()
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         refreshTransportAppearance()
+        refreshStudioArtworkAppearance()
         applyCustomColors()
     }
 
@@ -1791,7 +1845,12 @@ final class ImmersiveLyricsView: NSView {
         super.layout()
         let wide = bounds.width >= 620
         studioPanel.isHidden = !wide
-        stageLeadingConstraint?.constant = wide ? 286 : 4
+        stageLeadingConstraint?.constant = 4
+        lyricsLeadingConstraint?.constant = wide ? 276 : 4
+        trackTitleLabel.isHidden = wide
+        trackArtistLabel.isHidden = wide
+        metaBottomRowTopConstraint?.isActive = !wide
+        metaBottomRowCenterConstraint?.isActive = wide
         layoutDocumentWidth()
     }
 
@@ -1819,6 +1878,26 @@ final class ImmersiveLyricsView: NSView {
         }
     }
 
+    private func refreshStudioArtworkAppearance() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let isDark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            studioArtworkShadowBox.layer?.shadowColor = NSColor.black.cgColor
+            studioArtworkShadowBox.layer?.shadowOpacity = isDark ? 0.36 : 0.14
+            studioArtworkShadowBox.layer?.shadowRadius = isDark ? 20 : 18
+            studioArtworkShadowBox.layer?.shadowOffset = CGSize(width: 0, height: -8)
+            studioArtworkView.layer?.borderWidth = 0.5
+            studioArtworkView.layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.08).cgColor
+            studioArtworkView.layer?.backgroundColor = (isDark
+                ? NSColor(calibratedWhite: 0.18, alpha: 1)
+                : NSColor(calibratedRed: 0.91, green: 0.89, blue: 0.85, alpha: 1)).cgColor
+            studioArtworkPlaceholderView.contentTintColor = (isDark
+                ? NSColor.white.withAlphaComponent(0.42)
+                : NSColor(calibratedRed: 0.36, green: 0.34, blue: 0.30, alpha: 0.42))
+            studioSourcePill.surfaceColor = AppearanceSurfaceColors.accent.withAlphaComponent(0.10)
+            studioSourcePill.surfaceBorderColor = AppearanceSurfaceColors.accent.withAlphaComponent(0.18)
+        }
+    }
+
     func update(
         lines: [LyricLine],
         activeIndex: Int,
@@ -1838,17 +1917,28 @@ final class ImmersiveLyricsView: NSView {
         isPlayingState = isPlaying
         currentDuration = duration.isFinite ? max(0, duration) : 0
         currentAlbumName = albumName ?? ""
-        currentArtworkImage = artworkImage
-        studioArtworkView.image = artworkImage
-        studioTitleLabel.stringValue = trackTitle?.isEmpty == false ? trackTitle! : (AppPreferences.language == .simplifiedChinese ? "未在播放" : "Not Playing")
+        let hasTrack = (trackTitle?.isEmpty == false)
+        let resolvedTrackIdentity: String? = hasTrack
+            ? (trackIdentity ?? [trackTitle ?? "", artistName ?? "", albumName ?? ""].joined(separator: "\u{1F}"))
+            : nil
+        let trackChanged = resolvedTrackIdentity != lastTrackIdentity
+        if !hasTrack || trackChanged {
+            currentArtworkImage = artworkImage
+        } else if let artworkImage {
+            currentArtworkImage = artworkImage
+        }
+        lastTrackIdentity = resolvedTrackIdentity
+        studioArtworkView.image = currentArtworkImage
+        studioArtworkPlaceholderView.isHidden = currentArtworkImage != nil
+        studioTitleLabel.stringValue = hasTrack ? (trackTitle ?? "") : (AppPreferences.language == .simplifiedChinese ? "未在播放" : "Not Playing")
         studioArtistLabel.stringValue = artistName?.isEmpty == false ? artistName! : "NotchMuse"
         let fidelity = lines.first.map { $0.timingFidelity == .word ? (AppPreferences.language == .simplifiedChinese ? "逐字" : "Word timed") : (AppPreferences.language == .simplifiedChinese ? "逐行" : "Line timed") } ?? ""
-        studioSourceLabel.stringValue = [activeSource?.displayName() ?? "", fidelity].filter { !$0.isEmpty }.joined(separator: " · ")
+        studioSourcePillLabel.stringValue = [activeSource?.displayName() ?? "", fidelity].filter { !$0.isEmpty }.joined(separator: " · ")
+        studioSourcePill.isHidden = !hasTrack || studioSourcePillLabel.stringValue.isEmpty
         updateVolumeControl(for: activeSource)
         playPauseButton.image = NSImage(systemSymbolName: isPlaying ? "pause.fill" : "play.fill", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 15, weight: .semibold))
 
-        let hasTrack = (trackTitle?.isEmpty == false)
         if let title = trackTitle, !title.isEmpty {
             trackTitleLabel.stringValue = title
             trackArtistLabel.stringValue = (artistName?.isEmpty == false) ? artistName! : "NotchMuse"
@@ -1907,14 +1997,16 @@ final class ImmersiveLyricsView: NSView {
         volumeSource = source
         guard let source else {
             volumeSlider.isEnabled = false
-            volumeLabel.stringValue = ""
-            volumeSlider.toolTip = nil
+            volumeIconView.alphaValue = 0.35
+            volumeSlider.toolTip = AppPreferences.language == .simplifiedChinese ? "当前播放器不支持独立音量" : "Current player does not support independent volume control"
             return
         }
         let supported = source == .spotify || source == .appleMusic
         volumeSlider.isEnabled = supported
-        volumeLabel.stringValue = supported ? "Volume" : "Unavailable"
-        volumeSlider.toolTip = supported ? "\(source.displayName()) volume" : "Current player does not support independent volume control"
+        volumeIconView.alphaValue = supported ? 1.0 : 0.35
+        volumeSlider.toolTip = supported
+            ? (AppPreferences.language == .simplifiedChinese ? "\(source.displayName()) 独立音量" : "\(source.displayName()) independent volume")
+            : (AppPreferences.language == .simplifiedChinese ? "当前播放器不支持独立音量" : "Current player does not support independent volume control")
         guard supported else { return }
         Task { @MainActor [weak self] in
             guard let self else { return }

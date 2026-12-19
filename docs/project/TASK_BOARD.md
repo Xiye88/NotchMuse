@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## WP2 Immersive Lyrics Studio polish — 2026-12-19
+
+- **LOCAL CANDIDATE COMPLETE**: Fixed live artwork retention in the 60fps immersive update path, centered the Studio information stack, added artwork shadow and placeholder treatment, refined source pill typography, made the transport bar responsive, replaced the volume text label with an SF Symbol control, and removed the lyrics scroller. Swift package build and Free Lyrics self-test passed. Real-device screenshot verification remains open.
+
 ## Cloudflare Geo-Scoped Analytics Consent Banner — 2026-12-07
 
 - **COMPLETED (`feat/geo-consent-banner`)**: Scoped automatic `[data-analytics-consent]` popup to EEA/UK/CH visitors via `/cdn-cgi/trace` (`loc=`) + `sessionStorage` cache while keeping footer `[data-analytics-settings]` accessible globally, and updated `test-analytics.cjs`, `test-guides.cjs`, and `test-showcase.cjs`.

@@ -95,6 +95,8 @@ final class MenuBarController: NSObject {
     private var currentTrack: SpotifyTrack?
     private var currentTrackIdentity: String?
     private var currentPlayerTrack: NowPlayingTrack?
+    private var latestArtworkTrackIdentity: String?
+    private var latestArtworkImage: NSImage?
     private var currentLines: [LyricLine] = []
     private var latestPlayerPosition: TimeInterval?
     private var latestPlayerUptime: TimeInterval?
@@ -585,15 +587,7 @@ final class MenuBarController: NSObject {
         let trackText = currentTrack.map { $0.artist.isEmpty ? $0.name : "\($0.name) — \($0.artist)" }
         let liveLyric: String? = (!isPlayerStopped && !isPlaybackPaused && latestLyricsFeedback == .available && !displaySource.isEmpty) ? displaySource : nil
         let isActiveTrack = !isPlayerStopped && currentTrack != nil
-        let artworkImage: NSImage? = isActiveTrack
-            ? AlbumArtworkCache.shared.artwork(
-                title: currentTrack?.name ?? "",
-                artist: currentTrack?.artist ?? "",
-                source: activeSource
-            ) { [weak self] _ in
-                self?.pushLiveStatusToSettings()
-            }
-            : nil
+        let artworkImage = cachedArtworkImage(for: activeSource, isActiveTrack: isActiveTrack)
         settingsWindowController?.updateLiveStatus(
             playerName: activeSource.displayName(),
             playerConnected: latestPlayerFeedback == .connected,
@@ -623,7 +617,8 @@ final class MenuBarController: NSObject {
             position: currentPlaybackPosition(applyingLyricOffset: false) ?? 0,
             duration: currentTrack?.duration ?? 0,
             lyricsFeedback: latestLyricsFeedback,
-            trackIdentity: currentPlayerTrack?.observationIdentity
+            trackIdentity: currentPlayerTrack?.observationIdentity,
+            activeSource: activeSource
         )
     }
 
@@ -654,6 +649,10 @@ final class MenuBarController: NSObject {
             stopProgressTimer()
             return
         }
+        let activeSource = currentPlayerTrack?.playerSource ?? player.source
+        let artworkImage = currentTrack.flatMap { track in
+            latestArtworkTrackIdentity == artworkIdentity(for: track, source: activeSource) ? latestArtworkImage : nil
+        }
         let frame = LyricClock.frame(at: position, in: TimedLyricDocument(lines: currentLines))
         if let moment = frame.moment {
             displayTranslation = AppPreferences.bilingualLyricsEnabled ? moment.translation : nil
@@ -668,13 +667,15 @@ final class MenuBarController: NSObject {
                 lineProgress: lineProg,
                 trackTitle: currentTrack?.name,
                 artistName: currentTrack?.artist,
+                albumName: currentTrack?.album,
+                artworkImage: artworkImage,
                 isPlaying: !isPlayerStopped && !isPlaybackPaused && currentTrack != nil,
                 isPaused: !isPlayerStopped && isPlaybackPaused && currentTrack != nil,
                 position: currentPlaybackPosition(applyingLyricOffset: false) ?? 0,
                 duration: currentTrack?.duration ?? 0,
                 lyricsFeedback: latestLyricsFeedback,
                 trackIdentity: currentPlayerTrack?.observationIdentity,
-                activeSource: currentPlayerTrack?.playerSource
+                activeSource: activeSource
             )
         } else {
             displayTranslation = nil
@@ -686,16 +687,45 @@ final class MenuBarController: NSObject {
                 lineProgress: 0,
                 trackTitle: currentTrack?.name,
                 artistName: currentTrack?.artist,
+                albumName: currentTrack?.album,
+                artworkImage: artworkImage,
                 isPlaying: !isPlayerStopped && !isPlaybackPaused && currentTrack != nil,
                 isPaused: !isPlayerStopped && isPlaybackPaused && currentTrack != nil,
                 position: currentPlaybackPosition(applyingLyricOffset: false) ?? 0,
                 duration: currentTrack?.duration ?? 0,
                 lyricsFeedback: latestLyricsFeedback,
                 trackIdentity: currentPlayerTrack?.observationIdentity,
-                activeSource: currentPlayerTrack?.playerSource
+                activeSource: activeSource
             )
         }
         updateProgressTimer()
+    }
+
+    private func cachedArtworkImage(for source: PlayerSource, isActiveTrack: Bool) -> NSImage? {
+        guard isActiveTrack, let track = currentTrack else {
+            latestArtworkTrackIdentity = nil
+            latestArtworkImage = nil
+            return nil
+        }
+
+        let key = artworkIdentity(for: track, source: source)
+        if latestArtworkTrackIdentity != key {
+            latestArtworkTrackIdentity = key
+            latestArtworkImage = AlbumArtworkCache.shared.artwork(
+                title: track.name,
+                artist: track.artist,
+                source: source
+            ) { [weak self] image in
+                guard let self, self.latestArtworkTrackIdentity == key else { return }
+                self.latestArtworkImage = image
+                self.pushLiveStatusToSettings()
+            }
+        }
+        return latestArtworkImage
+    }
+
+    private func artworkIdentity(for track: SpotifyTrack, source: PlayerSource) -> String {
+        [source.rawValue, track.name, track.artist, track.album].joined(separator: "\u{1F}")
     }
 
     private func computeImmersiveLineProgress(position: TimeInterval, activeIndex: Int) -> CGFloat {

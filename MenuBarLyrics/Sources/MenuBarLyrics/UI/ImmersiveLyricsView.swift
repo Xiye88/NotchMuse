@@ -1239,6 +1239,12 @@ private final class TransportButton: NSButton {
                     alphaValue = 1.0
                 }
             } else {
+                guard isEnabled else {
+                    contentTintColor = .secondaryLabelColor
+                    layer?.backgroundColor = NSColor.clear.cgColor
+                    alphaValue = 0.42
+                    return
+                }
                 contentTintColor = isHovered ? .labelColor : .secondaryLabelColor
                 if isPressed {
                     layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.18).cgColor
@@ -1470,25 +1476,6 @@ enum ManualLyricsProviderPresentation {
 }
 
 @MainActor
-private final class RematchPillView: AppearanceSurfaceView {
-    var onClick: (() -> Void)?
-    private var tracking: NSTrackingArea?
-    private var hovered = false { didSet { refreshHover() } }
-
-    override func updateTrackingAreas() {
-        if let tracking { removeTrackingArea(tracking) }
-        let area = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self)
-        addTrackingArea(area); tracking = area
-        super.updateTrackingAreas()
-    }
-    override func mouseEntered(with event: NSEvent) { hovered = true }
-    override func mouseExited(with event: NSEvent) { hovered = false }
-    override func mouseDown(with event: NSEvent) { onClick?() }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
-    private func refreshHover() { surfaceColor = AppearanceSurfaceColors.accent.withAlphaComponent(hovered ? 0.17 : 0.10) }
-}
-
-@MainActor
 final class ImmersiveLyricsView: NSView {
     var onTransportCommand: ((MediaTransportCommand) -> Void)?
     var onSeek: ((TimeInterval) -> Void)?
@@ -1503,9 +1490,6 @@ final class ImmersiveLyricsView: NSView {
     private let studioArtworkPlaceholderView = NSImageView()
     private let studioTitleLabel = NSTextField(labelWithString: "")
     private let studioArtistLabel = NSTextField(labelWithString: "")
-    private let studioSourcePill = RematchPillView()
-    private let studioSourcePillLabel = NSTextField(labelWithString: "")
-    private let studioSourcePillIcon = NSImageView()
     private var stageLeadingConstraint: NSLayoutConstraint!
     private var lyricsLeadingConstraint: NSLayoutConstraint!
     private let scrollFadeContainer = FadedScrollContainerView()
@@ -1531,12 +1515,15 @@ final class ImmersiveLyricsView: NSView {
     private let timeLabel = NSTextField(labelWithString: "00:00 / 00:00")
     private let volumeSlider = NSSlider(value: 0.75, minValue: 0, maxValue: 1, target: nil, action: nil)
     private let volumeIconView = NSImageView()
+    private var inlineControls: [NSLayoutConstraint] = []
+    private var stackedControls: [NSLayoutConstraint] = []
     private var metaBottomRowTopConstraint: NSLayoutConstraint!
     private var metaBottomRowCenterConstraint: NSLayoutConstraint!
     private var volumeSource: PlayerSource?
     private lazy var prevButton = TransportButton(symbol: "backward.fill", size: 13, isCapsulePrimary: false, target: self, action: #selector(prevClicked(_:)))
     private lazy var playPauseButton = TransportButton(symbol: "play.fill", size: 15, isCapsulePrimary: true, target: self, action: #selector(playPauseClicked(_:)))
     private lazy var nextButton = TransportButton(symbol: "forward.fill", size: 13, isCapsulePrimary: false, target: self, action: #selector(nextClicked(_:)))
+    private lazy var rematchButton = TransportButton(symbol: "arrow.triangle.2.circlepath", size: 12.5, isCapsulePrimary: false, target: self, action: #selector(rematchClicked))
     private lazy var shareButton = TransportButton(symbol: "square.and.arrow.up", size: 12.5, isCapsulePrimary: false, target: self, action: #selector(shareCardClicked))
     private var sharePopover: NSPopover?
     private var swatchButtons: [ThemeSwatchDotButton] = []
@@ -1640,29 +1627,12 @@ final class ImmersiveLyricsView: NSView {
         studioArtistLabel.alignment = .center
         studioArtistLabel.lineBreakMode = .byTruncatingTail
         studioArtistLabel.translatesAutoresizingMaskIntoConstraints = false
-        studioSourcePill.wantsLayer = true
-        studioSourcePill.layer?.cornerRadius = 11
-        studioSourcePill.layer?.cornerCurve = .continuous
-        studioSourcePill.layer?.borderWidth = 0.5
-        studioSourcePill.translatesAutoresizingMaskIntoConstraints = false
-        studioSourcePillLabel.font = .systemFont(ofSize: 10.5, weight: .medium)
-        studioSourcePillLabel.textColor = AppearanceSurfaceColors.accent
-        studioSourcePillLabel.alignment = .center
-        studioSourcePillLabel.translatesAutoresizingMaskIntoConstraints = false
-        studioSourcePill.addSubview(studioSourcePillLabel)
-        studioSourcePillIcon.image = NSImage(systemSymbolName: "arrow.triangle.2.circlepath", accessibilityDescription: "Rematch lyrics")?.withSymbolConfiguration(.init(pointSize: 10, weight: .medium))
-        studioSourcePillIcon.contentTintColor = AppearanceSurfaceColors.accent
-        studioSourcePillIcon.translatesAutoresizingMaskIntoConstraints = false
-        studioSourcePill.addSubview(studioSourcePillIcon)
-        studioSourcePill.onClick = { [weak self] in self?.onOpenRematch?() }
         studioPanel.addSubview(studioContentStack)
         studioContentStack.addArrangedSubview(studioArtworkShadowBox)
         studioContentStack.addArrangedSubview(studioTitleLabel)
         studioContentStack.addArrangedSubview(studioArtistLabel)
-        studioContentStack.addArrangedSubview(studioSourcePill)
         studioContentStack.setCustomSpacing(14, after: studioArtworkShadowBox)
         studioContentStack.setCustomSpacing(4, after: studioTitleLabel)
-        studioContentStack.setCustomSpacing(10, after: studioArtistLabel)
 
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = false
@@ -1749,6 +1719,9 @@ final class ImmersiveLyricsView: NSView {
         swatchButtons = ImmersiveLyricsThemePreset.allCases.map { preset in
             ThemeSwatchDotButton(preset: preset, target: self, action: #selector(swatchClicked(_:)))
         }
+        rematchButton.toolTip = isZh ? "更换歌词或调整时间偏移" : "Rematch lyrics or adjust offset"
+        rematchButton.setAccessibilityLabel(rematchButton.toolTip)
+        rematchButton.isEnabled = false
         shareButton.toolTip = isZh ? "生成歌词分享卡" : "Create Lyric Share Card"
         shareButton.isEnabled = false
         shareButton.alphaValue = 0.45
@@ -1766,6 +1739,7 @@ final class ImmersiveLyricsView: NSView {
         transportBar.addSubview(playPauseButton)
         transportBar.addSubview(nextButton)
         transportBar.addSubview(swatchRow)
+        transportBar.addSubview(rematchButton)
         transportBar.addSubview(shareButton)
         transportBar.addSubview(volumeSlider)
         transportBar.addSubview(volumeIconView)
@@ -1778,6 +1752,19 @@ final class ImmersiveLyricsView: NSView {
         addSubview(missingView)
         addSubview(transportBar)
 
+        let playbackCenter = playPauseButton.centerXAnchor.constraint(equalTo: transportBar.centerXAnchor)
+        playbackCenter.priority = .defaultHigh
+        inlineControls = [
+            swatchRow.trailingAnchor.constraint(equalTo: volumeIconView.leadingAnchor, constant: -12),
+            swatchRow.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor),
+            volumeSlider.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor)
+        ]
+        stackedControls = [
+            swatchRow.trailingAnchor.constraint(equalTo: volumeSlider.trailingAnchor),
+            swatchRow.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor, constant: -10),
+            volumeSlider.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor, constant: 11)
+        ]
+        NSLayoutConstraint.activate(stackedControls)
         NSLayoutConstraint.activate([
             studioPanel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
             studioPanel.widthAnchor.constraint(equalToConstant: 268),
@@ -1801,14 +1788,6 @@ final class ImmersiveLyricsView: NSView {
             studioArtworkPlaceholderView.bottomAnchor.constraint(equalTo: studioArtworkShadowBox.bottomAnchor),
             studioTitleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 228),
             studioArtistLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 228),
-            studioSourcePill.heightAnchor.constraint(equalToConstant: 22),
-            studioSourcePillLabel.leadingAnchor.constraint(equalTo: studioSourcePill.leadingAnchor, constant: 10),
-            studioSourcePillLabel.trailingAnchor.constraint(equalTo: studioSourcePillIcon.leadingAnchor, constant: -6),
-            studioSourcePillLabel.centerYAnchor.constraint(equalTo: studioSourcePill.centerYAnchor),
-            studioSourcePillIcon.trailingAnchor.constraint(equalTo: studioSourcePill.trailingAnchor, constant: -8),
-            studioSourcePillIcon.centerYAnchor.constraint(equalTo: studioSourcePill.centerYAnchor),
-            studioSourcePillIcon.widthAnchor.constraint(equalToConstant: 10),
-            studioSourcePillIcon.heightAnchor.constraint(equalToConstant: 12),
             stageLeadingConstraint,
             stageBackground.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
             stageBackground.topAnchor.constraint(equalTo: topAnchor),
@@ -1853,7 +1832,7 @@ final class ImmersiveLyricsView: NSView {
             metaBottomRow.trailingAnchor.constraint(lessThanOrEqualTo: prevButton.leadingAnchor, constant: -10),
 
             // Soda Music iconic 56x34 rounded capsule Play/Pause button centered
-            playPauseButton.centerXAnchor.constraint(equalTo: transportBar.centerXAnchor),
+            playbackCenter,
             playPauseButton.centerYAnchor.constraint(equalTo: transportBar.centerYAnchor, constant: 6),
             playPauseButton.widthAnchor.constraint(equalToConstant: 56),
             playPauseButton.heightAnchor.constraint(equalToConstant: 34),
@@ -1873,16 +1852,18 @@ final class ImmersiveLyricsView: NSView {
             shareButton.widthAnchor.constraint(equalToConstant: 26),
             shareButton.heightAnchor.constraint(equalToConstant: 26),
 
-            volumeSlider.trailingAnchor.constraint(equalTo: shareButton.leadingAnchor, constant: -12),
-            volumeSlider.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor),
+            rematchButton.trailingAnchor.constraint(equalTo: shareButton.leadingAnchor, constant: -4),
+            rematchButton.centerYAnchor.constraint(equalTo: shareButton.centerYAnchor),
+            rematchButton.widthAnchor.constraint(equalToConstant: 26),
+            rematchButton.heightAnchor.constraint(equalToConstant: 26),
+
+            volumeSlider.trailingAnchor.constraint(equalTo: rematchButton.leadingAnchor, constant: -10),
             volumeSlider.widthAnchor.constraint(equalToConstant: 76),
             volumeIconView.trailingAnchor.constraint(equalTo: volumeSlider.leadingAnchor, constant: -6),
             volumeIconView.centerYAnchor.constraint(equalTo: volumeSlider.centerYAnchor),
             volumeIconView.widthAnchor.constraint(equalToConstant: 16),
             volumeIconView.heightAnchor.constraint(equalToConstant: 16),
 
-            swatchRow.trailingAnchor.constraint(equalTo: volumeIconView.leadingAnchor, constant: -12),
-            swatchRow.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor),
             swatchRow.leadingAnchor.constraint(greaterThanOrEqualTo: nextButton.trailingAnchor, constant: 10)
         ])
         metaBottomRowTopConstraint = metaBottomRow.topAnchor.constraint(equalTo: trackTitleLabel.bottomAnchor, constant: 2)
@@ -1902,6 +1883,12 @@ final class ImmersiveLyricsView: NSView {
     override func layout() {
         super.layout()
         let wide = bounds.width >= 620
+        // A centered transport needs 392pt on each side for a single row, plus the outer insets.
+        let inline = bounds.width >= 792
+        if inlineControls.first?.isActive != inline {
+            NSLayoutConstraint.deactivate(inline ? stackedControls : inlineControls)
+            NSLayoutConstraint.activate(inline ? inlineControls : stackedControls)
+        }
         studioPanel.isHidden = !wide
         stageLeadingConstraint?.constant = 4
         lyricsLeadingConstraint?.constant = wide ? 276 : 4
@@ -1931,8 +1918,8 @@ final class ImmersiveLyricsView: NSView {
             prevButton.refreshStyle()
             playPauseButton.refreshStyle()
             nextButton.refreshStyle()
+            rematchButton.refreshStyle()
             shareButton.refreshStyle()
-            if !shareButton.isEnabled { shareButton.alphaValue = 0.42 }
         }
     }
 
@@ -1951,8 +1938,6 @@ final class ImmersiveLyricsView: NSView {
             studioArtworkPlaceholderView.contentTintColor = (isDark
                 ? NSColor.white.withAlphaComponent(0.42)
                 : NSColor(calibratedRed: 0.36, green: 0.34, blue: 0.30, alpha: 0.42))
-            studioSourcePill.surfaceColor = AppearanceSurfaceColors.accent.withAlphaComponent(0.10)
-            studioSourcePill.surfaceBorderColor = AppearanceSurfaceColors.accent.withAlphaComponent(0.18)
         }
     }
 
@@ -1993,13 +1978,10 @@ final class ImmersiveLyricsView: NSView {
         studioArtworkPlaceholderView.isHidden = currentArtworkImage != nil
         studioTitleLabel.stringValue = hasTrack ? (trackTitle ?? "") : (AppPreferences.language == .simplifiedChinese ? "未在播放" : "Not Playing")
         studioArtistLabel.stringValue = artistName?.isEmpty == false ? artistName! : "NotchMuse"
-        let fidelity = lines.first.map { line in
-            ManualLyricsProviderPresentation.precisionName(lyricsPrecision ?? (line.timingFidelity == .word ? .word : .line))
-        } ?? ""
-        let source = ManualLyricsProviderPresentation.displayName(lyricsProvider, manual: manualOverride)
-        studioSourcePillLabel.stringValue = [source, fidelity].filter { !$0.isEmpty }.joined(separator: " · ")
-        studioSourcePill.toolTip = AppPreferences.language == .simplifiedChinese ? "更换歌词或调整时间偏移" : "Rematch lyrics or adjust offset"
-        studioSourcePill.isHidden = !hasTrack || studioSourcePillLabel.stringValue.isEmpty
+        if rematchButton.isEnabled != hasTrack {
+            rematchButton.isEnabled = hasTrack
+            rematchButton.refreshStyle()
+        }
         updateVolumeControl(for: activeSource)
         playPauseButton.image = NSImage(systemSymbolName: isPlaying ? "pause.fill" : "play.fill", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 15, weight: .semibold))
@@ -2240,6 +2222,10 @@ final class ImmersiveLyricsView: NSView {
         NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
         UserDefaults.standard.set(dot.preset.rawValue, forKey: AppPreferences.immersiveThemePresetKey)
         applyCustomColors()
+    }
+
+    @objc private func rematchClicked() {
+        onOpenRematch?()
     }
 
     @objc private func shareCardClicked() {

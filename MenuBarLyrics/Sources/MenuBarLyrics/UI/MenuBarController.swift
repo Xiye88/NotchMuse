@@ -404,6 +404,8 @@ final class MenuBarController: NSObject {
 #endif
         currentTrack = track
         currentTrackIdentity = identity
+        latestArtworkTrackIdentity = nil
+        latestArtworkImage = nil
         currentLines = []
         currentLyricDocument = nil
         currentManualOverride = nil
@@ -655,7 +657,8 @@ final class MenuBarController: NSObject {
             position: currentPlaybackPosition(applyingLyricOffset: false) ?? 0,
             duration: currentTrack?.duration ?? 0,
             lyricsFeedback: manualPreview == nil ? latestLyricsFeedback : .available,
-            trackIdentity: currentPlayerTrack?.observationIdentity,
+            // The player snapshot can advance before currentTrack and its artwork do.
+            trackIdentity: currentTrackIdentity,
             activeSource: activeSource,
             lyricsProvider: manualPreview?.candidate.provider ?? currentLyricDocument?.metadata.provider,
             manualOverride: manualPreview == nil && currentManualOverride != nil,
@@ -718,7 +721,7 @@ final class MenuBarController: NSObject {
         }
 
         let key = artworkIdentity(for: track, source: source)
-        if latestArtworkTrackIdentity != key {
+        if latestArtworkTrackIdentity != key || latestArtworkImage == nil {
             latestArtworkTrackIdentity = key
             latestArtworkImage = AlbumArtworkCache.shared.artwork(
                 title: track.name,

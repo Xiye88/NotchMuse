@@ -969,6 +969,16 @@ class SiteHandler(SimpleHTTPRequestHandler):
         self._response_status = code
         super().send_response(code, message)
 
+    def guess_type(self, path):
+        lower = str(path).lower()
+        if lower.endswith(".md"):
+            return "text/markdown; charset=utf-8"
+        if lower.endswith(".json"):
+            return "application/json; charset=utf-8"
+        if lower.endswith(".txt"):
+            return "text/plain; charset=utf-8"
+        return super().guess_type(path)
+
     def end_headers(self):
         if hasattr(self, "headers") and self._is_download_host():
             self.send_header("X-Robots-Tag", "noindex")
@@ -978,7 +988,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
             if path.startswith(TOOLS_PREFIX):
                 if path != TOOLS_PREFIX + "artwork-img" or getattr(self, "_response_status", None) != 200:
                     self.send_header("Cache-Control", "no-store")
-            elif path.endswith(("/", ".html")) or path in ("/", "/index.html", "/zh/", "/zh/index.html", "/sitemap.xml", "/robots.txt", "/ads.txt", "/analytics.js", "/style.css", "/guides.css", "/bencho-ux.css", "/bencho-ux.js", "/showcase.js", "/appcast.xml", "/NotchMuse.md", "/announcements.json") or path.startswith(("/releases/",) + TOOL_ASSET_PREFIXES):
+            elif path.endswith(("/", ".html", ".md")) or path in ("/", "/index.html", "/zh/", "/zh/index.html", "/sitemap.xml", "/robots.txt", "/ads.txt", "/llms.txt", "/llms-full.txt", "/release.json", "/.well-known/agent-skills/index.json", "/analytics.js", "/style.css", "/guides.css", "/bencho-ux.css", "/bencho-ux.js", "/showcase.js", "/appcast.xml", "/NotchMuse.md", "/announcements.json") or path.startswith(("/releases/", "/skills/") + TOOL_ASSET_PREFIXES):
                 self.send_header("Cache-Control", "no-cache, max-age=0, must-revalidate")
             self.send_header("Content-Security-Policy", "script-src 'self' https://www.googletagmanager.com https://www.pvuv.ai https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://fundingchoicesmessages.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com")
         super().end_headers()

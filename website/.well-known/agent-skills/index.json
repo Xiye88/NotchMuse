@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "install-notchmuse",
+      "type": "skill-md",
+      "description": "Guide users to download, verify, and install NotchMuse desktop lyrics on macOS (Apple silicon, macOS 14+) or Windows (10/11 64-bit), including macOS first-launch security and permission steps.",
+      "url": "/skills/install-notchmuse/SKILL.md",
+      "digest": "sha256:7d1b3124c96204adab85b1ccd5f3e6751cc1d37c925fb8fec6c077efdf37caab"
+    }
+  ]
+}

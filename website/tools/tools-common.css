@@ -330,3 +330,31 @@
 .lrc-stage-text { min-width: 0; overflow-wrap: anywhere; }
 .lrc-offset-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; margin-block: 8px; }
 .lrc-dropzone-active { border-color: var(--orange); background: #ff8a3612; }
+
+/* Issue #25 P0: Full-width tool textareas, unified dropzones, CLS reservation, undo & share bars */
+.tool-page #tool-workspace { min-height: 360px; }
+.tool-banner { min-height: 76px; }
+.card-stage { min-height: 320px; }
+.tool-panel textarea, .tool-page textarea {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 150px;
+  border: 1px solid #37445a; border-radius: 8px; background: var(--bg); color: var(--text);
+  padding: 10px 12px; font-size: .9rem; line-height: 1.5; resize: vertical;
+  transition: border-color .16s ease;
+}
+.tool-panel textarea:focus-visible, .tool-page textarea:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.tool-panel textarea::placeholder, .tool-page textarea::placeholder { color: #9ca8bb; }
+.tool-dropzone {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 60px; margin-bottom: 12px; padding: 12px 14px;
+  border: 1px dashed #52647f; border-radius: 10px; background: #0b101a80;
+  transition: border-color .16s ease, background-color .16s ease;
+}
+.tool-dropzone p { margin: 0; color: var(--muted); font-size: .86rem; }
+.tool-dropzone.is-dragover { border-color: var(--orange); background: #ff8a3614; }
+.preset-undo-bar, .card-share-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 8px; padding: 9px 12px; border: 1px solid #ff8a3655; border-radius: 9px;
+  background: #ff8a3612; color: var(--text); font-size: .83rem;
+}
+.card-share-bar { border-color: #9eebd155; background: #9eebd110; }
+.zh-convert-group { display: inline-flex; align-items: center; gap: 4px; }

@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=16">
   <link rel="stylesheet" href="/guides.css?v=5">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
-  <link rel="stylesheet" href="/tools/tools-common.css">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -151,6 +151,10 @@
               <button type="button" class="tool-chip" data-preset="bilingual">双语示例</button>
               <button type="button" class="tool-chip" data-preset="chinese">中文抒情</button>
             </div>
+            <div id="preset-undo-bar" class="preset-undo-bar" role="status" hidden>
+              <span id="preset-undo-text">已载入示例。</span>
+              <button type="button" class="tool-chip" id="preset-undo-btn">撤销恢复原内容</button>
+            </div>
             <div class="tool-fields">
               <label class="tool-field tool-wide">歌词（最多 6 行）<textarea id="card-lyrics" rows="4" maxlength="2400" spellcheck="false">微光照亮安静的港湾水面
 脚步声轻轻回荡在木质码头
@@ -168,7 +172,9 @@
             <div class="cover-picker" id="cover-picker" aria-label="封面结果"></div>
             <p class="tool-note" id="cover-source" hidden><a id="cover-apple-link" target="_blank" rel="noopener noreferrer">在 Apple Music 中查看 ↗</a></p>
             <div class="cover-drop" id="cover-drop">
-              <label class="tool-field">上传或拖入本地图片<input type="file" id="cover-file" accept="image/*"></label>
+              <label class="button button-small" for="cover-file">选择本地图片</label>
+              <input type="file" id="cover-file" accept="image/*" hidden>
+              <span class="tool-meta">或将封面图片拖放到此处</span>
               <button type="button" class="tool-chip" id="cover-clear" disabled>清除封面</button>
             </div>
           </fieldset>
@@ -191,6 +197,7 @@
                 <input type="color" id="card-accent" value="#ff8a36" aria-label="自定义强调色">
               </div>
               <label class="tool-check tool-wide"><input id="card-signature" type="checkbox" checked> 显示 ♪ NotchMuse 署名</label>
+              <label class="tool-check tool-wide"><input id="card-show-url" type="checkbox"> 卡片底部附带 notchmuse.com 链接</label>
             </div>
           </fieldset>
         </section>
@@ -205,6 +212,10 @@
           <div class="tool-actions">
             <button type="button" class="button button-small" id="card-download" disabled>下载 PNG</button>
             <button type="button" class="button button-small button-quiet" id="card-copy" disabled>复制 PNG</button>
+          </div>
+          <div id="card-share-bar" class="card-share-bar" role="status" hidden>
+            <span>卡片已导出，可一键复制附带歌曲名与官网链接的分享文案：</span>
+            <button type="button" class="tool-chip" id="card-share-copy">一键复制分享文案</button>
           </div>
           <p class="tool-status" id="card-fit-status" role="status"></p>
           <p class="tool-note"><a href="/zh/lyrics-downloader/" id="find-lyrics">需要歌词？打开歌词下载器 →</a></p>
@@ -286,6 +297,6 @@
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/tools/tools-common.js" defer></script>
   <script src="/tools/feedback-widget.js?v=2" defer></script>
-  <script src="/lyrics-card-generator/lyrics-card-generator.js" defer></script>
+  <script src="/lyrics-card-generator/lyrics-card-generator.js?v=4" defer></script>
 </body>
 </html>

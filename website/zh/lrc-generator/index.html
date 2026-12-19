@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=17">
   <link rel="stylesheet" href="/guides.css?v=6">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
-  <link rel="stylesheet" href="/tools/tools-common.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -118,6 +118,8 @@
   <header class="site-header wrap">
     <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/compatible-players/">播放器</a>
+      <a class="nav-desktop-only" href="/zh/windows/">Windows 版</a>
       <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
       <a class="language-toggle" id="language-toggle" href="/lrc-generator/" lang="en">English</a>
@@ -128,7 +130,7 @@
     <header class="tool-header">
       <nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">LRC 歌词生成器</span></nav>
       <h1>LRC 歌词生成器</h1>
-      <p class="lead">手头有音频和歌词？导入音频并播放，在每句歌词唱起时打点，就能在浏览器本地从零制作与这份录音同步的 LRC。</p>
+      <p class="lead">手头有音频和歌词？使用这款纯本地在线 LRC 制作器（Synced Lyrics Generator），边听音频边逐行打点，从零制作精准同步的 LRC 歌词文件。</p>
     </header>
 
     <div id="tool-workspace">
@@ -137,8 +139,9 @@
         <section class="tool-panel" aria-labelledby="lrcgen-audio-heading">
           <h2 id="lrcgen-audio-heading">音频</h2>
           <div class="tool-dropzone" id="lrcgen-audio-drop">
-            <label class="tool-field" for="lrcgen-audio-file">将音频拖到这里，或选择文件</label>
-            <input type="file" id="lrcgen-audio-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac,.opus">
+            <p>将音频拖到这里，或选择文件</p>
+            <label class="button button-small" for="lrcgen-audio-file">选择音频文件</label>
+            <input type="file" id="lrcgen-audio-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac,.opus" hidden>
           </div>
           <p class="tool-meta" id="lrcgen-audio-name" role="status">尚未选择音频文件。</p>
           <audio id="lrcgen-audio" controls preload="metadata" aria-label="音频轨道"></audio>
@@ -170,8 +173,9 @@
               <input type="text" id="lrcgen-album">
             </label>
           </div>
-          <label class="tool-field" for="lrcgen-lyrics-file">导入歌词文本文件</label>
-          <input type="file" id="lrcgen-lyrics-file" accept=".txt,.lrc,text/plain">
+          <p>导入歌词文本文件</p>
+            <label class="button button-small" for="lrcgen-lyrics-file">选择歌词文件</label>
+            <input type="file" id="lrcgen-lyrics-file" accept=".txt,.lrc,text/plain" hidden>
           <div class="tool-actions">
             <button type="button" class="tool-chip" id="lrcgen-sample">载入示例</button>
             <button type="button" class="tool-chip" id="lrcgen-clear">清空歌词</button>
@@ -245,6 +249,11 @@
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section class="guide-section" id="lrc-maker-online">
+          <h2>在线 LRC 制作器与同步歌词生成器</h2>
+          <p>想在网页里直接制作带时间轴的同步歌词（<strong>LRC Maker Online / Synced Lyrics Generator</strong>）又不想把本地音频传到服务器？本工具全部流程——本地音频播放、逐行打点、元数据填写与 <code>.lrc</code> 导出——均在浏览器本地完成。</p>
         </section>
 
         <section class="guide-section" id="choose-tool">

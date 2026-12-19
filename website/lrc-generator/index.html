@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=17">
   <link rel="stylesheet" href="/guides.css?v=6">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
-  <link rel="stylesheet" href="/tools/tools-common.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -118,6 +118,8 @@
   <header class="site-header wrap">
     <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
       <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
       <a class="language-toggle" id="language-toggle" href="/zh/lrc-generator/" lang="zh-Hans">简体中文</a>
@@ -128,7 +130,7 @@
     <header class="tool-header">
       <nav class="guide-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">LRC Generator</span></nav>
       <h1>LRC Generator</h1>
-      <p class="lead">Have the audio and the lyrics? Play your recording and mark each line as it starts to make a synced LRC file from scratch, right in your browser.</p>
+      <p class="lead">Have the audio and the lyrics? Use this free online LRC maker &amp; synced lyrics generator to play your recording and mark each line as it starts, right in your browser.</p>
     </header>
 
     <div id="tool-workspace">
@@ -137,8 +139,9 @@
         <section class="tool-panel" aria-labelledby="lrcgen-audio-heading">
           <h2 id="lrcgen-audio-heading">Audio</h2>
           <div class="tool-dropzone" id="lrcgen-audio-drop">
-            <label class="tool-field" for="lrcgen-audio-file">Drop an audio file here or choose a file</label>
-            <input type="file" id="lrcgen-audio-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac,.opus">
+            <p>Drop an audio file here or choose a file</p>
+            <label class="button button-small" for="lrcgen-audio-file">Choose audio file</label>
+            <input type="file" id="lrcgen-audio-file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac,.opus" hidden>
           </div>
           <p class="tool-meta" id="lrcgen-audio-name" role="status">No audio file selected.</p>
           <audio id="lrcgen-audio" controls preload="metadata" aria-label="Audio track"></audio>
@@ -170,8 +173,9 @@
               <input type="text" id="lrcgen-album">
             </label>
           </div>
-          <label class="tool-field" for="lrcgen-lyrics-file">Import a lyrics text file</label>
-          <input type="file" id="lrcgen-lyrics-file" accept=".txt,.lrc,text/plain">
+          <p>Import a lyrics text file</p>
+            <label class="button button-small" for="lrcgen-lyrics-file">Choose lyrics file</label>
+            <input type="file" id="lrcgen-lyrics-file" accept=".txt,.lrc,text/plain" hidden>
           <div class="tool-actions">
             <button type="button" class="tool-chip" id="lrcgen-sample">Load sample</button>
             <button type="button" class="tool-chip" id="lrcgen-clear">Clear lyrics</button>
@@ -246,6 +250,11 @@
             </table>
           </div>
           <p>See <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a> or <a href="/guides/how-to-create-synced-lyrics-for-a-song/">How to Create Synced Lyrics for a Song</a> for more on timestamps and timing workflows.</p>
+        </section>
+
+        <section class="guide-section" id="lrc-maker-online">
+          <h2>Online LRC Maker &amp; Synced Lyrics Generator</h2>
+          <p>Looking for an <strong>LRC maker online</strong> or <strong>synced lyrics generator</strong> that works without uploading your audio? Every step—audio playback, line-by-line tap syncing, metadata tagging, and <code>.lrc</code> export—runs 100% locally in your browser.</p>
         </section>
 
         <section class="guide-section" id="choose-tool">

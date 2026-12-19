@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=17">
   <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
-  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
 
   <script type="application/ld+json">
@@ -128,8 +128,10 @@
       NotchMuse
     </a>
     <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/compatible-players/">播放器</a>
+      <a class="nav-desktop-only" href="/zh/windows/">Windows 版</a>
       <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
-      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">获取 Mac 应用</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
       <a class="language-toggle" id="language-toggle" href="/lrc-player/" lang="en">English</a>
     </nav>
   </header>
@@ -154,8 +156,9 @@
         <section class="tool-panel" aria-labelledby="lrc-player-audio-heading">
           <h2 id="lrc-player-audio-heading">音频</h2>
           <div class="tool-dropzone" id="lrc-audio-dropzone">
-            <label class="tool-field" for="lrc-audio-file">将音频文件拖到这里，或选择文件</label>
-            <input id="lrc-audio-file" type="file" accept="audio/*">
+            <p>将音频文件拖到这里，或选择文件</p>
+            <label class="button button-small" for="lrc-audio-file">选择音频文件</label>
+            <input id="lrc-audio-file" type="file" accept="audio/*" hidden>
           </div>
           <p class="tool-meta" id="lrc-audio-name" role="status">尚未选择音频文件。</p>
           <audio id="lrc-player-audio" controls preload="metadata" aria-label="音频曲目"></audio>
@@ -164,8 +167,9 @@
         <section class="tool-panel" aria-labelledby="lrc-player-lyrics-heading">
           <h2 id="lrc-player-lyrics-heading">同步歌词</h2>
           <div class="tool-dropzone" id="lrc-file-dropzone">
-            <label class="tool-field" for="lrc-text-file">将 LRC 或文本文件拖到这里，或选择文件</label>
-            <input id="lrc-text-file" type="file" accept=".lrc,.txt,text/plain">
+            <p>将 LRC 或文本文件拖到这里，或选择文件</p>
+            <label class="button button-small" for="lrc-text-file">选择 LRC 文件</label>
+            <input id="lrc-text-file" type="file" accept=".lrc,.txt,text/plain" hidden>
           </div>
           <div class="tool-actions">
             <button type="button" class="tool-chip" id="lrc-player-sample">加载示例</button>
@@ -265,6 +269,11 @@
             </table>
           </div>
           <p>查看<a href="/zh/what-is-an-lrc-file/">什么是 LRC 文件？</a>，了解时间戳和元数据的工作方式。</p>
+        </section>
+
+        <section class="guide-section" id="lrc-file-viewer">
+          <h2>在线查看 LRC 文件（LRC File Viewer）</h2>
+          <p>即使暂未导入音频，LRC 歌词播放器也可以直接作为轻量的浏览器本地 <strong>LRC 文件查看器（LRC File Viewer）</strong> 使用：拖入或粘贴 <code>.lrc</code> 文件即可立即解析每行时间戳、核对中英文编码与歌词顺序，并快速发现缺失时间标签等格式错误。</p>
         </section>
 
         <section class="guide-section" id="privacy">

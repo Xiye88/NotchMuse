@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=16">
   <link rel="stylesheet" href="/guides.css?v=5">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
-  <link rel="stylesheet" href="/tools/tools-common.css">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -118,6 +118,8 @@
   <header class="site-header wrap">
     <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/compatible-players/">播放器</a>
+      <a class="nav-desktop-only" href="/zh/windows/">Windows 版</a>
       <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
       <a class="language-toggle" id="language-toggle" href="/lrc-to-srt/" lang="en">English</a>
@@ -137,8 +139,9 @@
         <section class="tool-panel" aria-labelledby="lrc-input-title">
           <h2 id="lrc-input-title">LRC 输入</h2>
           <div class="tool-dropzone" id="lrc-dropzone">
-            <label class="tool-field" for="lrc-file">将 LRC 文件拖到这里，或选择文件</label>
-            <input type="file" id="lrc-file" accept=".lrc,.txt,text/plain">
+            <p>将 LRC 文件拖到这里，或选择文件</p>
+            <label class="button button-small" for="lrc-file">选择 LRC 文件</label>
+            <input type="file" id="lrc-file" accept=".lrc,.txt,text/plain" hidden>
           </div>
           <div class="tool-actions">
             <button type="button" class="tool-chip" id="lrc-sample">载入示例</button>

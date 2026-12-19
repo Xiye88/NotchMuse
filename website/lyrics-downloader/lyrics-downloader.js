@@ -44,20 +44,38 @@
   const copy = $('lyrics-copy');
   const tabs = [...document.querySelectorAll('[data-format]')];
   const exportButtons = [...document.querySelectorAll('[data-export]')];
+  const scriptToggle = $('zh-script-toggle');
+  const scriptButtons = scriptToggle ? [...scriptToggle.querySelectorAll('button[data-zh-script]')] : [];
+  const zhScriptEnabled = Boolean(scriptToggle);
+  let zhScriptMode = scriptButtons.find(button => button.getAttribute('aria-pressed') === 'true')?.dataset.zhScript || 'orig';
   let activeTrack;
   let lyrics = {};
+  let sourceLyrics = {};
   let lyricLines = [];
   let format = 'lrc';
   let showRaw = false;
   let controller;
   const selected = new Set();
   const thumbnailObserver = new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) continue;
-      target.src = target.dataset.src;
-      thumbnailObserver.unobserve(target);
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const image = entry.target;
+      image.src = image.dataset.src;
+      delete image.dataset.src;
+      thumbnailObserver.unobserve(image);
     }
-  }, { root: results });
+  }, { root: results, rootMargin: '120px' });
+
+  const simplified = '爱怀恋着碍肮袄坝罢摆败办绊帮绑镑谤剥饱宝报备贝狈标表别宾滨饼并拨驳补参残蚕灿仓苍舱厕侧测层搀馋缠铲产长偿厂畅车彻尘陈衬称惩诚吃迟齿虫冲宠畴筹丑处触础储传创词辞聪从丛凑窜错达带贷单担胆弹当档党导灯邓敌涤点电淀顶锭订东冻栋斗读独断对队吨夺堕儿尔发罚阀丰风枫锋凤肤妇复该盖干赶秆赣冈刚钢缸广归龟轨规硅国过还汉号合轰红后壶户护欢环缓黄谎回汇会绘荤伙获击鸡积饥机绩极际剂济计记纪夹价坚歼艰间简见将浆讲酱奖降胶阶节洁结诫届紧尽进晋经惊竞旧举据剧惧觉开凯壳课垦恳库裤块矿扩腊来兰拦栏烂劳乐雷类离里礼历丽厉励连联炼练粮两辆疗辽猎临邻灵岭刘龙楼陆录虑滤卤虏鲁旅乱论锣萝逻骂买卖麦蛮猫贸么没霉们门闷梦弥谜绵缅庙灭民闽鸣亩纳难恼脑拟你腻酿鸟聂宁拧浓农诺欧盘辟骗飘凭评泼扑朴启气弃签迁钳浅钱枪墙桥乔亲轻庆穷权劝却确让热认纫荣绒软萨赛伞丧扫涩杀删闪陕伤舍摄设声胜师诗湿时识实蚀驶势释寿兽书术树帅双谁税顺说丝饲耸缩锁态坛汤烫涛腾题体条贴铁听厅头图团椭洼袜弯湾万网为韦违围卫温闻稳问乌无污吴务雾牺习系戏细虾吓峡鲜县线显现宪乡详响向萧销晓协写泻谢锌兴须选悬学寻训逊压亚严盐艳阳养样谣摇药爷页业叶医亿忆义艺议谊译异荫阴银饮隐应樱营蝇拥邮忧优犹游鱼娱与语吁誉圆园员缘远愿约跃运酝杂灾载赞脏凿责择则贼赠轧铡斋债沾毡战涨帐赵这针诊阵挣睁征证郑织职只纸钟终种众昼朱猪筑砖专转庄装壮状准浊资踪总纵钻';
+  const traditional = '愛懷戀著礙骯襖壩罷擺敗辦絆幫綁鎊謗剝飽寶報備貝狽標錶別賓濱餅並撥駁補參殘蠶燦倉蒼艙廁側測層攙饞纏鏟產長償廠暢車徹塵陳襯稱懲誠喫遲齒蟲沖寵疇籌醜處觸礎儲傳創詞辭聰從叢湊竄錯達帶貸單擔膽彈當檔黨導燈鄧敵滌點電澱頂錠訂東凍棟鬥讀獨斷對隊噸奪墮兒爾發罰閥豐風楓鋒鳳膚婦復該蓋乾趕稈贛岡剛鋼缸廣歸龜軌規硅國過還漢號合轟紅後壺戶護歡環緩黃謊回匯會繪葷夥獲擊雞積饑機績極際劑濟計記紀夾價堅殲艱間簡見將漿講醬獎降膠階節潔結誡屆緊盡進晉經驚競舊舉據劇懼覺開凱殼課墾懇庫褲塊礦擴臘來蘭攔欄爛勞樂雷類離裡禮歷麗厲勵連聯煉練糧兩輛療遼獵臨鄰靈嶺劉龍樓陸錄慮濾鹵虜魯旅亂論鑼蘿邏罵買賣麥蠻貓貿麼沒黴們門悶夢彌謎綿緬廟滅民閩鳴畝納難惱腦擬你膩釀鳥聶寧擰濃農諾歐盤闢騙飄憑評潑撲樸啟氣棄籤遷鉗淺錢槍牆橋喬親輕慶窮權勸卻確讓熱認紉榮絨軟薩賽傘喪掃澀殺刪閃陝傷捨攝設聲勝師詩濕時識實蝕駛勢釋壽獸書術樹帥雙誰稅順說絲飼聳縮鎖態壇湯燙濤騰題體條貼鐵聽廳頭圖團橢窪襪彎灣萬網為韋違圍衛溫聞穩問烏無污吳務霧犧習係戲細蝦嚇峽鮮縣線顯現憲鄉詳響向蕭銷曉協寫瀉謝鋅興須選懸學尋訓遜壓亞嚴鹽豔陽養樣謠搖藥爺頁業葉醫億憶義藝議誼譯異蔭陰銀飲隱應櫻營蠅擁郵憂優猶遊魚娛與語籲譽圓園員緣遠願約躍運醞雜災載讚髒鑿責擇則賊贈軋鍘齋債沾氈戰漲帳趙這針診陣掙睜徵證鄭織職隻紙鐘終種眾晝朱豬築磚專轉莊裝壯狀準濁資蹤總縱鑽';
+  const s2t = new Map([...simplified].map((char, index) => [char, traditional[index]]));
+  const t2s = new Map([...traditional].map((char, index) => [char, simplified[index]]));
+
+  function convertZhScript(text, mode) {
+    if (mode === 'orig' || !text) return text;
+    const table = mode === 's2t' ? s2t : t2s;
+    return [...text].map(char => table.get(char) || char).join('');
+  }
 
   function node(tag, className, text) {
     const element = document.createElement(tag);
@@ -86,9 +104,7 @@
 
   function tags(track) {
     const badges = node('span', 'tool-badges');
-    if (Number.isFinite(track.duration) && track.duration > 0) {
-      badges.append(node('span', 'tool-badge', tools.formatDuration(track.duration)));
-    }
+    if (Number.isFinite(track.duration) && track.duration > 0) badges.append(node('span', 'tool-badge', tools.formatDuration(track.duration)));
     if (track.hasSynced) badges.append(node('span', 'tool-badge timed', messages.synced));
     if (track.hasPlain || track.hasSynced) badges.append(node('span', 'tool-badge', messages.plain));
     if (track.instrumental) badges.append(node('span', 'tool-badge', messages.instrumentalBadge));
@@ -107,14 +123,9 @@
     const header = $('track-header');
     const text = node('div');
     const badges = node('div', 'tool-badges');
-    if (track.source && track.source !== 'lrclib') {
-      badges.append(node('span', 'tool-badge', messages.cnCatalog));
-    } else {
-      badges.append(externalBadge(messages.catalog, 'https://lrclib.net/'));
-    }
-    if (/^https:\/\/(?:music|itunes)\.apple\.com\//i.test(track.appleMusicUrl || '')) {
-      badges.append(externalBadge(messages.apple, track.appleMusicUrl));
-    }
+    if (track.source && track.source !== 'lrclib') badges.append(node('span', 'tool-badge', messages.cnCatalog));
+    else badges.append(externalBadge(messages.catalog, 'https://lrclib.net/'));
+    if (/^https:\/\/(?:music|itunes)\.apple\.com\//i.test(track.appleMusicUrl || '')) badges.append(externalBadge(messages.apple, track.appleMusicUrl));
     text.append(node('h3', '', track.trackName), node('p', 'tool-meta', [track.artistName, track.albumName].filter(Boolean).join(' · ')), badges);
     header.replaceChildren(cover(track, true), text);
   }
@@ -135,6 +146,7 @@
     list.hidden = showRaw || !lyricLines.length;
     list.replaceChildren();
     if (list.hidden) return updateSelection();
+
     const fragment = document.createDocumentFragment();
     for (const [index, line] of lyricLines.entries()) {
       const item = node('li');
@@ -165,6 +177,20 @@
     updateSelection();
   }
 
+  function applyScriptMode() {
+    const synced = convertZhScript(sourceLyrics.lrc || '', zhScriptMode);
+    const plain = convertZhScript(sourceLyrics.txt || '', zhScriptMode);
+    lyrics = {
+      lrc: synced,
+      txt: plain,
+      srt: synced ? tools.lrcToSrt(synced, activeTrack?.duration) : ''
+    };
+    lyricLines = synced
+      ? tools.parseLrc(synced)
+      : plain.split(/\r?\n/).map(text => ({ text })).filter(line => line.text.trim());
+    drawLyrics();
+  }
+
   function setFormat(next) {
     format = next;
     const tab = tabs.find(button => button.dataset.format === next);
@@ -179,10 +205,11 @@
     showRaw = false;
     const synced = track.syncedLyrics || '';
     const plain = track.plainLyrics || tools.stripLrcTimestamps(synced);
+    sourceLyrics = { lrc: synced, txt: plain };
     const timed = tools.parseLrc(synced);
-    const plainLines = plain.split(/\r?\n/).map(text => text.trim()).filter(Boolean);
-    lyricLines = timed.length ? timed : plainLines.map(text => ({ text }));
+    lyricLines = timed.length ? timed : plain.split(/\r?\n/).map(text => ({ text: text.trim() })).filter(line => line.text);
     lyrics = { lrc: timed.length ? synced : '', txt: plain, srt: timed.length ? tools.lrcToSrt(synced, track.duration) : '' };
+    applyScriptMode();
     for (const tab of tabs) tab.disabled = !lyrics[tab.dataset.format];
     for (const link of [$('make-card'), $('translate-lyrics'), $('edit-lrc')]) link.hidden = !lyricLines.length;
     $('track-status').textContent = lyricLines.length ? '' : track.instrumental ? messages.instrumental : messages.unavailable;
@@ -199,23 +226,14 @@
       const label = node('span', 'track-label');
       button.type = 'button';
       button.setAttribute('aria-pressed', 'false');
-      label.append(
-        node('strong', '', track.trackName),
-        node('span', 'tool-meta', [track.artistName, track.albumName].filter(Boolean).join(' · ')),
-        tags(track)
-      );
+      label.append(node('strong', '', track.trackName), node('span', 'tool-meta', [track.artistName, track.albumName].filter(Boolean).join(' · ')), tags(track));
       button.append(cover(track), label);
       button.addEventListener('click', event => {
         if (activeTrack === track) return;
         tools.playSound('step', event);
         choose(track, button);
         const rect = trackPanel.getBoundingClientRect();
-        if (rect.top < 0 || rect.top > window.innerHeight * 0.72) {
-          trackPanel.scrollIntoView({
-            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-            block: 'nearest'
-          });
-        }
+        if (rect.top < 0 || rect.top > window.innerHeight * 0.72) trackPanel.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
       });
       item.append(button);
       return item;
@@ -250,26 +268,15 @@
       showResults(data.results);
       status.textContent = data.results.length ? messages.found(data.results.length) : messages.empty;
       if (data.results.length > 0) {
-        tools.track('tool_success', {
-          action: 'search',
-          result_count: data.results.length,
-          has_results: true,
-          has_synced: data.results.some(track => Boolean(track.hasSynced))
-        });
+        tools.track('tool_success', { action: 'search', result_count: data.results.length, has_results: true, has_synced: data.results.some(track => Boolean(track.hasSynced)) });
         window.NotchMuseFeedback?.showInline?.({ searchState: 'has_results' });
       } else {
-        tools.track('tool_no_results', {
-          action: 'search',
-          result_count: 0,
-          has_results: false,
-          has_synced: false
-        });
+        tools.track('tool_no_results', { action: 'search', result_count: 0, has_results: false, has_synced: false });
         window.NotchMuseFeedback?.showInline?.({ searchState: 'no_results' });
       }
     } catch (error) {
       if (current !== controller) return;
-      status.textContent = error.message === 'rate_limited' ? messages.limited
-        : error.message === 'invalid_query' ? messages.invalid : messages.error;
+      status.textContent = error.message === 'rate_limited' ? messages.limited : error.message === 'invalid_query' ? messages.invalid : messages.error;
       tools.track('tool_error', { action: 'search', error_code: error.message });
       window.NotchMuseFeedback?.showInline?.({ searchState: 'no_results' });
     } finally {
@@ -307,6 +314,18 @@
       setFormat(tab.dataset.format);
     });
   }
+
+  if (zhScriptEnabled) {
+    for (const button of scriptButtons) {
+      button.addEventListener('click', event => {
+        zhScriptMode = button.dataset.zhScript;
+        for (const item of scriptButtons) item.setAttribute('aria-pressed', String(item === button));
+        tools.playSound('tick', event);
+        applyScriptMode();
+      });
+    }
+  }
+
   rawToggle.addEventListener('click', event => {
     showRaw = !showRaw;
     tools.playSound('tick', event);
@@ -343,9 +362,16 @@
     link.addEventListener('click', event => {
       const selectedLines = [...selected].sort((a, b) => a - b).map(index => lyricLines[index].text);
       const saved = tools.handoff.send({
-        title: activeTrack.trackName, artist: activeTrack.artistName, album: activeTrack.albumName,
-        artworkUrl: activeTrack.artworkUrl, duration: activeTrack.duration, syncedLyrics: lyrics.lrc, plainLyrics: lyrics.txt, selectedLines,
-        fromTool: 'lyrics_downloader', targetTool
+        title: activeTrack.trackName,
+        artist: activeTrack.artistName,
+        album: activeTrack.albumName,
+        artworkUrl: activeTrack.artworkUrl,
+        duration: activeTrack.duration,
+        syncedLyrics: lyrics.lrc,
+        plainLyrics: lyrics.txt,
+        selectedLines,
+        fromTool: 'lyrics_downloader',
+        targetTool
       });
       if (!saved) {
         event.preventDefault();
@@ -361,11 +387,11 @@
   if (incoming?.fromTool === 'lyrics_card_generator' || incoming?.fromTool === 'song_finder_by_lyrics') {
     query.value = [incoming.title, incoming.artist].filter(Boolean).join(' ').slice(0, 200);
   }
+
   if (incoming?.fromTool === 'song_finder_by_lyrics' && incoming.title) {
     const params = { track: incoming.title, artist: incoming.artist || '' };
-    if (!incoming.lrclibId) {
-      search(params);
-    } else {
+    if (!incoming.lrclibId) search(params);
+    else {
       const current = controller = new AbortController();
       status.textContent = messages.searching;
       loading.hidden = false;
@@ -374,12 +400,7 @@
         if (current !== controller) return;
         showResults([{ ...track, artworkUrl: incoming.artworkUrl || track.artworkUrl }]);
         status.textContent = messages.found(1);
-        tools.track('tool_success', {
-          action: 'search',
-          result_count: 1,
-          has_results: true,
-          has_synced: Boolean(track.hasSynced)
-        });
+        tools.track('tool_success', { action: 'search', result_count: 1, has_results: true, has_synced: Boolean(track.hasSynced) });
         window.NotchMuseFeedback?.showInline?.({ searchState: 'has_results' });
       }).catch(() => {
         if (current === controller) search(params);
@@ -397,9 +418,7 @@
     if (q || track || artistName) {
       query.value = q || track;
       artist.value = artistName;
-      search(q ? { q, ...(artistName ? { artist: artistName } : {}) }
-        : track ? { track, ...(artistName ? { artist: artistName } : {}) }
-        : { q: artistName });
+      search(q ? { q, ...(artistName ? { artist: artistName } : {}) } : track ? { track, ...(artistName ? { artist: artistName } : {}) } : { q: artistName });
     }
   }
 })();

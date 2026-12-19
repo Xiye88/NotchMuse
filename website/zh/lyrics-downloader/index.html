@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=17">
   <link rel="stylesheet" href="/guides.css?v=6">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
-  <link rel="stylesheet" href="/tools/tools-common.css">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -152,6 +152,11 @@
             <div id="track-header" class="track-header"></div>
             <div class="lyric-toolbar">
               <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="导出格式"><button type="button" role="tab" aria-selected="true" tabindex="0" data-format="lrc">同步 .lrc</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-format="txt">纯文本 .txt</button><button type="button" role="tab" aria-selected="false" tabindex="-1" data-format="srt">SRT 字幕</button></div>
+              <div class="zh-convert-group" id="zh-script-toggle" role="group" aria-label="简繁切换">
+                <button type="button" class="tool-chip" data-zh-script="orig" aria-pressed="true">原文</button>
+                <button type="button" class="tool-chip" data-zh-script="t2s" aria-pressed="false">转简体</button>
+                <button type="button" class="tool-chip" data-zh-script="s2t" aria-pressed="false">转繁体</button>
+              </div>
               <button type="button" class="tool-chip" id="lyrics-raw-toggle" aria-pressed="false">原始文本</button>
             </div>
             <p class="tool-status" id="lyrics-selection" role="status"></p>
@@ -255,6 +260,6 @@
   <script src="/bencho-ux.js?v=2" defer></script>
   <script src="/tools/tools-common.js?v=3" defer></script>
   <script src="/tools/feedback-widget.js?v=2" defer></script>
-  <script src="/lyrics-downloader/lyrics-downloader.js?v=4" defer></script>
+  <script src="/lyrics-downloader/lyrics-downloader.js?v=5" defer></script>
 </body>
 </html>

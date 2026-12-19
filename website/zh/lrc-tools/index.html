@@ -244,6 +244,16 @@
           </ul>
         </section>
 
+        <section id="lrc-to-txt" class="guide-section">
+          <h2>LRC 转 TXT（去时间戳提取纯文本）</h2>
+          <p>只需要干净可读的纯歌词文本、不想要 <code>[mm:ss.xx]</code> 时间标签与元信息头？切换到上方 <strong>SRT → LRC 与纯文本</strong> 标签页，即可在浏览器本地一键去除所有时间戳并导出 <code>.txt</code>，适合阅读、学习笔记、排版打印或制作歌词卡片。</p>
+        </section>
+
+        <section id="lrc-offset-shifter" class="guide-section">
+          <h2>LRC 时间轴偏移（LRC Offset Shifter）</h2>
+          <p>如果整首歌的同步歌词固定偏早或偏晚，切换到上方 <strong>LRC 时间轴偏移</strong> 标签页，输入正负毫秒（ms）或秒（s）即可一键批量平移所有时间戳，同时保留歌曲元信息并自动将负时间戳归零。如需单独调整某几行，可前往 <a href="/zh/lrc-editor/">LRC 歌词编辑器</a>。</p>
+        </section>
+
         <section id="faq" class="guide-section faq">
           <h2>常见问题</h2>
           <details><summary>我拖入的 .lrc 或 .srt 文件会上传到服务器吗？</summary><p>完全不会。文件读取、时间轴计算与导出下载全部基于浏览器原生 FileReader 与 Blob API 在本地完成。</p></details>
@@ -272,6 +282,8 @@
         <p class="eyebrow">本页目录</p>
         <a href="#tool-workspace">LRC 工具箱</a>
         <a href="#how-it-works">纯本地处理说明</a>
+        <a href="#lrc-to-txt">LRC 转 TXT 去时间戳</a>
+        <a href="#lrc-offset-shifter">LRC 时间轴偏移</a>
         <a href="#faq">常见问题</a>
       </aside>
     </div>

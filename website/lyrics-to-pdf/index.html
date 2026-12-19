@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=16">
   <link rel="stylesheet" href="/guides.css?v=5">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
-  <link rel="stylesheet" href="/tools/tools-common.css">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -116,7 +116,8 @@
   <header class="site-header wrap">
     <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Main navigation">
-      <a class="nav-desktop-only" href="/guides/what-are-synced-lyrics/">Synced Lyrics Guide</a>
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
       <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
       <a class="language-toggle" id="language-toggle" href="/zh/lyrics-to-pdf/" lang="zh-Hans">简体中文</a>
@@ -138,8 +139,9 @@
         <section class="tool-panel" aria-labelledby="pdf-editor-title">
           <h2 id="pdf-editor-title">Lyrics and layout</h2>
           <div id="pdf-dropzone" class="tool-dropzone">
-            <label class="tool-field" for="pdf-file">Drop a TXT or LRC file here, or choose a file</label>
-            <input id="pdf-file" type="file" accept=".txt,.lrc,text/plain">
+            <p>Drop a TXT or LRC file here, or choose a file</p>
+            <label class="button button-small" for="pdf-file">Choose lyrics file</label>
+            <input id="pdf-file" type="file" accept=".txt,.lrc,text/plain" hidden>
           </div>
           <div class="tool-actions" aria-label="Manage lyrics">
             <button id="pdf-sample" type="button" class="tool-chip">Load sample</button>

@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=16">
   <link rel="stylesheet" href="/guides.css?v=5">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
-  <link rel="stylesheet" href="/tools/tools-common.css">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -151,6 +151,10 @@
               <button type="button" class="tool-chip" data-preset="bilingual">Bilingual</button>
               <button type="button" class="tool-chip" data-preset="chinese">Chinese Ballad</button>
             </div>
+            <div id="preset-undo-bar" class="preset-undo-bar" role="status" hidden>
+              <span id="preset-undo-text">Sample loaded.</span>
+              <button type="button" class="tool-chip" id="preset-undo-btn">Undo &amp; restore</button>
+            </div>
             <div class="tool-fields">
               <label class="tool-field tool-wide">Lyrics (up to 6 lines)<textarea id="card-lyrics" rows="4" maxlength="2400" spellcheck="false">Lantern light across the quiet bay
 Footsteps echo down the wooden pier
@@ -168,7 +172,9 @@ Every chorus finds its steady pace</textarea></label>
             <div class="cover-picker" id="cover-picker" aria-label="Cover results"></div>
             <p class="tool-note" id="cover-source" hidden><a id="cover-apple-link" target="_blank" rel="noopener noreferrer">View on Apple Music ↗</a></p>
             <div class="cover-drop" id="cover-drop">
-              <label class="tool-field">Upload or drop an image<input type="file" id="cover-file" accept="image/*"></label>
+              <label class="button button-small" for="cover-file">Choose local image</label>
+              <input type="file" id="cover-file" accept="image/*" hidden>
+              <span class="tool-meta">or drag &amp; drop an image here</span>
               <button type="button" class="tool-chip" id="cover-clear" disabled>Clear cover</button>
             </div>
           </fieldset>
@@ -191,6 +197,7 @@ Every chorus finds its steady pace</textarea></label>
                 <input type="color" id="card-accent" value="#ff8a36" aria-label="Custom accent color">
               </div>
               <label class="tool-check tool-wide"><input id="card-signature" type="checkbox" checked> Show ♪ NotchMuse signature</label>
+              <label class="tool-check tool-wide"><input id="card-show-url" type="checkbox"> Include notchmuse.com link on card</label>
             </div>
           </fieldset>
         </section>
@@ -205,6 +212,10 @@ Every chorus finds its steady pace</textarea></label>
           <div class="tool-actions">
             <button type="button" class="button button-small" id="card-download" disabled>Download PNG</button>
             <button type="button" class="button button-small button-quiet" id="card-copy" disabled>Copy PNG</button>
+          </div>
+          <div id="card-share-bar" class="card-share-bar" role="status" hidden>
+            <span>Ready to share? Copy a caption with the song title and site link.</span>
+            <button type="button" class="tool-chip" id="card-share-copy">Copy share caption</button>
           </div>
           <p class="tool-status" id="card-fit-status" role="status"></p>
           <p class="tool-note"><a href="/lyrics-downloader/" id="find-lyrics">Need lyrics? Open Lyrics Downloader →</a></p>
@@ -286,6 +297,6 @@ Every chorus finds its steady pace</textarea></label>
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/tools/tools-common.js" defer></script>
   <script src="/tools/feedback-widget.js?v=2" defer></script>
-  <script src="/lyrics-card-generator/lyrics-card-generator.js" defer></script>
+  <script src="/lyrics-card-generator/lyrics-card-generator.js?v=4" defer></script>
 </body>
 </html>

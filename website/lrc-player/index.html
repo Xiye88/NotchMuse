@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=17">
   <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
-  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
 
   <script type="application/ld+json">
@@ -127,6 +127,8 @@
       NotchMuse
     </a>
     <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
       <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
       <a class="language-toggle" id="language-toggle" href="/zh/lrc-player/" lang="zh-Hans">简体中文</a>
@@ -153,8 +155,9 @@
         <section class="tool-panel" aria-labelledby="lrc-player-audio-heading">
           <h2 id="lrc-player-audio-heading">Audio</h2>
           <div class="tool-dropzone" id="lrc-audio-dropzone">
-            <label class="tool-field" for="lrc-audio-file">Drop an audio file here or choose a file</label>
-            <input id="lrc-audio-file" type="file" accept="audio/*">
+            <p>Drop an audio file here or choose a file</p>
+            <label class="button button-small" for="lrc-audio-file">Choose audio file</label>
+            <input id="lrc-audio-file" type="file" accept="audio/*" hidden>
           </div>
           <p class="tool-meta" id="lrc-audio-name" role="status">No audio file selected.</p>
           <audio id="lrc-player-audio" controls preload="metadata" aria-label="Audio track"></audio>
@@ -163,8 +166,9 @@
         <section class="tool-panel" aria-labelledby="lrc-player-lyrics-heading">
           <h2 id="lrc-player-lyrics-heading">Synced lyrics</h2>
           <div class="tool-dropzone" id="lrc-file-dropzone">
-            <label class="tool-field" for="lrc-text-file">Drop an LRC or text file here or choose a file</label>
-            <input id="lrc-text-file" type="file" accept=".lrc,.txt,text/plain">
+            <p>Drop an LRC or text file here or choose a file</p>
+            <label class="button button-small" for="lrc-text-file">Choose LRC file</label>
+            <input id="lrc-text-file" type="file" accept=".lrc,.txt,text/plain" hidden>
           </div>
           <div class="tool-actions">
             <button type="button" class="tool-chip" id="lrc-player-sample">Load sample</button>
@@ -264,6 +268,11 @@
             </table>
           </div>
           <p>Learn how timestamps and metadata work in <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a>.</p>
+        </section>
+
+        <section class="guide-section" id="lrc-file-viewer">
+          <h2>Online LRC File Viewer — Inspect &amp; Preview LRC Files Instantly</h2>
+          <p>Even before loading an audio track, LRC Player doubles as a fast browser-local <strong>LRC file viewer</strong>. Drop or paste any <code>.lrc</code> file to inspect parsed timestamps, verify UTF-8 text readability, check line order, and spot formatting errors without installing desktop software.</p>
         </section>
 
         <section class="guide-section" id="privacy">

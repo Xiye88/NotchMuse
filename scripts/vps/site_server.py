@@ -186,9 +186,94 @@ def music_results(query, country=None):
     ]
 
 
+ARTWORK_SEARCH_ALIASES = {
+    "周杰伦": ("jay chou",),
+    "jay chou": ("周杰伦",),
+    "孙燕姿": ("stefanie sun",),
+    "stefanie sun": ("孙燕姿",),
+    "陈奕迅": ("eason chan",),
+    "eason chan": ("陈奕迅",),
+    "林俊杰": ("jj lin",),
+    "jj lin": ("林俊杰",),
+    "邓紫棋": ("g.e.m.",),
+    "g.e.m.": ("邓紫棋",),
+    "王菲": ("faye wong",),
+    "faye wong": ("王菲",),
+    "五月天": ("mayday",),
+    "mayday": ("五月天",),
+    "陶喆": ("david tao",),
+    "david tao": ("陶喆",),
+    "张学友": ("jacky cheung",),
+    "jacky cheung": ("张学友",),
+}
+
+
 def artwork_search(query, country=None):
     rows = music_search(query, country=country) if country else music_search(query)
     return [row for row in rows if row["artworkUrl"]]
+
+
+def artwork_search_enriched(query):
+    if not re.search(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]", query):
+        return artwork_search(query)
+
+    def unique_artwork(items):
+        result = []
+        seen = set()
+        for row in items:
+            artwork_url = row.get("artworkUrl")
+            if artwork_url and artwork_url not in seen:
+                seen.add(artwork_url)
+                result.append(row)
+                if len(result) == 8:
+                    break
+        return result
+
+    rows = []
+    for search_country in ("CN", "TW", None):
+        try:
+            rows.extend(
+                music_search(query, country=search_country)
+                if search_country
+                else music_search(query)
+            )
+        except Exception:
+            continue
+
+    artwork = unique_artwork(rows)
+    if artwork:
+        return artwork
+
+    parts = [part for part in re.split(r"\s+", query.strip()) if part]
+    if len(parts) > 1:
+        targets = set()
+        for part in parts[1:]:
+            target = part.casefold()
+            targets.add(target)
+            targets.update(alias.casefold() for alias in ARTWORK_SEARCH_ALIASES.get(target, ()))
+
+        first_word_rows = []
+        for search_country in ("CN", "TW"):
+            try:
+                first_word_rows.extend(music_search(parts[0], country=search_country))
+            except Exception:
+                continue
+
+        def match_score(row):
+            text = f"{row.get('artistName', '')} {row.get('trackName', '')}".casefold()
+            return sum(target in text for target in targets)
+
+        ranked_rows = sorted(first_word_rows, key=match_score, reverse=True)
+        artwork = unique_artwork(ranked_rows)
+        if artwork:
+            return artwork
+
+        try:
+            return unique_artwork(music_search(parts[-1], country="CN"))
+        except Exception:
+            return []
+
+    return []
 
 
 def music_search(query, country=None):
@@ -931,7 +1016,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
             if path == TOOLS_PREFIX + "artwork-search":
                 if not q:
                     return self._tool_error(400, "invalid_query")
-                return self._send_json(200, {"ok": True, "results": artwork_search(q)})
+                return self._send_json(200, {"ok": True, "results": artwork_search_enriched(q)})
             if path == TOOLS_PREFIX + "artwork-img":
                 return self._artwork_image(params.get("url", [""])[0])
             return self._tool_error(404, "not_found")
@@ -983,13 +1068,34 @@ class SiteHandler(SimpleHTTPRequestHandler):
         if hasattr(self, "headers") and self._is_download_host():
             self.send_header("X-Robots-Tag", "noindex")
             return super().end_headers()
-        path = self.path.partition("?")[0]
+        path, _, query = self.path.partition("?")
         if not path.startswith("/t/"):
             if path.startswith(TOOLS_PREFIX):
                 if path != TOOLS_PREFIX + "artwork-img" or getattr(self, "_response_status", None) != 200:
                     self.send_header("Cache-Control", "no-store")
-            elif path.endswith(("/", ".html", ".md")) or path in ("/", "/index.html", "/zh/", "/zh/index.html", "/sitemap.xml", "/robots.txt", "/ads.txt", "/llms.txt", "/llms-full.txt", "/release.json", "/.well-known/agent-skills/index.json", "/analytics.js", "/style.css", "/guides.css", "/bencho-ux.css", "/bencho-ux.js", "/showcase.js", "/appcast.xml", "/NotchMuse.md", "/announcements.json") or path.startswith(("/releases/", "/skills/") + TOOL_ASSET_PREFIXES):
-                self.send_header("Cache-Control", "no-cache, max-age=0, must-revalidate")
+            else:
+                lower_path = path.lower()
+                static_extensions = (
+                    ".css", ".js", ".png", ".webp", ".jpg",
+                    ".jpeg", ".svg", ".woff2", ".ico",
+                )
+                metadata_paths = {
+                    "/sitemap.xml", "/robots.txt", "/ads.txt",
+                    "/llms.txt", "/llms-full.txt", "/release.json",
+                    "/.well-known/agent-skills/index.json",
+                    "/appcast.xml", "/announcements.json",
+                }
+                has_version = bool(re.search(r"(?:^|&)v=[^&]+(?:&|$)", query))
+                if lower_path in metadata_paths or lower_path.endswith(".md"):
+                    self.send_header("Cache-Control", "no-cache, max-age=0, must-revalidate")
+                elif lower_path.endswith((".css", ".js")) and has_version:
+                    self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+                elif lower_path.endswith(static_extensions):
+                    self.send_header("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400")
+                elif path.endswith("/") or lower_path.endswith(".html"):
+                    self.send_header("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400")
+                elif path.startswith(("/releases/", "/skills/")):
+                    self.send_header("Cache-Control", "no-cache, max-age=0, must-revalidate")
             self.send_header("Content-Security-Policy", "script-src 'self' https://www.googletagmanager.com https://www.pvuv.ai https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://fundingchoicesmessages.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com")
         super().end_headers()
 

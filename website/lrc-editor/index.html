@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="/style.css?v=17">
   <link rel="stylesheet" href="/guides.css?v=6">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
-  <link rel="stylesheet" href="/tools/tools-common.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -118,9 +118,11 @@
   <header class="site-header wrap">
     <a class="brand" href="/lrc-tools/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
       <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
-      <a class="language-toggle" id="language-toggle" href="https://notchmuse.com/zh/lrc-editor/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/lrc-editor/" lang="zh-Hans">简体中文</a>
     </nav>
   </header>
 
@@ -137,8 +139,9 @@
         <section class="tool-panel" aria-labelledby="lrced-input-heading">
           <h2 id="lrced-input-heading">LRC input</h2>
           <div class="tool-dropzone" id="lrced-dropzone">
-            <label class="tool-field" for="lrced-file">Drop an LRC file here or choose a file</label>
-            <input type="file" id="lrced-file" accept=".lrc,.txt,text/plain">
+            <p>Drop an LRC file here or choose a file</p>
+            <label class="button button-small" for="lrced-file">Choose LRC file</label>
+            <input type="file" id="lrced-file" accept=".lrc,.txt,text/plain" hidden>
           </div>
           <div class="tool-actions">
             <button type="button" class="tool-chip" id="lrced-sample">Load sample</button>

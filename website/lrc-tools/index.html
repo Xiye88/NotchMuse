@@ -247,6 +247,16 @@
           </ul>
         </section>
 
+        <section id="lrc-to-txt" class="guide-section">
+          <h2>LRC to TXT — Strip Timestamps to Plain Text</h2>
+          <p>Need clean, readable lyrics without <code>[mm:ss.xx]</code> brackets or metadata tags? Switch to the <strong>SRT → LRC &amp; Plain Text</strong> tab above to convert any <code>.lrc</code> file to plain <code>.txt</code> locally in one click—ideal for language notes, printing, or lyric cards.</p>
+        </section>
+
+        <section id="lrc-offset-shifter" class="guide-section">
+          <h2>LRC Offset Shifter — Shift Synced Lyrics Timestamps</h2>
+          <p>When every lyric line appears consistently too early or too late, open the <strong>LRC Time Shifter</strong> tab above to shift the entire file forward or backward by milliseconds (ms) or seconds (s). Metadata tags are preserved and negative timestamps are automatically clamped to <code>[00:00.00]</code>. For single-line fixes, open <a href="/lrc-editor/">LRC Editor</a>.</p>
+        </section>
+
         <section id="faq" class="guide-section faq">
           <h2>Frequently asked questions</h2>
           <details><summary>Are my LRC or SRT files uploaded to a server?</summary><p>No. File reading, timestamp math, and file export all happen locally inside your browser using the Web FileReader and Blob APIs.</p></details>
@@ -275,6 +285,8 @@
         <p class="eyebrow">ON THIS PAGE</p>
         <a href="#tool-workspace">LRC Tools Workspace</a>
         <a href="#how-it-works">How it works</a>
+        <a href="#lrc-to-txt">LRC to TXT</a>
+        <a href="#lrc-offset-shifter">LRC Offset Shifter</a>
         <a href="#faq">FAQ</a>
       </aside>
     </div>

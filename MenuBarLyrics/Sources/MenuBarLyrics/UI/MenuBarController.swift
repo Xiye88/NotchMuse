@@ -654,13 +654,14 @@ final class MenuBarController: NSObject {
             stopProgressTimer()
             return
         }
-        if let moment = LyricClock.moment(at: position, in: currentLines) {
+        let frame = LyricClock.frame(at: position, in: TimedLyricDocument(lines: currentLines))
+        if let moment = frame.moment {
             displayTranslation = AppPreferences.bilingualLyricsEnabled ? moment.translation : nil
             setDisplay(moment.text, progress: moment.progress, identity: moment.identity, highlight: moment.highlight,
                        staticText: moment.timingFidelity == .lineStartOnly || moment.timingFidelity == .estimated)
             settingsWindowController?.updateLiveLyricLine(moment.text)
-            let activeIdx = currentLines.lastIndex { $0.time <= position } ?? -1
-            let lineProg = computeImmersiveLineProgress(position: position, activeIndex: activeIdx)
+            let activeIdx = frame.activeLineIndex ?? -1
+            let lineProg = moment.progress
             settingsWindowController?.updateImmersiveLyrics(
                 lines: currentLines,
                 activeIndex: activeIdx,
@@ -672,7 +673,8 @@ final class MenuBarController: NSObject {
                 position: currentPlaybackPosition(applyingLyricOffset: false) ?? 0,
                 duration: currentTrack?.duration ?? 0,
                 lyricsFeedback: latestLyricsFeedback,
-                trackIdentity: currentPlayerTrack?.observationIdentity
+                trackIdentity: currentPlayerTrack?.observationIdentity,
+                activeSource: currentPlayerTrack?.playerSource
             )
         } else {
             displayTranslation = nil
@@ -689,7 +691,8 @@ final class MenuBarController: NSObject {
                 position: currentPlaybackPosition(applyingLyricOffset: false) ?? 0,
                 duration: currentTrack?.duration ?? 0,
                 lyricsFeedback: latestLyricsFeedback,
-                trackIdentity: currentPlayerTrack?.observationIdentity
+                trackIdentity: currentPlayerTrack?.observationIdentity,
+                activeSource: currentPlayerTrack?.playerSource
             )
         }
         updateProgressTimer()
@@ -727,7 +730,7 @@ final class MenuBarController: NSObject {
             return
         }
         guard progressTimer == nil else { return }
-        progressTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 24.0, repeats: true) { [weak self] _ in
+        progressTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.updatePlayingDisplay()
             }

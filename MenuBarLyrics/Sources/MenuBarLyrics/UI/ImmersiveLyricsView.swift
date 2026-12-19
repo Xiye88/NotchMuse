@@ -738,6 +738,9 @@ final class SweepLyricLineView: NSView {
     var customNormalColor: NSColor? { didSet { needsDisplay = true } }
 
     private var tracking: NSTrackingArea?
+    private var measuredHeightCache: [String: CGFloat] = [:]
+    private var sweepLayoutKey: String?
+    private var sweepLineRects: [(rect: NSRect, width: CGFloat)] = []
     var isHovered = false {
         didSet {
             if isHovered != oldValue {
@@ -813,6 +816,8 @@ final class SweepLyricLineView: NSView {
     }
 
     private func measuredHeight(_ text: String, font: NSFont, width: CGFloat) -> CGFloat {
+        let key = "\(text)|\(font.fontName)|\(font.pointSize)|\(Int(width.rounded()))"
+        if let cached = measuredHeightCache[key] { return cached }
         let style = NSMutableParagraphStyle()
         style.alignment = .center
         style.lineBreakMode = .byWordWrapping
@@ -821,6 +826,7 @@ final class SweepLyricLineView: NSView {
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             attributes: [.font: font, .paragraphStyle: style]
         )
+        measuredHeightCache[key] = rect.height
         return rect.height
     }
 
@@ -872,6 +878,36 @@ final class SweepLyricLineView: NSView {
         }
     }
 
+    private func cachedSweepSlices(text: String, font: NSFont, style: NSParagraphStyle,
+                                   rect: NSRect, progress: CGFloat) -> [(lineRect: NSRect, clipWidth: CGFloat)] {
+        let key = "\(text)|\(font.fontName)|\(font.pointSize)|\(Int(rect.width.rounded()))"
+        if key != sweepLayoutKey {
+            let storage = NSTextStorage(string: text, attributes: [.font: font, .paragraphStyle: style])
+            let manager = NSLayoutManager()
+            let container = NSTextContainer(size: NSSize(width: max(20, rect.width), height: .greatestFiniteMagnitude))
+            container.lineFragmentPadding = 0
+            manager.addTextContainer(container)
+            storage.addLayoutManager(manager)
+            manager.ensureLayout(for: container)
+            let glyphRange = manager.glyphRange(for: container)
+            var rects: [(rect: NSRect, width: CGFloat)] = []
+            manager.enumerateLineFragments(forGlyphRange: glyphRange) { _, used, _, _, _ in
+                let lineRect = NSRect(x: rect.minX + used.minX, y: rect.minY + used.minY,
+                                      width: used.width, height: used.height)
+                if lineRect.width > 0 && lineRect.height > 0 { rects.append((lineRect, lineRect.width)) }
+            }
+            sweepLayoutKey = key
+            sweepLineRects = rects
+        }
+        let total = sweepLineRects.reduce(CGFloat(0)) { $0 + $1.width }
+        var remaining = total * min(1, max(0, progress))
+        return sweepLineRects.map { item in
+            let width = min(item.width, max(0, remaining))
+            remaining -= width
+            return (item.rect, width)
+        }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             // Soft hover / press rounded pill backdrop
@@ -910,13 +946,8 @@ final class SweepLyricLineView: NSView {
                 let glyphRange = layoutManager.glyphRange(for: container)
                 layoutManager.drawGlyphs(forGlyphRange: glyphRange, at: primaryRect.origin)
 
-                let slices = Self.sequentialSweepLineSlices(
-                    text: primaryText,
-                    font: font,
-                    paragraphStyle: style,
-                    in: primaryRect,
-                    progress: sweepProgress
-                )
+                let slices = cachedSweepSlices(text: primaryText, font: font, style: style,
+                                               rect: primaryRect, progress: sweepProgress)
                 let clipPath = CGMutablePath()
                 var hasClip = false
                 for slice in slices where slice.clipWidth > 0.25 {
@@ -1417,6 +1448,12 @@ final class ImmersiveLyricsView: NSView {
     var onRetryMatch: (() -> Void)?
 
     private let stageBackground = AppearanceSurfaceView()
+    private let studioPanel = AppearanceSurfaceView()
+    private let studioArtworkView = NSImageView()
+    private let studioTitleLabel = NSTextField(labelWithString: "")
+    private let studioArtistLabel = NSTextField(labelWithString: "")
+    private let studioSourceLabel = NSTextField(labelWithString: "")
+    private var stageLeadingConstraint: NSLayoutConstraint!
     private let scrollFadeContainer = FadedScrollContainerView()
     private let scrollView = ImmersiveLyricsScrollView()
     private let documentView = FlippedImmersiveDocumentView()
@@ -1437,6 +1474,9 @@ final class ImmersiveLyricsView: NSView {
     private let trackTitleLabel = NSTextField(labelWithString: "")
     private let trackArtistLabel = NSTextField(labelWithString: "")
     private let timeLabel = NSTextField(labelWithString: "00:00 / 00:00")
+    private let volumeSlider = NSSlider(value: 0.75, minValue: 0, maxValue: 1, target: nil, action: nil)
+    private let volumeLabel = NSTextField(labelWithString: "")
+    private var volumeSource: PlayerSource?
     private lazy var prevButton = TransportButton(symbol: "backward.fill", size: 13, isCapsulePrimary: false, target: self, action: #selector(prevClicked(_:)))
     private lazy var playPauseButton = TransportButton(symbol: "play.fill", size: 15, isCapsulePrimary: true, target: self, action: #selector(playPauseClicked(_:)))
     private lazy var nextButton = TransportButton(symbol: "forward.fill", size: 13, isCapsulePrimary: false, target: self, action: #selector(nextClicked(_:)))
@@ -1503,6 +1543,33 @@ final class ImmersiveLyricsView: NSView {
         stageBackground.wantsLayer = true
         stageBackground.layer?.cornerCurve = .continuous
         stageBackground.translatesAutoresizingMaskIntoConstraints = false
+        studioPanel.wantsLayer = true
+        studioPanel.layer?.cornerRadius = 12
+        studioPanel.layer?.cornerCurve = .continuous
+        studioPanel.translatesAutoresizingMaskIntoConstraints = false
+        studioArtworkView.imageScaling = .scaleProportionallyUpOrDown
+        studioArtworkView.imageAlignment = .alignCenter
+        studioArtworkView.wantsLayer = true
+        studioArtworkView.layer?.cornerRadius = 18
+        studioArtworkView.layer?.masksToBounds = true
+        studioArtworkView.translatesAutoresizingMaskIntoConstraints = false
+        studioTitleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
+        studioTitleLabel.alignment = .center
+        studioTitleLabel.lineBreakMode = .byTruncatingTail
+        studioTitleLabel.translatesAutoresizingMaskIntoConstraints = false
+        studioArtistLabel.font = .systemFont(ofSize: 13)
+        studioArtistLabel.textColor = .secondaryLabelColor
+        studioArtistLabel.alignment = .center
+        studioArtistLabel.lineBreakMode = .byTruncatingTail
+        studioArtistLabel.translatesAutoresizingMaskIntoConstraints = false
+        studioSourceLabel.font = .systemFont(ofSize: 11, weight: .medium)
+        studioSourceLabel.textColor = AppearanceSurfaceColors.accent
+        studioSourceLabel.alignment = .center
+        studioSourceLabel.translatesAutoresizingMaskIntoConstraints = false
+        studioPanel.addSubview(studioArtworkView)
+        studioPanel.addSubview(studioTitleLabel)
+        studioPanel.addSubview(studioArtistLabel)
+        studioPanel.addSubview(studioSourceLabel)
 
         scrollView.drawsBackground = false
         scrollView.hasVerticalScroller = true
@@ -1570,6 +1637,16 @@ final class ImmersiveLyricsView: NSView {
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         timeLabel.translatesAutoresizingMaskIntoConstraints = false
 
+        volumeSlider.isContinuous = true
+        volumeSlider.controlSize = .small
+        volumeSlider.translatesAutoresizingMaskIntoConstraints = false
+        volumeSlider.target = self
+        volumeSlider.action = #selector(volumeChanged(_:))
+        volumeLabel.font = .systemFont(ofSize: 10)
+        volumeLabel.textColor = .tertiaryLabelColor
+        volumeLabel.alignment = .right
+        volumeLabel.translatesAutoresizingMaskIntoConstraints = false
+
         let metaBottomRow = NSStackView(views: [trackArtistLabel, timeLabel])
         metaBottomRow.orientation = .horizontal
         metaBottomRow.alignment = .centerY
@@ -1597,14 +1674,35 @@ final class ImmersiveLyricsView: NSView {
         transportBar.addSubview(nextButton)
         transportBar.addSubview(swatchRow)
         transportBar.addSubview(shareButton)
+        transportBar.addSubview(volumeSlider)
+        transportBar.addSubview(volumeLabel)
 
+        stageLeadingConstraint = stageBackground.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4)
         addSubview(stageBackground)
+        addSubview(studioPanel)
         addSubview(scrollFadeContainer)
         addSubview(missingView)
         addSubview(transportBar)
 
         NSLayoutConstraint.activate([
-            stageBackground.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            studioPanel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            studioPanel.widthAnchor.constraint(equalToConstant: 264),
+            studioPanel.topAnchor.constraint(equalTo: topAnchor),
+            studioPanel.bottomAnchor.constraint(equalTo: transportBar.topAnchor, constant: -10),
+            studioArtworkView.topAnchor.constraint(equalTo: studioPanel.topAnchor, constant: 24),
+            studioArtworkView.centerXAnchor.constraint(equalTo: studioPanel.centerXAnchor),
+            studioArtworkView.widthAnchor.constraint(equalToConstant: 210),
+            studioArtworkView.heightAnchor.constraint(equalToConstant: 210),
+            studioTitleLabel.topAnchor.constraint(equalTo: studioArtworkView.bottomAnchor, constant: 18),
+            studioTitleLabel.leadingAnchor.constraint(equalTo: studioPanel.leadingAnchor, constant: 18),
+            studioTitleLabel.trailingAnchor.constraint(equalTo: studioPanel.trailingAnchor, constant: -18),
+            studioArtistLabel.topAnchor.constraint(equalTo: studioTitleLabel.bottomAnchor, constant: 6),
+            studioArtistLabel.leadingAnchor.constraint(equalTo: studioTitleLabel.leadingAnchor),
+            studioArtistLabel.trailingAnchor.constraint(equalTo: studioTitleLabel.trailingAnchor),
+            studioSourceLabel.topAnchor.constraint(equalTo: studioArtistLabel.bottomAnchor, constant: 12),
+            studioSourceLabel.leadingAnchor.constraint(equalTo: studioTitleLabel.leadingAnchor),
+            studioSourceLabel.trailingAnchor.constraint(equalTo: studioTitleLabel.trailingAnchor),
+            stageLeadingConstraint,
             stageBackground.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
             stageBackground.topAnchor.constraint(equalTo: topAnchor),
             stageBackground.bottomAnchor.constraint(equalTo: transportBar.topAnchor, constant: -10),
@@ -1669,7 +1767,14 @@ final class ImmersiveLyricsView: NSView {
             shareButton.widthAnchor.constraint(equalToConstant: 26),
             shareButton.heightAnchor.constraint(equalToConstant: 26),
 
-            swatchRow.trailingAnchor.constraint(equalTo: shareButton.leadingAnchor, constant: -8),
+            volumeSlider.trailingAnchor.constraint(equalTo: shareButton.leadingAnchor, constant: -12),
+            volumeSlider.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor),
+            volumeSlider.widthAnchor.constraint(equalToConstant: 112),
+            volumeLabel.trailingAnchor.constraint(equalTo: volumeSlider.leadingAnchor, constant: -5),
+            volumeLabel.centerYAnchor.constraint(equalTo: volumeSlider.centerYAnchor),
+            volumeLabel.widthAnchor.constraint(equalToConstant: 62),
+
+            swatchRow.trailingAnchor.constraint(equalTo: volumeLabel.leadingAnchor, constant: -8),
             swatchRow.centerYAnchor.constraint(equalTo: playPauseButton.centerYAnchor),
             swatchRow.leadingAnchor.constraint(greaterThanOrEqualTo: nextButton.trailingAnchor, constant: 10)
         ])
@@ -1684,6 +1789,9 @@ final class ImmersiveLyricsView: NSView {
 
     override func layout() {
         super.layout()
+        let wide = bounds.width >= 620
+        studioPanel.isHidden = !wide
+        stageLeadingConstraint?.constant = wide ? 286 : 4
         layoutDocumentWidth()
     }
 
@@ -1724,12 +1832,19 @@ final class ImmersiveLyricsView: NSView {
         position: TimeInterval,
         duration: TimeInterval,
         lyricsMissing: Bool,
-        trackIdentity: String?
+        trackIdentity: String?,
+        activeSource: PlayerSource? = nil
     ) {
         isPlayingState = isPlaying
         currentDuration = duration.isFinite ? max(0, duration) : 0
         currentAlbumName = albumName ?? ""
         currentArtworkImage = artworkImage
+        studioArtworkView.image = artworkImage
+        studioTitleLabel.stringValue = trackTitle?.isEmpty == false ? trackTitle! : (AppPreferences.language == .simplifiedChinese ? "未在播放" : "Not Playing")
+        studioArtistLabel.stringValue = artistName?.isEmpty == false ? artistName! : "NotchMuse"
+        let fidelity = lines.first.map { $0.timingFidelity == .word ? (AppPreferences.language == .simplifiedChinese ? "逐字" : "Word timed") : (AppPreferences.language == .simplifiedChinese ? "逐行" : "Line timed") } ?? ""
+        studioSourceLabel.stringValue = [activeSource?.displayName() ?? "", fidelity].filter { !$0.isEmpty }.joined(separator: " · ")
+        updateVolumeControl(for: activeSource)
         playPauseButton.image = NSImage(systemSymbolName: isPlaying ? "pause.fill" : "play.fill", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 15, weight: .semibold))
 
@@ -1785,6 +1900,33 @@ final class ImmersiveLyricsView: NSView {
         } else if lineViews.indices.contains(activeIndex) {
             lineViews[activeIndex].sweepProgress = lineProgress
         }
+    }
+
+    private func updateVolumeControl(for source: PlayerSource?) {
+        guard source != volumeSource else { return }
+        volumeSource = source
+        guard let source else {
+            volumeSlider.isEnabled = false
+            volumeLabel.stringValue = ""
+            volumeSlider.toolTip = nil
+            return
+        }
+        let supported = source == .spotify || source == .appleMusic
+        volumeSlider.isEnabled = supported
+        volumeLabel.stringValue = supported ? "Volume" : "Unavailable"
+        volumeSlider.toolTip = supported ? "\(source.displayName()) volume" : "Current player does not support independent volume control"
+        guard supported else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let state = await MusicPlayerVolume.read(for: source)
+            guard state.isSupported, let value = state.value else { return }
+            self.volumeSlider.doubleValue = value
+        }
+    }
+
+    @objc private func volumeChanged(_ sender: NSSlider) {
+        guard let source = volumeSource, source == .spotify || source == .appleMusic else { return }
+        Task { _ = await MusicPlayerVolume.set(sender.doubleValue, for: source) }
     }
 
     private func setHoveredLine(_ index: Int?) {

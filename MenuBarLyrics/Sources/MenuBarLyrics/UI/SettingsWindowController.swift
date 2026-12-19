@@ -460,7 +460,7 @@ final class SettingsWindowController: NSWindowController {
         self.onSettingsChange = onSettingsChange
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 780, height: 600),
+            contentRect: NSRect(x: 0, y: 0, width: 940, height: 620),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -2339,7 +2339,8 @@ final class SettingsWindowController: NSWindowController {
         position: TimeInterval,
         duration: TimeInterval,
         lyricsFeedback: LyricsFeedback,
-        trackIdentity: String? = nil
+        trackIdentity: String? = nil,
+        activeSource: PlayerSource? = nil
     ) {
         let synced = !lines.isEmpty && lyricsFeedback == .available
         let missing = lyricsFeedback == .notFound || lyricsFeedback == .timeout || lyricsFeedback == .networkFailure
@@ -2357,7 +2358,8 @@ final class SettingsWindowController: NSWindowController {
             position: position,
             duration: duration,
             lyricsMissing: missing,
-            trackIdentity: trackIdentity
+            trackIdentity: trackIdentity,
+            activeSource: activeSource
         )
     }
 

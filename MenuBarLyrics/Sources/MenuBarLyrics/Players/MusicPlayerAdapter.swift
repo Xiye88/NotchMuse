@@ -157,6 +157,55 @@ enum PlayerSource: String, CaseIterable, Equatable, Sendable {
     }
 }
 
+struct PlayerVolumeState: Equatable, Sendable {
+    let value: Double?
+    let isSupported: Bool
+    let label: String
+
+    static func unsupported(for source: PlayerSource) -> PlayerVolumeState {
+        PlayerVolumeState(value: nil, isSupported: false,
+                          label: "\(source.displayName()) does not support independent volume control")
+    }
+}
+
+enum MusicPlayerVolume {
+    static func read(for source: PlayerSource) async -> PlayerVolumeState {
+        guard source == .spotify || source == .appleMusic else { return .unsupported(for: source) }
+        let application = source == .spotify ? "Spotify" : "Music"
+        let output = runAppleScript("tell application \"\(application)\" to get sound volume")
+        guard let raw = Double(output.trimmingCharacters(in: .whitespacesAndNewlines)), raw.isFinite else {
+            return .unsupported(for: source)
+        }
+        return PlayerVolumeState(value: min(1, max(0, raw / 100)), isSupported: true,
+                                 label: "\(source.displayName()) volume")
+    }
+
+    static func set(_ value: Double, for source: PlayerSource) async -> Bool {
+        guard source == .spotify || source == .appleMusic, value.isFinite else { return false }
+        let application = source == .spotify ? "Spotify" : "Music"
+        let volume = Int((min(1, max(0, value)) * 100).rounded())
+        return runAppleScript("tell application \"\(application)\" to set sound volume to \(volume)\nreturn \"ok\"")
+            .trimmingCharacters(in: .whitespacesAndNewlines) == "ok"
+    }
+
+    private static func runAppleScript(_ source: String) -> String {
+        let process = Process()
+        let input = Pipe(), output = Pipe()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.standardInput = input
+        process.standardOutput = output
+        process.standardError = Pipe()
+        do {
+            try process.run()
+            input.fileHandleForWriting.write(Data(source.utf8))
+            try input.fileHandleForWriting.close()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else { return "" }
+            return String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        } catch { return "" }
+    }
+}
+
 final class AutoDetectAdapter: @unchecked Sendable, MusicPlayerAdapter {
     let source = PlayerSource.auto
 
@@ -377,6 +426,8 @@ protocol MusicPlayerAdapter: Sendable {
     func snapshot() async -> MusicPlayerSnapshot
     func observeTrackChanges() -> AsyncStream<NowPlayingTrack?>
     func shutdown()
+    func readVolume() async -> PlayerVolumeState
+    func setVolume(_ value: Double) async -> Bool
 }
 
 extension MusicPlayerAdapter {
@@ -385,6 +436,8 @@ extension MusicPlayerAdapter {
     func playbackState() async -> PlayerPlaybackState? { await snapshot().playbackState }
     func playbackPosition() async -> TimeInterval? { await snapshot().playbackPosition }
     func shutdown() {}
+    func readVolume() async -> PlayerVolumeState { .unsupported(for: source) }
+    func setVolume(_ value: Double) async -> Bool { false }
 
     func observeTrackChanges() -> AsyncStream<NowPlayingTrack?> {
         AsyncStream { continuation in
@@ -411,6 +464,9 @@ struct SpotifyAdapter: MusicPlayerAdapter {
     func snapshot() async -> MusicPlayerSnapshot {
         Self.snapshot(from: await SpotifyReader.read())
     }
+
+    func readVolume() async -> PlayerVolumeState { await MusicPlayerVolume.read(for: .spotify) }
+    func setVolume(_ value: Double) async -> Bool { await MusicPlayerVolume.set(value, for: .spotify) }
 
     static func snapshot(from state: SpotifyState) -> MusicPlayerSnapshot {
         switch state {

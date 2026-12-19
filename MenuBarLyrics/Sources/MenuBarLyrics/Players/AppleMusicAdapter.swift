@@ -34,6 +34,9 @@ struct AppleMusicAdapter: MusicPlayerAdapter {
         }
     }
 
+    func readVolume() async -> PlayerVolumeState { await MusicPlayerVolume.read(for: .appleMusic) }
+    func setVolume(_ value: Double) async -> Bool { await MusicPlayerVolume.set(value, for: .appleMusic) }
+
     static func parse(_ output: String) -> MusicPlayerSnapshot {
         let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed != "closed" else { return .closed }

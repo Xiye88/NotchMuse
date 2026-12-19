@@ -154,6 +154,7 @@ swift build --disable-sandbox --package-path "$ROOT/MenuBarLyrics" >/dev/null
 swiftc -parse-as-library -O -swift-version 5 \
   -I "$ROOT/MenuBarLyrics/.build/debug/Modules" \
   "$ROOT/MenuBarLyrics/.build/debug/LyricsCore.build/LyricClock.swift.o" \
+  "$ROOT/MenuBarLyrics/.build/debug/LyricsCore.build/LyricFrame.swift.o" \
   "$ROOT/MenuBarLyrics/.build/debug/LyricsCore.build/LyricParser.swift.o" \
   "$ROOT/scripts/benchmark_7platforms.swift" \
   "$ROOT/MenuBarLyrics/Tests/LyricsPrecisionTests.swift" \

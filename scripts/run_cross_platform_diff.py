@@ -46,6 +46,7 @@ def run_swift(work_dir):
             "-I",
             str(build / "Modules"),
             str(build / "LyricsCore.build/LyricClock.swift.o"),
+            str(build / "LyricsCore.build/LyricFrame.swift.o"),
             str(build / "LyricsCore.build/LyricParser.swift.o"),
             str(sources / "Players/SpotifyReader.swift"),
             str(sources / "Lyrics/LyricsCandidate.swift"),

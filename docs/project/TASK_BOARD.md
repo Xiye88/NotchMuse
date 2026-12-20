@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Windows Soda and lyrics corrections — 2026-12-20
+
+In progress on `feat/batch1-foundation`. Port the Soda cache and WP1–WP4, add offline xUnit regressions and validate through native Windows CI and the owner’s playback test.
+
 ## AMLL word-timed lyrics — 2026-12-20
 
 - In progress on macOS and Windows. [Handoff](PROJECT_HANDOFF.md#amll-word-timed-lyrics--2026-12-20)

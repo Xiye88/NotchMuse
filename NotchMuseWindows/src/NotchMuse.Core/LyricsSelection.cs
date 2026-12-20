@@ -785,6 +785,8 @@ public static class LyricsSelection
         var confidencePool = eligible.Select(x => x.Candidate).ToArray();
         var ranked = eligible
             .OrderBy(x => x.EffectiveTier)
+            .ThenByDescending(x => track.Platform == "soda" && x.Candidate is { Provider: "Soda", Platform: "soda", MatcherScore: >= 82 }
+                && !x.Candidate.Document.HasTimingAnomaly && x.Candidate.Document.Lines.Any(line => line.Words is { Count: > 0 }))
             .ThenByDescending(x => x.Candidate.Platform == track.Platform)
             .ThenByDescending(x => track.Platform == "spotify" ? Confidence(x.Candidate, confidencePool, track) : 0)
             .ThenByDescending(x => track.IsMusicVideo && track.Platform == "youtube" && x.EffectiveTier >= 3 &&

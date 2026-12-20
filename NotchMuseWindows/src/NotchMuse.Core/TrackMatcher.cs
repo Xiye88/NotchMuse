@@ -22,6 +22,10 @@ public static partial class TrackMatcher
         return result > 0 ? output.ToString() : text;
     }
 
+    public static string NormalizedTitleFormatting(string title) =>
+        string.Concat(Simplified(title).Replace('（', '(').Replace('）', ')')
+            .ToLowerInvariant().Where(c => !char.IsWhiteSpace(c)));
+
     public static string Normalize(string text)
     {
         // Contextual 乾淨/乾净 -> 干净 while preserving standalone 乾/幹 (e.g. 乾隆) and 髮/發.

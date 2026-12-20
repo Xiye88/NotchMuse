@@ -16,6 +16,7 @@ public sealed class AmllLyricsSource(HttpClient client, string? cachePath = null
     private readonly object indexLock = new();
     private IndexRow[] index = [];
     private DateTimeOffset freshUntil, nextAttempt;
+    private Task? indexLoad;
 
     public string Name => "AMLL";
 
@@ -69,6 +70,42 @@ public sealed class AmllLyricsSource(HttpClient client, string? cachePath = null
             return candidate;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return null; }
+    }
+
+    internal async Task<IReadOnlyList<LyricsCandidate>> SearchManualAsync(Track track, CancellationToken ct)
+    {
+        Snapshot();
+        Task? loading;
+        lock (indexLock) loading = indexLoad;
+        if (loading is not null) await loading.WaitAsync(ct).ConfigureAwait(false);
+
+        var key = TrackMatcher.ParseTitle(track.Title).Name;
+        var rows = Snapshot().Where(row => row.Titles.Contains(key))
+            .Select(row =>
+            {
+                var title = Values(row.Fields, "musicName").FirstOrDefault(name => TrackMatcher.ParseTitle(name).Name == key) ?? track.Title;
+                var artist = string.Join(", ", Values(row.Fields, "artists"));
+                var duration = Duration(row.Fields) ?? 0;
+                return new LyricsCandidate(Name, "amll", row.Filename, title, artist, Values(row.Fields, "album").FirstOrDefault(),
+                    duration, new([]), TrackMatcher.Score(track, title, artist, duration));
+            })
+            .OrderByDescending(row => row.MatcherScore).Take(6).ToList();
+
+        if (Native(track) is { } native && await DownloadAsync(native.Path, ct).ConfigureAwait(false) is { } direct &&
+            Candidate(direct, track, native, direct: true) is { } exact)
+            rows.Insert(0, exact);
+        return rows;
+    }
+
+    internal async Task<LyricsCandidate?> LoadManualAsync(LyricsCandidate candidate, CancellationToken ct)
+    {
+        if (candidate.Document.Lines.Count > 0) return candidate;
+        if (candidate.Id is not { } filename || !Regex.IsMatch(filename, @"\A[A-Za-z0-9_-]+\.ttml\z"))
+            return null;
+        var raw = await DownloadAsync("raw-lyrics/" + filename, ct).ConfigureAwait(false);
+        if (raw is null) return null;
+        var document = LyricParser.ParseTtml(raw);
+        return document.Lines.Count > 0 ? candidate with { Document = document } : null;
     }
 
     private (IndexRow Row, int Rank)[] Matches(Track track, NativeId? native)
@@ -179,7 +216,7 @@ public sealed class AmllLyricsSource(HttpClient client, string? cachePath = null
             if (nextAttempt <= now)
             {
                 nextAttempt = DateTimeOffset.MaxValue;
-                _ = Task.Run(LoadIndexAsync);
+                indexLoad = Task.Run(LoadIndexAsync);
             }
             return [];
         }

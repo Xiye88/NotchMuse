@@ -26,7 +26,7 @@ public sealed class SweepLyricLineControl : Border
     private readonly TranslateTransform glideTransform = new();
 
     private LyricHighlight? currentHighlight;
-    private double sweepProgress;
+    private readonly SweepRedrawState sweep = new();
     private int distanceFromActive = 99;
     private double baseFontSize = 22;
     private bool wasActive;
@@ -136,8 +136,9 @@ public sealed class SweepLyricLineControl : Border
         bool animate = true, LyricHighlight? highlight = null)
     {
         distanceFromActive = distance;
-        sweepProgress = Math.Clamp(progress, 0, 1);
-        currentHighlight = highlight;
+        sweep.Update(distance == 0 ? progress : 0, reset: true);
+        currentHighlight = distance == 0 ? highlight : null;
+        if (distance != 0) sweepClip.Children.Clear();
         baseFontSize = Math.Clamp(activeFontSize, 14, 34);
 
         var isActive = distance == 0;
@@ -230,9 +231,12 @@ public sealed class SweepLyricLineControl : Border
     public void UpdateSweepProgress(double progress, LyricHighlight? highlight = null)
     {
         if (distanceFromActive != 0) return;
-        sweepProgress = Math.Clamp(progress, 0, 1);
-        currentHighlight = highlight;
-        UpdateClipGeometry();
+        var redraw = sweep.Update(progress, reduceMotion: !SystemParameters.ClientAreaAnimation);
+        var renderedHighlight = sweep.Interpolate(highlight, PrimaryText);
+        var wordChanged = renderedHighlight?.PrefixBefore != currentHighlight?.PrefixBefore ||
+            renderedHighlight?.PrefixThrough != currentHighlight?.PrefixThrough;
+        currentHighlight = renderedHighlight;
+        if (redraw || wordChanged) UpdateClipGeometry();
     }
 
     private void UpdateClipGeometry()
@@ -252,7 +256,7 @@ public sealed class SweepLyricLineControl : Border
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
             rects = width <= 0
-                ? [new SweepClipRect(0, 0, desiredWidth * sweepProgress, sweepHost.DesiredSize.Height)]
+                ? [new SweepClipRect(0, 0, desiredWidth * sweep.DisplayedProgress, sweepHost.DesiredSize.Height)]
                 : [];
         }
 
@@ -271,6 +275,7 @@ public sealed class SweepLyricLineControl : Border
 
         if (sweepClip.Children.Count == 0)
             sweepClip.Children.Add(new RectangleGeometry(new Rect(0, 0, 0, 0)));
+        sweep.MarkDrawn();
     }
 
     private IReadOnlyList<SweepClipRect> FormatClipRects(double paragraphWidth)
@@ -316,7 +321,7 @@ public sealed class SweepLyricLineControl : Border
             }
 
             return LyricSweepGeometryMath.ComputeLineClipRects(
-                spans, currentHighlight, sweepProgress, MeasurePrefixWidth);
+                spans, currentHighlight, sweep.DisplayedProgress, MeasurePrefixWidth);
         }
         finally
         {

@@ -17,6 +17,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace NotchMuse.App;
@@ -44,6 +45,18 @@ public partial class MainWindow : Window
     private readonly SmtcService media = new();
     private readonly HttpClient client = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(12) };
     private readonly LyricsEngine engine;
+    private static readonly HttpClient CorrectionClient = LyricsCorrectionSync.CreateClient();
+    private readonly LyricsCorrectionSync corrections = new(CorrectionClient, UpdateService.CurrentVersion);
+    private readonly ManualLyricsStore manualLyrics = new(isTestBuild: AppSettings.IsTestBuild);
+    private readonly SodaLocalQueueIndex sodaQueue = new();
+    private (DateTime? Queue, DateTime? Entries) sodaLookupStamp;
+    private DateTimeOffset nextSodaCacheCheck;
+    private bool sodaCacheRetried;
+    private LyricRematchWindow? rematchWindow;
+    private string? rematchRecordingKey;
+    private double trackOffsetSeconds;
+    private double? rematchPreviewOffset;
+    private byte[]? stageArtworkBytes;
     private readonly UpdateService updateService;
     private readonly AppAnalytics analytics;
     private readonly bool analyticsTestMode;
@@ -178,8 +191,9 @@ public partial class MainWindow : Window
     public MainWindow(bool isAuditMode = false)
     {
         auditMode = isAuditMode;
-        engine = LyricsEngine.Create(client,
-            preview: UpdateService.CurrentVersion.Contains("-preview", StringComparison.OrdinalIgnoreCase));
+        engine = LyricsEngine.Create(client, preview: AppSettings.IsTestBuild, sodaQueue: sodaQueue,
+            manualStore: manualLyrics, publicMappings: isAuditMode ? null :
+                new PublicLyricsMappingStore(CorrectionClient, isTestBuild: AppSettings.IsTestBuild));
         analyticsTestMode = Environment.GetCommandLineArgs().Skip(1)
             .Any(arg => arg.StartsWith("--", StringComparison.Ordinal))
             || AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "testhost")
@@ -211,7 +225,7 @@ public partial class MainWindow : Window
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         Closing += OnWindowClosing;
-        MissingLyricsArt.RetryClicked += () => { if (snapshot is not null) UpdateTrack(snapshot); };
+        MissingLyricsArt.ManualMatchClicked += OpenLyricRematch;
 
         initializing = false;
     }
@@ -1238,11 +1252,18 @@ public partial class MainWindow : Window
             ApplyNetEaseSmtcGuideState(false);
         }
         var nextKey = TrackKey(value);
-        var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(nextKey, value?.Track);
+        var lookupKey = value?.Track.NativeId is { Length: > 0 } id && nextKey is { } identity
+            ? identity with { AppId = identity.AppId + "\u001F" + id } : nextKey;
+        var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(lookupKey, value?.Track);
+        var recordingKey = value is null ? null : ManualLyricsStore.RecordingKey(value.Track);
+        trackOffsetSeconds = recordingKey is null ? 0 : manualLyrics.Get(recordingKey)?.OffsetSeconds ?? 0;
+        if (rematchWindow is { } rematch && (trackChanged || rematchRecordingKey != recordingKey)) rematch.Close();
         if (trackChanged || value is null || value.RawPlaybackStatus == "Stopped")
             ResetNetEaseTimeline();
         if (trackChanged)
         {
+            sodaCacheRetried = false;
+            nextSodaCacheCheck = DateTimeOffset.MinValue;
             CancelPendingLookup();
             liveFallbackLine = null;
             liveLyricTrackGeneration++;
@@ -1338,13 +1359,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        var lookupGeneration = trackLookupGate.Start(value.Track);
         if (!trackChanged)
         {
             diagnosticsRecorder.RecordEvent("metadata_completed",
-                $"dur={value.Track.Duration:0.###}s album={value.Track.Album}",
-                now);
+                $"dur={value.Track.Duration:0.###}s album={value.Track.Album}", now);
         }
+        await ResolveLyricsAsync(value);
+    }
+
+    private async Task ResolveLyricsAsync(PlaybackSnapshot value, bool force = false)
+    {
+        if (value.Track.Platform == "soda") sodaLookupStamp = sodaQueue.ModificationTimes;
+        var lookupGeneration = trackLookupGate.Start(value.Track);
         CancelPendingLookup();
         var lookup = new CancellationTokenSource();
         lookupCts = lookup;
@@ -1355,7 +1381,7 @@ public partial class MainWindow : Window
         EngineResult result;
         try
         {
-            result = await engine.FindAsync(value.Track, ct);
+            result = await engine.FindAsync(value.Track, ct, force);
             ct.ThrowIfCancellationRequested();
         }
         catch (OperationCanceledException)
@@ -1476,6 +1502,80 @@ public partial class MainWindow : Window
         DisplayStatusLine.Text = $"{ResolvePlayerLabel(value)} · {value.Track.Title} — {value.Track.Artist} · {status}";
     }
 
+    private void OnLyricsStageSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        var wide = e.NewSize.Width >= 620;
+        StageTrackInfo.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
+        DockTrackTitle.Visibility = wide ? Visibility.Collapsed : Visibility.Visible;
+        DockSourceTag.Visibility = wide ? Visibility.Collapsed : Visibility.Visible;
+        QuickDotsHost.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateStageArtwork(byte[]? artwork)
+    {
+        if (ReferenceEquals(artwork, stageArtworkBytes)) return;
+        stageArtworkBytes = artwork;
+        StageArtwork.Background = null;
+        if (artwork is not { Length: > 0 }) return;
+        try
+        {
+            using var stream = new MemoryStream(artwork, writable: false);
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 392;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            StageArtwork.Background = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
+        }
+        catch (Exception error) when (error is IOException or NotSupportedException or ArgumentException) { }
+    }
+
+    private void OnManualMatchClick(object sender, RoutedEventArgs e) => OpenLyricRematch();
+
+    private void OpenLyricRematch()
+    {
+        if (snapshot is not { } playback) return;
+        if (rematchWindow is { } existing)
+        {
+            existing.Activate();
+            return;
+        }
+
+        var target = ManualLyricsStore.RecordingKey(playback.Track);
+        rematchRecordingKey = target;
+        var dialog = new LyricRematchWindow(playback.Track, engine, activeCandidate, manualLyrics.Get(target),
+            settings.EnglishLanguage, offset =>
+            {
+                rematchPreviewOffset = offset;
+                ApplyLyricsAtPosition(ComputeCurrentPositionSeconds(EffectiveDurationSeconds()));
+            }, value =>
+            {
+                if (closed || snapshot is not { } current || current.AppId != playback.AppId ||
+                    !manualLyrics.TrySave(target, ManualLyricsStore.RecordingKey(current.Track), value))
+                    return false;
+
+                trackOffsetSeconds = value?.OffsetSeconds ?? 0;
+                rematchPreviewOffset = null;
+                if (value is null || value.Candidate is not null) _ = ResolveLyricsAsync(current, force: true);
+                else ApplyLyricsAtPosition(ComputeCurrentPositionSeconds(EffectiveDurationSeconds()));
+                return true;
+            }, corrections, lastEngineResult?.Sources ?? []) { Owner = this };
+        rematchWindow = dialog;
+        dialog.Closed += (_, _) =>
+        {
+            rematchWindow = null;
+            rematchRecordingKey = null;
+            rematchPreviewOffset = null;
+            if (!closed && TrackKey(snapshot) == TrackKey(playback) &&
+                snapshot is { } current && ManualLyricsStore.RecordingKey(current.Track) == target)
+                ApplyLyricsAtPosition(ComputeCurrentPositionSeconds(EffectiveDurationSeconds()));
+        };
+        InteractionSoundEngine.Play(InteractionSoundCue.Latch);
+        dialog.Show();
+    }
+
     private void UpdateTrackChrome(PlaybackSnapshot? value)
     {
         var en = settings.EnglishLanguage;
@@ -1491,6 +1591,12 @@ public partial class MainWindow : Window
         DockTrackTitle.Text = hasTrack
             ? (string.IsNullOrWhiteSpace(value!.Track.Artist) ? value.Track.Title : $"{value.Track.Title} — {value.Track.Artist}")
             : (en ? "Waiting for music…" : "等待播放音乐…");
+
+        StageTrackTitle.Text = value?.Track.Title ?? (en ? "Waiting for music…" : "等待播放音乐…");
+        StageTrackArtist.Text = value?.Track.Artist ?? "";
+        UpdateStageArtwork(value?.ArtworkBytes);
+        RematchButton.IsEnabled = hasTrack;
+        RematchButton.ToolTip = en ? "Change lyrics or adjust timing" : "更换歌词或调整时间偏移";
 
         // Update Play/Pause crisp vector glyph
         PlayPauseGlyph.Data = Geometry.Parse(isPlaying
@@ -1633,7 +1739,7 @@ public partial class MainWindow : Window
                     if (target < 0 || IsPlainLyricsMode || !CanControlPlayerPosition) return;
 
                     InteractionMotion.Rebound(row, 0.94);
-                    await CommitProgressSeekAsync(target - settings.TimeOffsetSeconds);
+                    await CommitProgressSeekAsync(target - EffectiveLyricsOffset);
                 };
             }
 
@@ -1707,6 +1813,18 @@ public partial class MainWindow : Window
             _ = PollLiveLyricFallbackSafeAsync(targetSnap);
         }
 
+        if (!auditMode && !sodaCacheRetried && lookupCts is null && activeCandidate is null &&
+            activeDecision is { Reason: not "instrumental_recording" } && snapshot is { Playing: true, Track.Platform: "soda" } soda &&
+            now >= nextSodaCacheCheck)
+        {
+            nextSodaCacheCheck = now.AddSeconds(1);
+            if (sodaQueue.ModificationTimes != sodaLookupStamp)
+            {
+                sodaCacheRetried = true;
+                _ = ResolveLyricsAsync(soda, force: true);
+            }
+        }
+
         var duration = EffectiveDurationSeconds();
         var timeoutResult = seekVerification.CheckTimeout(now, clockTracker.CurrentPosition(now, duration));
         if (timeoutResult is { Outcome: SeekOutcome.PlayerIgnored })
@@ -1723,6 +1841,7 @@ public partial class MainWindow : Window
         }
 
         ApplyLyricsAtPosition(nowPos);
+        rematchWindow?.UpdatePlayback(nowPos + settings.TimeOffsetSeconds);
     }
 
     private async Task CheckNetEaseProcessAsync()
@@ -1882,12 +2001,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private double EffectiveLyricsOffset => ManualLyricsStore.PlaybackPosition(0, settings.TimeOffsetSeconds,
+        rematchPreviewOffset ?? trackOffsetSeconds);
+
     private void ApplyLyricsAtPosition(double positionSeconds)
     {
         if (IsPlainLyricsMode || normalizedLines.Count == 0) return;
 
         var moment = LyricTimelineEvaluator.Evaluate(
-            normalizedLines, positionSeconds + settings.TimeOffsetSeconds);
+            normalizedLines, positionSeconds + EffectiveLyricsOffset);
         ApplyLyricMoment(moment);
     }
 

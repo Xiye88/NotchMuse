@@ -6,7 +6,8 @@ namespace NotchMuse.Sources;
 
 public sealed record EngineResult(SelectionDecision Decision, IReadOnlyList<SourceResult> Sources, bool Cached = false);
 
-public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
+public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources, ManualLyricsStore? manualStore = null,
+    PublicLyricsMappingStore? publicMappings = null)
 {
     private static readonly TimeSpan SourceTimeout = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan RetryTimeout = TimeSpan.FromSeconds(3.5);
@@ -14,21 +15,105 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
     private readonly Dictionary<Track, (DateTimeOffset Expires, EngineResult Result)> cache = new();
     private readonly object cacheLock = new();
 
-    public static LyricsEngine Create(HttpClient client, bool preview = false) =>
+    public static LyricsEngine Create(HttpClient client, bool preview = false, SodaLocalQueueIndex? sodaQueue = null,
+        ManualLyricsStore? manualStore = null, PublicLyricsMappingStore? publicMappings = null) =>
         new([new LrclibSource(client), new NetEaseSource(client), new QqSource(client),
-            new KugouSource(client), new LrcMuxSource(client), new SodaSource(client),
-            new AmllLyricsSource(client, AmllLyricsSource.GetCachePath(preview))]);
+            new KugouSource(client), new LrcMuxSource(client), new SodaSource(client, sodaQueue),
+            new AmllLyricsSource(client, AmllLyricsSource.GetCachePath(preview))], manualStore, publicMappings);
+
+    internal static bool IsProviderFailure(Exception error, CancellationToken ct) =>
+        !ct.IsCancellationRequested && error is HttpRequestException or OperationCanceledException or IOException or
+            System.Text.Json.JsonException or InvalidDataException or FormatException or InvalidOperationException;
+
+    public async Task<IReadOnlyList<LyricsCandidate>> SearchManualCandidatesAsync(string title, string artist,
+        Track track, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return [];
+        var unchanged = title.Trim() == track.Title.Trim() && artist.Trim() == track.Artist.Trim();
+        var query = track with { Title = title.Trim(), Artist = artist.Trim(), LyricsLookup = null,
+            NativeId = unchanged ? track.NativeId : null, Isrc = unchanged ? track.Isrc : null };
+        var results = await Task.WhenAll(sources.Select(async source =>
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(TimeSpan.FromSeconds(10));
+            try
+            {
+                return source switch
+                {
+                    HttpLyricsSource http => await http.SearchManualAsync(query, deadline.Token).ConfigureAwait(false),
+                    AmllLyricsSource amll => await amll.SearchManualAsync(query, deadline.Token).ConfigureAwait(false),
+                    _ => Array.Empty<LyricsCandidate>()
+                };
+            }
+            catch (Exception e) when (IsProviderFailure(e, ct)) { return Array.Empty<LyricsCandidate>(); }
+        })).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        return results.SelectMany(rows => rows).OrderByDescending(candidate => candidate.MatcherScore)
+            .ThenBy(candidate => candidate.Provider, StringComparer.Ordinal).ToArray();
+    }
+
+    public async Task<LyricsCandidate?> LoadManualCandidateAsync(LyricsCandidate candidate, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (candidate.Document.Lines.Count > 0) return candidate;
+        if (string.IsNullOrWhiteSpace(candidate.Id)) return null;
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(SourceTimeout);
+        try
+        {
+            var source = sources.FirstOrDefault(source => source.Name == candidate.Provider);
+            var loaded = source switch
+            {
+                HttpLyricsSource http => await http.LoadManualAsync(candidate, deadline.Token).ConfigureAwait(false),
+                AmllLyricsSource amll => await amll.LoadManualAsync(candidate, deadline.Token).ConfigureAwait(false),
+                _ => null
+            };
+            ct.ThrowIfCancellationRequested();
+            return loaded is { Document.Lines.Count: > 0 } && loaded.Id == candidate.Id ? loaded : null;
+        }
+        catch (Exception e) when (IsProviderFailure(e, ct)) { return null; }
+    }
+
+    private static EngineResult OverrideResult(Track track, LyricsCandidate candidate, string reason)
+    {
+        double? duration = !track.HasKnownDuration && double.IsFinite(candidate.Duration) && candidate.Duration > 1
+            ? candidate.Duration : null;
+        if (candidate.Evidence == LyricsEvidence.UserContribution)
+            candidate = candidate with { Evidence = LyricsEvidence.TimedLyrics };
+        return new(new(candidate, reason, new Dictionary<string, string>(), duration,
+            track.HasKnownDuration ? DurationSource.PlayerReported :
+            duration is not null ? DurationSource.EstimatedFromLyrics : DurationSource.Unknown), []);
+    }
 
     private static bool IsTransientError(SourceResult result) =>
         result.Status == "error" && result.Error is
             "request_timeout" or "network_or_tls_failure" or
             "provider_http_500" or "provider_http_502" or "provider_http_503" or "provider_http_504";
 
-    public async Task<EngineResult> FindAsync(Track track, CancellationToken ct, bool force = false)
+    public async Task<EngineResult> FindAsync(Track track, CancellationToken ct, bool force = false,
+        bool automaticOnly = false)
     {
         ct.ThrowIfCancellationRequested();
+        if (!automaticOnly && manualStore?.Get(ManualLyricsStore.RecordingKey(track))?.Candidate is
+            { Document.Lines.Count: > 0 } manual)
+            return OverrideResult(track, manual, "manual_override");
+
         if (LyricsSelection.IsExplicitInstrumental(track.Title, track.Album))
             return new(LyricsSelection.Select([], track), []);
+
+        if (!automaticOnly && publicMappings is { } mappings && track.HasKnownDuration && track.Platform != "unknown")
+        {
+            await mappings.RefreshAsync(ct).ConfigureAwait(false);
+            if (mappings.Lookup(track) is { } mapping && await LoadManualCandidateAsync(
+                new(mapping.Provider, mapping.Provider.ToLowerInvariant(), mapping.ProviderId, track.Title, track.Artist,
+                    track.Album, mapping.ExpectedDuration, new([])), ct).ConfigureAwait(false) is { } shared &&
+                mappings.Lookup(track) == mapping && double.IsFinite(shared.Duration) && shared.Duration > 0 &&
+                Math.Abs(shared.Duration - track.Duration) <= (mapping.DurationTolerance ?? 5) &&
+                PublicLyricsMappingStore.VersionTags(shared.Title, shared.Album).SetEquals(mapping.VersionTags) &&
+                !LyricsSelection.IsExplicitInstrumental(shared.Title, shared.Album ?? "") &&
+                !shared.Document.HasTimingAnomaly)
+                return OverrideResult(track, shared, "public_mapping");
+        }
 
         if (track.LyricsLookup is { } lookup)
             track = track with { Title = lookup.Title, Artist = lookup.Artist, LyricsLookup = null };

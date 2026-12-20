@@ -168,3 +168,46 @@ public static class LyricSweepGeometryMath
         return rects;
     }
 }
+
+public sealed class SweepRedrawState
+{
+    private const double RedrawThreshold = 0.0005;
+    private const double JumpThreshold = 0.035;
+    private double lastDrawnProgress = -1;
+    private double previousTarget;
+    private bool catchingUp;
+
+    public double DisplayedProgress { get; private set; }
+
+    public bool Update(double progress, bool reset = false, bool reduceMotion = false)
+    {
+        var target = double.IsFinite(progress) ? Math.Clamp(progress, 0, 1) : 0;
+        reset |= target < previousTarget - RedrawThreshold;
+        if (reset) lastDrawnProgress = -1;
+        catchingUp = !reset && !reduceMotion && (catchingUp || target - previousTarget > JumpThreshold) &&
+            target - DisplayedProgress > 0.002;
+        DisplayedProgress = catchingUp ? DisplayedProgress + (target - DisplayedProgress) * 0.34 : target;
+        previousTarget = target;
+        return lastDrawnProgress < 0 || Math.Abs(DisplayedProgress - lastDrawnProgress) > RedrawThreshold ||
+            (DisplayedProgress is 0 or 1 && DisplayedProgress != lastDrawnProgress);
+    }
+
+    public void MarkDrawn() => lastDrawnProgress = DisplayedProgress;
+
+    public LyricHighlight? Interpolate(LyricHighlight? highlight, string text)
+    {
+        if (highlight is null || !catchingUp) return highlight;
+        var position = DisplayedProgress * text.Length;
+        var before = highlight.PrefixBefore.Length;
+        var through = highlight.PrefixThrough.Length;
+        if (position >= before && through > before)
+            return highlight with { Fraction = Math.Clamp((position - before) / (through - before), 0, 1) };
+
+        // During a jump across a word boundary, keep the sweep on the already laid-out text.
+        var start = Math.Clamp((int)position, 0, text.Length);
+        if (start == text.Length) return new(text, text, 1);
+        if (start > 0 && char.IsLowSurrogate(text[start])) start--;
+        var end = start + (char.IsSurrogatePair(text, start) ? 2 : 1);
+        return new(text[..start], text[..end], (position - start) / (end - start));
+    }
+}

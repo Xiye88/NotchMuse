@@ -33,7 +33,7 @@ public sealed class MissingLyricsArtControl : StackPanel
     private bool idleMode = true;
     private bool english;
 
-    public event Action? RetryClicked;
+    public event Action? ManualMatchClicked;
 
     public MissingLyricsArtControl()
     {
@@ -41,7 +41,7 @@ public sealed class MissingLyricsArtControl : StackPanel
         VerticalAlignment = VerticalAlignment.Center;
 
         caption.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-        retryButton.Click += (_, _) => RetryClicked?.Invoke();
+        retryButton.Click += (_, _) => ManualMatchClicked?.Invoke();
 
         Children.Add(stage);
         Children.Add(caption);
@@ -60,7 +60,7 @@ public sealed class MissingLyricsArtControl : StackPanel
         caption.Text = isIdle
             ? (isEnglish ? "Waiting for music…" : "等待播放音乐…")
             : GetCaption(style, isEnglish);
-        retryButton.Content = isEnglish ? "Retry Match" : "重试匹配";
+        retryButton.Content = isEnglish ? "Manual Match" : "手动匹配";
         retryButton.Visibility = isIdle ? Visibility.Collapsed : Visibility.Visible;
 
         if (styleChanged || stage.Children.Count == 0)

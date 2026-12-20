@@ -1,4 +1,14 @@
 {
+  "sodaTitleFormatting": [
+    {
+      "title": "有過 漣漪就夠了 （ Live ）",
+      "expected": "有过涟漪就够了(live)"
+    },
+    {
+      "title": "租購（合唱版）",
+      "expected": "租购(合唱版)"
+    }
+  ],
   "players": [
     {
       "name": "multi-dash",

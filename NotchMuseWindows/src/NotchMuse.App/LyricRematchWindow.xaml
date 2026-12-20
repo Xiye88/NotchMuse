@@ -1,0 +1,135 @@
+<Window x:Class="NotchMuse.App.LyricRematchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="手动匹配歌词" Width="820" Height="600" MinWidth="740" MinHeight="500"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
+    <Window.Resources>
+        <Style x:Key="RematchInput" TargetType="TextBox">
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="RematchList" TargetType="ListBox">
+            <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+            <Setter Property="Padding" Value="6"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.3*"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,8,0">
+                <Label x:Name="SongLabel" Target="{Binding ElementName=SongInput}" Padding="0,0,0,4"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Content="歌名"/>
+                <TextBox x:Name="SongInput" Style="{StaticResource RematchInput}" MaxLength="250"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                <Label x:Name="ArtistLabel" Target="{Binding ElementName=ArtistInput}" Padding="0,0,0,4"
+                       Foreground="{DynamicResource TextSecondaryBrush}" Content="歌手"/>
+                <TextBox x:Name="ArtistInput" Style="{StaticResource RematchInput}" MaxLength="250"/>
+            </StackPanel>
+            <Button x:Name="SearchButton" Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Bottom"
+                    Content="搜索" IsDefault="True" Click="OnSearch"/>
+            <Button x:Name="RetryButton" Grid.Column="3" VerticalAlignment="Bottom"
+                    Content="自动重试" Click="OnRetry"/>
+        </Grid>
+
+        <TextBlock x:Name="SearchStatus" Grid.Row="1" Margin="0,10,0,8"
+                   Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite"/>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*"/>
+                <ColumnDefinition Width="6*"/>
+            </Grid.ColumnDefinitions>
+            <Border Margin="0,0,10,0" CornerRadius="10" Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" Padding="4">
+                <ListBox x:Name="CandidateList" Style="{StaticResource RematchList}" SelectionChanged="OnCandidateChanged">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="6,4" MaxWidth="330">
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Details}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                           FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+            <Border Grid.Column="1" CornerRadius="10" Background="{DynamicResource CardBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" Padding="4">
+                <ListBox x:Name="PreviewList" Style="{StaticResource RematchList}" Focusable="False">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Text}" Margin="6,3" TextWrapping="Wrap"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Line" CornerRadius="5" Background="Transparent">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Line" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+            </Border>
+        </Grid>
+
+        <StackPanel Grid.Row="3" Margin="0,12,0,10">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="OffsetLabel" Text="单曲偏移" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                <Button Content="−0.5s" Tag="-0.5" Click="OnOffsetStep" Margin="0,0,5,0"/>
+                <Button Content="−0.1s" Tag="-0.1" Click="OnOffsetStep"/>
+                <TextBlock x:Name="OffsetValue" Width="66" TextAlignment="Center" VerticalAlignment="Center" FontFamily="Consolas"/>
+                <Button Content="+0.1s" Tag="0.1" Click="OnOffsetStep" Margin="0,0,5,0"/>
+                <Button Content="+0.5s" Tag="0.5" Click="OnOffsetStep" Margin="0,0,8,0"/>
+                <Button x:Name="ResetOffsetButton" Content="重置偏移" Click="OnResetOffset"/>
+                <TextBlock x:Name="OffsetHint" Text="正值提前 · 负值延后" Margin="10,0,0,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+            </StackPanel>
+            <CheckBox x:Name="ShareCorrectionBox" Content="分享本次修正，帮助改进歌词匹配"
+                      Margin="0,12,0,0" IsChecked="False" IsEnabled="False"
+                      Foreground="{DynamicResource TextPrimaryBrush}"/>
+        </StackPanel>
+        <DockPanel Grid.Row="4" LastChildFill="False">
+            <Button x:Name="ImportButton" Content="导入 LRC" Click="OnImport" Margin="0,0,8,0"/>
+            <Button x:Name="RestoreButton" Content="恢复自动匹配" Click="OnRestore"/>
+            <Button x:Name="ApplyButton" DockPanel.Dock="Right" Content="应用所选歌词"
+                    Style="{StaticResource AccentPillButton}" Click="OnApply" IsEnabled="False"/>
+            <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="取消"
+                    Click="OnCancel" Margin="0,0,8,0"/>
+        </DockPanel>
+    </Grid>
+</Window>

@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## Windows Soda and lyrics corrections — 2026-12-20
+
+Work started on `feat/batch1-foundation` from Windows 0.9.2 and macOS Build 112. Port the Soda playback cache and WP1–WP4 using the existing WPF and lyrics pipelines. No new build number. Native compilation, tests and portable packaging are assigned to Windows CI. Real Soda playback requires a Windows machine.
+
 ## AMLL word-timed lyrics — 2026-12-20
 
 Implementation started on `feat/batch1-foundation` from v0.9.2 / macOS Build 112 and Windows 0.9.2. The existing worktree will host the paired TTML parsers, anonymous lookup and recording-identity checks. Local builds and offline regressions are pending. No new build number is assigned.

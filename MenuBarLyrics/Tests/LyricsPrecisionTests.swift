@@ -74,6 +74,8 @@ enum LyricsPrecisionTests {
         let instrumentalTitles: [InstrumentalTitle]
         let selection: Selection
         let round3: Round3
+        struct SodaTitle: Decodable { let title, expected: String }
+        let sodaTitleFormatting: [SodaTitle]?
         let soda: Soda
         let players: [Player]
         let browser: [Browser]
@@ -83,6 +85,9 @@ enum LyricsPrecisionTests {
     static func run(_ path: String) throws {
         let vectors = try JSONDecoder().decode(Vectors.self, from: Data(contentsOf: URL(fileURLWithPath: path)))
         var failures: [String] = []
+        for row in vectors.sodaTitleFormatting ?? [] where TrackMatcher.normalizedTitleFormatting(row.title) != row.expected {
+            failures.append("Soda title formatting: \(row.title)")
+        }
         for row in vectors.players + (vectors.parityExtension?.players ?? []) {
             let actual = MediaRemoteMetadataSanitizer.sanitize(title: row.title, artist: row.artist, album: nil,
                                                                isBrowserOrYouTube: row.browser ?? row.youtube ?? false)

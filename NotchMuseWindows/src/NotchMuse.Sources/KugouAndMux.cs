@@ -27,14 +27,33 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
     }
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
     {
-        var json = await JsonAsync(Url("http://mobilecdn.kugou.com/api/v3/search/song", ("format", "json"), ("keyword", TrackMatcher.SearchQuery(track)), ("page", "1"), ("pagesize", "20"), ("showtype", "1")), cancellationToken);
-        var songCandidates = Rows(json["data"]?["info"])
-            .SelectMany(r => new[] { r }.Concat(Rows(r["group"])))
-            .Select(r => Candidate(track, "kugou", S(r["hash"]), S(r["songname"]), S(r["singername"]), S(r["album_name"]), D(r["duration"]), new([])))
+        var songCandidates = (await SearchSongsAsync(track, cancellationToken))
             .Where(c => IsAccepted(track, c) && !string.IsNullOrWhiteSpace(c.Id));
         var song = ClosestAccepted(track, PreferAlbum(track, songCandidates));
         if (song is null) return null;
 
+        return await LoadSongAsync(track, song, cancellationToken);
+    }
+
+    private async Task<LyricsCandidate[]> SearchSongsAsync(Track track, CancellationToken cancellationToken)
+    {
+        var json = await JsonAsync(Url("http://mobilecdn.kugou.com/api/v3/search/song", ("format", "json"), ("keyword", TrackMatcher.SearchQuery(track)), ("page", "1"), ("pagesize", "20"), ("showtype", "1")), cancellationToken);
+        return Rows(json["data"]?["info"])
+            .SelectMany(r => new[] { r }.Concat(Rows(r["group"])))
+            .Select(r => Candidate(track, "kugou", S(r["hash"]), S(r["songname"]), S(r["singername"]), S(r["album_name"]), D(r["duration"]), new([])))
+            .ToArray();
+    }
+
+    internal override async Task<IReadOnlyList<LyricsCandidate>> SearchManualAsync(Track track, CancellationToken ct) =>
+        ManualRows(await SearchSongsAsync(track, ct));
+
+    internal override Task<LyricsCandidate?> LoadManualAsync(LyricsCandidate candidate, CancellationToken ct) =>
+        LoadSongAsync(new(candidate.Title, candidate.Artist, candidate.Album ?? "", candidate.Duration),
+            candidate, ct, manual: true);
+
+    private async Task<LyricsCandidate?> LoadSongAsync(Track track, LyricsCandidate song, CancellationToken cancellationToken,
+        bool manual = false)
+    {
         var search = await JsonAsync(Url("https://lyrics.kugou.com/search", ("ver", "1"), ("man", "yes"), ("client", "pc"),
             ("keyword", song.Title + " " + song.Artist), ("duration", (song.Duration * 1000).ToString(CultureInfo.InvariantCulture)),
             ("hash", song.Id!)), cancellationToken);
@@ -42,7 +61,7 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
             .Select(r => (Row: r, Candidate: Candidate(track, "kugou", S(r["id"]), S(r["song"]), S(r["singer"]),
                 song.Album, D(r["duration"]) / 1000, new([]))))
             .Where(x => IsAccepted(track, x.Candidate)).ToArray();
-        var picked = ClosestAccepted(track, lyrics.Select(x => x.Candidate).ToArray());
+        var picked = manual ? lyrics.FirstOrDefault().Candidate : ClosestAccepted(track, lyrics.Select(x => x.Candidate).ToArray());
         if (picked is null || !track.HasKnownDuration && Math.Abs(picked.Duration - song.Duration) > 3) return null;
         var row = lyrics.First(x => ReferenceEquals(x.Candidate, picked)).Row;
 
@@ -95,11 +114,43 @@ public sealed class LrcMuxSource(HttpClient client) : HttpLyricsSource(client)
         };
         if (track.HasKnownDuration) query.Add(("duration", Math.Round(track.Duration).ToString(CultureInfo.InvariantCulture)));
         var json = await JsonAsync(Url("https://api.lrcmux.dev/get", query.ToArray()), cancellationToken);
+        return ParseResult(json, track);
+    }
+
+    internal override async Task<IReadOnlyList<LyricsCandidate>> SearchManualAsync(Track track, CancellationToken ct)
+    {
+        var results = await Task.WhenAll(new[] { "deezer", "kugou", "ytmusic" }.Select(async upstream =>
+        {
+            try
+            {
+                var json = await JsonAsync(Url("https://api.lrcmux.dev/get", ("title", track.Title), ("artist", track.Artist),
+                    ("sources", upstream), ("level", "word"), ("strict", "false"), ("format", "json")), ct);
+                if (ParseResult(json, track, manual: true) is not { Document.Lines.Count: > 0 } candidate) return null;
+                return candidate with { Id = string.IsNullOrEmpty(candidate.Id) ? ManualLyricsStore.DocumentHash(candidate.Document) : candidate.Id };
+            }
+            catch (Exception e) when (LyricsEngine.IsProviderFailure(e, ct)) { return null; }
+        }));
+        return ManualRows(results.OfType<LyricsCandidate>());
+    }
+
+    internal override async Task<LyricsCandidate?> LoadManualAsync(LyricsCandidate candidate, CancellationToken ct)
+    {
+        if (candidate.Document.Lines.Count > 0) return candidate;
+        var track = new Track(candidate.Title, candidate.Artist, candidate.Album ?? "", candidate.Duration);
+        var candidates = await SearchManualAsync(track, ct);
+        var exact = candidates.FirstOrDefault(row => row.Id == candidate.Id);
+        if (exact is not null) return exact;
+        var automatic = await FetchAsync(track, ct);
+        return automatic?.Id == candidate.Id ? automatic : null;
+    }
+
+    private LyricsCandidate? ParseResult(JsonNode json, Track track, bool manual = false)
+    {
         var t = json["track"]; if (t is null) return null;
         var lines = Rows(json["lines"]).Where(l => !string.IsNullOrEmpty(S(l["text"])))
             .Select(l => new LyricLine(D(l["start"]) / 1000, S(l["text"]), D(l["end"]) / 1000,
                 Rows(l["words"]).Select(w => new LyricWord(D(w["start"]) / 1000, D(w["end"]) / 1000, S(w["text"]))).ToArray())).OrderBy(l => l.Start).ToArray();
-        if (S(t["isrc"]).StartsWith("KR", StringComparison.OrdinalIgnoreCase) &&
+        if (!manual && S(t["isrc"]).StartsWith("KR", StringComparison.OrdinalIgnoreCase) &&
             !System.Text.RegularExpressions.Regex.IsMatch(track.Title + " " + track.Album, @"\b(jp|japanese)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
         {
             var text = string.Concat(lines.Select(l => l.Text));

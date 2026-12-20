@@ -294,7 +294,7 @@
                 <!-- ======================================================== -->
                 <!-- PAGE 1: IMMERSIVE LYRICS STAGE (Pure, Centered, Soda-like)-->
                 <!-- ======================================================== -->
-                <Grid x:Name="LyricsPage" Visibility="Visible">
+                <Grid x:Name="LyricsPage" Visibility="Visible" SizeChanged="OnLyricsStageSizeChanged">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
@@ -302,69 +302,95 @@
 
                     <!-- Centered Lyrics Stage -->
                     <Grid Grid.Row="0">
-                        <ScrollViewer x:Name="LyricsScrollViewer"
-                                      VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      Padding="28,0,28,0"
-                                      CanContentScroll="False">
-                            <StackPanel x:Name="LyricsLinesHost"
-                                        HorizontalAlignment="Stretch"
-                                        Margin="0,150,0,170"/>
-                        </ScrollViewer>
-
-                        <!-- Centered Missing-Lyrics / Waiting Vector Micro-Animation -->
-                        <controls:MissingLyricsArtControl x:Name="MissingLyricsArt"
-                                                          Visibility="Collapsed"/>
-
-                        <!-- Top & Bottom Soft Edge Fade Masks -->
-                        <Border VerticalAlignment="Top" Height="68" Background="{DynamicResource TopStageFadeBrush}" IsHitTestVisible="False"/>
-                        <Border VerticalAlignment="Bottom" Height="64" Background="{DynamicResource BottomStageFadeBrush}" IsHitTestVisible="False"/>
-
-                        <!-- NetEase SMTC Setup Guide -->
-                        <Border x:Name="LyricsNetEaseSmtcBanner"
-                                Visibility="Collapsed"
-                                VerticalAlignment="Top"
-                                HorizontalAlignment="Center"
-                                MaxWidth="560"
-                                Margin="24,22,24,0"
-                                CornerRadius="12"
-                                Background="#14E5484D"
-                                BorderBrush="#66E5484D"
-                                BorderThickness="1"
-                                Padding="14,12">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0"
-                                        Width="20" Height="20"
-                                        CornerRadius="10"
-                                        Background="#E5484D"
-                                        VerticalAlignment="Top"
-                                        Margin="0,2,10,0">
-                                    <TextBlock Text="!"
-                                               FontSize="13"
-                                               FontWeight="Bold"
-                                               Foreground="#FFFFFF"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel x:Name="StageTrackInfo" Grid.Column="0" Width="220" Margin="20,0,0,0"
+                                    VerticalAlignment="Center" Visibility="Collapsed">
+                            <Grid Width="196" Height="196">
+                                <Border CornerRadius="18" Background="{DynamicResource DeckBrush}"
+                                        BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="26" ShadowDepth="5" Opacity="0.20"/>
+                                    </Border.Effect>
                                 </Border>
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock x:Name="LyricsNetEaseSmtcTitle"
-                                               FontSize="13"
-                                               FontWeight="SemiBold"
-                                               Foreground="#D9383E"
-                                               TextWrapping="Wrap"
-                                               Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="LyricsNetEaseSmtcBody"
-                                               FontSize="12"
-                                               LineHeight="18"
-                                               Foreground="{DynamicResource TextSecondaryBrush}"
-                                               TextWrapping="Wrap"/>
-                                </StackPanel>
+                                <TextBlock Text="&#x266B;" FontSize="52" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextTertiaryBrush}"/>
+                                <Border x:Name="StageArtwork" CornerRadius="18"/>
                             </Grid>
-                        </Border>
+                            <TextBlock x:Name="StageTrackTitle" FontSize="14.5pt" FontWeight="SemiBold"
+                                       Margin="12,18,12,0" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock x:Name="StageTrackArtist" FontSize="12pt" Margin="12,4,12,0"
+                                       TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                        <Grid Grid.Column="1">
+                            <ScrollViewer x:Name="LyricsScrollViewer"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          Padding="28,0,28,0"
+                                          CanContentScroll="False">
+                                <StackPanel x:Name="LyricsLinesHost"
+                                            HorizontalAlignment="Stretch"
+                                            Margin="0,150,0,170"/>
+                            </ScrollViewer>
+
+                            <!-- Centered Missing-Lyrics / Waiting Vector Micro-Animation -->
+                            <controls:MissingLyricsArtControl x:Name="MissingLyricsArt"
+                                                              Visibility="Collapsed"/>
+
+                            <!-- Top & Bottom Soft Edge Fade Masks -->
+                            <Border VerticalAlignment="Top" Height="68" Background="{DynamicResource TopStageFadeBrush}" IsHitTestVisible="False"/>
+                            <Border VerticalAlignment="Bottom" Height="64" Background="{DynamicResource BottomStageFadeBrush}" IsHitTestVisible="False"/>
+
+                            <!-- NetEase SMTC Setup Guide -->
+                            <Border x:Name="LyricsNetEaseSmtcBanner"
+                                    Visibility="Collapsed"
+                                    VerticalAlignment="Top"
+                                    HorizontalAlignment="Center"
+                                    MaxWidth="560"
+                                    Margin="24,22,24,0"
+                                    CornerRadius="12"
+                                    Background="#14E5484D"
+                                    BorderBrush="#66E5484D"
+                                    BorderThickness="1"
+                                    Padding="14,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0"
+                                            Width="20" Height="20"
+                                            CornerRadius="10"
+                                            Background="#E5484D"
+                                            VerticalAlignment="Top"
+                                            Margin="0,2,10,0">
+                                        <TextBlock Text="!"
+                                                   FontSize="13"
+                                                   FontWeight="Bold"
+                                                   Foreground="#FFFFFF"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock x:Name="LyricsNetEaseSmtcTitle"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#D9383E"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,0,0,4"/>
+                                        <TextBlock x:Name="LyricsNetEaseSmtcBody"
+                                                   FontSize="12"
+                                                   LineHeight="18"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
                     </Grid>
 
                     <!-- Frosted Floating Bottom Playback Dock -->
@@ -408,7 +434,7 @@
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                         <TextBlock x:Name="DockTimeText"
                                                    Text="00:00 / 00:00"
-                                                   FontSize="11"
+                                                   FontSize="11" FontFamily="Consolas"
                                                    Foreground="{DynamicResource TextSecondaryBrush}"/>
                                         <TextBlock x:Name="DockSourceTag"
                                                    Text=""
@@ -483,6 +509,15 @@
                                         <Button Style="{StaticResource ColorDotButton}" Background="#C9A24B" Click="OnQuickColorDotClick" ToolTip="流沙金"/>
                                     </StackPanel>
 
+                                    <Button x:Name="RematchButton" Style="{StaticResource GhostIconButton}"
+                                            Width="32" Height="32" Click="OnManualMatchClick"
+                                            ToolTip="更换歌词或调整时间偏移"
+                                            AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+                                        <Path Data="M 2,4 H 14 M 2,8 H 14 M 2,12 H 14 M 5,2 V 6 M 11,6 V 10 M 7,10 V 14"
+                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                              StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                              Width="15" Height="15" Stretch="Uniform"/>
+                                    </Button>
                                     <Button x:Name="ShareButton"
                                             Style="{StaticResource GhostIconButton}"
                                             Width="32" Height="32"

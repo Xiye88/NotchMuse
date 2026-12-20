@@ -25,3 +25,22 @@ jobs:
         with:
           name: windows-test-results
           path: NotchMuseWindows/**/TestResults/*.trx
+
+      - name: Package portable Windows test build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/batch1-foundation'
+        shell: pwsh
+        run: |
+          $version = "0.9.2-preview.$env:GITHUB_RUN_NUMBER"
+          $publish = Join-Path $env:RUNNER_TEMP 'notchmuse-windows-publish'
+          dotnet publish src/NotchMuse.App/NotchMuse.App.csproj -c Release -r win-x64 --self-contained true --no-restore -o $publish "-p:Version=$version" "-p:InformationalVersion=$version" -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true
+          if ($LASTEXITCODE -ne 0) { throw 'Windows test build publishing failed' }
+          $portable = Join-Path $env:RUNNER_TEMP 'notchmuse-windows-portable'
+          New-Item -ItemType Directory -Path $portable | Out-Null
+          Copy-Item (Join-Path $publish 'NotchMuse.App.exe') (Join-Path $portable 'NotchMuse.exe')
+          Compress-Archive -Path (Join-Path $portable 'NotchMuse.exe') -DestinationPath (Join-Path $env:RUNNER_TEMP 'NotchMuse-Windows-win-x64-test-portable.zip')
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/batch1-foundation'
+        with:
+          name: notchmuse-windows-test-portable
+          if-no-files-found: error
+          path: ${{ runner.temp }}/NotchMuse-Windows-win-x64-test-portable.zip

@@ -8,6 +8,16 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
 {
     public abstract string Name { get; }
     public abstract Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken);
+    internal virtual Task<IReadOnlyList<LyricsCandidate>> SearchManualAsync(Track track, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<LyricsCandidate>>([]);
+
+    internal virtual Task<LyricsCandidate?> LoadManualAsync(LyricsCandidate candidate, CancellationToken ct) =>
+        Task.FromResult<LyricsCandidate?>(candidate.Document.Lines.Count > 0 ? candidate : null);
+
+    protected static LyricsCandidate[] ManualRows(IEnumerable<LyricsCandidate> rows) =>
+        rows.Where(row => !string.IsNullOrWhiteSpace(row.Id) && !string.IsNullOrWhiteSpace(row.Title))
+            .DistinctBy(row => row.Id).OrderByDescending(row => row.MatcherScore).Take(6).ToArray();
+
     protected async Task<JsonNode> JsonAsync(string url, CancellationToken ct, HttpContent? content = null, string? referer = null,
         string? userAgent = null, Action<HttpStatusCode, int>? observe = null, string? cookie = null)
     {

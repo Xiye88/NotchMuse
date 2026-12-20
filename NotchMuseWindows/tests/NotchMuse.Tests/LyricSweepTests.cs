@@ -6,6 +6,42 @@ namespace NotchMuse.Tests;
 public sealed class LyricSweepTests
 {
     [Fact]
+    public void SixSecondWordAccumulatesSubThresholdFramesBetweenDraws()
+    {
+        var sweep = new SweepRedrawState();
+        LyricLine[] lines = [new(0, "A long phrase", 7, [new(0, 6, "A"), new(6, 7, " long phrase")])];
+        var lastDraw = 0;
+        var redraws = 0;
+        for (var frame = 0; frame <= 360; frame++)
+        {
+            var moment = Assert.IsType<LyricMoment>(LyricTimelineEvaluator.Evaluate(lines, frame / 60d));
+            if (!sweep.Update(moment.Progress)) continue;
+            Assert.InRange(frame - lastDraw, 0, 3);
+            lastDraw = frame;
+            redraws++;
+            sweep.MarkDrawn();
+        }
+        Assert.InRange(redraws, 120, 181);
+        Assert.InRange(sweep.DisplayedProgress, .076, .078);
+    }
+
+    [Fact]
+    public void ShortWordJumpCatchesUpAndBackwardSeekResetsImmediately()
+    {
+        var sweep = new SweepRedrawState();
+        Assert.True(sweep.Update(0.1, reset: true));
+        sweep.MarkDrawn();
+        Assert.True(sweep.Update(0.7));
+        Assert.InRange(sweep.DisplayedProgress, .29, .31);
+        for (var frame = 0; frame < 20; frame++) sweep.Update(.7);
+        Assert.Equal(.7, sweep.DisplayedProgress);
+        Assert.True(sweep.Update(.05));
+        Assert.Equal(.05, sweep.DisplayedProgress);
+        Assert.True(sweep.Update(0, reset: true));
+        Assert.Equal(0, sweep.DisplayedProgress);
+    }
+
+    [Fact]
     public void EvaluateReturnsNullDuringIntro()
     {
         LyricLine[] lines = [new(5, "First lyric")];

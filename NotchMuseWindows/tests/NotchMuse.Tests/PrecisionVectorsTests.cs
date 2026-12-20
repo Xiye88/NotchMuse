@@ -77,6 +77,14 @@ public sealed class PrecisionVectorsTests
     }
 
     [Fact]
+    public void SodaTitleFormattingVectors()
+    {
+        using var fixture = Load();
+        foreach (var row in fixture.RootElement.GetProperty("sodaTitleFormatting").EnumerateArray())
+            Assert.Equal(Text(row, "expected"), TrackMatcher.NormalizedTitleFormatting(Text(row, "title")));
+    }
+
+    [Fact]
     public void SodaCircuitVector()
     {
         using var fixture = Load();

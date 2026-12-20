@@ -1,5 +1,9 @@
 # NotchMuse Project Status
 
+## Active local candidate — Soda Music QueueCache lyrics bridge — 2026-12-20
+
+Local candidate is complete on `feat/batch1-foundation` against the v0.9.2 / macOS Build 112 baseline. `SodaMusicLyricsSource.swift` reads only Soda Music's local `QueueCache`, matches the current track with the shared precision-first matcher, and uses the public H5 SEO endpoint for KRC lyrics before preserving the legacy fallback. Offline provider fixtures and the requested Swift build, selection, timing, and manual scripts pass. Host Preview Build 115 playback is the remaining real-device verification step. No account data, release, deployment, or public synchronization is part of this task.
+
 ## Immersive lyric sweep timing fix — 2026-12-20
 
 Local candidate complete on `feat/batch1-foundation`. The macOS immersive sweep now uses word highlights and laid-out glyph widths with bounded forward smoothing and immediate reset behavior. Swift build, timing (153), bilingual (23), and manual lyric checks passed. Host Preview Spotify/Soda real-device verification remains pending. No release or deployment.

@@ -1,17 +1,181 @@
 import Foundation
 import LyricsCore
+import zlib
+
+final class SodaLocalQueueIndex: @unchecked Sendable {
+    struct Track: Equatable, Sendable {
+        let id: String
+        let name: String
+        let artists: [String]
+        let durationMs: Int
+        let albumName: String?
+    }
+
+    private static let defaultPath = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/SodaMusic/LunaStorage/QueueCache")
+    private let fileURL: URL
+    private let lock = NSLock()
+    private var hasCache = false
+    private var cachedModificationDate: Date?
+    private var cachedTracks: [Track] = []
+
+    init(fileURL: URL = defaultPath) {
+        self.fileURL = fileURL
+    }
+
+    convenience init(path: URL) {
+        self.init(fileURL: path)
+    }
+
+    func tracks() -> [Track] {
+        let modificationDate = (try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.modificationDate]) as? Date
+        lock.lock()
+        defer { lock.unlock() }
+        if hasCache && modificationDate == cachedModificationDate { return cachedTracks }
+
+        let parsed = Self.readTracks(from: fileURL)
+        hasCache = true
+        cachedModificationDate = modificationDate
+        cachedTracks = parsed
+        return parsed
+    }
+
+    func matchingTrack(for track: SpotifyTrack) -> Track? {
+        let rows = tracks()
+        let candidates = rows.map {
+            TrackMatcher.Candidate(title: $0.name, artists: $0.artists, durationMs: $0.durationMs)
+        }
+        guard let index = TrackMatcher.bestMatchIndex(for: track, candidates: candidates, provider: "SodaQueueCache") else {
+            return nil
+        }
+        return rows[index]
+    }
+
+    private static func readTracks(from fileURL: URL) -> [Track] {
+        guard let compressed = try? Data(contentsOf: fileURL, options: .mappedIfSafe),
+              compressed.count <= 32 * 1_024 * 1_024,
+              compressed.count >= 6,
+              compressed.prefix(4) == Data("LUNA".utf8),
+              compressed[4] == 0x1f,
+              compressed[5] == 0x8b,
+              let jsonData = gunzip(Data(compressed.dropFirst(4))),
+              let object = try? JSONSerialization.jsonObject(with: jsonData) else {
+            return []
+        }
+
+        var tracks: [Track] = []
+        collectTracks(from: object, into: &tracks)
+        var seen = Set<String>()
+        return tracks.filter { seen.insert("\($0.id)\u{1F}\($0.name)\u{1F}\($0.artists.joined(separator: ","))\u{1F}\($0.durationMs)").inserted }
+    }
+
+    private static func collectTracks(from value: Any, into tracks: inout [Track]) {
+        if let dictionary = value as? [String: Any] {
+            if let track = decodeTrack(dictionary) { tracks.append(track) }
+            for child in dictionary.values { collectTracks(from: child, into: &tracks) }
+        } else if let array = value as? [Any] {
+            for child in array { collectTracks(from: child, into: &tracks) }
+        }
+    }
+
+    private static func decodeTrack(_ dictionary: [String: Any]) -> Track? {
+        guard let id = stringValue(dictionary["id"]),
+              id.range(of: #"^\d{15,20}$"#, options: .regularExpression) != nil,
+              let name = stringValue(dictionary["name"]), !name.isEmpty,
+              let artists = artistNames(dictionary["artists"]), !artists.isEmpty,
+              let durationMs = integerValue(dictionary["duration"]), durationMs > 0 else {
+            return nil
+        }
+        return Track(id: id, name: name, artists: artists, durationMs: durationMs,
+                     albumName: albumName(dictionary["album"] ?? dictionary["album_name"] ?? dictionary["albumName"]))
+    }
+
+    private static func artistNames(_ value: Any?) -> [String]? {
+        if let dictionary = value as? [String: Any], let names = dictionary["name"] as? [Any] {
+            return names.compactMap(stringValue).filter { !$0.isEmpty }
+        }
+        if let array = value as? [Any] {
+            return array.compactMap { item in
+                if let dictionary = item as? [String: Any] { return stringValue(dictionary["name"]) }
+                return stringValue(item)
+            }.filter { !$0.isEmpty }
+        }
+        if let name = stringValue(value), !name.isEmpty { return [name] }
+        return nil
+    }
+
+    private static func albumName(_ value: Any?) -> String? {
+        if let dictionary = value as? [String: Any] { return stringValue(dictionary["name"]) }
+        let name = stringValue(value)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name?.isEmpty == false ? name : nil
+    }
+
+    private static func stringValue(_ value: Any?) -> String? {
+        if let value = value as? String { return value }
+        if let value = value as? NSNumber { return value.stringValue }
+        return nil
+    }
+
+    private static func integerValue(_ value: Any?) -> Int? {
+        if let value = value as? Int { return value }
+        if let value = value as? NSNumber { return value.intValue }
+        if let value = value as? String { return Int(value) }
+        return nil
+    }
+
+    private static func gunzip(_ data: Data) -> Data? {
+        var stream = z_stream()
+        guard inflateInit2_(&stream, 16 + MAX_WBITS, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else {
+            return nil
+        }
+        defer { inflateEnd(&stream) }
+
+        let maximumSize = 16 * 1_024 * 1_024
+        var output = Data()
+        var buffer = [UInt8](repeating: 0, count: 64 * 1_024)
+        let result: Int32 = data.withUnsafeBytes { source in
+            guard let sourceBase = source.bindMemory(to: Bytef.self).baseAddress else { return Z_DATA_ERROR }
+            stream.next_in = UnsafeMutablePointer(mutating: sourceBase)
+            stream.avail_in = uInt(source.count)
+
+            while true {
+                let status = buffer.withUnsafeMutableBytes { destination -> Int32 in
+                    stream.next_out = destination.bindMemory(to: Bytef.self).baseAddress
+                    stream.avail_out = uInt(destination.count)
+                    return inflate(&stream, Z_NO_FLUSH)
+                }
+                let produced = buffer.count - Int(stream.avail_out)
+                if produced > 0 { output.append(contentsOf: buffer.prefix(produced)) }
+                if output.count > maximumSize { return Z_MEM_ERROR }
+                if status == Z_STREAM_END { return status }
+                guard status == Z_OK, stream.avail_in > 0 || produced > 0 else { return status }
+            }
+        }
+        return result == Z_STREAM_END ? output : nil
+    }
+}
 
 struct SodaMusicLyricsSource {
+    typealias NetworkLoader = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
     private static let userAgent = "LunaPC/2.1.0(12292405)"
+    private static let browserUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+    private static let defaultQueueIndex = SodaLocalQueueIndex()
     private let deviceID: String
     private let installID: String
+    private let queueIndex: SodaLocalQueueIndex
+    private let networkLoader: NetworkLoader?
 
     init(
         deviceID: String = "738\(Int.random(in: 10_000_000...99_999_999))\(Int.random(in: 10_000_000...99_999_999))",
-        installID: String = "739\(Int.random(in: 10_000_000...99_999_999))\(Int.random(in: 10_000_000...99_999_999))"
+        installID: String = "739\(Int.random(in: 10_000_000...99_999_999))\(Int.random(in: 10_000_000...99_999_999))",
+        queueIndex: SodaLocalQueueIndex = SodaMusicLyricsSource.defaultQueueIndex,
+        networkLoader: NetworkLoader? = nil
     ) {
         self.deviceID = deviceID
         self.installID = installID
+        self.queueIndex = queueIndex
+        self.networkLoader = networkLoader
     }
 
     func syncedLyrics(for track: SpotifyTrack) async throws -> [LyricLine] {
@@ -19,10 +183,90 @@ struct SodaMusicLyricsSource {
     }
 
     func candidate(for track: SpotifyTrack) async throws -> LyricsCandidate? {
+        if let localTrack = queueIndex.matchingTrack(for: track) {
+            do {
+                let data = try await loadH5(trackID: localTrack.id)
+                return try parseH5Candidate(data, for: track, queueTrack: localTrack)
+            } catch {
+                // A temporary H5 failure can still use the existing provider path.
+            }
+        }
+
         guard let searchData = try await load(searchRequest(for: track)),
               let trackID = try matchingTrackID(in: searchData, for: track),
               let detailData = try await load(detailRequest(trackID: trackID)) else { return nil }
         return try parseCandidate(detailData, for: track, expectedTrackID: trackID)
+    }
+
+    func seoTrackRequest(trackID: String) -> URLRequest {
+        var components = URLComponents(string: "https://beta-luna.douyin.com/luna/h5/seo_track")!
+        components.queryItems = [
+            URLQueryItem(name: "track_id", value: trackID),
+            URLQueryItem(name: "device_platform", value: "web")
+        ]
+        var request = URLRequest(url: components.url!)
+        request.setValue(Self.browserUserAgent, forHTTPHeaderField: "User-Agent")
+        request.setValue("https://beta-luna.douyin.com/", forHTTPHeaderField: "Referer")
+        request.timeoutInterval = 8
+        return request
+    }
+
+    func parseH5Candidate(_ data: Data, for track: SpotifyTrack, queueTrack: SodaLocalQueueIndex.Track) throws -> LyricsCandidate? {
+        guard let payload = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        if integerValue(payload["status_code"]) == 1_000_091 { return nil }
+        guard let lyric = payload["lyric"] as? [String: Any],
+              let content = lyric["content"] as? String,
+              let type = lyric["type"] as? String else { return nil }
+
+        let h5Track = findTrack(in: payload)
+        if let id = h5Track?.id, id != queueTrack.id { return nil }
+        let title = h5Track?.name ?? queueTrack.name
+        let artists = h5Track?.artists.isEmpty == false ? h5Track!.artists : queueTrack.artists
+        let durationMs = h5Track?.durationMs ?? queueTrack.durationMs
+        let album = h5Track?.albumName ?? queueTrack.albumName
+        let candidate = TrackMatcher.Candidate(title: title, artists: artists, durationMs: durationMs)
+        guard TrackMatcher.bestMatchIndex(for: track, candidates: [candidate], provider: "Soda") == 0 else { return nil }
+
+        let lines = type.lowercased() == "krc"
+            ? KugouLyricsSource().parseKRC(content)
+            : LyricParser.parse(content)
+        guard !lines.isEmpty else { return nil }
+        return LyricsCandidate(document: TimedLyricDocument(lines: lines, metadata: LyricsMetadata(provider: "Soda", platformTrackID: queueTrack.id)),
+            provider: "Soda", sourcePlatform: "soda", sourceTrackID: queueTrack.id,
+            sourceTitle: title, sourceArtist: artists.joined(separator: ", "), sourceAlbum: album,
+            sourceDuration: Double(durationMs) / 1000, sourceISRC: nil,
+            matcherScore: TrackMatcher.score(track, candidate: candidate))
+    }
+
+    private func loadH5(trackID: String) async throws -> Data {
+        let result: (Data, URLResponse)
+        if let networkLoader { result = try await networkLoader(seoTrackRequest(trackID: trackID)) }
+        else { result = try await LyricsHTTP.data(for: seoTrackRequest(trackID: trackID)) }
+        return try LyricsHTTP.validate(data: result.0, response: result.1)
+    }
+
+    private func findTrack(in value: Any) -> SodaH5Track? {
+        if let dictionary = value as? [String: Any] {
+            if let track = SodaH5Track(dictionary: dictionary) { return track }
+            for key in ["seo_track", "track"] {
+                if let child = dictionary[key], let track = findTrack(in: child) { return track }
+            }
+            for child in dictionary.values {
+                if let track = findTrack(in: child) { return track }
+            }
+        } else if let array = value as? [Any] {
+            for child in array {
+                if let track = findTrack(in: child) { return track }
+            }
+        }
+        return nil
+    }
+
+    private func integerValue(_ value: Any?) -> Int? {
+        if let value = value as? Int { return value }
+        if let value = value as? NSNumber { return value.intValue }
+        if let value = value as? String { return Int(value) }
+        return nil
     }
 
     private func load(_ request: URLRequest) async throws -> Data? {
@@ -30,7 +274,8 @@ struct SodaMusicLyricsSource {
         guard circuit.allowsRequest() else { return nil }
         let result: (Data, URLResponse)
         do {
-            result = try await LyricsHTTP.data(for: request)
+            if let networkLoader { result = try await networkLoader(request) }
+            else { result = try await LyricsHTTP.data(for: request) }
         } catch {
             if !Task.isCancelled { circuit.observe(status: nil, byteCount: 0) }
             throw error
@@ -151,6 +396,57 @@ struct SodaMusicLyricsSource {
     }
 }
 
+private struct SodaH5Track {
+    let id: String?
+    let name: String?
+    let artists: [String]
+    let durationMs: Int?
+    let albumName: String?
+
+    init?(dictionary: [String: Any]) {
+        let id = (dictionary["id"] as? String) ?? (dictionary["track_id"] as? String)
+        let name = dictionary["name"] as? String
+        let artists = SodaLocalQueueIndexArtistParser.names(dictionary["artists"])
+        let duration = SodaLocalQueueIndexArtistParser.integer(dictionary["duration"] ?? dictionary["duration_ms"])
+        let album = SodaLocalQueueIndexArtistParser.album(dictionary["album"] ?? dictionary["album_name"] ?? dictionary["albumName"])
+        guard id != nil || name != nil || !artists.isEmpty || duration != nil || album != nil else { return nil }
+        self.id = id
+        self.name = name
+        self.artists = artists
+        self.durationMs = duration
+        self.albumName = album
+    }
+}
+
+private enum SodaLocalQueueIndexArtistParser {
+    static func names(_ value: Any?) -> [String] {
+        if let dictionary = value as? [String: Any], let values = dictionary["name"] as? [Any] {
+            return values.compactMap { $0 as? String }.filter { !$0.isEmpty }
+        }
+        if let values = value as? [Any] {
+            return values.compactMap {
+                if let dictionary = $0 as? [String: Any] { return dictionary["name"] as? String }
+                return $0 as? String
+            }.filter { !$0.isEmpty }
+        }
+        if let value = value as? String, !value.isEmpty { return [value] }
+        return []
+    }
+
+    static func integer(_ value: Any?) -> Int? {
+        if let value = value as? Int { return value }
+        if let value = value as? NSNumber { return value.intValue }
+        if let value = value as? String { return Int(value) }
+        return nil
+    }
+
+    static func album(_ value: Any?) -> String? {
+        if let dictionary = value as? [String: Any] { return dictionary["name"] as? String }
+        if let value = value as? String, !value.isEmpty { return value }
+        return nil
+    }
+}
+
 private struct SodaSearchResponse: Decodable {
     let resultGroups: [Group]
 
@@ -182,7 +478,6 @@ private struct SodaTrack: Decodable {
 }
 
 private struct SodaAlbum: Decodable { let name: String? }
-
 private struct SodaArtist: Decodable { let name: String }
 private struct SodaLyric: Decodable {
     let content: String

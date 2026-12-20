@@ -126,6 +126,26 @@ enum DebugLog {
         check(sodaCandidate.sourceAlbum == "Soda Album" && sodaCandidate.sourceDuration == 200.25, "Soda details preserve album/duration")
         check(try soda.parseCandidate(sodaData, for: track, expectedTrackID: "different-id") == nil, "Soda detail ID disagreement rejected")
         check(try soda.parseDetail(sodaData, for: track) == sodaCandidate.document.normalizedLines, "Soda legacy parser compatibility")
+
+        let queueFixture = Data(base64Encoded: "TFVOQR+LCAAAAAAAAv+rViosTS1NVbKqVsosSc0tVrKKBrJSlKyUzMzNLczNTY1MDA0NLIC0sYWpko5SXmIuULHSsz1Tnk6cAeQnFpVkFpcUg/RDpKKVXkyb/WRn94sNy5Ria3WUUkqLEksy8/OUrIzMDI3MzYFacpJKcxEalJ52zH26dtmLhlal2lodqOWGRsYmpmbmFpYGYBbCYv+SjNQi7PZCpNDsNACB2tjaWgBGi4bX6QAAAA==")!
+        let queueURL = FileManager.default.temporaryDirectory.appendingPathComponent("notchmuse-soda-queue-\(UUID().uuidString)")
+        try queueFixture.write(to: queueURL)
+        defer { try? FileManager.default.removeItem(at: queueURL) }
+        let queueIndex = SodaLocalQueueIndex(fileURL: queueURL)
+        let queueTracks = queueIndex.tracks()
+        check(queueTracks.count == 2 && queueTracks[0].id == "6778775241108752385", "Soda QueueCache LUNA gzip extracts track IDs")
+        check(queueTracks[0].albumName == "初学者" && queueIndex.matchingTrack(for: SpotifyTrack(name: "演员", artist: "薛之谦", album: "初学者", duration: 261.3))?.id == "6778775241108752385", "Soda QueueCache uses strict shared track matching")
+        let corruptURL = FileManager.default.temporaryDirectory.appendingPathComponent("notchmuse-soda-corrupt-\(UUID().uuidString)")
+        try Data("broken".utf8).write(to: corruptURL)
+        defer { try? FileManager.default.removeItem(at: corruptURL) }
+        check(SodaLocalQueueIndex(fileURL: corruptURL).tracks().isEmpty, "Soda QueueCache corruption degrades to no tracks")
+        check(SodaLocalQueueIndex(fileURL: corruptURL.appendingPathExtension("missing")).tracks().isEmpty, "Soda QueueCache missing file degrades to no tracks")
+        let queueTrack = queueTracks[0]
+        let h5KRC = Data(#"{"status_code":0,"seo_track":{"id":"6778775241108752385","name":"演员","artists":{"name":["薛之谦"]},"duration":261277,"album":{"name":"初学者"}},"lyric":{"type":"krc","content":"[1000,500]<0,500,0>简单点\n[2000,500]<0,500,0>说话"}}"#.utf8)
+        let h5Candidate = try soda.parseH5Candidate(h5KRC, for: SpotifyTrack(name: "演员", artist: "薛之谦", album: "初学者", duration: 261.3), queueTrack: queueTrack)
+        check(h5Candidate?.document.normalizedLines.map(\.text) == ["简单点", "说话"] && h5Candidate?.sourceTrackID == queueTrack.id, "Soda H5 SEO KRC parses word-timed lyrics")
+        let noLyric = Data(#"{"status_code":1000091}"#.utf8)
+        check(try soda.parseH5Candidate(noLyric, for: track, queueTrack: queueTrack) == nil, "Soda H5 no-lyrics status returns nil safely")
         for candidate in [lrclib, neteaseCandidate, muxCandidate, qqCandidate, kugouCandidate, sodaCandidate] {
             check(candidate.sourceTitle == "Song" && candidate.sourceArtist == "Artist", "selected title/artist retained")
             check(candidate.sourceTrackID != track.nativeTrackID, "request native identity never fabricated for generic provider")

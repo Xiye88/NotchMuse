@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## Soda Music QueueCache → H5 lyrics bridge — 2026-12-20
+
+Local candidate is complete on `feat/batch1-foundation` (v0.9.2, macOS Build 112 baseline). `SodaMusicLyricsSource.swift` now reads only the Soda Music `QueueCache`, matches queue tracks with the shared matcher, and tries the public H5 `seo_track` KRC path before the unchanged PC fallback. Offline fixtures cover LUNA/GZip extraction, corruption and missing files, KRC parsing, and status `1000091`. `swift build --disable-sandbox --package-path MenuBarLyrics`, `scripts/test_lyrics_selection.sh`, `scripts/test_lyrics_timing.sh`, and `scripts/test_manual_lyrics.sh` pass. No account, cookie, token, release, deployment, or public source synchronization is part of this task. Host Preview Build 115 playback remains the final real-device verification step.
+
 ## Immersive lyric sweep timing fix — 2026-12-20
 
 Local candidate on `feat/batch1-foundation` (v0.9.2, macOS Build 112 baseline). Immersive lyric lines now receive `LyricHighlight`, resolve sweep targets from real `NSLayoutManager` glyph widths, and lightly damp unusually large forward frame steps while immediately resetting on line changes, track changes, and backward seeks. Added mixed-script, wrapped-layout, zero-duration, and reset-state timing assertions. Swift build and the timing, bilingual, and manual lyric scripts pass. Host Preview Spotify/Soda playback remains the final real-device acceptance step. No release, deployment, or public source synchronization.

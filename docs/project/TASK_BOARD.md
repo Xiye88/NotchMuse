@@ -1,5 +1,12 @@
 # NotchMuse Task Board
 
+## Active — Soda Music QueueCache lyrics bridge — 2026-12-20
+
+- **State**: LOCAL CANDIDATE COMPLETE / host verification open
+- **Scope**: Add read-only QueueCache indexing and H5 `seo_track` KRC lookup to the macOS Soda lyrics source, with offline fixtures and the requested Swift/provider/timing/manual verification.
+- **Open**: Host Preview Build 115 real-device Soda playback verification.
+- **Release**: No public release, deployment, or GitHub synchronization in this task.
+
 ## Immersive lyric sweep timing fix — 2026-12-20
 
 - **LOCAL CANDIDATE COMPLETE** on `feat/batch1-foundation`: passed `swift build --disable-sandbox --package-path MenuBarLyrics`, `scripts/test_lyrics_timing.sh` (153), `scripts/test_bilingual_lyrics.sh` (23), and `scripts/test_manual_lyrics.sh`. Host Preview Spotify/Soda real-device verification remains open. No release or deployment.

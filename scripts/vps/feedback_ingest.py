@@ -35,6 +35,7 @@ FEEDBACK_TYPES = {
 
 TOOL_NAME_RE = re.compile(r"^[a-z0-9_-]{1,64}$")
 SOURCE_PAGE_RE = re.compile(r"^/[A-Za-z0-9/_-]{0,160}$")
+EMAIL_RE = re.compile(r'^[^\s@<>(),;:"\[\]\\]+@[^\s@<>(),;:"\[\]\\]+\.[^\s@<>(),;:"\[\]\\]{2,}$')
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 MARKDOWN_RE = re.compile(r"([\\`*_\[\]~>|#])")
 BACKOFF_SECONDS = (15, 60, 300, 900)
@@ -55,6 +56,7 @@ CREATE TABLE IF NOT EXISTS feedback_items (
     search_state TEXT,
     feedback_type TEXT,
     message TEXT,
+    contact_email TEXT DEFAULT '',
     translated_zh TEXT,
     ip_hash TEXT,
     dedup_hash TEXT,
@@ -119,6 +121,11 @@ def _initialize_db(path):
     with closing(_connect(path)) as db:
         db.execute("PRAGMA journal_mode=WAL")
         db.executescript(SCHEMA)
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            columns = db.execute("PRAGMA table_info(feedback_items)")
+            if "contact_email" not in {column["name"] for column in columns}:
+                db.execute("ALTER TABLE feedback_items ADD COLUMN contact_email TEXT DEFAULT ''")
 
 
 def _string_field(payload, name, limit=None):
@@ -167,6 +174,23 @@ def _normalize_page_url(value, source_page):
     except ValueError:
         pass
     return f"https://notchmuse.com{source_page}"
+
+
+def _normalize_email(value):
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise FeedbackError(400, "invalid_email")
+    email = value.strip()
+    if not email:
+        return ""
+    if (
+        len(value) > 254
+        or any(unicodedata.category(char) == "Cc" for char in value)
+        or not EMAIL_RE.fullmatch(email)
+    ):
+        raise FeedbackError(400, "invalid_email")
+    return email.lower()
 
 
 def _normalize_payload(payload):
@@ -221,6 +245,7 @@ def _normalize_payload(payload):
         "search_state": search_state,
         "feedback_type": feedback_type,
         "message": message,
+        "contact_email": _normalize_email(payload.get("contact_email", "")),
     }
 
 
@@ -382,6 +407,15 @@ def build_feishu_card(row):
             },
         })
 
+    if row["contact_email"]:
+        fields.append({
+            "is_short": False,
+            "text": {
+                "tag": "lark_md",
+                "content": f"**联系邮箱**\n{_escape_markdown(row['contact_email'])}",
+            },
+        })
+
     return {
         "msg_type": "interactive",
         "card": {
@@ -515,10 +549,11 @@ def feedback_ingest(payload, ip, salt):
             db.execute(
                 """
                 UPDATE feedback_items
-                SET duplicate_hits = duplicate_hits + 1, last_seen_at = ?
+                SET duplicate_hits = duplicate_hits + 1, last_seen_at = ?,
+                    contact_email = COALESCE(NULLIF(contact_email, ''), NULLIF(?, ''), contact_email)
                 WHERE id = ?
                 """,
-                (now, existing["id"]),
+                (now, normalized["contact_email"], existing["id"]),
             )
             return {
                 "ok": True,
@@ -535,11 +570,11 @@ def feedback_ingest(payload, ip, salt):
             INSERT INTO feedback_items (
                 created_at, ts_utc, date_utc, project_name, tool_name, source_page,
                 page_url, lang, placement, search_state, feedback_type, message,
-                translated_zh, ip_hash, dedup_hash, content_fingerprint,
+                contact_email, translated_zh, ip_hash, dedup_hash, content_fingerprint,
                 duplicate_hits, last_seen_at, feishu_status, feishu_attempts,
                 feishu_last_error, feishu_sent_at, next_retry_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, '', '', ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, '', '', ?)
             """,
             (
                 now,
@@ -554,6 +589,7 @@ def feedback_ingest(payload, ip, salt):
                 normalized["search_state"],
                 normalized["feedback_type"],
                 message,
+                normalized["contact_email"],
                 "",
                 ip_hash,
                 dedup_hash,

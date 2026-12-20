@@ -245,3 +245,4 @@ html[lang="zh-Hans"] .section h2,html[lang="zh-Hans"] .privacy-panel h2,html[lan
   .marquee-group{flex-wrap:wrap;justify-content:center}
   .marquee-group[aria-hidden="true"]{display:none}
 }
+.site-footer .footer-disclaimer{flex-basis:100%;margin:4px 0 0;font-size:.78rem;line-height:1.55;color:var(--muted);opacity:.82}

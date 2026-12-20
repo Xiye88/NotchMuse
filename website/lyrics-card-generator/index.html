@@ -26,7 +26,8 @@
   <link rel="stylesheet" href="/style.css?v=16">
   <link rel="stylesheet" href="/guides.css?v=5">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
-  <link rel="stylesheet" href="/tools/tools-common.css">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=5">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -101,6 +102,8 @@
           data-site="f9FFRntt"
           data-api="https://in.pvuv.ai"></script>
   <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
 </head>
 <body class="guide-page tool-page tool-card" data-private-tool data-download-version="0.9.1" data-tool-pillar="music_creation" data-tool-name="lyrics_card_generator">
   <a class="skip-link" href="#tool-workspace">Skip to tool</a>
@@ -148,6 +151,10 @@
               <button type="button" class="tool-chip" data-preset="bilingual">Bilingual</button>
               <button type="button" class="tool-chip" data-preset="chinese">Chinese Ballad</button>
             </div>
+            <div id="preset-undo-bar" class="preset-undo-bar" role="status" hidden>
+              <span id="preset-undo-text">Sample loaded.</span>
+              <button type="button" class="tool-chip" id="preset-undo-btn">Undo &amp; restore</button>
+            </div>
             <div class="tool-fields">
               <label class="tool-field tool-wide">Lyrics (up to 6 lines)<textarea id="card-lyrics" rows="4" maxlength="2400" spellcheck="false">Lantern light across the quiet bay
 Footsteps echo down the wooden pier
@@ -165,7 +172,9 @@ Every chorus finds its steady pace</textarea></label>
             <div class="cover-picker" id="cover-picker" aria-label="Cover results"></div>
             <p class="tool-note" id="cover-source" hidden><a id="cover-apple-link" target="_blank" rel="noopener noreferrer">View on Apple Music ↗</a></p>
             <div class="cover-drop" id="cover-drop">
-              <label class="tool-field">Upload or drop an image<input type="file" id="cover-file" accept="image/*"></label>
+              <label class="button button-small" for="cover-file">Choose local image</label>
+              <input type="file" id="cover-file" accept="image/*" hidden>
+              <span class="tool-meta">or drag &amp; drop an image here</span>
               <button type="button" class="tool-chip" id="cover-clear" disabled>Clear cover</button>
             </div>
           </fieldset>
@@ -188,6 +197,7 @@ Every chorus finds its steady pace</textarea></label>
                 <input type="color" id="card-accent" value="#ff8a36" aria-label="Custom accent color">
               </div>
               <label class="tool-check tool-wide"><input id="card-signature" type="checkbox" checked> Show ♪ NotchMuse signature</label>
+              <label class="tool-check tool-wide"><input id="card-show-url" type="checkbox"> Include notchmuse.com link on card</label>
             </div>
           </fieldset>
         </section>
@@ -202,6 +212,10 @@ Every chorus finds its steady pace</textarea></label>
           <div class="tool-actions">
             <button type="button" class="button button-small" id="card-download" disabled>Download PNG</button>
             <button type="button" class="button button-small button-quiet" id="card-copy" disabled>Copy PNG</button>
+          </div>
+          <div id="card-share-bar" class="card-share-bar" role="status" hidden>
+            <span>Ready to share? Copy a caption with the song title and site link.</span>
+            <button type="button" class="tool-chip" id="card-share-copy">Copy share caption</button>
           </div>
           <p class="tool-status" id="card-fit-status" role="status"></p>
           <p class="tool-note"><a href="/lyrics-downloader/" id="find-lyrics">Need lyrics? Open Lyrics Downloader →</a></p>
@@ -271,17 +285,18 @@ Every chorus finds its steady pace</textarea></label>
       <a href="/lyrics-downloader/">Lyrics Downloader</a>
       <a href="/lyrics-card-generator/">Lyrics Card Generator</a>
       <a href="/lrc-tools/">LRC Tools</a>
-      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+      <a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
     </nav>
     <p>© NotchMuse</p>
-  </footer>
+  <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
   <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
-    <div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/#privacy">Privacy details</a></p></div>
+    <div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/privacy/">Privacy details</a></p></div>
     <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>Reject analytics</button><button type="button" class="button button-small" data-consent-accept>Allow analytics</button><button type="button" class="language-toggle" data-consent-close hidden>Close</button></div>
   </aside>
-  <script src="/analytics.js?v=2" defer></script>
+  <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
-  <script src="/tools/tools-common.js" defer></script>
-  <script src="/lyrics-card-generator/lyrics-card-generator.js" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+  <script src="/lyrics-card-generator/lyrics-card-generator.js?v=4" defer></script>
 </body>
 </html>

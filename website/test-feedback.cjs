@@ -23,11 +23,17 @@ const feedbackTypes = [
 const pages = [
   {
     url: '/lyrics-downloader/', lang: 'en', feedback: 'Feedback', more: 'More…',
+    email: 'Email for updates (optional)',
+    emailHint: 'If we fix this issue or add these lyrics, we’ll email you. No marketing emails, ever.',
+    invalidEmail: 'Please enter a valid email address, or leave it blank.',
     again: 'Write another', sent: 'Thanks for your feedback. It was sent to the NotchMuse team.',
     merged: 'Feedback received. It matched your previous submission and was merged.'
   },
   {
     url: '/zh/lyrics-downloader/', lang: 'zh-Hans', feedback: '反馈', more: '其他反馈…',
+    email: '通知邮箱（选填）',
+    emailHint: '如果我们修复了这个问题或补充了这首歌的歌词，会通过邮件通知你。平时绝不发送任何营销邮件。',
+    invalidEmail: '邮箱格式似乎不正确，请检查后再提交。',
     again: '再写一条', sent: '感谢反馈，已发送给 NotchMuse 团队',
     merged: '已收到（与刚才提交一致，已合并记录）'
   }
@@ -168,7 +174,7 @@ async function interceptAnalytics(context) {
     body: 'loc=US\n'
   }));
   await context.route(
-    /^https:\/\/(?:[^/]+\.)?(?:googletagmanager\.com|google-analytics\.com|pvuv\.ai)\//,
+    /^https:\/\/(?:[^/]+\.)?(?:googletagmanager\.com|google-analytics\.com|googlesyndication\.com|pvuv\.ai)\//,
     route => route.fulfill({
       contentType: 'application/javascript',
       body: ''
@@ -267,13 +273,14 @@ async function checkShortcuts(inline, types, more) {
   assert.equal(await other.getAttribute('data-feedback-trigger'), 'results_inline');
 }
 
-async function submitFeedback(page, sheet, message, status, confirmation) {
+async function submitFeedback(page, sheet, message, status, confirmation, contactEmail) {
   await sheet.locator('#nm-feedback-message').fill(message);
   const [response] = await Promise.all([
     page.waitForResponse(item => new URL(item.url()).pathname === feedbackPath &&
       item.request().method() === 'POST'),
     sheet.locator('button[type=submit]').click()
   ]);
+  assert.equal(response.request().postDataJSON().contact_email, contactEmail);
   const data = await response.json();
   assert.equal(response.status(), status, JSON.stringify(data));
   assert.equal(data.ok, true);
@@ -404,9 +411,28 @@ async function checkFeedback(browser, base, deliveries, item, { device, width, h
     assert.deepEqual(types.sort(), [...feedbackTypes].sort());
     await checkEvent(page, 'tool_feedback_open', { placement: 'results_inline' });
 
+    const email = sheet.getByLabel(item.email, { exact: true });
+    assert(await email.isVisible());
+    assert.equal(await email.getAttribute('type'), 'email');
+    assert.equal(await email.getAttribute('aria-describedby'), 'nm-feedback-email-hint');
+    const emailHint = sheet.locator('#nm-feedback-email-hint');
+    assert(await emailHint.isVisible());
+    assert.equal(await emailHint.textContent(), item.emailHint);
+
+    await email.fill('bad-email');
+    await sheet.locator('button[type=submit]').click();
+    const error = sheet.getByRole('alert');
+    assert(await error.isVisible());
+    assert.equal(await error.textContent(), item.invalidEmail);
+    assert(await email.evaluate(node => document.activeElement === node));
+    assert.deepEqual(feedbackRequests, [], 'Invalid email makes no feedback request');
+
     // Distinct notes isolate cases in the shared database. The retry uses the same note.
     const message = `Could you review this match? ${privateMarker} (${item.lang}, ${device})`;
-    const first = await submitFeedback(page, sheet, message, 201, item.sent);
+    const contactEmail = 'feedback@example.com';
+    await email.fill(contactEmail);
+    const first = await submitFeedback(page, sheet, message, 201, item.sent, contactEmail);
+    assert.equal(await email.inputValue(), '');
     assert.equal(deliveries.length, deliveryCount + 1);
     checkDelivery(deliveries[deliveryCount], item, message);
     await checkEvent(page, 'tool_feedback_submit', {
@@ -416,9 +442,11 @@ async function checkFeedback(browser, base, deliveries, item, { device, width, h
       'Feedback text stays out of analytics');
 
     await sheet.getByRole('button', { name: item.again, exact: true }).click();
+    assert.equal(await email.inputValue(), '');
     await sheet.locator(type).click();
     assert.equal(await sheet.locator(type).getAttribute('aria-pressed'), 'true');
-    const repeated = await submitFeedback(page, sheet, message, 200, item.merged);
+    await email.fill(contactEmail);
+    const repeated = await submitFeedback(page, sheet, message, 200, item.merged, contactEmail);
     assert.equal(repeated.id, first.id);
     assert.equal(deliveries.length, deliveryCount + 1, 'Duplicate feedback sends no additional Feishu request');
     await page.keyboard.press('Escape');

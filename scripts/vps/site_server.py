@@ -16,6 +16,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from cn_lyrics_fallback import search_cn_lyrics
 import lyrics_correction_store as corrections
 from crash_ingest import CrashError, admit_crash, crash_ingest
 from feedback_ingest import FeedbackError, feedback_ingest, start_delivery_worker
@@ -49,7 +50,9 @@ LRCLIB = "https://lrclib.net/api"
 ITUNES = "https://itunes.apple.com/search"
 ARTWORK_HOST = re.compile(r"is[1-5]-ssl\.mzstatic\.com")
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
-TOOL_ASSET_PATHS = ("/tools/", "/lrc-tools/", "/lyrics-downloader/", "/lyrics-card-generator/",
+TOOL_ASSET_PATHS = ("/tools/", "/lrc-tools/", "/lrc-to-srt/", "/srt-to-lrc/", "/lyrics-to-pdf/",
+                    "/lrc-generator/", "/lyrics-to-lrc/", "/lrc-editor/", "/lrc-player/",
+                    "/lyrics-downloader/", "/lyrics-card-generator/",
                     "/lyrics-translator/", "/song-finder-by-lyrics/")
 TOOL_ASSET_PREFIXES = TOOL_ASSET_PATHS + tuple("/zh" + path for path in TOOL_ASSET_PATHS)
 DOWNLOAD_VERSION = r"v[0-9]+\.[0-9]+\.[0-9]+"
@@ -98,18 +101,19 @@ def rate_allowed(ip):
         return True
 
 
-def cached(key, ttl, load):
+def cached(key, ttl, loader, empty_ttl=None):
     with _cache_lock:
         entry = _cache.pop(key, None)
         if entry and entry[0] > time.monotonic():
             _cache[key] = entry
             return entry[1]
-    value = load()
+    value = loader()
+    expires_in = empty_ttl if empty_ttl is not None and not value else ttl
     with _cache_lock:
         now = time.monotonic()
         for expired in [name for name, (expires, _) in _cache.items() if expires <= now]:
             del _cache[expired]
-        _cache[key] = (now + ttl, value)
+        _cache[key] = (now + expires_in, value)
         _cache.move_to_end(key)
         while len(_cache) > 200:
             _cache.popitem(last=False)
@@ -151,9 +155,11 @@ def lrclib_search(**params):
     return upstream_json(f"{LRCLIB}/search?{urlencode(params)}")
 
 
-def music_results(query):
-    params = urlencode({"media": "music", "entity": "song", "limit": 8, "term": query})
-    results = upstream_json(f"{ITUNES}?{params}")["results"]
+def music_results(query, country=None):
+    params = {"media": "music", "entity": "song", "limit": 8, "term": query}
+    if country:
+        params["country"] = country
+    results = upstream_json(f"{ITUNES}?{urlencode(params)}")["results"]
     return [
         {
             "trackName": row.get("trackName") or "",
@@ -161,65 +167,219 @@ def music_results(query):
             "albumName": row.get("collectionName") or "",
             "artworkUrl": art.replace("100x100bb", "600x600bb") if art else None,
             "artworkThumb": art,
-            "duration": row["trackTimeMillis"] / 1000 if isinstance(row.get("trackTimeMillis"), (float, int)) else None,
-            # A numeric Apple Music permalink keeps catalog titles out of outbound-click analytics.
-            "appleMusicUrl": f"https://music.apple.com/us/song/{row['trackId']}"
-            if isinstance(row.get("trackId"), int) else None,
+            "duration": (
+                row["trackTimeMillis"] / 1000
+                if isinstance(row.get("trackTimeMillis"), (float, int))
+                else None
+            ),
+            # A numeric Apple Music permalink keeps titles out of click analytics.
+            "appleMusicUrl": (
+                f"https://music.apple.com/us/song/{row['trackId']}"
+                if isinstance(row.get("trackId"), int)
+                else None
+            ),
         }
         for row in results[:8]
         if isinstance(row, dict) and row.get("trackName") and row.get("artistName")
-        for art in [row.get("artworkUrl100") if is_artwork_url(row.get("artworkUrl100")) else None]
+        for art in [
+            row.get("artworkUrl100")
+            if is_artwork_url(row.get("artworkUrl100"))
+            else None
+        ]
     ]
 
 
-def artwork_search(query):
-    return [row for row in music_search(query) if row["artworkUrl"]]
+ARTWORK_SEARCH_ALIASES = {
+    "周杰伦": ("jay chou",),
+    "jay chou": ("周杰伦",),
+    "孙燕姿": ("stefanie sun",),
+    "stefanie sun": ("孙燕姿",),
+    "陈奕迅": ("eason chan",),
+    "eason chan": ("陈奕迅",),
+    "林俊杰": ("jj lin",),
+    "jj lin": ("林俊杰",),
+    "邓紫棋": ("g.e.m.",),
+    "g.e.m.": ("邓紫棋",),
+    "王菲": ("faye wong",),
+    "faye wong": ("王菲",),
+    "五月天": ("mayday",),
+    "mayday": ("五月天",),
+    "陶喆": ("david tao",),
+    "david tao": ("陶喆",),
+    "张学友": ("jacky cheung",),
+    "jacky cheung": ("张学友",),
+}
 
 
-def music_search(query):
-    return cached(("music", query.casefold()), 1800, lambda: music_results(query))
+def artwork_search(query, country=None):
+    rows = music_search(query, country=country) if country else music_search(query)
+    return [row for row in rows if row["artworkUrl"]]
+
+
+def artwork_search_enriched(query):
+    if not re.search(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]", query):
+        return artwork_search(query)
+
+    def unique_artwork(items):
+        result = []
+        seen = set()
+        for row in items:
+            artwork_url = row.get("artworkUrl")
+            if artwork_url and artwork_url not in seen:
+                seen.add(artwork_url)
+                result.append(row)
+                if len(result) == 8:
+                    break
+        return result
+
+    rows = []
+    for search_country in ("CN", "TW", None):
+        try:
+            rows.extend(
+                music_search(query, country=search_country)
+                if search_country
+                else music_search(query)
+            )
+        except Exception:
+            continue
+
+    artwork = unique_artwork(rows)
+    if artwork:
+        return artwork
+
+    parts = [part for part in re.split(r"\s+", query.strip()) if part]
+    if len(parts) > 1:
+        targets = set()
+        for part in parts[1:]:
+            target = part.casefold()
+            targets.add(target)
+            targets.update(alias.casefold() for alias in ARTWORK_SEARCH_ALIASES.get(target, ()))
+
+        first_word_rows = []
+        for search_country in ("CN", "TW"):
+            try:
+                first_word_rows.extend(music_search(parts[0], country=search_country))
+            except Exception:
+                continue
+
+        def match_score(row):
+            text = f"{row.get('artistName', '')} {row.get('trackName', '')}".casefold()
+            return sum(target in text for target in targets)
+
+        ranked_rows = sorted(first_word_rows, key=match_score, reverse=True)
+        artwork = unique_artwork(ranked_rows)
+        if artwork:
+            return artwork
+
+        try:
+            return unique_artwork(music_search(parts[-1], country="CN"))
+        except Exception:
+            return []
+
+    return []
+
+
+def music_search(query, country=None):
+    return cached(
+        ("music", query.casefold(), country or ""),
+        1800,
+        lambda: music_results(query, country=country) if country else music_results(query),
+    )
 
 
 def llm_tools():
     global _llm_tools
     with _llm_lock:
         if _llm_tools is None:
-            _llm_tools = LLMTools(Catalog(lrclib_search, music_search), catalog_admit=rate_allowed)
+            _llm_tools = LLMTools(
+                Catalog(lrclib_search, music_search), catalog_admit=rate_allowed
+            )
         return _llm_tools
 
 
 def normalized(text):
-    return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text or "").casefold()))
+    return " ".join(
+        re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text or "").casefold())
+    )
 
 
 def lyric_result(row, artwork=()):
-    title, artist, album = (row.get(key) or "" for key in ("trackName", "artistName", "albumName"))
-    matches = [
+    title, artist, album = (
+        row.get(key) or "" for key in ("trackName", "artistName", "albumName")
+    )
+    title_key, artist_key = normalized(title), normalized(artist)
+    title_matches = [
         candidate for candidate in artwork
-        if normalized(candidate["trackName"]) == normalized(title)
-        and normalized(candidate["artistName"]) == normalized(artist)
+        if normalized(candidate["trackName"]) == title_key
     ]
-    exact_album = next((candidate for candidate in matches if normalized(candidate["albumName"]) == normalized(album)), None)
+    matches = [
+        candidate for candidate in title_matches
+        if normalized(candidate["artistName"]) == artist_key
+    ]
+    if not matches and artist_key:
+        for candidate in title_matches:
+            candidate_artist = normalized(candidate["artistName"])
+            if candidate_artist and (candidate_artist in artist_key or artist_key in candidate_artist):
+                matches.append(candidate)
+    exact_album = next(
+        (
+            candidate for candidate in matches
+            if normalized(candidate["albumName"]) == normalized(album)
+        ),
+        None,
+    )
     cover = exact_album or (matches[0] if matches else {})
     synced = row.get("syncedLyrics")
     plain = row.get("plainLyrics")
     return {
         "id": row["id"], "trackName": title, "artistName": artist,
-        "albumName": (exact_album or {}).get("albumName") or album or cover.get("albumName") or "",
+        "albumName": (
+            (exact_album or {}).get("albumName") or album
+            or cover.get("albumName") or ""
+        ),
         "duration": row.get("duration"), "instrumental": bool(row.get("instrumental")),
         "hasSynced": bool(synced), "hasPlain": bool(plain),
         "syncedLyrics": synced, "plainLyrics": plain,
+        "source": row.get("source") or "lrclib",
         "artworkUrl": cover.get("artworkUrl"), "appleMusicUrl": cover.get("appleMusicUrl"),
     }
+
+
+CJK_QUERY_RE = re.compile(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]")
+INSTRUMENTAL_TITLE_RE = re.compile(
+    r"(?:\binst(?:rumental)?\b|\boff[\s_-]*vocal\b|\bkaraoke\b|伴奏|カラオケ|纯音乐|純音樂)",
+    re.IGNORECASE,
+)
+
+
+def _optional_search(search, *args, **kwargs):
+    try:
+        return search(*args, **kwargs)
+    except urllib.error.HTTPError as error:
+        error.close()
+        return []
+    except Exception:
+        return []
 
 
 def lyrics_search(q, track, artist):
     wanted = normalized(artist)
     includes_artist = wanted and f" {wanted} " in f" {normalized(q)} "
-    best_query = " ".join(part for part in (q or track, "" if includes_artist else artist) if part)
+    best_query = " ".join(
+        part for part in (q or track, "" if includes_artist else artist) if part
+    )
+    is_cjk = bool(CJK_QUERY_RE.search(best_query))
+    wants_instrumental = bool(INSTRUMENTAL_TITLE_RE.search(best_query))
+
+    def is_instrumental(row):
+        return bool(row.get("instrumental")) or bool(
+            INSTRUMENTAL_TITLE_RE.search(row.get("trackName") or "")
+        )
+
     params = {"q": best_query} if q else {"track_name": track}
     if artist and not q:
         params["artist_name"] = artist
+
     with ThreadPoolExecutor(max_workers=2) as pool:
         lyrics = pool.submit(lrclib_search, **params)
         covers = pool.submit(artwork_search, best_query)
@@ -228,8 +388,142 @@ def lyrics_search(q, track, artist):
             artwork = covers.result()
         except (OSError, HTTPException, ValueError, KeyError, TypeError):
             artwork = []
-    if q and wanted:
-        rows = [row for row in rows if f" {wanted} " in f" {normalized(row.get('artistName'))} "]
+
+    if not is_cjk:
+        query_norm = normalized(track or q)
+        query_tokens = set(query_norm.split())
+
+        def has_strong_match(row):
+            if not wants_instrumental and is_instrumental(row):
+                return False
+
+            row_title = normalized(row.get("trackName"))
+            row_artist = normalized(row.get("artistName"))
+            if not query_norm or not row_title:
+                return False
+            if row_title == query_norm or query_norm in row_title:
+                return True
+            if row_title in query_norm and row_artist:
+                artist_tokens = set(row_artist.split())
+                if artist_tokens and artist_tokens & query_tokens:
+                    return True
+            return False
+
+        if not artist:
+            if not wants_instrumental and not any(has_strong_match(row) for row in rows) and query_norm:
+                cn_rows = _optional_search(search_cn_lyrics, best_query)
+                merged = []
+                seen = set()
+                for row in cn_rows + rows:
+                    if row["id"] not in seen:
+                        seen.add(row["id"])
+                        merged.append(row)
+                rows = sorted(
+                    merged,
+                    key=lambda row: (
+                        not has_strong_match(row),
+                        not wants_instrumental and is_instrumental(row),
+                        not bool(row.get("syncedLyrics")),
+                    ),
+                )
+            elif not wants_instrumental:
+                rows = sorted(rows, key=is_instrumental)
+            return [lyric_result(row, artwork) for row in rows[:20]]
+
+        if not wants_instrumental:
+            rows = sorted(rows, key=is_instrumental)
+        wanted_rows = [
+            row for row in rows
+            if wanted
+            and f" {wanted} " in f" {normalized(row.get('artistName'))} "
+        ]
+        if wanted_rows:
+            return [lyric_result(row, artwork) for row in wanted_rows[:20]]
+
+    tw_results = _optional_search(music_search, best_query, country="tw")
+    tw_track = tw_results[0]["trackName"] if tw_results else ""
+    title = normalized(tw_track or (artwork[0]["trackName"] if artwork else ""))
+    candidates = {}
+    # Try the top TW result first, then look for alternate names for that title.
+    for entry in tw_results[:1] + artwork + tw_results[1:]:
+        track_name, artist_name = entry["trackName"], entry["artistName"]
+        artist_key = normalized(artist_name)
+        if normalized(track_name) == title and title and artist_key:
+            candidates.setdefault(artist_key, (track_name, artist_name))
+        if len(candidates) == 3:
+            break
+
+    artwork = artwork + [row for row in tw_results if row.get("artworkUrl")]
+    artist_aliases = {wanted} if wanted else set()
+    for _, artist_name in candidates.values():
+        artist_aliases.add(normalized(artist_name))
+        artist_aliases.update(
+            alias for part in re.split(r"[()（）]", artist_name)
+            if (alias := normalized(part))
+        )
+    # Some LRCLIB entries reverse the order of an English artist's names.
+    alias_words = [
+        set(alias.split()) for alias in artist_aliases
+        if alias.isascii() and " " in alias
+    ]
+
+    by_id = {}
+    for row in rows:
+        by_id.setdefault(row["id"], row)
+
+    if candidates:
+        with ThreadPoolExecutor(max_workers=len(candidates)) as pool:
+            searches = [
+                pool.submit(
+                    _optional_search, lrclib_search,
+                    track_name=track_name, artist_name=artist_name,
+                )
+                for track_name, artist_name in candidates.values()
+            ]
+            for search in searches:
+                for row in search.result():
+                    by_id.setdefault(row["id"], row)
+
+    if tw_track and len(by_id) < 3:
+        for row in _optional_search(lrclib_search, track_name=tw_track):
+            by_id.setdefault(row["id"], row)
+    if q and artist and not by_id:
+        for row in _optional_search(lrclib_search, q=q):
+            by_id.setdefault(row["id"], row)
+
+    if is_cjk and not any(
+        not is_instrumental(row)
+        and (
+            (row.get("syncedLyrics") or "").strip()
+            or (row.get("plainLyrics") or "").strip()
+        )
+        for row in by_id.values()
+    ):
+        for row in _optional_search(search_cn_lyrics, best_query):
+            by_id.setdefault(row["id"], row)
+    elif (
+        not is_cjk
+        and artist
+        and not any(has_strong_match(row) for row in by_id.values())
+    ):
+        for row in _optional_search(search_cn_lyrics, best_query):
+            by_id.setdefault(row["id"], row)
+
+    def sort_key(row):
+        name = normalized(row.get("artistName"))
+        words = set(name.split())
+        matches = (
+            any(alias in name for alias in artist_aliases)
+            or any(parts <= words for parts in alias_words)
+        )
+        return (
+            not wants_instrumental and is_instrumental(row),
+            not matches,
+            not bool(row.get("syncedLyrics")),
+        )
+
+    # Python's stable sort preserves upstream order for ties.
+    rows = sorted(by_id.values(), key=sort_key)
     return [lyric_result(row, artwork) for row in rows[:20]]
 
 
@@ -796,7 +1090,9 @@ class SiteHandler(SimpleHTTPRequestHandler):
                 if not (q or track):
                     return self._tool_error(400, "invalid_query")
                 key = ("lyrics-search", q.casefold(), track.casefold(), artist.casefold())
-                results = cached(key, 600, lambda: lyrics_search(q, track, artist))
+                results = cached(
+                    key, 600, lambda: lyrics_search(q, track, artist), empty_ttl=30
+                )
                 return self._send_json(200, {"ok": True, "source": "LRCLIB + iTunes", "results": results})
             if path == TOOLS_PREFIX + "lyrics-get":
                 track_id = params.get("id", [""])[0]
@@ -809,7 +1105,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
             if path == TOOLS_PREFIX + "artwork-search":
                 if not q:
                     return self._tool_error(400, "invalid_query")
-                return self._send_json(200, {"ok": True, "results": artwork_search(q)})
+                return self._send_json(200, {"ok": True, "results": artwork_search_enriched(q)})
             if path == TOOLS_PREFIX + "artwork-img":
                 return self._artwork_image(params.get("url", [""])[0])
             return self._tool_error(404, "not_found")
@@ -855,18 +1151,49 @@ class SiteHandler(SimpleHTTPRequestHandler):
         self._response_status = code
         super().send_response(code, message)
 
+    def guess_type(self, path):
+        lower = str(path).lower()
+        if lower.endswith(".md"):
+            return "text/markdown; charset=utf-8"
+        if lower.endswith(".json"):
+            return "application/json; charset=utf-8"
+        if lower.endswith(".txt"):
+            return "text/plain; charset=utf-8"
+        return super().guess_type(path)
+
     def end_headers(self):
         if hasattr(self, "headers") and self._is_download_host():
             self.send_header("X-Robots-Tag", "noindex")
             return super().end_headers()
-        path = self.path.partition("?")[0]
+        path, _, query = self.path.partition("?")
         if not path.startswith("/t/"):
             if path.startswith(TOOLS_PREFIX):
                 if path != TOOLS_PREFIX + "artwork-img" or getattr(self, "_response_status", None) != 200:
                     self.send_header("Cache-Control", "no-store")
-            elif path.endswith(("/", ".html")) or path in ("/", "/index.html", "/zh/", "/zh/index.html", "/sitemap.xml", "/robots.txt", "/analytics.js", "/style.css", "/guides.css", "/bencho-ux.css", "/bencho-ux.js", "/showcase.js", "/appcast.xml", "/NotchMuse.md", "/announcements.json") or path.startswith(("/releases/",) + TOOL_ASSET_PREFIXES):
-                self.send_header("Cache-Control", "no-cache, max-age=0, must-revalidate")
-            self.send_header("Content-Security-Policy", "script-src 'self' https://www.googletagmanager.com https://www.pvuv.ai")
+            else:
+                lower_path = path.lower()
+                static_extensions = (
+                    ".css", ".js", ".png", ".webp", ".jpg",
+                    ".jpeg", ".svg", ".woff2", ".ico",
+                )
+                metadata_paths = {
+                    "/sitemap.xml", "/robots.txt", "/ads.txt",
+                    "/llms.txt", "/llms-full.txt", "/release.json",
+                    "/.well-known/agent-skills/index.json",
+                    "/appcast.xml", "/announcements.json",
+                }
+                has_version = bool(re.search(r"(?:^|&)v=[^&]+(?:&|$)", query))
+                if lower_path in metadata_paths or lower_path.endswith(".md"):
+                    self.send_header("Cache-Control", "no-cache, max-age=0, must-revalidate")
+                elif lower_path.endswith((".css", ".js")) and has_version:
+                    self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+                elif lower_path.endswith(static_extensions):
+                    self.send_header("Cache-Control", "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400")
+                elif path.endswith("/") or lower_path.endswith(".html"):
+                    self.send_header("Cache-Control", "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400")
+                elif path.startswith(("/releases/", "/skills/")):
+                    self.send_header("Cache-Control", "no-cache, max-age=0, must-revalidate")
+            self.send_header("Content-Security-Policy", "script-src 'self' https://www.googletagmanager.com https://www.pvuv.ai https://pagead2.googlesyndication.com https://ep2.adtrafficquality.google https://fundingchoicesmessages.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com")
         super().end_headers()
 
 

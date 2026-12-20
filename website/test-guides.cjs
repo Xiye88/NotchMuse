@@ -20,7 +20,7 @@ const topics = [
 ];
 const urls = ['/', '/zh/', ...topics.flatMap(slug => [`/${slug}/`, `/zh/${slug}/`])];
 const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
-const otherPages = ['windows', 'compatible-players', 'lrc-tools', 'lyrics-downloader', 'lyrics-card-generator', 'lyrics-translator', 'song-finder-by-lyrics']
+const otherPages = ['windows', 'compatible-players', 'lrc-tools', 'lrc-to-srt', 'srt-to-lrc', 'lyrics-to-pdf', 'lrc-generator', 'lyrics-to-lrc', 'lrc-editor', 'lrc-player', 'lyrics-downloader', 'lyrics-card-generator', 'lyrics-translator', 'song-finder-by-lyrics']
   .flatMap(slug => ['/' + slug + '/', '/zh/' + slug + '/']);
 const publishedGuidePages = [
   { suffix: '/guides/', schemaType: 'CollectionPage' },
@@ -42,6 +42,9 @@ const publishedGuidePages = [
   { suffix: '/guides/how-to-convert-lrc-to-srt/', schemaType: 'Article', h1: 'How to Convert an LRC File to SRT', requiredLinks: ['/guides/'] },
   { suffix: '/guides/best-lyrics-apps-for-mac/', schemaType: 'Article', h1: 'Best Lyrics Apps for Mac: A Hands-On Comparison', requiredLinks: ['/guides/'] },
   { suffix: '/guides/spotify-vs-apple-music-lyrics/', schemaType: 'Article', h1: 'Spotify vs. Apple Music Lyrics on Desktop', requiredLinks: ['/guides/'] },
+  { suffix: '/guides/what-is-an-lrc-file/', schemaType: 'Article', h1: 'What Is an LRC File?', requiredLinks: ['/guides/', '/lrc-tools/', '/lrc-generator/', '/lyrics-to-lrc/', '/lrc-editor/'] },
+  { suffix: '/guides/how-to-open-and-play-an-lrc-file/', schemaType: 'Article', h1: 'How to Open and Play an LRC File', requiredLinks: ['/guides/', '/lrc-player/', '/lrc-tools/', '/lrc-editor/', '/lyrics-downloader/'] },
+  { suffix: '/guides/how-to-create-synced-lyrics-for-a-song/', schemaType: 'Article', h1: 'How to Create Synced Lyrics for a Song', requiredLinks: ['/guides/', '/lrc-generator/', '/lyrics-to-lrc/', '/lrc-editor/', '/lrc-player/'] },
 ];
 const publishedGuidePaths = publishedGuidePages.map(page => page.suffix);
 const batch1ProductPaths = [
@@ -53,7 +56,7 @@ const batch1ProductPaths = [
 ];
 const batch2ProductPaths = ['/youtube-music-desktop-lyrics/'];
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
-assert.equal(sitemapPaths.length, 58);
+assert.equal(sitemapPaths.length, 79);
 assert.equal(new Set(sitemapPaths).size, sitemapPaths.length, 'Unique sitemap paths');
 assert.deepEqual(sitemapPaths, [
   ...urls.slice(0, 2),
@@ -62,6 +65,10 @@ assert.deepEqual(sitemapPaths, [
   ...publishedGuidePaths.slice(0, 5),
   ...batch2ProductPaths,
   ...publishedGuidePaths.slice(5),
+  '/brandpack/',
+  '/about/',
+  '/privacy/',
+  '/terms/',
 ]);
 const titles = new Set();
 const descriptions = new Set();
@@ -208,6 +215,7 @@ for (const suffix of [
     for (const slug of topics) {
       const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 1000 } });
       const google = [], media = [], errors = [];
+      await context.route('https://pagead2.googlesyndication.com/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
       await context.route(/https:\/\/[^/]*(?:google-analytics|googletagmanager|analytics\.google)\.com\//, route => {
         google.push(route.request().url());
         return route.fulfill({ contentType: 'application/javascript', body: 'window.__localGATest = true;' });
@@ -282,6 +290,7 @@ for (const suffix of [
     }
     const noJS = await browser.newContext({ javaScriptEnabled: false });
     await noJS.route('https://www.pvuv.ai/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
+    await noJS.route('https://pagead2.googlesyndication.com/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
     const page = await noJS.newPage();
     for (const suffix of urls) {
       await page.goto(base + suffix);
@@ -341,9 +350,9 @@ for (const suffix of [
     }
 
     await guidePage.goto(base + '/guides/', { waitUntil: 'networkidle' });
-    const filterCounts = { all: 18, spotify: 11, other: 2, tools: 3, comparisons: 2 };
+    const filterCounts = { all: 21, spotify: 11, other: 2, tools: 6, comparisons: 2 };
     const filterLabels = { all: 'All', spotify: 'Spotify', other: 'Other players', tools: 'Lyrics tools', comparisons: 'Comparisons' };
-    assert.equal(await guidePage.locator('#guide-count-status').textContent(), 'Showing 18 of 18 published guides');
+    assert.equal(await guidePage.locator('#guide-count-status').textContent(), 'Showing 21 of 21 published guides');
     for (const [filter, count] of Object.entries(filterCounts)) {
       const chip = guidePage.locator(`[data-guide-filter="${filter}"]`);
       assert.equal(await chip.textContent(), `${filterLabels[filter]} (${count})`);

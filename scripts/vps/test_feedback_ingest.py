@@ -647,6 +647,59 @@ class FeedbackTests(unittest.TestCase):
         self.assertTrue(body["deduplicated"])
         self.assertEqual(headers["Cache-Control"], "no-store")
 
+    def test_initialize_db_adds_contact_email_to_legacy_database(self):
+        legacy_schema = feedback_ingest.SCHEMA.replace(
+            "    contact_email TEXT DEFAULT '',\n", ""
+        )
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.executescript(legacy_schema)
+            db.execute("INSERT INTO feedback_items (message) VALUES (?)", ("legacy",))
+
+        feedback_ingest._initialize_db(self.db)
+        feedback_ingest._initialize_db(self.db)
+        self.assertEqual(
+            tuple(self.rows("SELECT message, contact_email FROM feedback_items")[0]),
+            ("legacy", ""),
+        )
+
+    def test_contact_email_validation_and_feishu_card(self):
+        for value in (None, "", " \t\n"):
+            with self.subTest(value=value):
+                self.assertEqual(feedback_ingest._normalize_email(value), "")
+
+        for value in (123, "x" * 250 + "@example.com", "\tuser@example.com",
+                      "user\x7f@example.com", "user@example.c", "user@@example.com"):
+            with self.subTest(value=value):
+                with self.assertRaises(feedback_ingest.FeedbackError) as caught:
+                    self.ingest(self.feedback_payload(contact_email=value))
+                self.assertEqual(
+                    (caught.exception.status, caught.exception.code),
+                    (400, "invalid_email"),
+                )
+
+        self.ingest(self.feedback_payload(contact_email="  User_Name@Example.COM  "))
+        row = self.rows()[0]
+        self.assertEqual(row["contact_email"], "user_name@example.com")
+        fields = feedback_ingest.build_feishu_card(row)["card"]["elements"][0]["fields"]
+        self.assertIn({
+            "is_short": False,
+            "text": {
+                "tag": "lark_md",
+                "content": "**联系邮箱**\nuser\\_name@example.com",
+            },
+        }, fields)
+
+    def test_duplicate_submission_fills_missing_contact_email(self):
+        first = self.ingest()
+        for email in ("First@example.com", "second@example.com"):
+            with self.subTest(email=email):
+                result = self.ingest(self.feedback_payload(contact_email=email))
+                self.assertTrue(result["deduplicated"])
+                self.assertEqual(result["id"], first["id"])
+
+        rows = self.rows("SELECT contact_email, duplicate_hits FROM feedback_items")
+        self.assertEqual([tuple(row) for row in rows], [("first@example.com", 2)])
+
 
 if __name__ == "__main__":
     unittest.main()

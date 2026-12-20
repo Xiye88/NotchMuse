@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>SRT to LRC Converter — Free Local Subtitle to Synced Lyrics Tool | NotchMuse</title>
+  <meta name="description" content="Convert SRT subtitles into synced LRC lyrics directly in your browser. Choose timestamp precision, merge or split multiline subtitles, and add optional title and artist tags.">
+  <link rel="canonical" href="https://notchmuse.com/srt-to-lrc/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/srt-to-lrc/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/srt-to-lrc/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/srt-to-lrc/">
+  <meta property="og:title" content="SRT to LRC Converter — Free Local Subtitle to Synced Lyrics Tool | NotchMuse">
+  <meta property="og:description" content="Convert SRT subtitles into synced LRC lyrics directly in your browser. Choose timestamp precision, merge or split multiline subtitles, and add optional title and artist tags.">
+  <meta property="og:url" content="https://notchmuse.com/srt-to-lrc/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SRT to LRC Converter — Free Local Subtitle to Synced Lyrics Tool | NotchMuse">
+  <meta name="twitter:description" content="Convert SRT subtitles into synced LRC lyrics directly in your browser. Choose timestamp precision, merge or split multiline subtitles, and add optional title and artist tags.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=16">
+  <link rel="stylesheet" href="/guides.css?v=5">
+  <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=5">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "SRT to LRC Converter",
+  "url": "https://notchmuse.com/srt-to-lrc/",
+  "inLanguage": "en",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Any modern browser",
+  "browserRequirements": "Requires JavaScript for interactive features",
+  "description": "Convert SRT subtitles into synced LRC lyrics directly in your browser. Choose timestamp precision, merge or split multiline subtitles, and add optional title and artist tags.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "NotchMuse",
+      "item": "https://notchmuse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "SRT to LRC Converter",
+      "item": "https://notchmuse.com/srt-to-lrc/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does the converter upload my SRT file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The SRT file is read and converted locally in your browser. The subtitle text does not need to leave your device."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does LRC discard the SRT end time?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "LRC players usually use one timestamp to mark when each lyric line begins. The SRT end time has no standard equivalent in basic LRC, so the converter keeps each cue's start time."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I convert multiline SRT subtitles?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Choose Join into one line to combine each cue's text with spaces, or Split into separate lines to give every subtitle line the same LRC timestamp."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why are HTML tags removed from my subtitle text?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "SRT subtitles sometimes contain tags such as italic or bold markup. The converter removes HTML-style tags so the LRC output contains readable lyric text."
+      }
+    }
+  ]
+}
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="srt_to_lrc">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/srt-to-lrc/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">SRT to LRC Converter</span>
+      </nav>
+      <h1>SRT to LRC Converter</h1>
+      <p class="lead">Convert subtitle timing into synced lyrics for compatible music players.</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">Enable JavaScript to use the converter. The format guide and troubleshooting information below are available now.</p></noscript>
+
+      <section class="tool-panel" aria-label="SRT input">
+        <div id="srt-dropzone" class="tool-dropzone" tabindex="0">
+          <p><strong>Drop an SRT file here</strong> or use the file picker.</p>
+          <label class="button button-small" for="srt-file">Choose SRT file</label>
+          <input id="srt-file" type="file" accept=".srt,text/plain" hidden>
+          <button type="button" class="button button-small button-quiet" id="srt-sample">Load sample</button>
+        </div>
+
+        <div class="tool-grid">
+          <label class="tool-field">Timestamp precision
+            <select id="srt-precision">
+              <option value="2">[mm:ss.xx]</option>
+              <option value="3">[mm:ss.xxx]</option>
+            </select>
+          </label>
+          <label class="tool-field">Multiline subtitles
+            <select id="srt-multiline">
+              <option value="space">Join into one line</option>
+              <option value="split">Split into separate lines</option>
+            </select>
+          </label>
+          <label class="tool-field">Title tag (optional)
+            <input id="srt-title" type="text" maxlength="200" placeholder="Song title">
+          </label>
+          <label class="tool-field">Artist tag (optional)
+            <input id="srt-artist" type="text" maxlength="200" placeholder="Artist name">
+          </label>
+        </div>
+
+        <div class="tool-grid">
+          <label class="tool-field">SRT subtitles
+            <textarea id="srt-input" rows="14" spellcheck="false" placeholder="Paste SRT subtitles here"></textarea>
+          </label>
+          <label class="tool-field">LRC output
+            <textarea id="srt-output" rows="14" readonly spellcheck="false" aria-describedby="srt-status"></textarea>
+          </label>
+        </div>
+
+        <p class="tool-status" id="srt-status" role="status">Load the sample or paste SRT subtitles to begin.</p>
+        <div class="tool-actions" aria-label="SRT to LRC actions">
+          <button type="button" class="button button-small button-quiet" id="srt-clear">Clear</button>
+          <button type="button" class="button button-small" id="srt-copy" disabled>Copy LRC</button>
+          <button type="button" class="button button-small button-quiet" id="srt-download" disabled>Download .lrc</button>
+        </div>
+        <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+      </section>
+
+      <aside class="tool-banner" aria-label="NotchMuse desktop app">
+        <p><strong>Get NotchMuse to see synced lyrics while you play music across 39+ apps.</strong><br><span class="tool-meta">Follow each line in the notch, menu bar, or floating overlay.</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="srt-to-lrc-banner" data-platform="mac">Download Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="srt-to-lrc-banner" data-platform="windows">Download Windows Installer</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="why-convert">
+          <h2>Why convert SRT to LRC?</h2>
+          <p>SRT is designed for subtitles in videos, while LRC is designed for timed lyrics in music players. Converting an SRT file lets you reuse subtitle text and its timing as synchronized lyrics for players that support LRC files.</p>
+          <p>For more timeline editing options, open the result in <a href="/lrc-tools/">LRC Tools</a>. You can also convert LRC back into subtitles with <a href="/lrc-to-srt/">LRC to SRT</a>, find ready-made lyrics with <a href="/lyrics-downloader/">Lyrics Downloader</a>, or create a printable file with <a href="/lyrics-to-pdf/">Lyrics to PDF</a>.</p>
+        </section>
+
+        <section class="guide-section" id="formats">
+          <h2>SRT and LRC format differences</h2>
+          <p>The converter keeps each subtitle cue's start time and lyric text. The formats describe timing differently, so some SRT information does not have a direct LRC equivalent.</p>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Topic</th>
+                  <th scope="col">SRT</th>
+                  <th scope="col">LRC after conversion</th>
+                  <th scope="col">Why it matters</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Time range</td>
+                  <td>Start and end time</td>
+                  <td>Start time only</td>
+                  <td>Basic LRC marks when a lyric begins, so the SRT end time is discarded.</td>
+                </tr>
+                <tr>
+                  <td>Multiple text lines</td>
+                  <td>Several lines in one cue</td>
+                  <td>Joined with spaces or split into separate timestamped lines</td>
+                  <td>Choose the layout that works best for your music player.</td>
+                </tr>
+                <tr>
+                  <td>Time precision</td>
+                  <td>Milliseconds</td>
+                  <td>Hundredths or milliseconds</td>
+                  <td>Choose <code>[mm:ss.xx]</code> for common LRC compatibility or <code>[mm:ss.xxx]</code> for finer timing.</td>
+                </tr>
+                <tr>
+                  <td>Metadata</td>
+                  <td>No standard title or artist line</td>
+                  <td>Optional <code>[ti:]</code> and <code>[ar:]</code> tags</td>
+                  <td>Add the title and artist fields when your player uses LRC metadata.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>Private browser-based conversion</h2>
+          <p>The converter processes your SRT file locally in your browser. Your subtitle text and generated LRC output do not need to be uploaded to a server, which makes the tool suitable for personal drafts, unreleased lyrics, and files containing private notes.</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>Common errors and fixes</h2>
+          <h3>No valid SRT timeline found</h3>
+          <p>Check that each subtitle cue contains a timeline with the <code>--&gt;</code> separator, such as <code>00:00:01,200 --&gt; 00:00:04,000</code>. The converter accepts comma or period separators before milliseconds.</p>
+          <h3>Unexpected text in the output</h3>
+          <p>SRT files can contain HTML-style tags such as <code>&lt;i&gt;</code>, <code>&lt;b&gt;</code>, or <code>&lt;font&gt;</code>. The converter removes these tags while preserving the readable subtitle text. Check the original cue if text appears incomplete after markup is removed.</p>
+          <p>For timing adjustments after conversion, see the <a href="/guides/how-to-fix-lrc-timing/">guide to fixing LRC timing</a>.</p>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>Frequently asked questions</h2>
+          <details>
+            <summary>Does the converter upload my SRT file?</summary>
+            <p>No. The SRT file is read and converted locally in your browser. The subtitle text does not need to leave your device.</p>
+          </details>
+          <details>
+            <summary>Why does LRC discard the SRT end time?</summary>
+            <p>LRC players usually use one timestamp to mark when each lyric line begins. The SRT end time has no standard equivalent in basic LRC, so the converter keeps each cue's start time.</p>
+          </details>
+          <details>
+            <summary>Can I convert multiline SRT subtitles?</summary>
+            <p>Yes. Choose Join into one line to combine each cue's text with spaces, or Split into separate lines to give every subtitle line the same LRC timestamp.</p>
+          </details>
+          <details>
+            <summary>Why are HTML tags removed from my subtitle text?</summary>
+            <p>SRT subtitles sometimes contain tags such as italic or bold markup. The converter removes HTML-style tags so the LRC output contains readable lyric text.</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="On this page">
+        <a href="#tool-workspace">Workspace</a>
+        <a href="#why-convert">Why convert SRT to LRC?</a>
+        <a href="#formats">SRT and LRC differences</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">Related tools</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/lrc-tools/"><h3>LRC Tools<span aria-hidden="true">→</span></h3><p>Shift timing and work with LRC files.</p></a>
+        <a class="guide-card" href="/lrc-to-srt/"><h3>LRC to SRT<span aria-hidden="true">→</span></h3><p>Convert synchronized lyrics into video subtitles.</p></a>
+        <a class="guide-card" href="/lyrics-downloader/"><h3>Lyrics Downloader<span aria-hidden="true">→</span></h3><p>Find and download timed lyrics.</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/guides/">Guides</a>
+      <a href="/lyrics-downloader/">Lyrics Downloader</a>
+      <a href="/lyrics-to-pdf/">Lyrics to PDF</a>
+      <a href="/lrc-to-srt/">LRC to SRT</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse</p>
+  <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/privacy/">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/bencho-ux.js?v=1" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+  <script src="/srt-to-lrc/srt-to-lrc.js" defer></script>
+</body>
+</html>

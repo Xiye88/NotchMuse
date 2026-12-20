@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>LRC Editor — Edit Synced Lyrics &amp; Fix Timestamps Locally | NotchMuse</title>
+  <meta name="description" content="Edit an existing LRC file line by line. Fix lyric typos, adjust individual timestamps or shift the whole track, edit metadata, and export a clean .lrc file locally.">
+  <link rel="canonical" href="https://notchmuse.com/lrc-editor/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-editor/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-editor/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-editor/">
+  <meta property="og:title" content="LRC Editor — Edit Synced Lyrics &amp; Fix Timestamps Locally | NotchMuse">
+  <meta property="og:description" content="Edit an existing LRC file line by line. Fix lyric typos, adjust individual timestamps or shift the whole track, edit metadata, and export a clean .lrc file locally.">
+  <meta property="og:url" content="https://notchmuse.com/lrc-editor/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LRC Editor — Edit Synced Lyrics &amp; Fix Timestamps Locally | NotchMuse">
+  <meta name="twitter:description" content="Edit an existing LRC file line by line. Fix lyric typos, adjust individual timestamps or shift the whole track, edit metadata, and export a clean .lrc file locally.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=5">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "LRC Editor",
+  "url": "https://notchmuse.com/lrc-editor/",
+  "inLanguage": "en",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript and a modern browser.",
+  "description": "Edit an existing LRC file line by line. Fix lyric typos, adjust individual timestamps or shift the whole track, edit metadata, and export a clean .lrc file locally.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "LRC Tools",
+      "item": "https://notchmuse.com/lrc-tools/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "LRC Editor",
+      "item": "https://notchmuse.com/lrc-editor/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Do I need an existing LRC file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Start with a .lrc file or paste synced lyrics that contain at least one valid timestamp, such as [00:12.34]."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I fix lyrics that appear too early or too late?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Edit the timestamp or use the nudge buttons when one line is out of sync. Use Shift all timestamps when the whole track is off. Enter a positive value to move lyrics later or a negative value to move them earlier."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the difference between shifting timestamps and editing the offset tag?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A global shift rewrites every lyric timestamp. The offset field sets the [offset:...] metadata tag, which a compatible player can apply during playback."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the editor upload my lyrics?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The editor reads files, applies edits, and generates the exported LRC in your browser. Your lyric text and file contents stay on your device."
+      }
+    }
+  ]
+}
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js"
+          data-site="f9FFRntt"
+          data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lrc_editor">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/lrc-tools/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/lrc-editor/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb"><a href="/lrc-tools/">LRC Tools</a><span aria-hidden="true">/</span><span aria-current="page">LRC Editor</span></nav>
+      <h1>LRC Editor</h1>
+      <p class="lead">Open an existing LRC file and edit your synced lyrics line by line. Fix typos, adjust a single timestamp or shift the whole track, edit metadata, and export a clean <code>.lrc</code> file from your browser.</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">Enable JavaScript to import, edit, and export LRC files. The guide below is available without JavaScript.</p></noscript>
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="lrced-input-heading">
+          <h2 id="lrced-input-heading">LRC input</h2>
+          <div class="tool-dropzone" id="lrced-dropzone">
+            <p>Drop an LRC file here or choose a file</p>
+            <label class="button button-small" for="lrced-file">Choose LRC file</label>
+            <input type="file" id="lrced-file" accept=".lrc,.txt,text/plain" hidden>
+          </div>
+          <div class="tool-actions">
+            <button type="button" class="tool-chip" id="lrced-sample">Load sample</button>
+            <button type="button" class="tool-chip" id="lrced-clear">Clear</button>
+          </div>
+          <label class="tool-field" for="lrced-raw-input">Paste timed lyrics</label>
+          <textarea id="lrced-raw-input" rows="8" spellcheck="false" placeholder="[00:04.20] Your lyric line"></textarea>
+          <div class="tool-actions">
+            <button type="button" class="button button-small" id="lrced-load-btn">Load into editor</button>
+          </div>
+        </section>
+
+        <section class="tool-panel" aria-labelledby="lrced-metadata-heading">
+          <h2 id="lrced-metadata-heading">Metadata</h2>
+          <label class="tool-field" for="lrced-title">Track title</label>
+          <input type="text" id="lrced-title">
+          <label class="tool-field" for="lrced-artist">Artist</label>
+          <input type="text" id="lrced-artist">
+          <label class="tool-field" for="lrced-album">Album</label>
+          <input type="text" id="lrced-album">
+          <label class="tool-field" for="lrced-offset">Offset tag (ms)</label>
+          <input type="number" id="lrced-offset" step="1" aria-describedby="lrced-offset-help">
+          <p class="tool-meta" id="lrced-offset-help">Leave this blank to omit the <code>[offset:...]</code> tag. Use the shift control below to rewrite the timestamps.</p>
+        </section>
+      </div>
+
+      <section class="tool-panel" aria-labelledby="lrced-rows-heading">
+        <h2 id="lrced-rows-heading">Edit lyric lines</h2>
+        <div class="tool-actions">
+          <label class="tool-field" for="lrced-shift-ms">Shift all timestamps (ms)
+            <input type="number" id="lrced-shift-ms" step="1" value="0" aria-describedby="lrced-shift-help">
+          </label>
+          <button type="button" class="button button-small" id="lrced-apply-shift">Apply shift</button>
+          <button type="button" class="tool-chip" id="lrced-sort-btn">Sort by time</button>
+          <button type="button" class="tool-chip" id="lrced-clean-btn">Remove blank lines</button>
+          <button type="button" class="tool-chip" id="lrced-add-row-btn">Add line</button>
+        </div>
+        <p class="tool-meta" id="lrced-shift-help">Use a positive number to move all lines later or a negative number to move them earlier. To adjust one line, type a time such as <code>00:12.34</code> or use its nudge buttons.</p>
+        <div class="lrced-rows" id="lrced-rows"></div>
+      </section>
+
+      <section class="tool-panel tool-console" aria-labelledby="lrced-output-heading">
+        <h2 id="lrced-output-heading">LRC output</h2>
+        <p class="tool-status" id="lrced-stats" role="status">Enter or import LRC content.</p>
+        <label class="tool-field" for="lrced-output">Edited LRC preview</label>
+        <textarea id="lrced-output" rows="10" spellcheck="false" readonly></textarea>
+        <div class="tool-actions" aria-label="Copy or download edited lyrics">
+          <button type="button" class="button button-small button-quiet" id="lrced-copy" disabled>Copy LRC</button>
+          <button type="button" class="button button-small" id="lrced-download" disabled>Download .lrc</button>
+        </div>
+        <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+      </section>
+
+      <aside class="tool-banner" aria-label="NotchMuse desktop lyrics app">
+        <p><strong>Get the NotchMuse desktop lyrics app</strong><br><span class="tool-meta">Show synced lyrics while music plays. To save your edited lyric file, use “Download .lrc” above.</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-editor-banner" data-platform="mac">Download Mac app (.dmg)</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="lrc-editor-banner" data-platform="windows">Download Windows app (.exe)</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>How to edit an existing LRC file</h2>
+          <ol>
+            <li>Open a <code>.lrc</code> file or paste synced lyrics and choose “Load into editor.” Choose “Load sample” to try the controls with example lyrics.</li>
+            <li>Fix the lyric text directly in each row. Type a timestamp or nudge it by 0.1 or 0.5 seconds in either direction. Use the global shift if the same delay affects the whole track.</li>
+            <li>Review the title, artist, album, and offset fields. Sort the lines after changing their order, and remove blank lines if you do not need them.</li>
+            <li>Check the live output and choose “Copy LRC” or “Download .lrc.” Play the exported lyrics with the track to verify the timing.</li>
+          </ol>
+          <p>For examples of timestamp and metadata tags, see <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a></p>
+        </section>
+
+        <section class="guide-section" id="workflows">
+          <h2>Choose a tool based on what you have</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Starting point</th><th scope="col">Tool</th><th scope="col">What you can do</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">An existing LRC file or synced lyric draft</th><td>LRC Editor</td><td>Fix text, timing, and metadata, then export a revised LRC file.</td></tr>
+                <tr><th scope="row">An audio track and lyrics to sync from scratch</th><td><a href="/lrc-generator/">LRC Generator</a></td><td>Play the track and mark when each lyric line starts.</td></tr>
+                <tr><th scope="row">Plain lyrics without timestamps</th><td><a href="/lyrics-to-lrc/">Lyrics to LRC</a></td><td>Generate a draft with estimated timestamps for later refinement.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>Editing stays in your browser</h2>
+          <p>File reading, timestamp edits, and LRC export happen in your browser. Website analytics measure tool actions and download clicks and exclude lyric text and file contents.</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>Troubleshooting</h2>
+          <ul>
+            <li><strong>No valid timestamps.</strong> Check the source for tags such as <code>[00:12.34]</code>. In a row’s timestamp field, enter the time without brackets. You can also search for a synced version with <a href="/lyrics-downloader/">Lyrics Downloader</a>.</li>
+            <li><strong>Lyrics drift out of sync as the song plays.</strong> Check a line near the start and another near the end. If the timing errors differ, adjust the affected lines individually. See <a href="/guides/how-to-fix-lrc-timing/">How to Fix LRC Timing</a> for a walkthrough.</li>
+            <li><strong>Characters look garbled.</strong> Open the original file in a text editor using its original encoding, then save a UTF-8 copy and import it.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>Frequently asked questions</h2>
+          <details><summary>Do I need an existing LRC file?</summary><p>Start with a .lrc file or paste synced lyrics that contain at least one valid timestamp, such as [00:12.34].</p></details>
+          <details><summary>How do I fix lyrics that appear too early or too late?</summary><p>Edit the timestamp or use the nudge buttons when one line is out of sync. Use Shift all timestamps when the whole track is off. Enter a positive value to move lyrics later or a negative value to move them earlier.</p></details>
+          <details><summary>What is the difference between shifting timestamps and editing the offset tag?</summary><p>A global shift rewrites every lyric timestamp. The offset field sets the [offset:...] metadata tag, which a compatible player can apply during playback.</p></details>
+          <details><summary>Does the editor upload my lyrics?</summary><p>The editor reads files, applies edits, and generates the exported LRC in your browser. Your lyric text and file contents stay on your device.</p></details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="On this page">
+        <a href="#tool-workspace">Workspace</a>
+        <a href="#how-to">How to edit an LRC file</a>
+        <a href="#workflows">Choose a tool</a>
+        <a href="/privacy/">Local processing</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">Related tools</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/lrc-tools/"><h3>LRC Tools<span aria-hidden="true">→</span></h3><p>Browse tools for creating, editing, and converting synced lyrics.</p></a>
+        <a class="guide-card" href="/lrc-generator/"><h3>LRC Generator<span aria-hidden="true">→</span></h3><p>Set lyric timestamps from scratch as your audio plays.</p></a>
+        <a class="guide-card" href="/lyrics-to-lrc/"><h3>Lyrics to LRC<span aria-hidden="true">→</span></h3><p>Turn plain lyrics into an LRC draft with estimated timestamps.</p></a>
+        <a class="guide-card" href="/lrc-to-srt/"><h3>LRC to SRT Converter<span aria-hidden="true">→</span></h3><p>Convert your edited LRC into subtitles for video.</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/lrc-tools/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/lyrics-downloader/">Lyrics Downloader</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="/lrc-generator/">LRC Generator</a>
+      <a href="/lrc-to-srt/">LRC to SRT</a>
+      <a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse</p>
+  <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics and file contents are excluded. <a href="/privacy/">Privacy details</a></p></div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/lrc-editor/lrc-editor.js?v=1" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+</body>
+</html>

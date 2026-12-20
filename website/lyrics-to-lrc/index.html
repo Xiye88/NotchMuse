@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>Lyrics to LRC Converter — Turn Plain Text Lyrics into an LRC Draft | NotchMuse</title>
+  <meta name="description" content="Turn plain text lyrics into an estimated LRC draft using a starting time and line interval. Edit, copy, or download the result locally in your browser.">
+  <link rel="canonical" href="https://notchmuse.com/lyrics-to-lrc/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lyrics-to-lrc/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lyrics-to-lrc/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lyrics-to-lrc/">
+  <meta property="og:title" content="Lyrics to LRC Converter — Turn Plain Text Lyrics into an LRC Draft | NotchMuse">
+  <meta property="og:description" content="Turn plain text lyrics into an estimated LRC draft using a starting time and line interval. Edit, copy, or download the result locally in your browser.">
+  <meta property="og:url" content="https://notchmuse.com/lyrics-to-lrc/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Lyrics to LRC Converter — Turn Plain Text Lyrics into an LRC Draft | NotchMuse">
+  <meta name="twitter:description" content="Turn plain text lyrics into an estimated LRC draft using a starting time and line interval. Edit, copy, or download the result locally in your browser.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=6">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=5">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Lyrics to LRC Converter",
+    "url": "https://notchmuse.com/lyrics-to-lrc/",
+    "inLanguage": "en",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any modern browser",
+    "browserRequirements": "Requires JavaScript for conversion",
+    "description": "Turn plain text lyrics into an estimated LRC draft using a starting time and line interval. Edit, copy, or download the result locally in your browser.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "NotchMuse",
+        "item": "https://notchmuse.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Lyrics to LRC Converter",
+        "item": "https://notchmuse.com/lyrics-to-lrc/"
+      }
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What does the Lyrics to LRC Converter do?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It turns plain text lyric lines into an editable LRC draft by assigning timestamps from a chosen starting time and fixed interval between lines."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are the generated timestamps audio-synced?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. The timestamps are estimates based on a fixed interval. They create a quick editable draft and do not represent true audio-synced lyrics."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What happens to blank lines?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "By default, blank lines are skipped. You can choose to count blank lines as pauses so later lyric lines receive later estimated timestamps."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are my lyrics uploaded?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The browser reads pasted lyrics or an imported text file and generates the LRC draft locally. Lyric and file contents stay in your browser during conversion."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <script defer src="https://www.pvuv.ai/f.js"
+          data-site="f9FFRntt"
+          data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lyrics_to_lrc">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/">
+      <img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt="">
+      NotchMuse
+    </a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/lyrics-to-lrc/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Lyrics to LRC Converter</span>
+      </nav>
+      <h1>Lyrics to LRC Converter</h1>
+      <p class="lead">Turn plain text lyrics into an estimated LRC draft with a starting time and line interval. Copy or download the result, then refine the timing in the editor.</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript>
+        <p class="tool-nojs">Enable JavaScript to generate an LRC draft. The format guide below is available without JavaScript.</p>
+      </noscript>
+
+      <aside class="tool-banner lrc-draft-notice" aria-label="LRC draft timing notice">
+        <p>
+          <strong>Estimated timestamps create a quick editable draft, not true audio-synced lyrics.</strong><br>
+          <span class="tool-meta">For audio-based timing, use the <a href="/lrc-generator/">LRC Generator</a>. Afterward, make further timing and text corrections in the <a href="/lrc-editor/">LRC Editor</a>.</span>
+        </p>
+      </aside>
+
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="l2l-input-title">
+          <h2 id="l2l-input-title">Plain text lyrics</h2>
+
+          <div class="tool-dropzone" id="l2l-dropzone">
+            <p>Drop a lyrics file here or choose a file</p>
+            <label class="button button-small" for="l2l-file">Choose lyrics file</label>
+            <input type="file" id="l2l-file" accept=".txt,.lrc,text/plain" hidden>
+          </div>
+
+          <div class="tool-actions">
+            <button type="button" class="tool-chip" id="l2l-sample">Load sample</button>
+            <button type="button" class="tool-chip" id="l2l-clear">Clear</button>
+          </div>
+
+          <label class="tool-field" for="l2l-input">Lyrics</label>
+          <textarea id="l2l-input" rows="12" spellcheck="false" placeholder="Paste one lyric line per row"></textarea>
+
+          <div class="tool-actions">
+            <label class="tool-field" for="l2l-start">
+              Start time (seconds)
+              <input type="number" id="l2l-start" min="0" step="0.1" value="0">
+            </label>
+
+            <label class="tool-field" for="l2l-interval">
+              Interval per line (seconds)
+              <input type="number" id="l2l-interval" min="0.1" max="600" step="0.1" value="5">
+            </label>
+          </div>
+
+          <label class="tool-field" for="l2l-blank-mode">
+            Blank line handling
+            <select id="l2l-blank-mode">
+              <option value="skip">Skip blank lines</option>
+              <option value="pause">Count blank lines as pauses</option>
+            </select>
+          </label>
+
+          <div class="tool-actions">
+            <label class="tool-field" for="l2l-title">
+              Title
+              <input type="text" id="l2l-title" autocomplete="off">
+            </label>
+
+            <label class="tool-field" for="l2l-artist">
+              Artist
+              <input type="text" id="l2l-artist" autocomplete="off">
+            </label>
+
+            <label class="tool-field" for="l2l-album">
+              Album
+              <input type="text" id="l2l-album" autocomplete="off">
+            </label>
+          </div>
+        </section>
+
+        <section class="tool-panel tool-console" aria-labelledby="l2l-output-title">
+          <h2 id="l2l-output-title">LRC draft</h2>
+          <p class="tool-status" id="l2l-stats" role="status">Enter or import plain-text lyrics.</p>
+
+          <label class="tool-field" for="l2l-output">Generated LRC</label>
+          <textarea id="l2l-output" rows="12" spellcheck="false" readonly></textarea>
+
+          <div class="tool-actions" aria-label="Copy or download LRC draft">
+            <button type="button" class="button button-small button-quiet" id="l2l-copy" disabled>Copy LRC</button>
+            <button type="button" class="button button-small" id="l2l-download" disabled>Download .lrc</button>
+            <button type="button" class="button button-small button-quiet" id="l2l-to-editor" disabled>Open in LRC Editor</button>
+          </div>
+
+          <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+        </section>
+      </div>
+
+      <aside class="tool-banner" aria-label="NotchMuse desktop lyrics app">
+        <p>
+          <strong>Get the NotchMuse desktop lyrics app</strong><br>
+          <span class="tool-meta">Show synced lyrics while music plays. Use “Download .lrc” above to save your generated LRC draft.</span>
+        </p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lyrics-to-lrc-banner" data-platform="mac">Download Mac app (.dmg)</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="lyrics-to-lrc-banner" data-platform="windows">Download Windows app (.exe)</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>How to create an LRC draft from plain lyrics</h2>
+          <p>This converter assigns each lyric line a timestamp by starting at the time you choose and adding the same interval for each following line. The output is an editable LRC draft that gives you a useful structure for later timing work.</p>
+          <ol>
+            <li>Paste plain-text lyrics or open a text file. Keep one lyric line per row.</li>
+            <li>Set the starting time and the estimated interval between lines. Choose how blank lines should affect the timing.</li>
+            <li>Add optional title, artist, and album metadata, then review the generated LRC draft.</li>
+            <li>Copy or download the draft. Use the <a href="/lrc-editor/">LRC Editor</a> to make later corrections.</li>
+          </ol>
+        </section>
+
+        <section class="guide-section" id="format">
+          <h2>What the generated LRC looks like</h2>
+          <p>Each lyric line receives an LRC timestamp in the <code>[mm:ss.xx]</code> format. Optional metadata appears at the beginning of the file.</p>
+          <pre><code>[ti:Example Song]
+[ar:Example Artist]
+[00:00.00]First lyric line
+[00:05.00]Second lyric line
+[00:10.00]Third lyric line</code></pre>
+          <p>If the imported text already contains timestamps, the converter removes them and applies the selected draft timing so the output follows one consistent interval.</p>
+        </section>
+
+        <section class="guide-section" id="timing">
+          <h2>Estimated timing and audio synchronization</h2>
+          <p>A fixed interval cannot account for singing speed, instrumental sections, repeated phrases, or pauses between lines. The generated timestamps are intended as a starting structure for editing.</p>
+          <p>When you need timestamps based on the actual recording, use the <a href="/lrc-generator/">LRC Generator</a> for audio timing. You can also use the <a href="/lrc-editor/">LRC Editor</a> to correct the draft after generation.</p>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>Conversion stays in your browser</h2>
+          <p>File reading, lyric parsing, and LRC generation happen entirely in your browser. Pasted lyrics, imported files, and generated drafts stay in your browser during conversion. Website analytics measure tool actions and download clicks and exclude lyric and file contents.</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>Troubleshooting</h2>
+          <ul>
+            <li><strong>The output is empty.</strong> Add at least one non-empty lyric line to the input area.</li>
+            <li><strong>The timestamps are too early or too late.</strong> Adjust the start time or line interval, then review the draft in the output area.</li>
+            <li><strong>Existing timestamps changed.</strong> This tool creates a fresh estimated draft from the line text. For precise existing timestamps, use the <a href="/lrc-editor/">LRC Editor</a>.</li>
+            <li><strong>The file contains no usable lyrics.</strong> Open the file in a text editor and check that it contains plain text lines encoded in a readable format.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>Frequently asked questions</h2>
+
+          <details>
+            <summary>What does the Lyrics to LRC Converter do?</summary>
+            <p>It turns plain text lyric lines into an editable LRC draft by assigning timestamps from a chosen starting time and fixed interval between lines.</p>
+          </details>
+
+          <details>
+            <summary>Are the generated timestamps audio-synced?</summary>
+            <p>No. The timestamps are estimates based on a fixed interval. They create a quick editable draft and do not represent true audio-synced lyrics.</p>
+          </details>
+
+          <details>
+            <summary>What happens to blank lines?</summary>
+            <p>By default, blank lines are skipped. You can choose to count blank lines as pauses so later lyric lines receive later estimated timestamps.</p>
+          </details>
+
+          <details>
+            <summary>Are my lyrics uploaded?</summary>
+            <p>The browser reads pasted lyrics or an imported text file and generates the LRC draft locally. Lyric and file contents stay in your browser during conversion.</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="On this page">
+        <a href="#tool-workspace">Workspace</a>
+        <a href="#how-to">How to create an LRC draft</a>
+        <a href="#format">LRC format</a>
+        <a href="#timing">Estimated timing</a>
+        <a href="/privacy/">Local processing</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">Related tools</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/lrc-tools/">
+          <h3>LRC Tools<span aria-hidden="true">→</span></h3>
+          <p>Browse tools for creating, editing, and converting synced lyrics.</p>
+        </a>
+        <a class="guide-card" href="/lrc-generator/">
+          <h3>LRC Generator<span aria-hidden="true">→</span></h3>
+          <p>Create timestamps from audio playback for more accurate lyric sync.</p>
+        </a>
+        <a class="guide-card" href="/lrc-editor/">
+          <h3>LRC Editor<span aria-hidden="true">→</span></h3>
+          <p>Review and correct an LRC draft line by line.</p>
+        </a>
+        <a class="guide-card" href="/lrc-to-srt/">
+          <h3>LRC to SRT Converter<span aria-hidden="true">→</span></h3>
+          <p>Convert timed LRC lyrics into subtitles for video software.</p>
+        </a>
+        <a class="guide-card" href="/lyrics-downloader/">
+          <h3>Lyrics Downloader<span aria-hidden="true">→</span></h3>
+          <p>Find lyrics and timed versions by song title and artist.</p>
+        </a>
+        <a class="guide-card" href="/guides/what-is-an-lrc-file/">
+          <h3>What Is an LRC File?<span aria-hidden="true">→</span></h3>
+          <p>Learn how timestamped lyric files work and where they are used.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/">
+      <img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt="">
+      NotchMuse
+    </a>
+    <nav aria-label="Footer navigation">
+      <a href="/lyrics-downloader/">Lyrics Downloader</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="/lrc-generator/">LRC Generator</a>
+      <a href="/lrc-editor/">LRC Editor</a>
+      <a href="/lrc-to-srt/">LRC to SRT</a>
+      <a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse</p>
+  <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>Analytics measure tool actions and download clicks. Lyrics and file contents are excluded. <a href="/privacy/">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/lyrics-to-lrc/lyrics-to-lrc.js?v=1" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+</body>
+</html>

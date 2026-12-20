@@ -7,6 +7,8 @@
   <title>LRC 转 SRT 字幕与 LRC 时间轴偏移工具 — 免费在线纯本地处理 | NotchMuse</title>
   <meta name="description" content="免费在线 LRC 转 SRT 字幕、LRC 时间轴整体提前/延后偏移（毫秒/秒）、SRT 转 LRC 以及一键清除时间轴提取纯文本。100% 浏览器纯本地计算，文件绝不上传服务器。">
   <link rel="canonical" href="https://notchmuse.com/zh/lrc-tools/">
+  <link rel="alternate" type="text/markdown" href="https://notchmuse.com/zh/lrc-tools/index.md">
+  <link rel="describedby" href="https://notchmuse.com/llms.txt">
   <link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-tools/">
   <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-tools/">
   <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-tools/">
@@ -26,6 +28,7 @@
   <link rel="stylesheet" href="/style.css?v=16">
   <link rel="stylesheet" href="/guides.css?v=4">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -57,8 +60,10 @@
           data-site="f9FFRntt"
           data-api="https://in.pvuv.ai"></script>
   <script defer src="/posthog-init.js?v=2"></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
 </head>
-<body class="guide-page" data-private-tool>
+<body class="guide-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lrc_tools">
   <a class="skip-link" href="#tool-workspace">跳到工具区</a>
   <header class="site-header wrap">
     <a class="brand" href="/zh/" aria-label="NotchMuse 首页"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
@@ -219,10 +224,10 @@
       </section>
 
       <div class="lyrics-funnel">
-        <p><strong>想在听歌时直接在桌面实时看同步歌词？</strong> NotchMuse 支持 36+ 款播放器，可在 MacBook 刘海旁、顶部菜单栏或桌面悬浮层实时滚动歌词。</p>
+        <p><strong>想在听歌时直接在桌面实时看同步歌词？</strong> NotchMuse 支持 39+ 款播放器，可在 MacBook 刘海旁、顶部菜单栏或桌面悬浮层实时滚动歌词。</p>
         <div class="actions">
-          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">下载 Mac 版 ↗</a>
-          <a class="button button-small button-quiet" href="/zh/windows/">查看 Windows 预览 →</a>
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-tools-banner" data-platform="mac">下载 Mac 版 ↗</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="lrc-tools-banner" data-platform="windows">下载 Windows 版 ↗</a>
         </div>
       </div>
     </section>
@@ -239,6 +244,16 @@
           </ul>
         </section>
 
+        <section id="lrc-to-txt" class="guide-section">
+          <h2>LRC 转 TXT（去时间戳提取纯文本）</h2>
+          <p>只需要干净可读的纯歌词文本、不想要 <code>[mm:ss.xx]</code> 时间标签与元信息头？切换到上方 <strong>SRT → LRC 与纯文本</strong> 标签页，即可在浏览器本地一键去除所有时间戳并导出 <code>.txt</code>，适合阅读、学习笔记、排版打印或制作歌词卡片。</p>
+        </section>
+
+        <section id="lrc-offset-shifter" class="guide-section">
+          <h2>LRC 时间轴偏移（LRC Offset Shifter）</h2>
+          <p>如果整首歌的同步歌词固定偏早或偏晚，切换到上方 <strong>LRC 时间轴偏移</strong> 标签页，输入正负毫秒（ms）或秒（s）即可一键批量平移所有时间戳，同时保留歌曲元信息并自动将负时间戳归零。如需单独调整某几行，可前往 <a href="/zh/lrc-editor/">LRC 歌词编辑器</a>。</p>
+        </section>
+
         <section id="faq" class="guide-section faq">
           <h2>常见问题</h2>
           <details><summary>我拖入的 .lrc 或 .srt 文件会上传到服务器吗？</summary><p>完全不会。文件读取、时间轴计算与导出下载全部基于浏览器原生 FileReader 与 Blob API 在本地完成。</p></details>
@@ -246,8 +261,15 @@
           <details><summary>同行包含多个时间戳（如副歌复用）能正常转 SRT 吗？</summary><p>可以。转换器会自动拆分如 <code>[00:32.00][01:48.50]歌词</code> 的复合时间标签，并按播放顺序生成连续编号的 SRT 字幕。</p></details>
         </section>
         <section class="guide-section" aria-labelledby="related-tools">
-          <h2 id="related-tools">相关工具</h2>
+          <h2 id="related-tools">专项 LRC 与歌词工具</h2>
           <div class="guide-card-grid">
+            <a class="guide-card" href="/zh/lrc-to-srt/"><h3>LRC 转 SRT 转换器<span aria-hidden="true">→</span></h3><p>独立字幕转换工具，支持末行时长与多时间轴排序。</p></a>
+            <a class="guide-card" href="/zh/srt-to-lrc/"><h3>SRT 转 LRC 转换器<span aria-hidden="true">→</span></h3><p>将 SRT 字幕转为同步歌词，支持精度与元数据头配置。</p></a>
+            <a class="guide-card" href="/zh/lyrics-to-pdf/"><h3>歌词转 PDF<span aria-hidden="true">→</span></h3><p>将歌词排版为可打印 A4 / Letter PDF，支持中文与自动分页。</p></a>
+            <a class="guide-card" href="/zh/lrc-generator/"><h3>LRC 歌词生成器<span aria-hidden="true">→</span></h3><p>本地导入音频并逐行打点，从零制作真实同步的 LRC 歌词。</p></a>
+            <a class="guide-card" href="/zh/lyrics-to-lrc/"><h3>纯文本歌词转 LRC 草稿<span aria-hidden="true">→</span></h3><p>按起始时间与行间隔快速生成可编辑的 LRC 时间轴草稿。</p></a>
+            <a class="guide-card" href="/zh/lrc-editor/"><h3>LRC 歌词编辑器<span aria-hidden="true">→</span></h3><p>逐行修正已有 LRC 的错字、微调单行或全局时间戳与元数据。</p></a>
+            <a class="guide-card" href="/zh/lrc-player/"><h3>LRC 歌词播放器<span aria-hidden="true">→</span></h3><p>导入本地音频与 LRC 文件，跟着播放实时高亮并支持点击歌词跳转。</p></a>
             <a class="guide-card" href="/zh/lyrics-downloader/"><h3>歌词下载器<span aria-hidden="true">→</span></h3><p>搜索歌词版本，导出 LRC、TXT 或 SRT。</p></a>
             <a class="guide-card" href="/zh/lyrics-translator/"><h3>歌词翻译器<span aria-hidden="true">→</span></h3><p>翻译歌词并导出带时间戳的双语 LRC。</p></a>
             <a class="guide-card" href="/zh/song-finder-by-lyrics/"><h3>歌词找歌<span aria-hidden="true">→</span></h3><p>凭记住的几句歌词找歌。</p></a>
@@ -260,6 +282,8 @@
         <p class="eyebrow">本页目录</p>
         <a href="#tool-workspace">LRC 工具箱</a>
         <a href="#how-it-works">纯本地处理说明</a>
+        <a href="#lrc-to-txt">LRC 转 TXT 去时间戳</a>
+        <a href="#lrc-offset-shifter">LRC 时间轴偏移</a>
         <a href="#faq">常见问题</a>
       </aside>
     </div>
@@ -267,25 +291,26 @@
     <section class="closing">
       <div class="wrap">
         <p class="eyebrow">让音乐融入你的节奏</p>
-        <h2>36+ 播放器实时桌面歌词。</h2>
+        <h2>39+ 播放器实时桌面歌词。</h2>
         <div class="actions" style="justify-content:center">
           <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">下载 Mac 版 <span aria-hidden="true">↗</span></a>
-          <a class="button button-quiet" href="/zh/compatible-players/">查看 36+ 兼容播放器 →</a>
+          <a class="button button-quiet" href="/zh/compatible-players/">查看 39+ 兼容播放器 →</a>
         </div>
-        <p class="fine">NotchMuse v0.8.5 · macOS 14+ · Windows 预览版即将发布</p>
+        <p class="fine">NotchMuse v0.9.1 · macOS 14+ · Windows 11/10</p>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="页脚导航"><a href="/zh/compatible-players/">兼容播放器</a><a href="/zh/windows/">Windows 版</a><a href="/zh/#guides">使用指南</a><a href="https://github.com/Xiye88/NotchMuse">GitHub</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button></nav><p>© NotchMuse · 让每一天的音乐体验更自在。</p></footer>
+  <footer class="site-footer wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="页脚导航"><a href="/zh/compatible-players/">兼容播放器</a><a href="/zh/windows/">Windows 版</a><a href="/zh/#guides">使用指南</a><a href="https://github.com/Xiye88/NotchMuse">GitHub</a><a href="/about/">关于</a><a href="/privacy/">隐私政策</a><a href="/terms/">使用条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button></nav><p>© NotchMuse · 让每一天的音乐体验更自在。</p><p class="footer-disclaimer">NotchMuse 为独立软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐、网易云音乐等均无官方隶属、背书或赞助关系；相关商标归各自权利人所有。</p></footer>
 
   <aside class="analytics-consent" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
-    <div><strong id="consent-title">允许官网统计吗？</strong><p>经你同意，Google Analytics 统计访问和下载按钮点击。选择不会影响应用或下载。<a href="/zh/#privacy">隐私说明</a></p></div>
+    <div><strong id="consent-title">允许官网统计吗？</strong><p>经你同意，Google Analytics 统计访问和下载按钮点击。选择不会影响应用或下载。<a href="/privacy/">隐私说明</a></p></div>
     <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝统计</button><button type="button" class="button button-small" data-consent-accept>同意统计</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div>
   </aside>
-  <script src="/analytics.js?v=1" defer></script>
+  <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
-  <script src="/tools/tools-common.js" defer></script>
-  <script src="/lrc-tools/lrc-tools.js?v=3" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+  <script src="/lrc-tools/lrc-tools.js?v=4" defer></script>
 </body>
 </html>

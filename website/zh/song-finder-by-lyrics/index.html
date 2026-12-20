@@ -26,7 +26,8 @@
   <link rel="stylesheet" href="/style.css?v=16">
   <link rel="stylesheet" href="/guides.css?v=5">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
-  <link rel="stylesheet" href="/tools/tools-common.css">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=5">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -100,6 +101,8 @@
           data-site="f9FFRntt"
           data-api="https://in.pvuv.ai"></script>
   <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
 </head>
 <body class="guide-page tool-page tool-song-finder" data-private-tool data-download-version="0.9.1" data-tool-pillar="music_discovery" data-tool-name="song_finder_by_lyrics">
   <a class="skip-link" href="#tool-workspace">跳到工具</a>
@@ -198,17 +201,18 @@
     <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="页脚导航">
       <a href="/zh/lyrics-downloader/">歌词下载器</a><a href="/zh/lyrics-translator/">歌词翻译器</a><a href="/zh/song-finder-by-lyrics/">歌词找歌</a><a href="/zh/lyrics-card-generator/">歌词卡片生成器</a><a href="/zh/lrc-tools/">LRC 工具</a>
-      <button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
+      <a href="/about/">关于</a><a href="/privacy/">隐私政策</a><a href="/terms/">使用条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
     </nav>
     <p>© NotchMuse</p>
-  </footer>
+  <p class="footer-disclaimer">NotchMuse 为独立软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐、网易云音乐等均无官方隶属、背书或赞助关系；相关商标归各自权利人所有。</p></footer>
   <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
-    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词、搜索内容或图片。 <a href="/zh/#privacy">隐私说明</a></p></div>
+    <div><strong id="consent-title">允许网站统计？</strong><p>网站统计仅衡量工具使用和下载点击，不记录歌词、搜索内容或图片。 <a href="/privacy/">隐私说明</a></p></div>
     <div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝统计</button><button type="button" class="button button-small" data-consent-accept>允许统计</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div>
   </aside>
-  <script src="/analytics.js?v=2" defer></script>
+  <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
-  <script src="/tools/tools-common.js" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
   <script src="/song-finder-by-lyrics/song-finder-by-lyrics.js" defer></script>
 </body>
 </html>

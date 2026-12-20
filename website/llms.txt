@@ -6,8 +6,8 @@
 
 - **Price & Account**: Free to download and use; no account or login required.
 - **Platforms & Requirements**:
-  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest stable v0.9.1 Build 111).
-  - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.1 Installer (.exe) and Portable (.zip).
+  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest GitHub Release v0.9.2 Build 112).
+  - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.2 Installer (.exe) and Portable (.zip).
 - **Supported Players (39+)**: Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music, Soda Music, Kugou, Kuwo, Migu, Bodian, Qianqian, LX Music, YesPlayMusic, AlgerMusicPlayer, Listen 1, SPlayer, TIDAL, Qobuz, Amazon Music, Deezer, Cider, Plexamp, Roon, foobar2000, MusicBee, Audirvana, Swinsian, VOX, Pine Player, Cog, Feishin, Supersonic, SoundCloud, Bandcamp, browser web players, plus manual-only IINA, VLC, and Bilibili.
 - **Display Modes**:
   - **Notch Mode (macOS)**: Dynamic Island–style synced lyrics around the MacBook notch or positioned above the Dock.
@@ -17,15 +17,35 @@
 - **Local LRC Tools**: 100% in-browser LRC to SRT converter, LRC time shifter (±ms / ±s with automatic zero-clamping), SRT to LRC converter, and plain-text extractor. Zero file uploads.
 - **Privacy**: The desktop app does not read or upload audio and requires no account. Track metadata (title and artist) may be sent to lyrics providers to find a match.
 - **Latest Download**: https://github.com/Xiye88/NotchMuse/releases/latest
+- **Structured Release Metadata**: https://notchmuse.com/release.json
+- **Full Bilingual Corpus**: https://notchmuse.com/llms-full.txt
+- **Agent Skills Discovery**: https://notchmuse.com/.well-known/agent-skills/index.json
+- **Install Skill (Markdown)**: https://notchmuse.com/skills/install-notchmuse/SKILL.md
 - **GitHub Repository**: https://github.com/Xiye88/NotchMuse
 - **Support**: support@notchmuse.com
+
+## Markdown Mirrors (Core Pages)
+
+- [Home (EN)](https://notchmuse.com/index.md) · [首页 (ZH)](https://notchmuse.com/zh/index.md)
+- [Windows (EN)](https://notchmuse.com/windows/index.md) · [Windows 版 (ZH)](https://notchmuse.com/zh/windows/index.md)
+- [Compatible Players (EN)](https://notchmuse.com/compatible-players/index.md) · [兼容播放器 (ZH)](https://notchmuse.com/zh/compatible-players/index.md)
+- [LRC Tools (EN)](https://notchmuse.com/lrc-tools/index.md) · [LRC 工具箱 (ZH)](https://notchmuse.com/zh/lrc-tools/index.md)
+- [Guides Index (EN)](https://notchmuse.com/guides/index.md)
+- [Brand Pack (EN)](https://notchmuse.com/brandpack/index.md)
 
 ## English Pages
 
 - [NotchMuse Home](https://notchmuse.com/): Dual-platform product overview (Mac & Windows), 39+ player marquee, live recordings, installation steps, and FAQ.
 - [NotchMuse for Windows](https://notchmuse.com/windows/): Synced desktop lyrics for Windows 11/10, Spotify lyrics overlay workflow, taskbar mode, and v0.9.1 Installer (.exe) and Portable (.zip).
 - [39+ Compatible Music Players](https://notchmuse.com/compatible-players/): Full filterable directory of 39+ supported macOS and Windows music players.
-- [Free Local LRC Tools](https://notchmuse.com/lrc-tools/): 100% in-browser LRC to SRT converter, LRC time shifter, SRT to LRC, and plain-text extractor.
+- [Free Local LRC Tools](https://notchmuse.com/lrc-tools/): 100% in-browser LRC Tools hub with LRC to SRT converter, LRC time shifter, SRT to LRC, and plain-text extractor.
+- [LRC to SRT Converter](https://notchmuse.com/lrc-to-srt/): Dedicated browser-local LRC to SRT subtitle converter with end-time and multi-timestamp handling.
+- [SRT to LRC Converter](https://notchmuse.com/srt-to-lrc/): Dedicated browser-local SRT subtitle to synced LRC converter with precision and metadata controls.
+- [Lyrics to PDF](https://notchmuse.com/lyrics-to-pdf/): Browser-local printable lyric sheet PDF generator supporting Chinese, English, A4/Letter, and multi-page pagination.
+- [LRC Generator](https://notchmuse.com/lrc-generator/): Browser-local audio tap-sync LRC creator for timing lyrics line by line against a local audio file.
+- [Lyrics to LRC Converter](https://notchmuse.com/lyrics-to-lrc/): Browser-local plain text lyrics to LRC draft converter using a start offset and line interval.
+- [LRC Editor](https://notchmuse.com/lrc-editor/): Browser-local line-by-line LRC editor for fixing lyric text, nudging timestamps, shifting offsets, and editing metadata.
+- [LRC Player](https://notchmuse.com/lrc-player/): Browser-local LRC lyrics player for playing local audio alongside synced lyrics with live highlight, click-to-seek, and offset calibration.
 - [Best MacBook Notch Apps](https://notchmuse.com/best-macbook-notch-apps/): Objective use-case comparison of NotchMuse, Boring Notch, NotchNook, and Alcove.
 - [Menu Bar Lyrics for Mac](https://notchmuse.com/menu-bar-lyrics/): Setup, placement, width, and permissions for Status Bar Mode.
 - [Spotify Lyrics on Mac](https://notchmuse.com/spotify-lyrics-mac/): Live synced Spotify lyrics in the menu bar, notch, or floating overlay.
@@ -38,6 +58,10 @@
 - [NetEase Cloud Music Lyrics for Mac](https://notchmuse.com/netease-cloud-music-lyrics-mac/): Synced desktop and menu bar lyrics for the NetEase Cloud Music Mac desktop app.
 - [QQ Music Lyrics for Mac](https://notchmuse.com/qq-music-lyrics-mac/): Synced lyrics for the QQ Music Mac desktop app via macOS Now Playing.
 - [Soda Music Lyrics for Mac](https://notchmuse.com/soda-music-lyrics-mac/): Synced lyrics for the Soda Music Mac desktop app in Notch or Status Bar Mode.
+- [NotchMuse Brand Pack](https://notchmuse.com/brandpack/): Official verified copy in 4 lengths, logo files, 1440×900 product screenshots, official links, and press/directory guardrails.
+- [About NotchMuse](https://notchmuse.com/about/): Independent project overview, local-first privacy principles, and third-party trademark disclaimer.
+- [Privacy Policy](https://notchmuse.com/privacy/): Cookies, Google Analytics, PostHog, PVUV, Google AdSense advertising disclosures, opt-out links, and EEA/UK/CH consent controls.
+- [Terms of Use](https://notchmuse.com/terms/): Permitted use, copyright responsibility, third-party services, and warranty disclaimers.
 
 ## Guides
 
@@ -60,13 +84,23 @@
 - [Spotify vs. Apple Music Lyrics](https://notchmuse.com/guides/spotify-vs-apple-music-lyrics/)
 - [How to Translate Spotify Lyrics on Desktop](https://notchmuse.com/guides/how-to-translate-spotify-lyrics/)
 - [How to Convert an LRC File to SRT](https://notchmuse.com/guides/how-to-convert-lrc-to-srt/)
+- [What Is an LRC File?](https://notchmuse.com/guides/what-is-an-lrc-file/)
+- [How to Open and Play an LRC File](https://notchmuse.com/guides/how-to-open-and-play-an-lrc-file/)
+- [How to Create Synced Lyrics for a Song](https://notchmuse.com/guides/how-to-create-synced-lyrics-for-a-song/)
 
 ## Simplified Chinese Pages (简体中文)
 
 - [NotchMuse 中文首页](https://notchmuse.com/zh/): Mac 与 Windows 双端产品介绍、39+ 播放器滚动墙、实机演示、安装指引与常见问题。
 - [NotchMuse Windows 版](https://notchmuse.com/zh/windows/): Windows 11/10 同步桌面歌词、Spotify 悬浮歌词与任务栏模式，提供 v0.9.1 Installer (.exe) and Portable (.zip)。
 - [39+ 兼容音乐播放器目录](https://notchmuse.com/zh/compatible-players/): 完整可筛选的 macOS 与 Windows 39+ 款兼容播放器清单。
-- [免费纯本地 LRC 工具箱](https://notchmuse.com/zh/lrc-tools/): 100% 浏览器纯本地 LRC 转 SRT、LRC 时间轴偏移、SRT 转 LRC 与纯文本提取工具。
+- [免费纯本地 LRC 工具箱](https://notchmuse.com/zh/lrc-tools/): 100% 浏览器纯本地 LRC 工具聚合页，支持 LRC 转 SRT、LRC 时间轴偏移、SRT 转 LRC 与纯文本提取。
+- [LRC 转 SRT 字幕转换器](https://notchmuse.com/zh/lrc-to-srt/): 浏览器本地将同步 LRC 歌词转为 SRT 字幕文件。
+- [SRT 转 LRC 同步歌词转换器](https://notchmuse.com/zh/srt-to-lrc/): 浏览器本地将 SRT 字幕转为同步 LRC 歌词，支持精度与元数据头配置。
+- [歌词转 PDF 排版工具](https://notchmuse.com/zh/lyrics-to-pdf/): 浏览器本地将歌词排版为可打印 A4 / Letter PDF，支持中文与长文本自动分页。
+- [LRC 歌词生成器](https://notchmuse.com/zh/lrc-generator/): 浏览器本地导入音频逐行打点制作真实同步 LRC 歌词文件。
+- [纯文本歌词转 LRC 草稿](https://notchmuse.com/zh/lyrics-to-lrc/): 浏览器本地按起始时间与每行间隔将纯文本歌词快速转为可编辑 LRC 草稿。
+- [LRC 歌词编辑器](https://notchmuse.com/zh/lrc-editor/): 浏览器本地逐行修正已有 LRC 文件的歌词文本、单行或全局时间戳与元数据。
+- [LRC 歌词播放器](https://notchmuse.com/zh/lrc-player/): 浏览器本地导入音频与 LRC 歌词同步高亮播放，支持点击歌词跳转与时间偏移微调。
 - [MacBook 刘海软件推荐与对比](https://notchmuse.com/zh/best-macbook-notch-apps/): 客观对比 NotchMuse、Boring Notch、NotchNook 与 Alcove。
 - [Mac 菜单栏歌词](https://notchmuse.com/zh/menu-bar-lyrics/): 菜单栏模式设置、显示宽度与权限说明。
 - [Spotify Mac 桌面歌词](https://notchmuse.com/zh/spotify-lyrics-mac/): 在 Mac 桌面、刘海旁与菜单栏实时显示 Spotify 同步歌词。

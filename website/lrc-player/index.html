@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>LRC Player — Play Audio with Synced Lyrics Locally in Your Browser | NotchMuse</title>
+  <meta name="description" content="Play a local audio file with synced LRC lyrics directly in your browser. Adjust timing, follow lyrics automatically, and copy or export your synced lyrics privately.">
+  <link rel="canonical" href="https://notchmuse.com/lrc-player/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-player/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-player/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-player/">
+  <meta property="og:title" content="LRC Player — Play Audio with Synced Lyrics Locally in Your Browser | NotchMuse">
+  <meta property="og:description" content="Play a local audio file with synced LRC lyrics directly in your browser. Adjust timing, follow lyrics automatically, and copy or export your synced lyrics privately.">
+  <meta property="og:url" content="https://notchmuse.com/lrc-player/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LRC Player — Play Audio with Synced Lyrics Locally in Your Browser | NotchMuse">
+  <meta name="twitter:description" content="Play a local audio file with synced LRC lyrics directly in your browser. Adjust timing, follow lyrics automatically, and copy or export your synced lyrics privately.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=5">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "LRC Player",
+  "url": "https://notchmuse.com/lrc-player/",
+  "inLanguage": "en",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Any modern browser",
+  "browserRequirements": "Requires JavaScript and browser support for the selected audio format",
+  "description": "Play a local audio file with synced LRC lyrics directly in your browser. Adjust timing, follow lyrics automatically, and copy or export your synced lyrics privately.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+  </script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "NotchMuse",
+      "item": "https://notchmuse.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "LRC Player",
+      "item": "https://notchmuse.com/lrc-player/"
+    }
+  ]
+}
+  </script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Can I use the LRC Player without uploading my files?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Audio playback and LRC reading happen locally in your browser. Your audio, lyrics, and generated output are not uploaded."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why are my lyrics out of sync?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The LRC timestamps may belong to a different recording or release. Use the timing offset controls to move all lines earlier or later until they match your audio."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What audio and lyric files can I open?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You can choose audio formats supported by your browser, such as MP3, WAV, M4A, OGG, FLAC, or AAC, together with .lrc or plain-text lyric files."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I edit the lyrics in the LRC Player?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The player is designed for playback and timing checks. Open the file in LRC Editor when you need to change lyric text or individual timestamps."
+      }
+    }
+  ]
+}
+  </script>
+
+  <script defer src="https://www.pvuv.ai/f.js"
+          data-site="f9FFRntt"
+          data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lrc_player">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/">
+      <img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt="">
+      NotchMuse
+    </a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/lrc-player/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">LRC Player</span>
+      </nav>
+      <h1>LRC Player</h1>
+      <p class="lead">Play a local audio file with synced lyrics in your browser. Open an LRC file, follow the current line, adjust timing, and export the corrected result when you are ready.</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript>
+        <p class="tool-nojs">Enable JavaScript to load audio, read LRC lyrics, follow playback, and export adjusted lyrics. The instructions below are available without JavaScript.</p>
+      </noscript>
+
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="lrc-player-audio-heading">
+          <h2 id="lrc-player-audio-heading">Audio</h2>
+          <div class="tool-dropzone" id="lrc-audio-dropzone">
+            <p>Drop an audio file here or choose a file</p>
+            <label class="button button-small" for="lrc-audio-file">Choose audio file</label>
+            <input id="lrc-audio-file" type="file" accept="audio/*" hidden>
+          </div>
+          <p class="tool-meta" id="lrc-audio-name" role="status">No audio file selected.</p>
+          <audio id="lrc-player-audio" controls preload="metadata" aria-label="Audio track"></audio>
+        </section>
+
+        <section class="tool-panel" aria-labelledby="lrc-player-lyrics-heading">
+          <h2 id="lrc-player-lyrics-heading">Synced lyrics</h2>
+          <div class="tool-dropzone" id="lrc-file-dropzone">
+            <p>Drop an LRC or text file here or choose a file</p>
+            <label class="button button-small" for="lrc-text-file">Choose LRC file</label>
+            <input id="lrc-text-file" type="file" accept=".lrc,.txt,text/plain" hidden>
+          </div>
+          <div class="tool-actions">
+            <button type="button" class="tool-chip" id="lrc-player-sample">Load sample</button>
+            <button type="button" class="tool-chip" id="lrc-player-clear">Clear lyrics</button>
+          </div>
+          <label class="tool-field" for="lrc-player-input">Paste or edit LRC lyrics</label>
+          <textarea id="lrc-player-input" rows="10" spellcheck="false" placeholder="[00:12.34] Your synced lyric line"></textarea>
+        </section>
+      </div>
+
+      <div class="tool-grid">
+        <section class="tool-panel" aria-labelledby="lrc-player-timing-heading">
+          <h2 id="lrc-player-timing-heading">Timing and scrolling</h2>
+          <p class="tool-meta">Move all lyric timestamps earlier or later when the LRC file and audio recording have a consistent offset.</p>
+          <div class="tool-actions" role="group" aria-label="Timing offset controls">
+            <button type="button" class="tool-chip" id="lrc-offset-minus-1000">−1000 ms</button>
+            <button type="button" class="tool-chip" id="lrc-offset-minus-200">−200 ms</button>
+            <span class="tool-badge" id="lrc-offset-value">0 ms</span>
+            <button type="button" class="tool-chip" id="lrc-offset-plus-200">+200 ms</button>
+            <button type="button" class="tool-chip" id="lrc-offset-plus-1000">+1000 ms</button>
+            <button type="button" class="tool-chip" id="lrc-offset-reset">Reset</button>
+          </div>
+          <label class="tool-checkbox" for="lrc-autoscroll">
+            <input id="lrc-autoscroll" type="checkbox" checked>
+            Follow the current line automatically
+          </label>
+          <p class="tool-status" id="lrc-player-status" role="status">Open audio and synced lyrics to begin.</p>
+          <p class="lrc-player-error" id="lrc-player-error" role="alert" hidden></p>
+          <p class="lrc-draft-notice" id="lrc-player-mismatch" role="status" hidden></p>
+        </section>
+
+        <section class="tool-panel tool-console" aria-labelledby="lrc-player-stage-heading">
+          <h2 id="lrc-player-stage-heading">Lyrics stage</h2>
+          <div id="lrc-stage" class="lrc-stage" role="list" aria-live="polite" aria-label="Synced lyrics">
+            <p id="lrc-stage-empty">Your synced lyrics will appear here.</p>
+          </div>
+          <div class="tool-actions" role="group" aria-label="LRC export options">
+            <button type="button" class="button button-small button-quiet" id="lrc-player-copy" disabled>Copy LRC</button>
+            <button type="button" class="button button-small" id="lrc-player-export" disabled>Export .lrc</button>
+            <a class="button button-small button-quiet" id="lrc-player-open-editor" href="/lrc-editor/">Open in LRC Editor →</a>
+          </div>
+          <div data-feedback-inline-slot></div>
+        </section>
+      </div>
+
+      <aside class="tool-banner" aria-label="NotchMuse desktop lyrics app">
+        <p>
+          <strong>Get the NotchMuse desktop lyrics app</strong><br>
+          <span class="tool-meta">Show synced lyrics while music plays with the NotchMuse desktop app.</span>
+        </p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-player-banner" data-platform="mac">Download Mac app (.dmg)</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="lrc-player-banner" data-platform="windows">Download Windows app (.exe)</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to">
+          <h2>Play audio with synced lyrics</h2>
+          <p>LRC Player lets you check a synced lyric file against the audio recording it was made for. Choose an audio file, open its LRC file, and press play. The player highlights each line as its timestamp is reached.</p>
+          <ol>
+            <li>Choose an audio file your browser can play.</li>
+            <li>Choose an <code>.lrc</code> file or paste timestamped lyrics into the text area.</li>
+            <li>Start playback and watch the lyrics stage follow the current line.</li>
+            <li>Use the offset controls when every line needs to move earlier or later by a similar amount.</li>
+            <li>Copy the adjusted LRC or export it as a new file.</li>
+          </ol>
+          <p>Read <a href="/guides/how-to-open-and-play-an-lrc-file/">How to Open and Play an LRC File</a> for a step-by-step guide.</p>
+        </section>
+
+        <section class="guide-section" id="formats">
+          <h2>Input and output</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col">Supported content</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Audio input</th>
+                  <td>A local audio file supported by your browser, such as MP3, WAV, M4A, OGG, FLAC, AAC, or Opus.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Lyrics input</th>
+                  <td>An <code>.lrc</code> file, a plain-text file, or pasted LRC text with timestamps such as <code>[00:12.34]</code>.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Lyrics output</th>
+                  <td>An LRC text file containing the original lyric lines with the timing offset applied.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Learn how timestamps and metadata work in <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a>.</p>
+        </section>
+
+        <section class="guide-section" id="lrc-file-viewer">
+          <h2>Online LRC File Viewer — Inspect &amp; Preview LRC Files Instantly</h2>
+          <p>Even before loading an audio track, LRC Player doubles as a fast browser-local <strong>LRC file viewer</strong>. Drop or paste any <code>.lrc</code> file to inspect parsed timestamps, verify UTF-8 text readability, check line order, and spot formatting errors without installing desktop software.</p>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>Local and private by design</h2>
+          <p>Your browser reads the audio and lyric files from your device, plays the audio locally, and generates adjusted LRC output locally. The player does not upload your audio, lyrics, or exported file. Website analytics measure tool actions and download clicks without collecting lyric or file contents.</p>
+          <p>See <a href="/privacy/">Privacy</a> for more information about website analytics.</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>Troubleshooting playback and timing</h2>
+          <ul>
+            <li><strong>The audio does not play.</strong> Try a format supported by your browser, such as MP3 or WAV. Codec support varies between browsers and operating systems.</li>
+            <li><strong>The lyrics do not appear.</strong> Check that the file contains timestamped lines such as <code>[00:18.50] Lyric text</code>. Plain lyrics without timestamps cannot be synchronized automatically.</li>
+            <li><strong>Every line is early or late.</strong> Use the offset buttons to move all timestamps. Positive values move lyrics later, while negative values move them earlier.</li>
+            <li><strong>Only some lines are wrong.</strong> The file may contain timestamps from another recording. Open it in <a href="/lrc-editor/">LRC Editor</a> to correct individual lines.</li>
+            <li><strong>You need to create timestamps.</strong> Use <a href="/lrc-generator/">LRC Generator</a> to mark each lyric line while the audio plays.</li>
+            <li><strong>You need subtitles for a video.</strong> Use <a href="/lrc-to-srt/">LRC to SRT</a> after checking the timing.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="related">
+          <h2>Explore more lyrics tools</h2>
+          <p><a href="/lrc-tools/">LRC Tools</a> collects tools for creating, editing, playing, downloading, and converting synced lyrics.</p>
+          <ul>
+            <li><a href="/lrc-editor/">LRC Editor</a> for editing lyric lines and timestamps.</li>
+            <li><a href="/lrc-generator/">LRC Generator</a> for timing lyrics against an audio file.</li>
+            <li><a href="/lrc-to-srt/">LRC to SRT</a> for converting synced lyrics into subtitle cues.</li>
+            <li><a href="/lyrics-downloader/">Lyrics Downloader</a> for finding an existing synced lyric file.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>Frequently asked questions</h2>
+          <details>
+            <summary>Can I use the LRC Player without uploading my files?</summary>
+            <p>Yes. Audio playback and LRC reading happen locally in your browser. Your audio, lyrics, and generated output are not uploaded.</p>
+          </details>
+          <details>
+            <summary>Why are my lyrics out of sync?</summary>
+            <p>The LRC timestamps may belong to a different recording or release. Use the timing offset controls to move all lines earlier or later until they match your audio.</p>
+          </details>
+          <details>
+            <summary>What audio and lyric files can I open?</summary>
+            <p>You can choose audio formats supported by your browser, such as MP3, WAV, M4A, OGG, FLAC, or AAC, together with .lrc or plain-text lyric files.</p>
+          </details>
+          <details>
+            <summary>Can I edit the lyrics in the LRC Player?</summary>
+            <p>The player is designed for playback and timing checks. Open the file in LRC Editor when you need to change lyric text or individual timestamps.</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="On this page">
+        <a href="#tool-workspace">Workspace</a>
+        <a href="#how-to">Play synced lyrics</a>
+        <a href="#formats">Input and output</a>
+        <a href="#privacy">Local processing</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#related">Related tools</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">Related tools</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/lrc-tools/">
+          <h3>LRC Tools<span aria-hidden="true">→</span></h3>
+          <p>Find tools for creating, editing, playing, and converting synced lyrics.</p>
+        </a>
+        <a class="guide-card" href="/lrc-editor/">
+          <h3>LRC Editor<span aria-hidden="true">→</span></h3>
+          <p>Correct lyric lines and timestamps in an existing LRC file.</p>
+        </a>
+        <a class="guide-card" href="/lrc-generator/">
+          <h3>LRC Generator<span aria-hidden="true">→</span></h3>
+          <p>Build synced lyrics from audio and plain lyric text.</p>
+        </a>
+        <a class="guide-card" href="/lrc-to-srt/">
+          <h3>LRC to SRT<span aria-hidden="true">→</span></h3>
+          <p>Convert timed lyrics into video subtitle cues.</p>
+        </a>
+        <a class="guide-card" href="/lyrics-downloader/">
+          <h3>Lyrics Downloader<span aria-hidden="true">→</span></h3>
+          <p>Look for an existing synced lyric file by song title and artist.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/">
+      <img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt="">
+      NotchMuse
+    </a>
+    <nav aria-label="Footer navigation">
+      <a href="/lyrics-downloader/">Lyrics Downloader</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="/lrc-editor/">LRC Editor</a>
+      <a href="/lrc-to-srt/">LRC to SRT</a>
+      <a href="/about/">About</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+      <button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse</p>
+    <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p>
+  </footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>Analytics measure tool actions and download clicks. Lyrics and file contents are excluded. <a href="/privacy/">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/lrc-player/lrc-player.js?v=1" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+</body>
+</html>

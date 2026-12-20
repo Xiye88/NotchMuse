@@ -1,0 +1,107 @@
+# NotchMuse — Full Product & Documentation Corpus (EN / 简体中文)
+
+> Canonical site: https://notchmuse.com/
+> Compact index: https://notchmuse.com/llms.txt
+> Structured release metadata: https://notchmuse.com/release.json
+> Agent Skills discovery: https://notchmuse.com/.well-known/agent-skills/index.json
+> Last updated: 2026-12-19
+
+---
+
+## 1. Product Summary (English)
+
+**NotchMuse** is a free, lightweight, native desktop lyrics application for **macOS** (Swift/AppKit, Apple silicon) and **Windows** (10/11 64-bit). It displays real-time synced lyrics around the MacBook notch, in the macOS menu bar or Windows taskbar, as a click-through floating desktop overlay, or inside a full-page Vinyl Studio immersive lyrics view across **39+ music players**.
+
+- **Price & Account**: 100% free to download and use; no account or sign-in required.
+- **Open Source**: https://github.com/Xiye88/NotchMuse
+- **Support Email**: support@notchmuse.com
+- **Privacy**: NotchMuse does not read, record, or upload your audio. No account is required. Track metadata (song title and artist) may be sent to lyrics providers solely to look up synced lyrics. Anonymous usage analytics can be turned off anytime in Settings → General.
+- **Independence**: NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music.
+
+---
+
+## 2. 产品简介（简体中文）
+
+**NotchMuse** 是一款免费、轻量的原生桌面同步歌词应用，支持 **macOS**（Apple 芯片，macOS 14+）与 **Windows**（Windows 11 / 10 64 位）。它支持 **39+ 款音乐播放器**，可将实时同步歌词优雅地呈现在 MacBook 刘海旁、macOS 顶部菜单栏、Windows 任务栏、可点击穿透的桌面悬浮层，或黑胶唱片风格的全屏沉浸歌词界面中。
+
+- **免费与免登录**：免费下载与使用，无需注册账号或登录。
+- **隐私原则**：绝不读取、录制或上传你的音频；仅在匹配歌词时发送曲名与歌手等基础元数据；匿名使用统计可在「设置 → 通用」中随时关闭。
+- **独立声明**：NotchMuse 为独立软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐、网易云音乐等均无官方隶属或赞助关系。
+
+---
+
+## 3. Latest Release & Download Channels (v0.9.2)
+
+- **Latest GitHub Release**: `v0.9.2` (`NotchMuse v0.9.2 (macOS Build 112 · Windows 0.9.2)`), published `2026-12-12T09:31:17Z`
+- **Release Page**: https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.2
+- **Machine-Readable Metadata**: https://notchmuse.com/release.json
+- **macOS (Apple silicon, macOS 14+)**:
+  - Direct Mirror: https://dl.notchmuse.com/latest/NotchMuse.dmg
+  - GitHub Release: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.2/NotchMuse.dmg
+  - Note: Intel (x86_64) Macs are not supported. Direct downloads are not yet Apple-notarized; on first launch, open **System Settings → Privacy & Security → Open Anyway** if macOS prompts.
+- **Windows (Windows 11 / 10, 64-bit x64)**:
+  - Installer (.exe) Mirror: https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe
+  - Installer (.exe) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.2/NotchMuse-Windows-Setup.exe
+  - Portable (.zip) Mirror: https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip
+  - Portable (.zip) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.2/NotchMuse-Windows-win-x64-portable.zip
+
+---
+
+## 4. Display Modes
+
+1. **macOS Notch & Dynamic Island–Style Mode**: Places live synced lyrics cleanly around the MacBook notch or above the Dock.
+2. **macOS Menu Bar / Windows Taskbar Mode**: Compact single-line scrolling lyrics in the macOS menu bar or at the bottom-left of the Windows 11/10 taskbar (plus Top Island option on Windows).
+3. **Free Floating Desktop Overlay (Mac & Windows)**: Dual-line sweep, six-key hover control bar, seven-color palette, customizable width/opacity/speed, and click-through position lock.
+4. **Vinyl Studio Immersive Lyrics**: Spinning album artwork, full-page synced lyrics with single-click seek, and Lyrics Share Card export.
+
+---
+
+## 5. Compatible Music Players (39+)
+
+Full directory: https://notchmuse.com/compatible-players/ (EN) · https://notchmuse.com/zh/compatible-players/ (ZH)
+
+- **Mainstream Streaming**: Spotify, Apple Music, YouTube Music, NetEase Cloud Music (网易云音乐), QQ Music (QQ 音乐), Soda Music (汽水音乐), Kugou Music (酷狗音乐), Kuwo Music (酷我音乐), Migu Music (咪咕音乐), Bodian Music (波点音乐), Qianqian Music (千千音乐), TIDAL, Qobuz, Amazon Music, Deezer.
+- **Open-Source & Community Clients**: LX Music (洛雪音乐), YesPlayMusic, AlgerMusicPlayer, Listen 1, SPlayer, Cider, Feishin, Supersonic.
+- **Local, Audiophile & NAS Players**: Plexamp, Roon, foobar2000, MusicBee, AIMP, Audirvana, Swinsian, VOX, Pine Player, Cog.
+- **Web & Video Players**: SoundCloud, Bandcamp, Browser Web Players (Chrome / Safari / Edge / Arc / Firefox via system media sessions), plus manual-only IINA, VLC, and Bilibili.
+
+---
+
+## 6. Browser-Local LRC & Lyrics Web Tools (Zero Upload for LRC Utilities)
+
+All LRC utilities run 100% locally in the browser with no file uploads:
+
+- **LRC Tools Hub**: https://notchmuse.com/lrc-tools/ · https://notchmuse.com/zh/lrc-tools/
+- **LRC to SRT Converter**: https://notchmuse.com/lrc-to-srt/ · https://notchmuse.com/zh/lrc-to-srt/
+- **SRT to LRC Converter**: https://notchmuse.com/srt-to-lrc/ · https://notchmuse.com/zh/srt-to-lrc/
+- **Lyrics to PDF (A4 / Letter, CJK & multi-page)**: https://notchmuse.com/lyrics-to-pdf/ · https://notchmuse.com/zh/lyrics-to-pdf/
+- **LRC Generator (local audio tap-sync)**: https://notchmuse.com/lrc-generator/ · https://notchmuse.com/zh/lrc-generator/
+- **Lyrics to LRC (plain-text estimated draft)**: https://notchmuse.com/lyrics-to-lrc/ · https://notchmuse.com/zh/lyrics-to-lrc/
+- **LRC Editor (line-by-line text, timestamp & offset editing)**: https://notchmuse.com/lrc-editor/ · https://notchmuse.com/zh/lrc-editor/
+- **LRC Player (local audio + LRC live highlight & click-to-seek)**: https://notchmuse.com/lrc-player/ · https://notchmuse.com/zh/lrc-player/
+- **Lyrics Downloader (personal study / authorized library lookup)**: https://notchmuse.com/lyrics-downloader/ · https://notchmuse.com/zh/lyrics-downloader/
+- **Lyrics Translator (bilingual LRC)**: https://notchmuse.com/lyrics-translator/ · https://notchmuse.com/zh/lyrics-translator/
+- **Song Finder by Lyrics**: https://notchmuse.com/song-finder-by-lyrics/ · https://notchmuse.com/zh/song-finder-by-lyrics/
+- **Lyrics Card Generator (PNG)**: https://notchmuse.com/lyrics-card-generator/ · https://notchmuse.com/zh/lyrics-card-generator/
+
+---
+
+## 7. Frequently Asked Questions (EN & 简体中文)
+
+**Q: Which Mac and Windows systems are supported? / 支持哪些系统？**
+- macOS 14 or later on Apple silicon Macs (M1/M2/M3/M4 series); Windows 11 and Windows 10 (64-bit x64).
+
+**Q: Why does macOS ask for Automation or Accessibility permission? / 为什么 macOS 需要权限？**
+- Automation permission lets NotchMuse read the current track title and playback position from the selected music player. Accessibility permission is only required if you use the left-side menu bar layout.
+
+**Q: macOS warned me on first launch ("not notarized"). What should I do? / 首次打开提示无法验证开发者怎么办？**
+- Direct DMG downloads are not yet Apple-notarized. After dragging NotchMuse to Applications and attempting to open it once, go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+
+**Q: Does NotchMuse listen to or upload my audio? / 会录制或上传我的音频吗？**
+- No. NotchMuse never reads or uploads audio. It only reads playback metadata (track name, artist, elapsed time) to fetch and sync lyrics.
+
+**Q: Where can I find official brand assets, privacy policy, and terms?**
+- Brand Pack: https://notchmuse.com/brandpack/
+- About: https://notchmuse.com/about/
+- Privacy Policy: https://notchmuse.com/privacy/
+- Terms of Use: https://notchmuse.com/terms/

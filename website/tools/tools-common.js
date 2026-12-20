@@ -6,57 +6,339 @@
   const supportEmail = 'support@notchmuse.com';
   const handoffKey = 'notchmuse.tool_handoff.v1';
   const handoffTTL = 15 * 60 * 1000;
-  const tools = ['lyrics_downloader', 'lyrics_card_generator', 'lyrics_translator', 'song_finder_by_lyrics'];
+  const nudgeVariantKey = 'nm_ab_post_export_nudge';
+  const nudgeDismissedKey = 'nm_nudge_dismissed';
+  const tools = [
+    'lyrics_downloader', 'lyrics_card_generator', 'lyrics_translator', 'song_finder_by_lyrics',
+    'lrc_tools', 'lrc_to_srt', 'srt_to_lrc', 'lyrics_to_pdf',
+    'lrc_generator', 'lyrics_to_lrc', 'lrc_editor', 'lrc_player'
+  ];
   const pillars = ['lyrics_lab', 'music_discovery', 'music_creation'];
-  const destinations = [...tools, 'lrc_tools'];
+  const destinations = [...tools];
   const events = new Set([
     'tool_view', 'tool_start', 'tool_success', 'tool_no_results', 'tool_error', 'tool_copy', 'tool_export',
-    'tool_handoff', 'tool_app_download_click', 'tool_feedback_open', 'tool_feedback_submit'
+    'tool_nudge_view', 'tool_handoff', 'tool_app_download_click', 'tool_feedback_open', 'tool_feedback_submit'
   ]);
   const enums = {
-    format: ['lrc', 'txt', 'srt', 'png'],
+    format: ['lrc', 'txt', 'srt', 'png', 'pdf'],
     template: ['vinyl-dark', 'warm-alabaster', 'misty-sage', 'midnight-glass', 'editorial-cream', 'sunset-vinyl'],
     aspect_ratio: ['1:1', '4:5', '9:16', '16:9'],
     target_tool: destinations,
-    placement: ['nav', 'lyrics-downloader-banner', 'lyrics-card-generator-banner', 'lyrics-translator-banner', 'song-finder-banner', 'floating', 'results_inline'],
+    placement: [
+      'nav', 'lyrics-downloader-banner', 'lyrics-card-generator-banner', 'lyrics-translator-banner', 'song-finder-banner',
+      'lrc-tools-banner', 'lrc-to-srt-banner', 'srt-to-lrc-banner', 'lyrics-to-pdf-banner',
+      'lrc-generator-banner', 'lyrics-to-lrc-banner', 'lrc-editor-banner', 'lrc-player-banner',
+      'floating', 'results_inline', 'post-export-nudge'
+    ],
     platform: ['mac', 'windows'],
-    action: ['search', 'translate', 'find_song', 'cover_search', 'cover_load', 'edit', 'export', 'copy', 'handoff'],
+    exp_post_export_nudge: ['control', 'treatment'],
+    action: [
+      'search', 'translate', 'find_song', 'cover_search', 'cover_load', 'edit', 'export', 'copy', 'handoff',
+      'convert_lrc_to_srt', 'convert_srt_to_lrc', 'shift_lrc', 'strip_timestamps', 'generate_pdf',
+      'generate_lrc', 'tap_sync', 'estimate_lrc', 'edit_lrc', 'sort_lrc', 'clean_lrc', 'play_lrc', 'seek_lrc'
+    ],
     feedback_type: ['feature_request', 'missing_lyrics', 'wrong_lyrics_match', 'download_format', 'download_failed', 'view_only', 'positive'],
     error_code: [
       'invalid_query', 'rate_limited', 'upstream_unavailable', 'forbidden_host', 'invalid_image',
       'image_too_large', 'invalid_input', 'input_too_large', 'budget_exceeded', 'daily_limit_reached',
       'llm_not_configured', 'llm_unavailable', 'invalid_llm_response', 'network', 'clipboard', 'no_results', 'export_failed', 'storage',
-      'invalid_feedback', 'forbidden_origin', 'feedback_unavailable'
+      'invalid_feedback', 'forbidden_origin', 'feedback_unavailable', 'invalid_lrc', 'invalid_srt', 'empty_input', 'pdf_failed',
+      'no_audio', 'audio_load_failed', 'no_timed_lines', 'invalid_interval', 'invalid_timestamp', 'lrc_audio_mismatch'
     ]
   };
-  const counts = { result_count: 20, line_count: 120 };
+  const counts = { result_count: 20, line_count: 2000 };
   const pending = [];
   let referrerHost = '';
+  let nudgeVariant;
+  let nudgeShown = false;
+  let nudgeShowTimer = null;
+
   try { referrerHost = new URL(document.referrer).hostname; } catch {}
+
+  function readNudgeVariant() {
+    const urlVariant = new URLSearchParams(window.location.search).get('nm_exp_nudge');
+    if (urlVariant === 'control' || urlVariant === 'treatment') return urlVariant;
+
+    try {
+      const storedVariant = localStorage.getItem(nudgeVariantKey);
+      if (storedVariant === 'control' || storedVariant === 'treatment') return storedVariant;
+
+      const generatedVariant = Math.random() < 0.5 ? 'control' : 'treatment';
+      localStorage.setItem(nudgeVariantKey, generatedVariant);
+      return generatedVariant;
+    } catch {
+      return Math.random() < 0.5 ? 'control' : 'treatment';
+    }
+  }
+
+  nudgeVariant = readNudgeVariant();
+
+  function sessionNudgeDismissed() {
+    try {
+      return sessionStorage.getItem(nudgeDismissedKey) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function dismissNudgeForSession() {
+    try { sessionStorage.setItem(nudgeDismissedKey, '1'); } catch {}
+  }
+
+  function addNudgeStyles() {
+    if (document.getElementById('nm-export-nudge-styles')) return;
+
+    const style = document.createElement('style');
+    style.id = 'nm-export-nudge-styles';
+    style.textContent = `
+      .nm-export-nudge {
+        position: fixed;
+        left: 20px;
+        bottom: 20px;
+        z-index: 45;
+        width: min(390px, calc(100vw - 40px));
+        box-sizing: border-box;
+        padding: 16px 44px 16px 18px;
+        color: #f8f5ef;
+        background: rgba(27, 27, 31, 0.96);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        box-shadow: 0 14px 38px rgba(0, 0, 0, 0.24);
+        font: inherit;
+        line-height: 1.45;
+        animation: nm-export-nudge-in 180ms ease-out;
+      }
+
+      .nm-export-nudge-title {
+        margin: 0 0 5px;
+        color: inherit;
+        font-size: 15px;
+        font-weight: 650;
+      }
+
+      .nm-export-nudge-copy {
+        margin: 0 0 12px;
+        color: rgba(248, 245, 239, 0.78);
+        font-size: 13px;
+      }
+
+      .nm-export-nudge-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .nm-export-nudge-primary,
+      .nm-export-nudge-secondary {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        box-sizing: border-box;
+        border-radius: 8px;
+        font-size: 13px;
+        text-decoration: none;
+        transition: opacity 140ms ease, background 140ms ease;
+      }
+
+      .nm-export-nudge-primary {
+        padding: 0 12px;
+        color: #1e1e22;
+        background: #f4d38a;
+        font-weight: 650;
+      }
+
+      .nm-export-nudge-secondary {
+        color: rgba(248, 245, 239, 0.78);
+      }
+
+      .nm-export-nudge-primary:hover,
+      .nm-export-nudge-secondary:hover {
+        opacity: 0.82;
+      }
+
+      .nm-export-nudge-close {
+        position: absolute;
+        top: 8px;
+        right: 9px;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        color: rgba(248, 245, 239, 0.72);
+        background: transparent;
+        font: inherit;
+        font-size: 20px;
+        line-height: 28px;
+        cursor: pointer;
+      }
+
+      .nm-export-nudge-close:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.1);
+      }
+
+      @keyframes nm-export-nudge-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 599px) {
+        .nm-export-nudge {
+          left: 12px;
+          right: 12px;
+          bottom: 72px;
+          width: auto;
+        }
+      }
+    `;
+    document.head.append(style);
+  }
+
+  function showPostExportNudge(format) {
+    if (nudgeVariant !== 'treatment' || !toolPillar || nudgeShown || sessionNudgeDismissed()) return;
+
+    nudgeShown = true;
+    addNudgeStyles();
+
+    const isWindows = /Win/i.test(navigator.platform || navigator.userAgent);
+    const downloads = isWindows
+      ? {
+          primary: {
+            href: 'https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip',
+            platform: 'windows',
+            zh: '免费下载 Win .zip',
+            en: 'Free Win .zip'
+          },
+          secondary: {
+            href: 'https://dl.notchmuse.com/latest/NotchMuse.dmg',
+            platform: 'mac',
+            zh: 'Mac 版',
+            en: 'Mac'
+          }
+        }
+      : {
+          primary: {
+            href: 'https://dl.notchmuse.com/latest/NotchMuse.dmg',
+            platform: 'mac',
+            zh: '免费下载 Mac 版',
+            en: 'Free Mac app'
+          },
+          secondary: {
+            href: 'https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip',
+            platform: 'windows',
+            zh: 'Windows 版',
+            en: 'Windows'
+          }
+        };
+
+    const nudge = document.createElement('div');
+    nudge.className = 'nm-export-nudge';
+    nudge.setAttribute('role', 'status');
+    nudge.setAttribute('aria-live', 'polite');
+
+    const title = document.createElement('p');
+    title.className = 'nm-export-nudge-title';
+    title.textContent = lang === 'zh-Hans'
+      ? '已导出文件 ✨ 想听歌时自动看同步歌词？'
+      : 'File exported ✨ Want live synced lyrics while you listen?';
+
+    const copy = document.createElement('p');
+    copy.className = 'nm-export-nudge-copy';
+    copy.textContent = lang === 'zh-Hans'
+      ? 'NotchMuse 免费支持 39+ 播放器，刘海/任务栏/悬浮实时显示。'
+      : 'NotchMuse works free across 39+ players on Mac & Windows.';
+
+    const actions = document.createElement('div');
+    actions.className = 'nm-export-nudge-actions';
+
+    const primary = document.createElement('a');
+    primary.className = 'nm-export-nudge-primary';
+    primary.href = downloads.primary.href;
+    primary.target = '_blank';
+    primary.rel = 'noopener';
+    primary.textContent = downloads.primary[lang === 'zh-Hans' ? 'zh' : 'en'];
+    primary.dataset.downloadPlacement = 'post-export-nudge';
+    primary.dataset.platform = downloads.primary.platform;
+
+    const secondary = document.createElement('a');
+    secondary.className = 'nm-export-nudge-secondary';
+    secondary.href = downloads.secondary.href;
+    secondary.target = '_blank';
+    secondary.rel = 'noopener';
+    secondary.textContent = downloads.secondary[lang === 'zh-Hans' ? 'zh' : 'en'];
+    secondary.dataset.downloadPlacement = 'post-export-nudge';
+    secondary.dataset.platform = downloads.secondary.platform;
+
+    const close = document.createElement('button');
+    close.className = 'nm-export-nudge-close';
+    close.type = 'button';
+    close.setAttribute('aria-label', lang === 'zh-Hans' ? '关闭' : 'Close');
+    close.textContent = '×';
+    close.addEventListener('click', () => {
+      dismissNudgeForSession();
+      nudge.remove();
+    });
+
+    actions.append(primary, secondary);
+    nudge.append(title, copy, actions, close);
+    document.body.append(nudge);
+
+    track('tool_nudge_view', { placement: 'post-export-nudge', format });
+  }
+
+  function schedulePostExportNudge(format) {
+    if (nudgeVariant !== 'treatment' || !toolPillar || nudgeShown || sessionNudgeDismissed()) return;
+    if (nudgeShowTimer) return;
+
+    nudgeShowTimer = setTimeout(() => {
+      nudgeShowTimer = null;
+      showPostExportNudge(format);
+    }, 350);
+  }
 
   function track(eventName, props = {}) {
     if (!pillars.includes(toolPillar) || !tools.includes(toolName) || !events.has(eventName)) return;
+
     const merged = {
       tool_pillar: toolPillar, tool_name: toolName, lang,
       device_type: matchMedia('(max-width: 599px)').matches ? 'mobile'
         : matchMedia('(max-width: 1023px)').matches ? 'tablet' : 'desktop',
       referrer_host: referrerHost
     };
+
     for (const [key, values] of Object.entries(enums)) {
       if (values.includes(props[key])) merged[key] = props[key];
     }
+
     for (const [key, max] of Object.entries(counts)) {
       if (Number.isInteger(props[key]) && props[key] >= 0 && props[key] <= max) merged[key] = props[key];
     }
+
     for (const key of ['bilingual', 'has_results', 'has_synced']) {
       if (typeof props[key] === 'boolean') merged[key] = props[key];
     }
+
+    if (eventName === 'tool_export' || eventName === 'tool_app_download_click' || eventName === 'tool_nudge_view') {
+      merged.exp_post_export_nudge = nudgeVariant;
+    }
+
     if (typeof window.posthog?.capture === 'function') {
       try { window.posthog.capture(eventName, merged); } catch {}
     } else if (pending.length < 20 && document.body.hasAttribute('data-private-tool')) {
       pending.push([eventName, merged]);
     }
+
     try { window.gtag?.('event', eventName, merged); } catch {}
+
+    if (eventName === 'tool_export') schedulePostExportNudge(props.format);
   }
 
   window.addEventListener('notchmuse:posthog-ready', () => {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.3 — macOS Build 113 / Windows 0.9.3
+
+**Released 2026-12-20; Studio dual-column UI & 60 FPS word sweep, Manual Lyrics Match & per-track offset, instant Soda Music official KRC, and AMLL word-timed catalog.**
+
+- Studio UI & 60 FPS sweep (macOS & Windows): upgraded to centered dual-column Studio layout with reliable track-switch artwork refresh, compact responsive transport dock, and fixed sustained long-note sweep redraw starvation.
+- Manual Lyrics Match & timing offset (macOS & Windows): added multi-source search with live synced preview, per-track offset tuning (`±0.1s` / `±0.5s`), local `.lrc` import, and opt-out anonymous mapping contribution.
+- Soda Music deep integration: added official word-timed KRC support on both macOS and Windows with sub-second track-switch fast path, plus single-click progress bar seeking on Windows.
+- AMLL word-timed catalog & stability: integrated the CC0-licensed `amll-ttml-db` lyrics source on both platforms, merged Batch 3 Stage 2 quality refinements, reduced Windows idle CPU usage, and localized lyric source labels in Chinese UI.
+- [Bilingual release notes](docs/releases/v0.9.3/RELEASE_NOTES.en.md).
+
 ## 0.9.2 — macOS Build 112 / Windows 0.9.2
 
 **Released 2026-12-12; Batch 3 (+391) cross-platform lyrics precision upgrade, Windows NetEase & Soda Music compatibility overhaul, and built-in SMTC onboarding & diagnostics.**

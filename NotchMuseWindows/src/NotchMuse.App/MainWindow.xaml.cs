@@ -52,6 +52,11 @@ public partial class MainWindow : Window
     private (DateTime? Queue, DateTime? Entries) sodaLookupStamp;
     private DateTimeOffset nextSodaCacheCheck;
     private bool sodaCacheRetried;
+    private readonly NetEaseLocalQueueIndex netEaseQueue = new();
+    private Track? netEaseRawTrack;
+    private (DateTime? Queue, DateTime? History) netEaseLookupStamp;
+    private DateTimeOffset nextNetEaseCacheCheck;
+    private bool netEaseCacheRetried;
     private LyricRematchWindow? rematchWindow;
     private string? rematchRecordingKey;
     private double trackOffsetSeconds;
@@ -1239,10 +1244,51 @@ public partial class MainWindow : Window
     private static TrackIdentity? TrackKey(PlaybackSnapshot? value) =>
         value is null ? null : new TrackIdentity(value.Track.Title, value.Track.Artist, value.AppId);
 
+    private PlaybackSnapshot EnrichNetEasePlayback(PlaybackSnapshot value, bool readLatestCache)
+    {
+        netEaseRawTrack = value.Track;
+        if (readLatestCache) netEaseLookupStamp = netEaseQueue.ModificationTimes;
+        return value with { Track = netEaseQueue.Enrich(value.Track, netEaseLookupStamp) };
+    }
+
+    private string ManualRecordingKey(Track track)
+    {
+        var key = ManualLyricsStore.RecordingKey(track);
+        // Previously saved corrections can be keyed by the original SMTC metadata.
+        if (track.Platform == "netease" && netEaseRawTrack is { } raw && raw != track)
+        {
+            var previousKey = ManualLyricsStore.RecordingKey(raw);
+            if (key != previousKey && manualLyrics.Get(key) is null && manualLyrics.Get(previousKey) is not null)
+                return previousKey;
+        }
+        return key;
+    }
+
+    private void UpdateTrackCorrection(PlaybackSnapshot? value, bool trackChanged)
+    {
+        var key = value is null ? null : ManualRecordingKey(value.Track);
+        trackOffsetSeconds = key is null ? 0 : manualLyrics.Get(key)?.OffsetSeconds ?? 0;
+        if (rematchWindow is { } rematch && (trackChanged || rematchRecordingKey != key)) rematch.Close();
+    }
+
     private async void UpdateTrack(PlaybackSnapshot? value)
     {
         if (closed) return;
         var previouslyCouldSeek = CanControlPlayerPosition;
+        var nextKey = TrackKey(value);
+        var lookupKey = value?.Track.NativeId is { Length: > 0 } id && nextKey is { } identity
+            ? identity with { AppId = identity.AppId + "\u001F" + id } : nextKey;
+        if (value is { Track.Platform: "netease" })
+        {
+            var sameTrack = netEaseRawTrack is not null && TrackKey(snapshot) == nextKey;
+            value = sameTrack && netEaseRawTrack == value.Track
+                ? value with { Track = snapshot!.Track }
+                : EnrichNetEasePlayback(value, readLatestCache: !sameTrack);
+        }
+        else
+        {
+            netEaseRawTrack = null;
+        }
         snapshot = value;
         var wasShowingNetEaseGuide = netEaseRunningWithoutSmtc;
         if (value is not null)
@@ -1251,19 +1297,16 @@ public partial class MainWindow : Window
             netEaseProcessCheckGeneration++;
             ApplyNetEaseSmtcGuideState(false);
         }
-        var nextKey = TrackKey(value);
-        var lookupKey = value?.Track.NativeId is { Length: > 0 } id && nextKey is { } identity
-            ? identity with { AppId = identity.AppId + "\u001F" + id } : nextKey;
         var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(lookupKey, value?.Track);
-        var recordingKey = value is null ? null : ManualLyricsStore.RecordingKey(value.Track);
-        trackOffsetSeconds = recordingKey is null ? 0 : manualLyrics.Get(recordingKey)?.OffsetSeconds ?? 0;
-        if (rematchWindow is { } rematch && (trackChanged || rematchRecordingKey != recordingKey)) rematch.Close();
+        UpdateTrackCorrection(value, trackChanged);
         if (trackChanged || value is null || value.RawPlaybackStatus == "Stopped")
             ResetNetEaseTimeline();
         if (trackChanged)
         {
             sodaCacheRetried = false;
             nextSodaCacheCheck = DateTimeOffset.MinValue;
+            netEaseCacheRetried = false;
+            nextNetEaseCacheCheck = DateTimeOffset.MinValue;
             CancelPendingLookup();
             liveFallbackLine = null;
             liveLyricTrackGeneration++;
@@ -1381,7 +1424,7 @@ public partial class MainWindow : Window
         EngineResult result;
         try
         {
-            result = await engine.FindAsync(value.Track, ct, force);
+            result = await engine.FindAsync(value.Track, ct, force, manualRecordingKey: ManualRecordingKey(value.Track));
             ct.ThrowIfCancellationRequested();
         }
         catch (OperationCanceledException)
@@ -1543,7 +1586,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var target = ManualLyricsStore.RecordingKey(playback.Track);
+        var target = ManualRecordingKey(playback.Track);
         rematchRecordingKey = target;
         var dialog = new LyricRematchWindow(playback.Track, engine, activeCandidate, manualLyrics.Get(target),
             settings.EnglishLanguage, offset =>
@@ -1553,7 +1596,7 @@ public partial class MainWindow : Window
             }, value =>
             {
                 if (closed || snapshot is not { } current || current.AppId != playback.AppId ||
-                    !manualLyrics.TrySave(target, ManualLyricsStore.RecordingKey(current.Track), value))
+                    !manualLyrics.TrySave(target, ManualRecordingKey(current.Track), value))
                     return false;
 
                 trackOffsetSeconds = value?.OffsetSeconds ?? 0;
@@ -1569,7 +1612,7 @@ public partial class MainWindow : Window
             rematchRecordingKey = null;
             rematchPreviewOffset = null;
             if (!closed && TrackKey(snapshot) == TrackKey(playback) &&
-                snapshot is { } current && ManualLyricsStore.RecordingKey(current.Track) == target)
+                snapshot is { } current && ManualRecordingKey(current.Track) == target)
                 ApplyLyricsAtPosition(ComputeCurrentPositionSeconds(EffectiveDurationSeconds()));
         };
         InteractionSoundEngine.Play(InteractionSoundCue.Latch);
@@ -1822,6 +1865,23 @@ public partial class MainWindow : Window
             {
                 sodaCacheRetried = true;
                 _ = ResolveLyricsAsync(soda, force: true);
+            }
+        }
+
+        if (!auditMode && !netEaseCacheRetried && lookupCts is null && activeCandidate is null &&
+            activeDecision is { Reason: not "instrumental_recording" } &&
+            snapshot is { Playing: true, Track.Platform: "netease" } netEase &&
+            netEaseRawTrack is { } raw && now >= nextNetEaseCacheCheck)
+        {
+            nextNetEaseCacheCheck = now.AddSeconds(1);
+            if (netEaseQueue.ModificationTimes != netEaseLookupStamp)
+            {
+                netEaseCacheRetried = true;
+                var enriched = EnrichNetEasePlayback(netEase with { Track = raw }, readLatestCache: true);
+                snapshot = enriched;
+                UpdateTrackCorrection(enriched, trackChanged: false);
+                UpdateTrackChrome(enriched);
+                _ = ResolveLyricsAsync(enriched, force: true);
             }
         }
 

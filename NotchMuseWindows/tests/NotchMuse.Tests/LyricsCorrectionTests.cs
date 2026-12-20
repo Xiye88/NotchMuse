@@ -187,6 +187,42 @@ public sealed class LyricsCorrectionTests
     }
 
     [Theory]
+    [InlineData("Soda", SodaId)]
+    [InlineData("AMLL", "a1b2-c3.ttml")]
+    public async Task UnknownPlayerDurationUsesCandidateDurationAndBuildsMatchingWireKey(string provider, string id)
+    {
+        var track = Track with { Duration = 0, NativeId = null };
+        var candidate = Candidate(provider, id) with { Duration = 201.25 };
+        var count = 0;
+        using var client = new HttpClient(new Handler(request =>
+        {
+            count++;
+            using var body = JsonDocument.Parse(request.Content!.ReadAsStream());
+            var fields = body.RootElement;
+            Assert.Equal("spotify|metadata|song|artist|201|album", fields.GetProperty("recording_key").GetString());
+            Assert.Equal(201.25, fields.GetProperty("duration_seconds").GetDouble());
+            Assert.Equal(provider, fields.GetProperty("chosen_provider").GetString());
+            Assert.Equal(id, fields.GetProperty("chosen_provider_id").GetString());
+            Assert.Equal(new[] { "AMLL", "Soda" }, fields.GetProperty("auto_sources").EnumerateArray().Select(item => item.GetString()));
+            Assert.Equal("wrong_match", fields.GetProperty("auto_failure_reason").GetString());
+            Assert.False(fields.TryGetProperty("search_artist", out _));
+            Assert.False(fields.TryGetProperty("search_title", out _));
+            Assert.DoesNotContain("Lyric excerpt", fields.GetRawText());
+            return new HttpResponseMessage(HttpStatusCode.Accepted);
+        }));
+        var sync = new LyricsCorrectionSync(client, "0.9.2-test");
+        Assert.True(LyricsCorrectionSync.CanShare(track, candidate));
+        Assert.False(LyricsCorrectionSync.CanShare(track, candidate with { Duration = 0 }));
+        Assert.False(LyricsCorrectionSync.CanShare(track, candidate with { Duration = double.NaN }));
+        Assert.False(LyricsCorrectionSync.CanShare(track, candidate with { Id = "../private.ttml" }));
+        await sync.ShareAsync(false, track, candidate, "/private/song.lrc", "user@example.com", []);
+        Assert.Equal(0, count);
+        await sync.ShareAsync(true, track, candidate, "/private/song.lrc", "user@example.com",
+            [new("Soda", null, "empty"), new("AMLL", null, "empty")]);
+        Assert.Equal(1, count);
+    }
+
+    [Theory]
     [InlineData("revoked")]
     [InlineData("expired")]
     [InlineData("tampered")]

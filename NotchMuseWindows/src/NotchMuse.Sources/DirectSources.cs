@@ -164,6 +164,18 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
     {
         var matchingTrack = track with { Artist = track.Artist.Replace('/', ',') };
+        LyricsCandidate? exactLyrics = null;
+        if (track.Platform == "netease" && NetEaseLocalQueueIndex.IsSongId(track.NativeId) &&
+            !LyricsSelection.IsExplicitInstrumental(track.Title, track.Album))
+        {
+            // The queue adapter binds this ID to the current recording before handing it to the source.
+            var exact = Candidate(matchingTrack, "netease", track.NativeId!, track.Title, matchingTrack.Artist,
+                track.Album, track.Duration, new([])) with { LiveIdentityVerified = true };
+            try { exactLyrics = await LoadLyrics(exact, cancellationToken); }
+            catch (Exception e) when (LyricsEngine.IsProviderFailure(e, cancellationToken)) { }
+            if (exactLyrics is not null && CanReturnExact(matchingTrack, exactLyrics)) return exactLyrics;
+        }
+
         var queries = new[] { TrackMatcher.SearchQuery(track), TrackMatcher.Simplified(track.Title) }
             .Where(q => !string.IsNullOrWhiteSpace(q))
             .Distinct(StringComparer.Ordinal);
@@ -189,7 +201,7 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
                 {
                     var json = await JsonAsync(endpoint, cancellationToken, content, "https://music.163.com/",
                         userAgent: usePcHeaders ? DesktopUserAgent : null, cookie: usePcHeaders ? PcSearchCookie : null);
-                    candidates = ParseSearchCandidates(json, matchingTrack);
+                    candidates = ParseSearchCandidates(json, matchingTrack, deduplicateRecordings: exactLyrics is null);
                     receivedSearchReply = true;
                     if (candidates.Length > 0)
                     {
@@ -211,6 +223,17 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
             if (!receivedSearchReply && httpFailures == SearchEndpoints.Length && lastHttpError is not null)
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(lastHttpError);
 
+            // An ID without verified duration can use catalog metadata for that same ID.
+            if (exactLyrics is { } lyrics)
+            {
+                var catalogSong = candidates.FirstOrDefault(candidate => candidate.Id == lyrics.Id);
+                if (catalogSong is not null)
+                {
+                    var exact = catalogSong with { Document = lyrics.Document, Evidence = lyrics.Evidence, LiveIdentityVerified = true };
+                    if (CanReturnExact(matchingTrack, exact)) return exact;
+                }
+                candidates = DeduplicateRecordings(candidates);
+            }
             var song = Rank(matchingTrack, candidates);
             if (song is null && matchingTrack.HasKnownDuration && matchingTrack.Duration <= 65)
             {
@@ -232,6 +255,11 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
 
         return null;
     }
+
+    private static bool CanReturnExact(Track track, LyricsCandidate candidate) =>
+        IsAccepted(track, candidate) &&
+        !LyricsSelection.IsExplicitInstrumental(candidate.Title, candidate.Album ?? "") &&
+        (candidate.Evidence == LyricsEvidence.Instrumental || LyricsSelection.Rejection(candidate, track) is null);
 
     internal override async Task<IReadOnlyList<LyricsCandidate>> SearchManualAsync(Track track, CancellationToken ct)
     {
@@ -277,12 +305,14 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
                     artist, album, durationMs / 1000, new([]));
             })
             .Where(c => !string.IsNullOrWhiteSpace(c.Id));
-        if (!deduplicateRecordings) return songs.ToArray();
-        return songs.DistinctBy(c => (TrackMatcher.Normalize(c.Title),
-                string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order(StringComparer.Ordinal)),
-                TrackMatcher.Normalize(c.Album ?? ""), Math.Round(c.Duration, MidpointRounding.AwayFromZero)))
-            .ToArray();
+        return deduplicateRecordings ? DeduplicateRecordings(songs) : songs.ToArray();
     }
+
+    private static LyricsCandidate[] DeduplicateRecordings(IEnumerable<LyricsCandidate> songs) => songs
+        .DistinctBy(c => (TrackMatcher.Normalize(c.Title),
+            string.Join(',', TrackMatcher.ArtistGroup(c.Artist).Order(StringComparer.Ordinal)),
+            TrackMatcher.Normalize(c.Album ?? ""), Math.Round(c.Duration, MidpointRounding.AwayFromZero)))
+        .ToArray();
 
     private static bool IsPureMusicFlag(JsonNode? node) =>
         (node is JsonValue value && value.TryGetValue<bool>(out var flag) && flag) ||

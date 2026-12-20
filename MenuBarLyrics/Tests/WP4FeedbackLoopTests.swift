@@ -12,8 +12,10 @@ enum DebugLog {
 private actor Traffic {
     var requests: [URLRequest] = []
     var fetches = 0
+    var acceptedPosts = 0
     func record(_ request: URLRequest) { requests.append(request) }
     func fetch() { fetches += 1 }
+    func acceptedPost() { acceptedPosts += 1 }
 }
 
 @main struct WP4FeedbackLoopTests {
@@ -40,7 +42,9 @@ private actor Traffic {
         let sync = LyricsCorrectionSync(baseURL: base) { request in
             precondition(request.url?.host == "127.0.0.1")
             await traffic.record(request)
-            return try await LyricsCorrectionSync().transport(request)
+            let data = try await LyricsCorrectionSync().transport(request)
+            if request.httpMethod == "POST" { await traffic.acceptedPost() }
+            return data
         }
         let store = PublicLyricsMappingStore(directory: root, preview: false, sync: sync)
         let manual = ManualLyricsStore(directory: root, preview: false)
@@ -162,6 +166,30 @@ private actor Traffic {
         try review("rollback", "--version", "1")
         await store.refresh(force: true)
         check(try await resolve(main, track) == "NetEase", "restored reviewed version")
+
+        let zeroDuration = song("未知时长", duration: 0)
+        let zeroKey = ManualLyricsStore.recordingKey(for: zeroDuration, playerSource: "NetEase", nativeTrackID: nil, isrc: nil)
+        for (provider, id) in [("Soda", "7668140588072962058"), ("AMLL", "a1b2-c3.ttml")] {
+            var candidate = ManualLyricCandidate(provider: provider, providerID: id, title: zeroDuration.name,
+                                                 artist: zeroDuration.artist, duration: 201.25)
+            check(LyricsCorrectionSync.canShare(candidate, track: zeroDuration, recordingKey: zeroKey, isrc: nil),
+                  "\(provider) can share candidate duration")
+            let record = ManualLyricOverride(recordingKey: zeroKey, candidate: candidate, document: doc, offset: -2.7)
+            await sync.share(consent: true, record: record, track: zeroDuration, searchTitle: "/private/song.lrc",
+                             searchArtist: "user@example.com", sources: ["Soda", "AMLL"])
+            let payload = await traffic.requests.last!.httpBody!
+            let fields = try JSONSerialization.jsonObject(with: payload) as! [String: Any]
+            check(fields["recording_key"] as? String == "netease|metadata|未知时长|artist|201|studio", "metadata wire key")
+            check(fields["duration_seconds"] as? Double == 201.25 && fields["chosen_provider_id"] as? String == id, "duration and ID")
+            check(fields["auto_sources"] as? [String] == ["AMLL", "Soda"] && fields["auto_failure_reason"] as? String == "wrong_match",
+                  "supported sources and failure reason")
+            check(fields["search_title"] == nil && fields["search_artist"] == nil &&
+                  !String(decoding: payload, as: UTF8.self).contains("private lyrics"), "fallback shares only projected fields")
+            candidate.duration = nil
+            check(!LyricsCorrectionSync.canShare(candidate, track: zeroDuration, recordingKey: zeroKey, isrc: nil),
+                  "no valid duration to share")
+        }
+        check(await traffic.acceptedPosts == 3, "server accepts both new providers")
         print("WP4 feedback loop PASS (\(checks) checks)")
     }
 }

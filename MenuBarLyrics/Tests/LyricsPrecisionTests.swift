@@ -42,7 +42,7 @@ enum LyricsPrecisionTests {
             struct Case: Decodable {
                 let name, title, artist: String
                 let duration: Double
-                let album, winner, platform, reason: String?
+                let album, winner, platform, reason, verifiedNetEaseID: String?
                 let video, agrees, checkWinner: Bool?
                 let candidates: [Source]
             }
@@ -163,21 +163,24 @@ enum LyricsPrecisionTests {
             let track = SpotifyTrack(name: row.title, artist: row.artist, album: row.album ?? "",
                                      duration: row.duration, relaxedDurationMatching: isVideo)
             let context = LyricsSelectionContext(track: track, playerSource: row.platform ?? (isVideo ? "YouTube Music" : "Apple Music"),
-                                                 nativeTrackID: nil, isrc: nil)
+                                                 nativeTrackID: row.verifiedNetEaseID, isrc: nil)
             let candidates = try row.candidates.map { item -> LyricsCandidate in
                 guard let document = vectors.round3.documents[item.document] else {
                     throw Benchmark7Platforms.InvalidInput("Unknown document: \(item.document)")
                 }
+                let verified = item.provider == "NetEase" && row.verifiedNetEaseID != nil
                 return LyricsCandidate(document: TimedLyricDocument(lines: document.map { LyricLine(time: $0.time, text: $0.text) }),
-                                       provider: item.provider, sourcePlatform: item.platform,
-                                       sourceTrackID: item.provider == "LRCMux" ? nil : item.provider,
+                                       provider: verified ? "NetEaseExactID (Preview)" : item.provider, sourcePlatform: item.platform,
+                                       sourceTrackID: verified ? row.verifiedNetEaseID : item.provider == "LRCMux" ? nil : item.provider,
                                        sourceTitle: row.title, sourceArtist: row.artist, sourceAlbum: item.album,
                                        sourceDuration: item.duration,
                                        matcherScore: TrackMatcher.score(track, candidate: .init(title: row.title, artists: [row.artist],
-                                                                                               durationMs: Int((item.duration * 1000).rounded()))))
+                                                                                               durationMs: Int((item.duration * 1000).rounded()))),
+                                       liveIdentityVerified: verified)
             }
             let decision = LyricsSelection.select(candidates, context: context)
-            if row.checkWinner != false && decision.winner?.provider != row.winner {
+            let winner = decision.winner?.provider == "NetEaseExactID (Preview)" ? "NetEase" : decision.winner?.provider
+            if row.checkWinner != false && winner != row.winner {
                 failures.append("\(row.name): \(decision.winner?.provider ?? decision.reason)")
             }
             if let reason = row.reason, decision.reason != reason {

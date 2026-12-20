@@ -338,6 +338,21 @@ struct SodaMusicLyricsSource {
         return try parseCandidate(detailData, for: track, expectedTrackID: trackID)
     }
 
+    func loadReviewedCandidate(_ candidate: ManualLyricCandidate) async throws -> TimedLyricDocument {
+        let id = candidate.providerID
+        guard (15...20).contains(id.utf8.count), id.utf8.allSatisfy({ (48...57).contains($0) }),
+              let duration = candidate.duration, (0.01...86400).contains(duration) else { throw ManualLyricsError.empty }
+        let track = SpotifyTrack(name: candidate.title, artist: candidate.artist, album: candidate.album ?? "", duration: duration)
+        let recording = SodaLocalQueueIndex.Track(id: id, name: track.name, artists: [track.artist],
+            durationMs: Int((duration * 1000).rounded()), albumName: candidate.album, requiresArtistConfirmation: true)
+        if let data = try? await loadH5(trackID: id),
+           let result = try? parseH5Candidate(data, for: track, queueTrack: recording) { return result.document }
+        try Task.checkCancellation()
+        guard let data = try await load(detailRequest(trackID: id)),
+              let result = try parseCandidate(data, for: track, expectedTrackID: id) else { throw ManualLyricsError.empty }
+        return result.document
+    }
+
     func seoTrackRequest(trackID: String) -> URLRequest {
         var components = URLComponents(string: "https://beta-luna.douyin.com/luna/h5/seo_track")!
         components.queryItems = [

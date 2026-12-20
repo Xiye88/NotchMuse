@@ -1,5 +1,9 @@
 # NotchMuse Project Status
 
+## Windows NetEase playback and correction sharing — 2026-12-20
+
+The local candidate fills missing Windows NetEase duration and catalog ID from the queue or history. Both apps default to sharing eligible corrections in the rematch dialog. Swift build, manual lyrics, shared precision vectors, and review-service checks passed. Native CI and real Windows playback verification are pending. [Handoff](PROJECT_HANDOFF.md#windows-netease-playback-and-correction-sharing--2026-12-20)
+
 ## Active local candidate — Soda Music active playback cache — 2026-12-20
 
 The macOS candidate on `feat/batch1-foundation` adds the active playback cache after a QueueCache miss, observes both timestamps and favors validated Soda word timing at the same identity tier. The Swift build and offline regressions pass. Host Preview Build 117 playback is pending. [Handoff](PROJECT_HANDOFF.md#soda-music-active-playback-cache--2026-12-20)

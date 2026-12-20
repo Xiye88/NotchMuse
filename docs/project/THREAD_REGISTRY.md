@@ -1,5 +1,9 @@
 # NotchMuse Thread Registry
 
+## Windows NetEase playback and correction sharing — 2026-12-20
+
+The existing worktree on `feat/batch1-foundation` contains the local candidate. Local Swift and Python checks passed. Native CI and real Windows playback verification remain open. [Handoff](PROJECT_HANDOFF.md#windows-netease-playback-and-correction-sharing--2026-12-20)
+
 ## Soda Music active playback cache — 2026-12-20
 
 The existing worktree on `feat/batch1-foundation` contains the verified offline macOS candidate. Host Preview Build 117 playback is pending. [Handoff](PROJECT_HANDOFF.md#soda-music-active-playback-cache--2026-12-20)

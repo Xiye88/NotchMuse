@@ -15,7 +15,7 @@ private final class NoCorrectionRedirects: NSObject, URLSessionTaskDelegate {
 
 struct LyricsCorrectionSync: Sendable {
     typealias Transport = @Sendable (URLRequest) async throws -> Data
-    static let providers: Set<String> = ["NetEase", "QQ", "Kugou", "LRCLIB", "LRCMux"]
+    static let providers: Set<String> = ["NetEase", "QQ", "Kugou", "LRCLIB", "LRCMux", "Soda", "AMLL"]
     // Ephemeral rate bucket for this app run, independent of analytics and hardware IDs.
     private static let bucket = sha256(Data(UUID().uuidString.utf8))
     private static let session = URLSession(configuration: .ephemeral, delegate: NoCorrectionRedirects(), delegateQueue: nil)
@@ -35,20 +35,56 @@ struct LyricsCorrectionSync: Sendable {
             options: [.regularExpression, .caseInsensitive]) == nil
     }
 
-    func share(consent: Bool, record: ManualLyricOverride, track: SpotifyTrack,
-               searchTitle: String, searchArtist: String, sources: [String], isrc: String? = nil) async {
-        guard consent, Self.providers.contains(record.provider), Self.safe(record.recordingKey, limit: 640),
-              Self.safe(record.providerID), record.providerID.range(of: #"^[A-Za-z0-9_-]{1,128}$"#, options: .regularExpression) != nil,
-              track.duration.isFinite, track.duration > 0, !track.name.isEmpty, !track.artist.isEmpty,
-              Self.safe(track.name), Self.safe(track.artist) else { return }
-        let parts = record.recordingKey.components(separatedBy: "|")
-        guard parts.count >= 3 else { return }
+    static func supports(_ provider: String, id: String) -> Bool {
+        let pattern = switch provider {
+        case "NetEase": #"\A[1-9][0-9]{0,18}\z"#
+        case "AMLL": #"\A(?:[A-Za-z0-9_-]{1,128}|[A-Za-z0-9_-]{1,123}\.ttml)\z"#
+        default: #"\A[A-Za-z0-9_-]{1,128}\z"#
+        }
+        return providers.contains(provider) && safe(id) && id.range(of: pattern, options: .regularExpression) != nil
+    }
+
+    private struct Submission {
+        let key, platform: String
+        let duration: Double
+        let native, isrc: String?
+    }
+
+    private static func submission(provider: String, id: String, candidateDuration: Double,
+                                   track: SpotifyTrack, recordingKey: String, isrc: String?) -> Submission? {
+        let duration = track.duration <= 0 ? candidateDuration : track.duration
+        guard supports(provider, id: id), (0.01...86400).contains(duration),
+              !track.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !track.artist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              safe(track.name), safe(track.artist) else { return nil }
+        let parts = recordingKey.components(separatedBy: "|")
+        guard parts.count >= 3, parts[0] != "unknown",
+              parts[0].range(of: #"\A[a-z][a-z0-9 ._()-]{0,63}\z"#, options: .regularExpression) != nil else { return nil }
         let native = parts[1] == "native" ? parts[2] : nil
         let code = RecordingISRC.normalized(parts[1] == "isrc" ? parts[2] : isrc)
-        guard ManualLyricsStore.recordingKey(for: track, playerSource: parts[0], nativeTrackID: native, isrc: code) == record.recordingKey else { return }
+        guard native.map({ $0.count <= 128 }) ?? true, parts[1] != "metadata" || safe(track.album),
+              ManualLyricsStore.recordingKey(for: track, playerSource: parts[0], nativeTrackID: native, isrc: code) == recordingKey
+        else { return nil }
+        let effectiveTrack = SpotifyTrack(name: track.name, artist: track.artist, album: track.album,
+                                          duration: duration, nativeTrackID: track.nativeTrackID)
+        let key = ManualLyricsStore.recordingKey(for: effectiveTrack, playerSource: parts[0], nativeTrackID: native, isrc: code)
+        guard safe(key, limit: 640) else { return nil }
+        return Submission(key: key, platform: parts[0], duration: duration, native: native, isrc: code)
+    }
 
-        var reason = sources.isEmpty ? "source_missing" : "wrong_match"
-        if record.duration > 0 && abs(record.duration - track.duration) > 5 {
+    static func canShare(_ candidate: ManualLyricCandidate, track: SpotifyTrack, recordingKey: String, isrc: String?) -> Bool {
+        submission(provider: candidate.provider, id: candidate.providerID, candidateDuration: candidate.duration ?? 0,
+                   track: track, recordingKey: recordingKey, isrc: isrc) != nil
+    }
+
+    func share(consent: Bool, record: ManualLyricOverride, track: SpotifyTrack,
+               searchTitle: String, searchArtist: String, sources: [String], isrc: String? = nil) async {
+        guard consent, let submission = Self.submission(provider: record.provider, id: record.providerID,
+            candidateDuration: record.duration, track: track, recordingKey: record.recordingKey, isrc: isrc) else { return }
+
+        let supportedSources = Array(Set(sources.filter(Self.providers.contains)).sorted().prefix(6))
+        var reason = supportedSources.isEmpty ? "source_missing" : "wrong_match"
+        if record.duration > 0 && abs(record.duration - submission.duration) > 5 {
             reason = "duration_mismatch"
         } else if TrackMatcher.parsedTitle(record.title).versions != TrackMatcher.parsedTitle(track.name).versions {
             reason = "version_mismatch"
@@ -61,14 +97,14 @@ struct LyricsCorrectionSync: Sendable {
         }
         // Build a projection explicitly. Never encode the override, diagnostic text or document.
         var body: [String: Any] = [
-            "recording_key": record.recordingKey, "platform": parts[0], "title": track.name, "artist": track.artist,
-            "duration_seconds": track.duration, "chosen_provider": record.provider, "chosen_provider_id": record.providerID,
+            "recording_key": submission.key, "platform": submission.platform, "title": track.name, "artist": track.artist,
+            "duration_seconds": submission.duration, "chosen_provider": record.provider, "chosen_provider_id": record.providerID,
             "document_hash": record.documentHash, "rules_version": "1", "client_ts": Int(Date().timeIntervalSince1970),
             "app_version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev",
-            "auto_failure_reason": reason, "auto_sources": Set(sources.filter { Self.providers.contains($0) || $0 == "Soda" }).sorted()
+            "auto_failure_reason": reason, "auto_sources": supportedSources
         ]
-        body["native_track_id"] = native
-        body["isrc"] = code
+        body["native_track_id"] = submission.native
+        body["isrc"] = submission.isrc
         for (key, value) in [("album", track.album), ("search_title", searchTitle), ("search_artist", searchArtist)]
             where Self.safe(value) && !value.isEmpty { body[key] = value }
         guard let data = try? JSONSerialization.data(withJSONObject: body), data.count <= 8192 else { return }
@@ -96,8 +132,7 @@ final class PublicLyricsMappingStore {
             guard platform == source?.lowercased(), recording_key.hasPrefix(platform + "|"),
                   rules_version == "1", (0...5).contains(tolerance), expected_duration > 0, track.duration > 0,
                   abs(track.duration - expected_duration) <= tolerance,
-                  LyricsCorrectionSync.providers.contains(provider),
-                  provider_id.range(of: #"^[A-Za-z0-9_-]{1,128}$"#, options: .regularExpression) != nil,
+                  LyricsCorrectionSync.supports(provider, id: provider_id),
                   !LyricsSelection.isExplicitInstrumental(track.name, album: track.album) else { return false }
             if let native_track_id, recording_key != "\(platform)|native|\(native_track_id)" { return false }
             if let isrc, RecordingISRC.normalized(isrc) != isrc || (code != nil && RecordingISRC.normalized(code) != isrc) {
@@ -187,6 +222,8 @@ final class PublicLyricsMappingStore {
         case "NetEase": return try await NetEaseLyricsSource().loadManualCandidate(candidate)
         case "QQ": return try await QQMusicLyricsSource().loadManualCandidate(candidate)
         case "Kugou": return try await KugouLyricsSource().loadManualCandidate(candidate)
+        case "Soda": return try await SodaMusicLyricsSource().loadReviewedCandidate(candidate)
+        case "AMLL": return try await AMLLLyricsSource.shared.loadReviewedCandidate(candidate)
         case "LRCLIB", "LRCMux":
             let track = SpotifyTrack(name: candidate.title, artist: candidate.artist, album: candidate.album ?? "",
                                      duration: candidate.duration ?? 0)

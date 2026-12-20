@@ -1,5 +1,12 @@
 # NotchMuse Current Handoff
 
+## Windows NetEase playback and correction sharing — 2026-12-20
+
+Local candidate on `feat/batch1-foundation` from Windows 0.9.2 and macOS Build 112. Windows reads the NetEase queue and history for recording metadata, uses the catalog ID for YRC/LRC, and retries a miss once after a cache write. Windows gets playback position from SMTC/UIA. macOS associates local NetEase identity with MediaRemote playback. Both rematch dialogs default to sharing eligible online choices and remember a manual opt-out within the dialog. The review service accepts Soda and AMLL as pending submissions, including reports timed by the selected candidate.
+
+- Swift build, WP4 feedback loop (54 checks), manual lyric tests, shared Swift precision vectors, and Python correction service tests (4) passed locally.
+- Pending native Windows CI, macOS CI, and real Windows playback verification. No new build number or release.
+
 ## Windows Soda and lyrics corrections — 2026-12-20
 
 Work started on `feat/batch1-foundation` from Windows 0.9.2 and macOS Build 112. Port the Soda playback cache and WP1–WP4 using the existing WPF and lyrics pipelines. No new build number. Native compilation, tests and portable packaging are assigned to Windows CI. Real Soda playback requires a Windows machine.

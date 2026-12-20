@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Windows NetEase playback and correction sharing — 2026-12-20
+
+Local candidate complete. Swift and correction service checks passed. Native Windows CI must run the queue/history and exact-ID xUnit fixtures, followed by Windows NetEase playback verification. [Handoff](PROJECT_HANDOFF.md#windows-netease-playback-and-correction-sharing--2026-12-20)
+
 ## Windows Soda and lyrics corrections — 2026-12-20
 
 In progress on `feat/batch1-foundation`. Port the Soda cache and WP1–WP4, add offline xUnit regressions and validate through native Windows CI and the owner’s playback test.

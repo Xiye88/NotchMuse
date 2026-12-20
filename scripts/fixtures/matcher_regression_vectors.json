@@ -912,6 +912,17 @@
       "batch2Backward": [[165, "original line with distinct words 11"], [146, "original line with distinct words 10"], [130, "original line with distinct words 9"], [116, "original line with distinct words 8"], [103, "original line with distinct words 7"], [90, "original line with distinct words 6"], [77, "original line with distinct words 5"], [64, "original line with distinct words 4"], [51, "original line with distinct words 3"], [38, "original line with distinct words 2"], [25, "original line with distinct words 1"], [12, "original line with distinct words 0"]]
     },
     "cases": [
+      {"name": "NetEase local ID and duration identify the playing recording", "title": "Fictional VIP Song", "artist": "An Artist", "duration": 200, "platform": "netease", "verifiedNetEaseID": "123456789", "winner": "NetEase",
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"},
+          {"provider": "QQ", "platform": "qq", "duration": 208, "document": "vocals"}
+        ]
+      },
+      {"name": "NetEase verified local ID does not bypass the instrumental guard", "title": "Fictional VIP Song (Instrumental)", "artist": "An Artist", "duration": 200, "platform": "netease", "verifiedNetEaseID": "123456789", "winner": null,
+        "candidates": [
+          {"provider": "NetEase", "platform": "netease", "duration": 200, "document": "vocals"}
+        ]
+      },
       {"name": "karaoke-ready", "title": "...Ready for It? (Karaoke Version)", "artist": "Taylor Swift", "duration": 207.18, "winner": null,
         "candidates": [
           {"provider": "LRCLIB", "platform": "lrclib", "duration": 207, "document": "vocals"}

@@ -78,6 +78,16 @@ struct AMLLLyricsSource: Sendable {
         }
     }
 
+    func loadReviewedCandidate(_ candidate: ManualLyricCandidate) async throws -> TimedLyricDocument {
+        let id = candidate.providerID
+        guard id.range(of: #"\A[A-Za-z0-9_-]{1,123}\.ttml\z"#, options: .regularExpression) != nil,
+              let text = await load("raw-lyrics/" + id, 1.5) else { throw ManualLyricsError.empty }
+        try Task.checkCancellation()
+        let document = LyricParser.parseTTML(text)
+        guard !document.lines.isEmpty else { throw ManualLyricsError.empty }
+        return document
+    }
+
     private func matches(_ context: LyricsSelectionContext, native: NativeID?) async -> [(row: AMLLIndex.Row, rank: Int)] {
         let track = context.track
         let title = TrackMatcher.parsedTitle(track.name).name

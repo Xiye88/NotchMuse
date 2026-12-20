@@ -137,18 +137,23 @@ public sealed class PrecisionVectorsTests
         {
             var name = Text(row, "name");
             var isVideo = row.TryGetProperty("video", out var video) && video.GetBoolean();
+            var verifiedId = row.TryGetProperty("verifiedNetEaseID", out var id) ? id.GetString() : null;
             var track = new Track(Text(row, "title"), Text(row, "artist"),
                 row.TryGetProperty("album", out var album) ? album.GetString()! : "",
-                row.GetProperty("duration").GetDouble(), IsMusicVideo: isVideo, Platform: row.TryGetProperty("platform", out var platform) ? platform.GetString()! : isVideo ? "youtube" : "apple");
+                row.GetProperty("duration").GetDouble(), IsMusicVideo: isVideo,
+                Platform: row.TryGetProperty("platform", out var platform) ? platform.GetString()! : isVideo ? "youtube" : "apple",
+                NativeId: verifiedId);
             var candidates = row.GetProperty("candidates").EnumerateArray().Select(item =>
             {
                 var provider = Text(item, "provider");
                 var lines = documents.GetProperty(Text(item, "document")).EnumerateArray()
                     .Select(line => new LyricLine(line[0].GetDouble(), line[1].GetString()!)).ToArray();
                 var duration = item.GetProperty("duration").GetDouble();
-                return new LyricsCandidate(provider, Text(item, "platform"), provider == "LRCMux" ? null : provider,
+                var verified = provider == "NetEase" && verifiedId is not null;
+                return new LyricsCandidate(provider, Text(item, "platform"), verified ? verifiedId : provider == "LRCMux" ? null : provider,
                     track.Title, track.Artist, item.TryGetProperty("album", out var release) ? release.GetString() : null,
-                    duration, new LyricDocument(lines), TrackMatcher.Score(track, track.Title, track.Artist, duration));
+                    duration, new LyricDocument(lines), TrackMatcher.Score(track, track.Title, track.Artist, duration),
+                    LiveIdentityVerified: verified);
             }).ToArray();
             var decision = LyricsSelection.Select(candidates, track);
             if ((!row.TryGetProperty("checkWinner", out var checkWinner) || checkWinner.GetBoolean()) &&

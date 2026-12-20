@@ -26,7 +26,7 @@ public partial class LyricRematchWindow : Window
     private LyricsCandidate? selected;
     private IReadOnlyList<LyricLine> previewLines = [];
     private double offset;
-    private bool ended, settingRows;
+    private bool ended, settingRows, userClearedShare;
 
     public LyricRematchWindow(Track track, LyricsEngine engine, LyricsCandidate? original, ManualLyricOverride? saved,
         bool english, Action<double> previewOffset, Func<ManualLyricOverride?, bool> save,
@@ -52,6 +52,8 @@ public partial class LyricRematchWindow : Window
         OffsetHint.Text = Local("+ earlier · − later", "正值提前 · 负值延后");
         ResetOffsetButton.Content = Local("Reset offset", "重置偏移");
         ShareCorrectionBox.Content = Local("Share this correction to improve lyric matching", "分享本次修正，帮助改进歌词匹配");
+        ShareCorrectionBox.IsChecked = true;
+        ShareCorrectionBox.Click += (_, _) => userClearedShare = ShareCorrectionBox.IsChecked != true;
         ImportButton.Content = Local("Import LRC", "导入 LRC");
         RestoreButton.Content = Local("Restore automatic match", "恢复自动匹配");
         CancelButton.Content = Local("Cancel", "取消");
@@ -186,7 +188,7 @@ public partial class LyricRematchWindow : Window
         ApplyButton.IsEnabled = selected is not null || offset != originalOffset;
         ApplyButton.Content = selected is null ? Local("Save offset", "保存偏移") : Local("Apply selected lyrics", "应用所选歌词");
         ShareCorrectionBox.IsEnabled = selected is not null && LyricsCorrectionSync.CanShare(track, selected);
-        if (!ShareCorrectionBox.IsEnabled) ShareCorrectionBox.IsChecked = false;
+        ShareCorrectionBox.IsChecked = !userClearedShare && (selected is null || ShareCorrectionBox.IsEnabled);
     }
 
     private void SetOffset(double value)
@@ -234,7 +236,7 @@ public partial class LyricRematchWindow : Window
     private void OnRestore(object sender, RoutedEventArgs e) => Commit(null, share: false);
     private void OnCancel(object sender, RoutedEventArgs e) => Close();
     private void OnApply(object sender, RoutedEventArgs e) =>
-        Commit(new(selected ?? savedCandidate, offset), ShareCorrectionBox.IsChecked == true);
+        Commit(new(selected ?? savedCandidate, offset), ShareCorrectionBox.IsEnabled && ShareCorrectionBox.IsChecked == true);
 
     private void Commit(ManualLyricOverride? value, bool share)
     {

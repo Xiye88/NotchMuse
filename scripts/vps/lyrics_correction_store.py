@@ -15,7 +15,7 @@ MAX_BYTES = 8192
 FIELDS = set("""recording_key platform native_track_id isrc title artist album duration_seconds
 search_title search_artist auto_failure_reason auto_sources chosen_provider chosen_provider_id
 document_hash app_version rules_version client_ts""".split())
-PROVIDERS = {"NetEase", "QQ", "Kugou", "LRCLIB", "LRCMux"}
+PROVIDERS = {"NetEase", "QQ", "Kugou", "LRCLIB", "LRCMux", "Soda", "AMLL"}
 PRIVATE = re.compile(
     r"[/\\@<>\x00-\x1f\x7f]|(?:%2f|%5c|%40)|(?:token|password|secret|authorization|cookie|"
     r"bearer|account|offset|email|api[_-]?key|javascript:|data:|file:|sk-|ghp_|eyJ[\w-]+\.)"
@@ -98,13 +98,15 @@ def validate(p):
                         str(round(duration)), normalized("album")])
     require(p["recording_key"] == key)
     require(platform != "unknown" and p.get("chosen_provider") in PROVIDERS)
-    require(re.fullmatch(r"[A-Za-z0-9_-]{1,128}", p["chosen_provider_id"]))
+    provider_id = p["chosen_provider_id"]
+    require(re.fullmatch(r"[A-Za-z0-9_-]{1,128}", provider_id)
+            or (p["chosen_provider"] == "AMLL" and re.fullmatch(r"[A-Za-z0-9_-]{1,123}\.ttml", provider_id)))
     if p["chosen_provider"] == "NetEase":
         require(re.fullmatch(r"[1-9][0-9]{0,18}", p["chosen_provider_id"]))
     require(not p.get("document_hash") or re.fullmatch("[0-9a-f]{64}", p["document_hash"]))
     sources = p.get("auto_sources", [])
     require(isinstance(sources, list) and len(sources) <= 6
-            and all(isinstance(s, str) and s in PROVIDERS | {"Soda"} for s in sources))
+            and all(isinstance(s, str) and s in PROVIDERS for s in sources))
     for field in ("rules_version", "app_version"):
         require(re.fullmatch(r"[A-Za-z0-9._-]{1,32}", p.get(field, "1")))
     require(p.get("auto_failure_reason", "source_missing") in {

@@ -1,5 +1,9 @@
 # NotchMuse — Master Project Handoff
 
+## Windows NetEase playback and correction sharing — 2026-12-20
+
+The local candidate adds Windows NetEase metadata recovery and exact-ID lyrics, plus default-on sharing of eligible corrections on both platforms. Submissions remain pending until review. Local Swift and Python checks passed. Native CI and real Windows playback verification are pending. [Handoff](PROJECT_HANDOFF.md#windows-netease-playback-and-correction-sharing--2026-12-20)
+
 ## Soda Music active playback cache — 2026-12-20
 
 The local macOS candidate adds a read-only active playback cache fallback for official Soda word timing. Offline checks passed. Host Preview Build 117 playback is pending. [Handoff](PROJECT_HANDOFF.md#soda-music-active-playback-cache--2026-12-20)

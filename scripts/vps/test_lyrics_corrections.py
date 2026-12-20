@@ -118,6 +118,21 @@ class Corrections(unittest.TestCase):
         self.request(b"x" * (store.MAX_BYTES+1), status=413)
         self.assertEqual(store.pending(), [])
 
+    def test_new_providers_are_pending_until_review(self):
+        payload = dict(PAYLOAD, auto_sources=["AMLL", "Soda"],
+                       recording_key="spotify|metadata|歌 (live)|artist|201|album")
+        del payload["native_track_id"]
+        for provider, provider_id in (("Soda", "7668140588072962058"), ("AMLL", "a1b2-c3.ttml")):
+            self.request(dict(payload, chosen_provider=provider, chosen_provider_id=provider_id), status=202)
+        for provider, provider_id in (("AMLL", "../private.ttml"), ("Soda", "file.ttml"), ("LocalLRC", "imported")):
+            self.request(dict(payload, chosen_provider=provider, chosen_provider_id=provider_id), status=400)
+        self.request(dict(payload, recording_key=payload["recording_key"].replace("|201|", "|unknown|")), status=400)
+        self.assertEqual([row["chosen_provider"] for row in store.pending()], ["Soda", "AMLL"])
+        self.assertEqual(self.request()["mappings"], [])
+        self.cli("verify", "--id", "2", "--evidence", "same recording and timeline", "--reviewer", "QA")
+        mapping, = self.request()["mappings"]
+        self.assertEqual((mapping["provider"], mapping["provider_id"]), ("AMLL", "a1b2-c3.ttml"))
+
     def test_rate(self):
         for _ in range(12):
             self.request(PAYLOAD, "a"*64, status=202)

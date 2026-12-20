@@ -10,7 +10,7 @@ public sealed class LyricsCorrectionSync(HttpClient client, string appVersion)
 {
     private static readonly string Bucket = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
     internal static readonly Uri Api = new("https://notchmuse.com/api/v1/");
-    private static readonly HashSet<string> Providers = ["NetEase", "QQ", "Kugou", "LRCLIB", "LRCMux"];
+    private static readonly HashSet<string> Providers = ["NetEase", "QQ", "Kugou", "LRCLIB", "LRCMux", "Soda", "AMLL"];
     private static readonly Regex PrivateText = new(
         @"[/\\@<>\p{C}\p{Zl}\p{Zp}]|%2f|%5c|%40|token|password|secret|authorization|cookie|bearer|account|offset|email|api[_-]?key|javascript:|data:|file:|sk-|ghp_|eyJ[\w-]+\.|\[\d+:\d+|\.(?:lrc|mp3|flac|wav|m4a)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -20,13 +20,19 @@ public sealed class LyricsCorrectionSync(HttpClient client, string appVersion)
 
     internal static bool Supported(string? provider, string? id) =>
         provider is not null && Providers.Contains(provider) && id is not null &&
-        Regex.IsMatch(id, provider == "NetEase" ? @"\A[1-9][0-9]{0,18}\z" : @"\A[A-Za-z0-9_-]{1,128}\z") && Safe(id);
+        (provider == "NetEase" ? NetEaseLocalQueueIndex.IsSongId(id) :
+            Regex.IsMatch(id, provider == "AMLL" ? @"\A(?:[A-Za-z0-9_-]{1,128}|[A-Za-z0-9_-]{1,123}\.ttml)\z" :
+                @"\A[A-Za-z0-9_-]{1,128}\z")) && Safe(id);
 
     private static bool Safe(string value, int limit = 160) =>
         value.Length <= limit && !PrivateText.IsMatch(value.Normalize(NormalizationForm.FormKC));
 
+    private static Track SubmissionTrack(Track track, LyricsCandidate candidate) =>
+        track.Duration <= 0 ? track with { Duration = candidate.Duration } : track;
+
     public static bool CanShare(Track track, LyricsCandidate candidate)
     {
+        track = SubmissionTrack(track, candidate);
         if (!Supported(candidate.Provider, candidate.Id) || track.Duration is < 0.01 or > 86400 ||
             !double.IsFinite(track.Duration) || string.IsNullOrWhiteSpace(track.Title) ||
             string.IsNullOrWhiteSpace(track.Artist) || !Safe(track.Title) || !Safe(track.Artist)) return false;
@@ -41,11 +47,12 @@ public sealed class LyricsCorrectionSync(HttpClient client, string appVersion)
         string searchArtist, IReadOnlyList<SourceResult> autoSources, CancellationToken ct = default)
     {
         if (!consent || !CanShare(track, candidate)) return;
+        track = SubmissionTrack(track, candidate);
         var key = ManualLyricsStore.RecordingKey(track);
         var parts = key.Split('|');
         var sources = autoSources.Select(source => source.Provider)
-            .Where(provider => Providers.Contains(provider) || provider == "Soda")
-            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+            .Where(Providers.Contains)
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Take(6).ToArray();
         var reason = sources.Length > 0 ? "wrong_match" : "source_missing";
         if (candidate.Duration > 0 && Math.Abs(candidate.Duration - track.Duration) > 5) reason = "duration_mismatch";
         else if (!TrackMatcher.ParseTitle(candidate.Title).Versions.SetEquals(TrackMatcher.ParseTitle(track.Title).Versions))

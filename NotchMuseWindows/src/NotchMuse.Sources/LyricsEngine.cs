@@ -91,10 +91,10 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources, ManualLyr
             "provider_http_500" or "provider_http_502" or "provider_http_503" or "provider_http_504";
 
     public async Task<EngineResult> FindAsync(Track track, CancellationToken ct, bool force = false,
-        bool automaticOnly = false)
+        bool automaticOnly = false, string? manualRecordingKey = null)
     {
         ct.ThrowIfCancellationRequested();
-        if (!automaticOnly && manualStore?.Get(ManualLyricsStore.RecordingKey(track))?.Candidate is
+        if (!automaticOnly && manualStore?.Get(manualRecordingKey ?? ManualLyricsStore.RecordingKey(track))?.Candidate is
             { Document.Lines.Count: > 0 } manual)
             return OverrideResult(track, manual, "manual_override");
 

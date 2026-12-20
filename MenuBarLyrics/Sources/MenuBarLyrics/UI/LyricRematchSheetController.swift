@@ -56,6 +56,7 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
     private let offsetLabel = NSTextField(labelWithString: "0.0s")
     private var offsetButtons: [NSButton] = []
     private let shareButton = NSButton(checkboxWithTitle: "", target: nil, action: nil)
+    private var userClearedShare = false
     private let isrc: String?
     private let automaticSources: [String]
     private let applyButton = NSButton()
@@ -235,7 +236,9 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
         let cancel = NSButton(title: zh ? "取消" : "Cancel", target: self, action: #selector(cancel))
         cancel.keyEquivalent = "\u{1b}"
         shareButton.title = zh ? "分享本次修正，帮助改进歌词匹配" : "Share this fix to improve lyrics matching"
-        shareButton.state = .off
+        shareButton.state = .on
+        shareButton.target = self
+        shareButton.action = #selector(shareClicked)
         shareButton.toolTip = zh
             ? "仅上传歌曲元数据和所选来源 ID，不上传歌词正文、音频、个人路径或时间偏移。"
             : "Only song metadata and the chosen source ID are shared. Lyrics, audio, personal paths and timing offsets stay private."
@@ -408,6 +411,10 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
         InteractionSoundEngine.shared.play(.dial)
     }
 
+    @objc private func shareClicked() {
+        userClearedShare = shareButton.state == .off
+    }
+
     private func refreshControls() {
         let offset = selection?.offset ?? 0
         let direction = offset > 0 ? (zh ? "提前" : "Early") : (zh ? "延后" : "Late")
@@ -415,9 +422,11 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
         for button in offsetButtons {
             button.isEnabled = commitTask == nil && selection != nil && selection?.candidate.precision != .plain
         }
-        let eligible = selection.map { LyricsCorrectionSync.providers.contains($0.candidate.provider) } ?? false
+        let eligible = selection.map { LyricsCorrectionSync.canShare(
+            $0.candidate, track: targetTrack, recordingKey: targetRecordingKey, isrc: isrc)
+        } ?? false
         shareButton.isEnabled = commitTask == nil && eligible
-        if !eligible { shareButton.state = .off }
+        shareButton.state = !userClearedShare && (selection == nil || eligible) ? .on : .off
         applyButton.isEnabled = commitTask == nil && selection != nil
         restoreButton.isEnabled = commitTask == nil && existing != nil
         tableView.isEnabled = commitTask == nil

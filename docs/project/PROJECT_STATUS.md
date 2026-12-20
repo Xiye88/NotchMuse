@@ -1,8 +1,8 @@
 # NotchMuse Project Status
 
-## Active local candidate — Soda Music QueueCache lyrics bridge — 2026-12-20
+## Active local candidate — Soda Music active playback cache — 2026-12-20
 
-Local candidate is complete on `feat/batch1-foundation` against the v0.9.2 / macOS Build 112 baseline. `SodaMusicLyricsSource.swift` reads only Soda Music's local `QueueCache`, matches the current track with the shared precision-first matcher, and uses the public H5 SEO endpoint for KRC lyrics before preserving the legacy fallback. Offline provider fixtures and the requested Swift build, selection, timing, and manual scripts pass. Host Preview Build 115 playback is the remaining real-device verification step. No account data, release, deployment, or public synchronization is part of this task.
+The macOS candidate on `feat/batch1-foundation` adds the active playback cache after a QueueCache miss, observes both timestamps and favors validated Soda word timing at the same identity tier. The Swift build and offline regressions pass. Host Preview Build 117 playback is pending. [Handoff](PROJECT_HANDOFF.md#soda-music-active-playback-cache--2026-12-20)
 
 ## Immersive lyric sweep timing fix — 2026-12-20
 

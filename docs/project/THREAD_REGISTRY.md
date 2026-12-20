@@ -1,5 +1,9 @@
 # NotchMuse Thread Registry
 
+## Soda Music active playback cache — 2026-12-20
+
+The existing worktree on `feat/batch1-foundation` contains the verified offline macOS candidate. Host Preview Build 117 playback is pending. [Handoff](PROJECT_HANDOFF.md#soda-music-active-playback-cache--2026-12-20)
+
 ## WP3–WP5 lyrics corrections — 2026-12-19
 
 The existing web-tools-phase1 worktree is reused on `feat/batch1-foundation` for the macOS manual correction flow, local review service and offline gate. No public release. [Handoff](PROJECT_HANDOFF.md)

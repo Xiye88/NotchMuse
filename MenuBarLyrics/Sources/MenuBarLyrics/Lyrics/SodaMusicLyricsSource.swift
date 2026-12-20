@@ -9,18 +9,28 @@ final class SodaLocalQueueIndex: @unchecked Sendable {
         let artists: [String]
         let durationMs: Int
         let albumName: String?
+        var requiresArtistConfirmation = false
     }
 
-    private static let defaultPath = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/SodaMusic/LunaStorage/QueueCache")
+    private static let sodaDirectory = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/SodaMusic")
+    private static let defaultPath = sodaDirectory.appendingPathComponent("LunaStorage/QueueCache")
+    private static let defaultEntriesURL = sodaDirectory.appendingPathComponent("LunaCacheV2/entries.db")
+    private static let maximumEntriesSize = 64 * 1_024 * 1_024
     private let fileURL: URL
+    private let entriesURL: URL?
     private let lock = NSLock()
     private var hasCache = false
     private var cachedModificationDate: Date?
     private var cachedTracks: [Track] = []
 
-    init(fileURL: URL = defaultPath) {
+    init(fileURL: URL, entriesURL: URL? = nil) {
         self.fileURL = fileURL
+        self.entriesURL = entriesURL
+    }
+
+    convenience init() {
+        self.init(fileURL: Self.defaultPath, entriesURL: Self.defaultEntriesURL)
     }
 
     convenience init(path: URL) {
@@ -28,17 +38,19 @@ final class SodaLocalQueueIndex: @unchecked Sendable {
     }
 
     func currentModificationDate() -> Date? {
-        Self.modificationDate(at: fileURL)
+        let queueDate = Self.modificationDate(at: fileURL)
+        let entriesDate = entriesURL.flatMap { Self.modificationDate(at: $0) }
+        return [queueDate, entriesDate].compactMap { $0 }.max()
     }
 
     static func defaultModificationDate() -> Date? {
-        modificationDate(at: defaultPath)
+        SodaLocalQueueIndex().currentModificationDate()
     }
 
     func tracks() -> [Track] {
-        let modificationDate = currentModificationDate()
         lock.lock()
         defer { lock.unlock() }
+        let modificationDate = Self.modificationDate(at: fileURL)
         if hasCache && modificationDate == cachedModificationDate { return cachedTracks }
 
         let parsed = Self.readTracks(from: fileURL)
@@ -53,10 +65,82 @@ final class SodaLocalQueueIndex: @unchecked Sendable {
         let candidates = rows.map {
             TrackMatcher.Candidate(title: $0.name, artists: $0.artists, durationMs: $0.durationMs)
         }
-        guard let index = TrackMatcher.bestMatchIndex(for: track, candidates: candidates, provider: "SodaQueueCache") else {
-            return nil
+        if let index = TrackMatcher.bestMatchIndex(for: track, candidates: candidates, provider: "SodaQueueCache") {
+            return rows[index]
         }
-        return rows[index]
+        guard let entriesURL else { return nil }
+        return Self.matchingEntry(for: track, at: entriesURL)
+    }
+
+    private static func matchingEntry(for track: SpotifyTrack, at url: URL) -> Track? {
+        let trimmedTitle = track.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty,
+              let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              attributes[.type] as? FileAttributeType == .typeRegular,
+              let size = attributes[.size] as? NSNumber, size.uint64Value <= maximumEntriesSize,
+              let data = try? Data(contentsOf: url, options: .mappedIfSafe),
+              data.count <= maximumEntriesSize else { return nil }
+
+        // Use the ID start as the record position, since both title variants can hit it.
+        var matches: [Int: (id: String, titleEnd: Int, exact: Bool)] = [:]
+        let titles = trimmedTitle == track.name ? [track.name] : [track.name, trimmedTitle]
+        for title in titles {
+            let needle = Data((title + "track").utf8)
+            var searchStart = data.startIndex
+            while let range = data.range(of: needle, in: searchStart..<data.endIndex) {
+                searchStart = range.lowerBound + 1
+                guard let id = entryID(in: data, before: range.lowerBound, titleByteCount: title.utf8.count),
+                      matches[id.lowerBound] == nil else { continue }
+                matches[id.lowerBound] = (String(decoding: data[id], as: UTF8.self), range.upperBound, title == track.name)
+            }
+        }
+
+        let primaryArtist = track.artist.replacingOccurrences(
+            of: #"(?i)\s+(?:feat\.?|ft\.?|featuring|x)\s+.*$"#, with: "", options: .regularExpression)
+            .components(separatedBy: CharacterSet(charactersIn: ",，;/×、")).first ?? track.artist
+        let artist = compactArtist(primaryArtist)
+        var nextRecordStart = data.endIndex
+        var exactIDs = Set<String>()
+        let durationMs = Int(exactly: (max(0, track.duration) * 1000).rounded(.towardZero)) ?? 0
+        for position in matches.keys.sorted(by: >) {
+            guard let match = matches[position] else { continue }
+            let windowEnd = min(match.titleEnd + 600, nextRecordStart)
+            nextRecordStart = position
+            if match.exact { exactIDs.insert(match.id) }
+            guard windowEnd > match.titleEnd, !artist.isEmpty else { continue }
+            let window = String(decoding: data[match.titleEnd..<windowEnd], as: UTF8.self)
+            // Adjacent records can sit inside the same 600-byte window.
+            let nextHeader = window.range(of: #"(?<![0-9])[0-9]{15,20}(?![0-9])[\x00-\x1F]{0,2}[^\p{Cc}\uFFFD]+?track"#,
+                                          options: .regularExpression)
+            let artistWindow = String(window[..<(nextHeader?.lowerBound ?? window.endIndex)])
+            if artistWindow.localizedCaseInsensitiveContains(track.artist) || compactArtist(artistWindow).contains(artist) {
+                return Track(id: match.id, name: track.name, artists: [track.artist], durationMs: durationMs,
+                             albumName: track.album.isEmpty ? nil : track.album)
+            }
+        }
+
+        guard exactIDs.count == 1, let id = exactIDs.first else { return nil }
+        return Track(id: id, name: track.name, artists: [track.artist], durationMs: durationMs,
+                     albumName: track.album.isEmpty ? nil : track.album, requiresArtistConfirmation: true)
+    }
+
+    private static func entryID(in data: Data, before titleStart: Int, titleByteCount: Int) -> Range<Int>? {
+        var end = titleStart
+        func isDigit(_ byte: UInt8) -> Bool { (48...57).contains(byte) }
+        // Leave ordinary title bytes intact when the search matched only a suffix.
+        while end > data.startIndex, titleStart - end < 2,
+              !isDigit(data[end - 1]), data[end - 1] < 32 || Int(data[end - 1]) == titleByteCount {
+            end -= 1
+        }
+        var start = end
+        while start > max(data.startIndex, titleStart - 24), isDigit(data[start - 1]) {
+            start -= 1
+        }
+        return (15...20).contains(end - start) ? start..<end : nil
+    }
+
+    private static func compactArtist(_ value: String) -> String {
+        TrackMatcher.simplifiedChinese(value).lowercased().filter { !$0.isWhitespace && $0 != "\u{FFFD}" }
     }
 
     private static func readTracks(from fileURL: URL) -> [Track] {
@@ -198,7 +282,7 @@ struct SodaMusicLyricsSource {
         if let localTrack = queueIndex.matchingTrack(for: track) {
             do {
                 let data = try await loadH5(trackID: localTrack.id)
-                return try parseH5Candidate(data, for: track, queueTrack: localTrack)
+                if let candidate = try parseH5Candidate(data, for: track, queueTrack: localTrack) { return candidate }
             } catch {
                 // A temporary H5 failure can still use the existing provider path.
             }
@@ -232,6 +316,7 @@ struct SodaMusicLyricsSource {
 
         let h5Track = findTrack(in: payload)
         if let id = h5Track?.id, id != queueTrack.id { return nil }
+        if queueTrack.requiresArtistConfirmation, h5Track?.artists.isEmpty != false { return nil }
         let title = h5Track?.name ?? queueTrack.name
         let artists = h5Track?.artists.isEmpty == false ? h5Track!.artists : queueTrack.artists
         let durationMs = h5Track?.durationMs ?? queueTrack.durationMs

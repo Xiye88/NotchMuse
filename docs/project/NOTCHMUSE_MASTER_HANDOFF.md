@@ -1,5 +1,9 @@
 # NotchMuse — Master Project Handoff
 
+## Soda Music active playback cache — 2026-12-20
+
+The local macOS candidate adds a read-only active playback cache fallback for official Soda word timing. Offline checks passed. Host Preview Build 117 playback is pending. [Handoff](PROJECT_HANDOFF.md#soda-music-active-playback-cache--2026-12-20)
+
 ## WP3–WP5 lyrics corrections — 2026-12-19
 
 Local macOS candidate adds opt-in corrections, evidence-based review, revocable provider mappings and an offline regression gate. Automatic matching rules and Windows remain unchanged. [Handoff](PROJECT_HANDOFF.md)

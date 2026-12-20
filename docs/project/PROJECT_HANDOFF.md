@@ -1,5 +1,13 @@
 # NotchMuse Current Handoff
 
+## Soda Music active playback cache — 2026-12-20
+
+Local candidate complete on `feat/batch1-foundation` (v0.9.2 / macOS Build 112 baseline). The Soda provider uses the existing QueueCache match first, then reads the bounded macOS active playback cache for the current title and artist. Both file timestamps feed the existing retry. A title-only hit requires artist confirmation from H5. Validated Soda word timing takes precedence within an identity tier during Soda playback.
+
+- Verification passed for the Swift build, selection (76), provider candidates (103), recall recovery (19), timing (155), manual lyrics and shared Swift precision vectors.
+- The Windows selector already favors a same-tier Soda candidate during Soda playback. The file lookup and handling of opaque MediaRemote playback IDs are macOS adapter behavior. Windows uses its HTTP provider and live lyric reader.
+- Open for host Preview Build 117: verify official word timing and the rematch label with 《租购》 and 《有过涟漪就够了》 in actual playback.
+
 ## Real-device lyric regressions — 2026-12-20
 
 Local candidate work on branch `feat/batch1-foundation` targets the next host Preview build (Build 116 verification). Scope is limited to immersive sweep redraw starvation during long notes and Soda Music QueueCache delayed-write retry. Build 112 remains the current released macOS baseline. No public release, deployment, or GitHub synchronization is authorized in this task.

@@ -272,6 +272,11 @@ enum LyricsSelection {
         let scores = Dictionary(eligible.map { ($0.candidate.provider, confidence($0.candidate, among: eligible.map(\.candidate), context: context)) }, uniquingKeysWith: max)
         let ranked = eligible.sorted { a, b in
             if a.tier != b.tier { return a.tier < b.tier }
+            if context.platform == "soda" {
+                let aOfficial = isHighConfidenceSodaWordTiming(a.candidate)
+                let bOfficial = isHighConfidenceSodaWordTiming(b.candidate)
+                if aOfficial != bOfficial { return aOfficial }
+            }
             let af = a.candidate.sourcePlatform == context.platform, bf = b.candidate.sourcePlatform == context.platform
             if af != bf { return af }
             if context.platform == "spotify" {
@@ -404,9 +409,8 @@ enum LyricsSelection {
         // LRCMux's resolver IDs/ISRC describe its lookup, not proven lyric identity.
         guard candidate.provider != "LRCMux" else { return 4 }
         if candidate.liveIdentityVerified && candidate.provider == "NetEaseExactID (Preview)" && context.platform == "netease" && candidate.sourcePlatform == "netease" && candidate.sourceTrackID?.isEmpty == false { return 1 }
-        if candidate.sourcePlatform == context.platform, let source = candidate.sourceTrackID,
-           let native = context.nativeTrackID, !source.isEmpty,
-           context.platform != "netease", normalizedID(source, platform: context.platform) == normalizedID(native, platform: context.platform) { return 1 }
+        if candidate.sourcePlatform == context.platform, let source = candidate.sourceTrackID, !source.isEmpty,
+           let native = catalogNativeID(context), normalizedID(source, platform: context.platform) == native { return 1 }
         if let source = RecordingISRC.normalized(candidate.sourceISRC), let isrc = RecordingISRC.normalized(context.isrc),
            source == isrc { return 2 }
         if albumMatches(candidate, context: context) { return 3 }
@@ -579,8 +583,8 @@ enum LyricsSelection {
     private static func recordingRejection(_ candidate: LyricsCandidate, context: LyricsSelectionContext) -> String? {
         if let reason = TrackMatcher.identityRejectReason(context.track, title: candidate.sourceTitle, artist: candidate.sourceArtist, album: candidate.sourceAlbum, duration: candidate.sourceDuration) { return reason }
         if candidate.provider != "LRCMux", candidate.sourcePlatform == context.platform,
-           context.platform != "netease", let sourceID = candidate.sourceTrackID, let native = context.nativeTrackID,
-           normalizedID(sourceID, platform: context.platform) != normalizedID(native, platform: context.platform) { return "exact_id_mismatch" }
+           let sourceID = candidate.sourceTrackID, let native = catalogNativeID(context),
+           normalizedID(sourceID, platform: context.platform) != native { return "exact_id_mismatch" }
         if candidate.provider != "LRCMux", let source = RecordingISRC.normalized(candidate.sourceISRC), let isrc = RecordingISRC.normalized(context.isrc),
            source != isrc { return "isrc_mismatch" }
         guard let duration = candidate.sourceDuration, duration.isFinite, duration > 0 else { return "source_duration_unknown" }
@@ -600,6 +604,15 @@ enum LyricsSelection {
 
     private static func normalizedID(_ value: String, platform: String?) -> String {
         platform == "spotify" ? value.replacingOccurrences(of: "spotify:track:", with: "") : value
+    }
+
+    private static func catalogNativeID(_ context: LyricsSelectionContext) -> String? {
+        guard let id = context.nativeTrackID, context.platform != "netease" else { return nil }
+        // MediaRemote can identify a Soda playback item with an opaque value outside the catalog namespace.
+        if context.platform == "soda", !(15...20).contains(id.utf8.count) || !id.utf8.allSatisfy({ (48...57).contains($0) }) {
+            return nil
+        }
+        return normalizedID(id, platform: context.platform)
     }
 
     static func isExplicitInstrumental(_ title: String, album: String = "") -> Bool {
@@ -843,6 +856,12 @@ enum LyricsSelection {
             return document.timingFidelity == .lineStartOnly ? 3 : 4
         }
     }
+
+    private static func isHighConfidenceSodaWordTiming(_ candidate: LyricsCandidate) -> Bool {
+        candidate.provider == "Soda" && candidate.sourcePlatform == "soda" && candidate.evidence == .timedLyrics &&
+            candidate.document.timingFidelity == .word && (candidate.matcherScore ?? 0) >= 96
+    }
+
     private static func sourceOrder(_ provider: String) -> Int {
         ["NetEaseExactID (Preview)", "LRCLIB", "NetEase", "LRCMux", "QQ", "Kugou", "Soda"].firstIndex(of: provider) ?? 100
     }

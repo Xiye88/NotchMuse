@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Soda Music active playback cache — 2026-12-20
+
+- **LOCAL CANDIDATE COMPLETE** on `feat/batch1-foundation`. The macOS active playback cache feeds the official H5 lookup after a QueueCache miss. Build, selection, timing, manual lyrics and shared Swift precision checks passed. Host Preview Build 117 playback is pending.
+
 ## Real-device lyric regressions — 2026-12-20
 
 - **State**: LOCAL CANDIDATE COMPLETE / host verification open

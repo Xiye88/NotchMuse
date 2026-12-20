@@ -10,7 +10,7 @@ enum DebugLog {
 }
 
 @main struct LyricsProviderCandidateTests {
-    static func main() throws {
+    static func main() async throws {
         var checks = 0
         func check(_ passed: Bool, _ message: String) { precondition(passed, message); checks += 1 }
         let track = SpotifyTrack(name: "Song", artist: "Artist", album: "Request Album", duration: 200, nativeTrackID: "spotify:track:4uLU6hMCjMI75M1A2tKUQC")
@@ -146,6 +146,86 @@ enum DebugLog {
         check(h5Candidate?.document.normalizedLines.map(\.text) == ["简单点", "说话"] && h5Candidate?.sourceTrackID == queueTrack.id, "Soda H5 SEO KRC parses word-timed lyrics")
         let noLyric = Data(#"{"status_code":1000091}"#.utf8)
         check(try soda.parseH5Candidate(noLyric, for: track, queueTrack: queueTrack) == nil, "Soda H5 no-lyrics status returns nil safely")
+
+        let entriesURL = queueURL.appendingPathExtension("entries.db")
+        defer { try? FileManager.default.removeItem(at: entriesURL) }
+        func entry(_ id: String, _ title: String, _ artist: String, prefix: [UInt8] = []) -> Data {
+            var bytes = Data([0xff, 0x00])
+            bytes.append(contentsOf: id.utf8)
+            bytes.append(contentsOf: prefix)
+            bytes.append(contentsOf: (title + "track").utf8)
+            bytes.append(contentsOf: [0xfe, 0x00])
+            bytes.append(contentsOf: ("7441234567890123456" + artist).utf8)
+            return bytes
+        }
+        let correctID = "7440106728757086225"
+        let otherID = "6740106728757086226"
+        let uniqueID = "123456789012345"
+        let localTrack = SpotifyTrack(name: "租购", artist: "薛之谦", album: "租购", duration: 198.625)
+        let entriesIndex = SodaLocalQueueIndex(fileURL: queueURL, entriesURL: entriesURL)
+        check(entriesIndex.matchingTrack(for: localTrack) == nil, "missing entries file yields no cache match")
+        try Data([0xff, 0xfe, 0x00]).write(to: entriesURL)
+        check(entriesIndex.matchingTrack(for: localTrack) == nil, "corrupt entries file yields no cache match")
+        let oversized = try FileHandle(forWritingTo: entriesURL)
+        try oversized.write(contentsOf: entry(correctID, "租购", "薛之谦"))
+        try oversized.truncate(atOffset: 64 * 1_024 * 1_024 + 1)
+        try oversized.close()
+        check(entriesIndex.matchingTrack(for: localTrack) == nil, "oversized entries file is skipped even with a plausible record")
+
+        var entries = entry("7440106728757086225123", "租购", "薛之谦")
+        entries.append(entry("6440106728757086225", "假租购", "薛之谦"))
+        entries.append(entry("7440106728757086224", "租购", "薛之谦"))
+        entries.append(entry(otherID, "租购", "其他歌手", prefix: [6]))
+        entries.append(entry(correctID, "租购", "薛之谦", prefix: [0, 6]))
+        entries.append(entry("7740106728757086225", "租购", "另一位歌手"))
+        entries.append(entry("7740106728757086224", "演员", "薛之谦"))
+        entries.append(entry(uniqueID, "有过涟漪就够了", ""))
+        entries.append(entry("7740106728757086223", "Artist Fixture", "周 杰倫"))
+        try entries.write(to: entriesURL)
+        check(entriesIndex.matchingTrack(for: localTrack) == .init(id: correctID, name: "租购", artists: ["薛之谦"], durationMs: 198625, albumName: "租购"), "entries returns the last artist-matched title with exact ID and request metadata")
+        check(entriesIndex.matchingTrack(for: SpotifyTrack(name: " 租购\n", artist: "其他歌手", album: "", duration: 200))?.id == otherID, "trimmed title handles adjacent same-title records with a different artist")
+        check(entriesIndex.matchingTrack(for: SpotifyTrack(name: "租购", artist: "未知歌手", album: "", duration: 200)) == nil, "multiple exact titles without artist evidence remain ambiguous")
+        check(entriesIndex.matchingTrack(for: SpotifyTrack(name: "Artist Fixture", artist: "周杰伦, 嘉宾", album: "", duration: 200))?.id == "7740106728757086223", "entries finds a simplified, space-insensitive primary artist")
+        check(entriesIndex.matchingTrack(for: SpotifyTrack(name: "演员", artist: "薛之谦", album: "初学者", duration: 261.3)) == queueTrack, "QueueCache keeps priority and original duration")
+        let queueDate = Date(timeIntervalSince1970: 1_800_000_000)
+        let entriesDate = queueDate.addingTimeInterval(10)
+        try FileManager.default.setAttributes([.modificationDate: queueDate], ofItemAtPath: queueURL.path)
+        try FileManager.default.setAttributes([.modificationDate: entriesDate], ofItemAtPath: entriesURL.path)
+        check(entriesIndex.currentModificationDate() == entriesDate, "entries mtime triggers the retry timestamp")
+        try FileManager.default.setAttributes([.modificationDate: entriesDate.addingTimeInterval(10)], ofItemAtPath: queueURL.path)
+        check(entriesIndex.currentModificationDate() == entriesDate.addingTimeInterval(10), "newer QueueCache mtime still triggers the retry timestamp")
+
+        let uniqueTrack = SpotifyTrack(name: "有过涟漪就够了", artist: "俊智", album: "", duration: 200)
+        let onlyTitle = entriesIndex.matchingTrack(for: uniqueTrack)
+        check(onlyTitle?.id == uniqueID && onlyTitle?.requiresArtistConfirmation == true, "a unique exact title can look up H5 for artist confirmation")
+        let noArtistKRC = Data(#"{"status_code":0,"lyric":{"type":"krc","content":"[1000,500]<0,500,0>测试"}}"#.utf8)
+        check(try soda.parseH5Candidate(noArtistKRC, for: uniqueTrack, queueTrack: onlyTitle!) == nil, "title-only entries require artist evidence from H5")
+        let confirmedKRC = Data(#"{"status_code":0,"seo_track":{"id":"123456789012345","name":"有过涟漪就够了","artists":{"name":["俊智"]},"duration":200000},"lyric":{"type":"krc","content":"[1000,500]<0,500,0>测试"}}"#.utf8)
+        check(try soda.parseH5Candidate(confirmedKRC, for: uniqueTrack, queueTrack: onlyTitle!)?.sourceTrackID == uniqueID, "H5 artist confirmation admits the title-only cache match")
+
+        let sodaH5 = SodaMusicLyricsSource(deviceID: "fixture", installID: "fixture", queueIndex: entriesIndex) { request in
+            let url = request.url!
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            precondition(url.path == "/luna/h5/seo_track" && items?.contains(URLQueryItem(name: "track_id", value: correctID)) == true,
+                         "entries ID must go to the official H5 endpoint")
+            precondition(request.value(forHTTPHeaderField: "Cookie") == nil, "H5 does not need account cookies")
+            let payload = Data(#"{"status_code":0,"lyric":{"type":"krc","content":"[12000,500]<0,500,0>离线测试\n[14000,500]<0,500,0>逐字歌词"}}"#.utf8)
+            return (payload, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        let official = try await sodaH5.candidate(for: localTrack)!
+        check(official.sourceTrackID == correctID && official.document.timingFidelity == .word, "entries lookup returns official word timing through the source entry point")
+        check(ManualLyricCandidate(official).precision == .word, "Soda KRC carries word precision to the rematch sheet")
+        let matchedKugou = LyricsCandidate(document: official.document, provider: "Kugou", sourcePlatform: "kugou",
+            sourceTrackID: "fixture-kugou", sourceTitle: localTrack.name, sourceArtist: localTrack.artist,
+            sourceAlbum: localTrack.album, sourceDuration: localTrack.duration, matcherScore: 100)
+        let sodaContext = LyricsSelectionContext(track: localTrack, playerSource: "Soda Music", nativeTrackID: "mediaremote-item", isrc: nil)
+        check(LyricsSelection.select([matchedKugou, official], context: sodaContext).winner == official, "Soda word timing wins at the same metadata tier during Soda playback")
+        check(LyricsSelection.identityTier(official, context: sodaContext) == 3, "opaque playback identity does not promote a catalog candidate")
+        let mismatchedID = LyricsSelectionContext(track: localTrack, playerSource: "Soda Music", nativeTrackID: otherID, isrc: nil)
+        check(LyricsSelection.rejection(official, context: mismatchedID) == "exact_id_mismatch", "a conflicting Soda catalog ID remains a hard rejection")
+        let appleContext = LyricsSelectionContext(track: localTrack, playerSource: "Apple Music", nativeTrackID: nil, isrc: nil)
+        check(LyricsSelection.select([official, matchedKugou], context: appleContext).winner == matchedKugou, "Soda preference stays scoped to Soda playback")
+
         for candidate in [lrclib, neteaseCandidate, muxCandidate, qqCandidate, kugouCandidate, sodaCandidate] {
             check(candidate.sourceTitle == "Song" && candidate.sourceArtist == "Artist", "selected title/artist retained")
             check(candidate.sourceTrackID != track.nativeTrackID, "request native identity never fabricated for generic provider")

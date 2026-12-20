@@ -226,6 +226,58 @@ enum DebugLog {
         let appleContext = LyricsSelectionContext(track: localTrack, playerSource: "Apple Music", nativeTrackID: nil, isrc: nil)
         check(LyricsSelection.select([official, matchedKugou], context: appleContext).winner == matchedKugou, "Soda preference stays scoped to Soda playback")
 
+        let coverID = "7668140588072962058"
+        let coverTitle = "突然好想你(女生弹唱版)"
+        let artistID = "7634319714180974626"
+        let coverDate = entriesDate.addingTimeInterval(20)
+        var coverEntry = Data(coverID.utf8)
+        coverEntry.append(UInt8(coverTitle.utf8.count))
+        coverEntry.append(contentsOf: (coverTitle + "track" + artistID + "苏晚星").utf8)
+        try coverEntry.write(to: entriesURL)
+        try FileManager.default.setAttributes([.modificationDate: coverDate], ofItemAtPath: entriesURL.path)
+
+        let coverH5 = SodaMusicLyricsSource(deviceID: "fixture", installID: "fixture", queueIndex: entriesIndex) { request in
+            let url = request.url!
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+            precondition(url.path == "/luna/h5/seo_track" && items?.contains(URLQueryItem(name: "track_id", value: coverID)) == true,
+                         "the normalized title must request the exact official track ID")
+            let payload = Data(#"{"status_code":0,"seo_track":{"id":"7668140588072962058","name":"突然好想你(女生弹唱版)","artists":{"name":["苏晚星"]},"duration":201000},"lyric":{"type":"krc","content":"[1000,500]<0,250,0>离线<250,250,0>样本"}}"#.utf8)
+            return (payload, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        for name in ["突然好想你 (女生弹唱版)", "突然好想你（女生弹唱版）", "突然好想你（女生彈唱版）"] {
+            let playing = SpotifyTrack(name: name, artist: "苏晚星", album: "", duration: 201)
+            let match = entriesIndex.matchingTrack(for: playing)
+            check(match?.id == coverID && match?.requiresArtistConfirmation == false, "entries confirms the cover ID and artist for \(name)")
+            let candidate = try await coverH5.candidate(for: playing)
+            check(candidate?.provider == "Soda" && candidate?.sourceTrackID == coverID && candidate?.document.timingFidelity == .word,
+                  "official H5 metadata validates \(name) and returns Soda word timing")
+        }
+
+        let coverTrack = SpotifyTrack(name: "突然好想你 (女生弹唱版)", artist: "苏晚星", album: "", duration: 201)
+        let wrongArtist = SpotifyTrack(name: coverTrack.name, artist: "其他歌手", album: "", duration: 201)
+        check(entriesIndex.matchingTrack(for: wrongArtist) == nil, "a single title with a conflicting artist cannot fall back to H5")
+
+        let packedID = "7668140588072962059"
+        var packedEntry = entry(packedID, "早期不同标题", "苏晚星")
+        packedEntry.append(contentsOf: [0xb3])
+        packedEntry.append(contentsOf: packedID.utf8)
+        packedEntry.append(contentsOf: [0xd9, UInt8(coverTitle.utf8.count)])
+        packedEntry.append(contentsOf: coverTitle.utf8)
+        packedEntry.append(contentsOf: [0xa5])
+        packedEntry.append(contentsOf: "track".utf8)
+        packedEntry.append(contentsOf: [0xb3])
+        packedEntry.append(contentsOf: artistID.utf8)
+        packedEntry.append(contentsOf: [0xaa])
+        packedEntry.append(contentsOf: "蘇 晚星".utf8)
+        try packedEntry.write(to: entriesURL)
+        try FileManager.default.setAttributes([.modificationDate: coverDate], ofItemAtPath: entriesURL.path)
+        check(entriesIndex.matchingTrack(for: coverTrack)?.id == coverID, "unchanged entries mtime reuses the extracted index")
+        try FileManager.default.setAttributes([.modificationDate: coverDate.addingTimeInterval(10)], ofItemAtPath: entriesURL.path)
+        let multipleArtists = SpotifyTrack(name: coverTrack.name, artist: "嘉宾 × 苏晚星", album: "", duration: 201)
+        check(entriesIndex.matchingTrack(for: multipleArtists)?.id == packedID, "changed mtime rebuilds the index and matches a packed artist among multiple credits")
+        let olderTitle = SpotifyTrack(name: "早期不同标题", artist: "苏晚星", album: "", duration: 201)
+        check(entriesIndex.matchingTrack(for: olderTitle) == nil, "the later record replaces an older title for the same ID")
+
         for candidate in [lrclib, neteaseCandidate, muxCandidate, qqCandidate, kugouCandidate, sodaCandidate] {
             check(candidate.sourceTitle == "Song" && candidate.sourceArtist == "Artist", "selected title/artist retained")
             check(candidate.sourceTrackID != track.nativeTrackID, "request native identity never fabricated for generic provider")

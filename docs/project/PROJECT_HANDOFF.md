@@ -1,5 +1,12 @@
 # NotchMuse Current Handoff
 
+## Soda Music entries title matching — 2026-12-20
+
+Local fix complete on `feat/batch1-foundation` (v0.9.2 / macOS Build 112 baseline). After a QueueCache miss, the bounded `entries.db` index uses normalized titles and is rebuilt on file modification. It prefers the latest title-and-artist match. A unique title with no cache artist evidence still needs H5 artist confirmation.
+
+- Swift build, selection (76), provider candidates (113), recall recovery (19), manual lyrics, and shared Swift precision vectors passed. The live cache file returned `7668140588072962058` with artist confirmation for both playback title spellings. Offline H5 fixtures returned Soda word timing.
+- Windows uses its HTTP provider and has no equivalent local cache adapter. The shared title vectors are available to the Windows test consumer. Windows CI and end-to-end playback in host Preview remain pending.
+
 ## Soda Music active playback cache — 2026-12-20
 
 Local candidate complete on `feat/batch1-foundation` (v0.9.2 / macOS Build 112 baseline). The Soda provider uses the existing QueueCache match first, then reads the bounded macOS active playback cache for the current title and artist. Both file timestamps feed the existing retry. A title-only hit requires artist confirmation from H5. Validated Soda word timing takes precedence within an identity tier during Soda playback.

@@ -131,6 +131,28 @@
   ],
   "matcher": [
     {
+      "name": "Soda cover title with space before parentheses",
+      "title": "突然好想你 (女生弹唱版)",
+      "artist": "苏晚星",
+      "duration": 201,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        { "title": "突然好想你(女生弹唱版)", "artist": "苏晚星", "duration": 201 }
+      ]
+    },
+    {
+      "name": "Soda cover title with full-width parentheses and traditional Chinese",
+      "title": "突然好想你（女生彈唱版）",
+      "artist": "苏晚星",
+      "duration": 201,
+      "video": false,
+      "winner": 0,
+      "candidates": [
+        { "title": "突然好想你(女生弹唱版)", "artist": "苏晚星", "duration": 201 }
+      ]
+    },
+    {
       "name": "same-recording",
       "title": "Thinkin Bout You",
       "artist": "Frank Ocean",

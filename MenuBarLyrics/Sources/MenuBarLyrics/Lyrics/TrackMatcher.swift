@@ -457,18 +457,27 @@ enum TrackMatcher {
         return false
     }
 
+    static func normalizedTitleFormatting(_ title: String) -> String {
+        foldedSimplified(title)
+            .replacingOccurrences(of: "（", with: "(")
+            .replacingOccurrences(of: "）", with: ")")
+            .filter { !$0.isWhitespace }
+    }
+
     private static func normalize(_ text: String) -> String {
+        foldedSimplified(text).unicodeScalars.filter(CharacterSet.alphanumerics.contains)
+            .map(String.init).joined()
+    }
+
+    private static func foldedSimplified(_ text: String) -> String {
         let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
         // 乾 stays distinct in names such as 乾隆. Only the established adjective maps.
         let contextual = folded.replacingOccurrences(of: "乾淨", with: "干净")
             .replacingOccurrences(of: "乾净", with: "干净")
-        let simplified = contextual.map { ch -> String in
+        return contextual.map { ch -> String in
             if ch == "乾" || ch == "幹" { return String(ch) }
             let s = String(ch)
             return s.applyingTransform(StringTransform("Traditional-Simplified"), reverse: false) ?? s
         }.joined()
-        return simplified
-            .unicodeScalars.filter(CharacterSet.alphanumerics.contains)
-            .map(String.init).joined()
     }
 }

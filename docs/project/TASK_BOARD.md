@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Soda Music entries title matching — 2026-12-20
+
+- **LOCAL CANDIDATE COMPLETE** on `feat/batch1-foundation`. Build, selection, manual lyrics and shared Swift vectors passed. The local cache resolves both title variants to the official ID. Host Preview playback and Windows CI remain open. [Handoff](PROJECT_HANDOFF.md#soda-music-entries-title-matching--2026-12-20)
+
 ## Soda Music active playback cache — 2026-12-20
 
 - **LOCAL CANDIDATE COMPLETE** on `feat/batch1-foundation`. The macOS active playback cache feeds the official H5 lookup after a QueueCache miss. Build, selection, timing, manual lyrics and shared Swift precision checks passed. Host Preview Build 117 playback is pending.

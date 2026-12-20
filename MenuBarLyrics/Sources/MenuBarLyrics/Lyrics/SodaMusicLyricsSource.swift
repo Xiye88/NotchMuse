@@ -12,17 +12,26 @@ final class SodaLocalQueueIndex: @unchecked Sendable {
         var requiresArtistConfirmation = false
     }
 
+    private struct Entry {
+        let id: String
+        let artistWindow: String
+        let hasArtistCredit: Bool
+    }
+
     private static let sodaDirectory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/SodaMusic")
     private static let defaultPath = sodaDirectory.appendingPathComponent("LunaStorage/QueueCache")
     private static let defaultEntriesURL = sodaDirectory.appendingPathComponent("LunaCacheV2/entries.db")
     private static let maximumEntriesSize = 64 * 1_024 * 1_024
+    private static let entryTitleTrim = CharacterSet.controlCharacters.union(.whitespacesAndNewlines)
     private let fileURL: URL
     private let entriesURL: URL?
     private let lock = NSLock()
     private var hasCache = false
     private var cachedModificationDate: Date?
     private var cachedTracks: [Track] = []
+    private var cachedEntriesDate: Date?
+    private var cachedEntries: [String: [Entry]] = [:]
 
     init(fileURL: URL, entriesURL: URL? = nil) {
         self.fileURL = fileURL
@@ -68,79 +77,114 @@ final class SodaLocalQueueIndex: @unchecked Sendable {
         if let index = TrackMatcher.bestMatchIndex(for: track, candidates: candidates, provider: "SodaQueueCache") {
             return rows[index]
         }
-        guard let entriesURL else { return nil }
-        return Self.matchingEntry(for: track, at: entriesURL)
+        return matchingEntry(for: track)
     }
 
-    private static func matchingEntry(for track: SpotifyTrack, at url: URL) -> Track? {
-        let trimmedTitle = track.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedTitle.isEmpty,
-              let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-              attributes[.type] as? FileAttributeType == .typeRegular,
-              let size = attributes[.size] as? NSNumber, size.uint64Value <= maximumEntriesSize,
-              let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-              data.count <= maximumEntriesSize else { return nil }
+    private func matchingEntry(for track: SpotifyTrack) -> Track? {
+        let title = TrackMatcher.normalizedTitleFormatting(track.name)
+        guard !title.isEmpty else { return nil }
+        let matches = entries(for: title)
+        guard let first = matches.first else { return nil }
 
-        // Use the ID start as the record position, since both title variants can hit it.
-        var matches: [Int: (id: String, titleEnd: Int, exact: Bool)] = [:]
-        let titles = trimmedTitle == track.name ? [track.name] : [track.name, trimmedTitle]
-        for title in titles {
-            let needle = Data((title + "track").utf8)
-            var searchStart = data.startIndex
-            while let range = data.range(of: needle, in: searchStart..<data.endIndex) {
-                searchStart = range.lowerBound + 1
-                guard let id = entryID(in: data, before: range.lowerBound, titleByteCount: title.utf8.count),
-                      matches[id.lowerBound] == nil else { continue }
-                matches[id.lowerBound] = (String(decoding: data[id], as: UTF8.self), range.upperBound, title == track.name)
-            }
-        }
+        let credits = track.artist.replacingOccurrences(
+            of: #"(?i)\s+(?:feat\.?|ft\.?|featuring|x)\s+"#, with: ",", options: .regularExpression)
+            .components(separatedBy: CharacterSet(charactersIn: ",，;/×、&＆"))
+        let artists = ([track.artist] + credits).map(Self.compactArtist).filter { !$0.isEmpty }
+        let verified = matches.first { entry in artists.contains { entry.artistWindow.contains($0) } }
+        guard verified != nil || (matches.count == 1 && !first.hasArtistCredit) else { return nil }
 
-        let primaryArtist = track.artist.replacingOccurrences(
-            of: #"(?i)\s+(?:feat\.?|ft\.?|featuring|x)\s+.*$"#, with: "", options: .regularExpression)
-            .components(separatedBy: CharacterSet(charactersIn: ",，;/×、")).first ?? track.artist
-        let artist = compactArtist(primaryArtist)
-        var nextRecordStart = data.endIndex
-        var exactIDs = Set<String>()
         let durationMs = Int(exactly: (max(0, track.duration) * 1000).rounded(.towardZero)) ?? 0
-        for position in matches.keys.sorted(by: >) {
-            guard let match = matches[position] else { continue }
-            let windowEnd = min(match.titleEnd + 600, nextRecordStart)
-            nextRecordStart = position
-            if match.exact { exactIDs.insert(match.id) }
-            guard windowEnd > match.titleEnd, !artist.isEmpty else { continue }
-            let window = String(decoding: data[match.titleEnd..<windowEnd], as: UTF8.self)
-            // Adjacent records can sit inside the same 600-byte window.
-            let nextHeader = window.range(of: #"(?<![0-9])[0-9]{15,20}(?![0-9])[\x00-\x1F]{0,2}[^\p{Cc}\uFFFD]+?track"#,
-                                          options: .regularExpression)
-            let artistWindow = String(window[..<(nextHeader?.lowerBound ?? window.endIndex)])
-            if artistWindow.localizedCaseInsensitiveContains(track.artist) || compactArtist(artistWindow).contains(artist) {
-                return Track(id: match.id, name: track.name, artists: [track.artist], durationMs: durationMs,
-                             albumName: track.album.isEmpty ? nil : track.album)
-            }
-        }
-
-        guard exactIDs.count == 1, let id = exactIDs.first else { return nil }
-        return Track(id: id, name: track.name, artists: [track.artist], durationMs: durationMs,
-                     albumName: track.album.isEmpty ? nil : track.album, requiresArtistConfirmation: true)
+        return Track(id: (verified ?? first).id, name: track.name, artists: [track.artist], durationMs: durationMs,
+                     albumName: track.album.isEmpty ? nil : track.album, requiresArtistConfirmation: verified == nil)
     }
 
-    private static func entryID(in data: Data, before titleStart: Int, titleByteCount: Int) -> Range<Int>? {
-        var end = titleStart
+    private func entries(for title: String) -> [Entry] {
+        guard let entriesURL else { return [] }
+        lock.lock()
+        defer { lock.unlock() }
+        let attributes = try? FileManager.default.attributesOfItem(atPath: entriesURL.path)
+        let date = attributes?[.modificationDate] as? Date
+        guard date != cachedEntriesDate else { return cachedEntries[title] ?? [] }
+        cachedEntriesDate = date
+        cachedEntries = [:]
+        guard attributes?[.type] as? FileAttributeType == .typeRegular,
+              let size = attributes?[.size] as? NSNumber, size.uint64Value <= Self.maximumEntriesSize else { return [] }
+        guard let data = try? Data(contentsOf: entriesURL, options: .mappedIfSafe),
+              data.count <= Self.maximumEntriesSize else {
+            cachedEntriesDate = nil
+            return []
+        }
+        let parsed = Self.readEntries(in: data)
+        guard Self.modificationDate(at: entriesURL) == date else {
+            cachedEntriesDate = nil
+            return []
+        }
+        cachedEntries = parsed
+        return cachedEntries[title] ?? []
+    }
+
+    private static func readEntries(in data: Data) -> [String: [Entry]] {
+        let marker = Data("track".utf8)
+        var index: [String: [Entry]] = [:]
+        var seen = Set<String>()
+        var searchEnd = data.endIndex
+        var nextRecordStart = data.endIndex
+        while let range = data.range(of: marker, options: .backwards, in: data.startIndex..<searchEnd) {
+            searchEnd = range.lowerBound
+            guard range.upperBound <= nextRecordStart,
+                  let (idRange, title) = entryHeader(in: data, before: range.lowerBound) else { continue }
+            let windowEnd = min(range.upperBound + 600, nextRecordStart)
+            // Even a duplicate header delimits the previous record's artist window.
+            nextRecordStart = idRange.lowerBound
+            let id = String(decoding: data[idRange], as: UTF8.self)
+            let titleKey = TrackMatcher.normalizedTitleFormatting(title)
+            guard !titleKey.isEmpty, seen.insert(id).inserted else { continue }
+            let window = String(decoding: data[range.upperBound..<windowEnd], as: UTF8.self)
+            // A bare artist ID at the start or a packed ID/name pair carries an explicit credit.
+            let hasArtistCredit = window.range(
+                of: #"(?:\A[\s\p{Cc}\uFFFD]*|\uFFFD)[0-9]{15,20}[\s\p{Cc}\uFFFD]{0,2}\p{L}"#,
+                options: .regularExpression) != nil
+            index[titleKey, default: []].append(Entry(id: id, artistWindow: compactArtist(window), hasArtistCredit: hasArtistCredit))
+        }
+        return index
+    }
+
+    private static func entryHeader(in data: Data, before marker: Int) -> (Range<Int>, String)? {
+        let limit = max(data.startIndex, marker - 160)
+        let titleEnds = marker > limit && data[marker - 1] == 0xa5 ? [marker - 1, marker] : [marker]
         func isDigit(_ byte: UInt8) -> Bool { (48...57).contains(byte) }
-        // Leave ordinary title bytes intact when the search matched only a suffix.
-        while end > data.startIndex, titleStart - end < 2,
-              !isDigit(data[end - 1]), data[end - 1] < 32 || Int(data[end - 1]) == titleByteCount {
-            end -= 1
-        }
-        var start = end
-        while start > max(data.startIndex, titleStart - 24), isDigit(data[start - 1]) {
+        var start = marker
+        while start > limit {
             start -= 1
+            guard isDigit(data[start]) else { continue }
+            let idEnd = start + 1
+            while start > limit, isDigit(data[start - 1]) { start -= 1 }
+            guard (15...20).contains(idEnd - start), start == data.startIndex || !isDigit(data[start - 1]) else { continue }
+            for end in titleEnds where idEnd < end {
+                if let title = entryTitle(in: data, range: idEnd..<end) { return (start..<idEnd, title) }
+            }
         }
-        return (15...20).contains(end - start) ? start..<end : nil
+        return nil
+    }
+
+    private static func entryTitle(in data: Data, range: Range<Int>) -> String? {
+        var start = range.lowerBound
+        let length = range.count
+        let first = data[start]
+        // MessagePack uses fixstr or str8. Some records have a bare length byte.
+        if length > 2, first == 0xd9 || first == 0, Int(data[start + 1]) == length - 2 {
+            start += 2
+        } else if Int(first) == length - 1 || ((0xa0...0xbf).contains(first) && Int(first - 0xa0) == length - 1) {
+            start += 1
+        }
+        guard let title = String(data: data[start..<range.upperBound], encoding: .utf8)?
+            .trimmingCharacters(in: entryTitleTrim), !title.isEmpty, title.count <= 140,
+              title.rangeOfCharacter(from: .controlCharacters) == nil else { return nil }
+        return title
     }
 
     private static func compactArtist(_ value: String) -> String {
-        TrackMatcher.simplifiedChinese(value).lowercased().filter { !$0.isWhitespace && $0 != "\u{FFFD}" }
+        TrackMatcher.simplifiedChinese(value).lowercased().filter { !$0.isWhitespace }
     }
 
     private static func readTracks(from fileURL: URL) -> [Track] {

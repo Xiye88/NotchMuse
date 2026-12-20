@@ -128,6 +128,8 @@ final class MenuBarController: NSObject {
     private var pollTask: Task<Void, Never>?
     private var lyricsTask: Task<Void, Never>?
     private var pollGeneration = 0
+    private var sodaQueueModDateAtFetch: Date?
+    private var sodaQueueRetriedForCurrentTrack = false
 #if DEBUG
     private var lyricsRequestCount = 0
 #endif
@@ -395,7 +397,20 @@ final class MenuBarController: NSObject {
     private func updateTrackIfNeeded(_ track: SpotifyTrack, identity: String, force: Bool, resumed: Bool = false) async {
         currentRecordingKey = ManualLyricsStore.recordingKey(for: track, playerSource: currentPlayerTrack?.playerSource.rawValue,
             nativeTrackID: currentPlayerTrack?.nativeTrackID, isrc: currentPlayerTrack?.isrc)
-        guard Self.shouldUpdateTrack(current: currentTrack, currentIdentity: currentTrackIdentity, next: track, nextIdentity: identity, force: force,
+        let trackChanged = currentTrack != track || currentTrackIdentity != identity
+        let isSoda = currentPlayerTrack?.playerSource == .sodaMusic
+        var forceRefresh = force
+        if trackChanged {
+            sodaQueueModDateAtFetch = isSoda ? SodaLocalQueueIndex.defaultModificationDate() : nil
+            sodaQueueRetriedForCurrentTrack = false
+        } else if !force, isSoda, !sodaQueueRetriedForCurrentTrack, currentLines.isEmpty,
+                  latestLyricsFeedback != .searching,
+                  let modificationDate = SodaLocalQueueIndex.defaultModificationDate(),
+                  modificationDate != sodaQueueModDateAtFetch {
+            sodaQueueRetriedForCurrentTrack = true
+            forceRefresh = true
+        }
+        guard Self.shouldUpdateTrack(current: currentTrack, currentIdentity: currentTrackIdentity, next: track, nextIdentity: identity, force: forceRefresh,
                                     resumed: resumed, playerSource: currentPlayerTrack?.playerSource,
                                     identityRecoveryEnabled: LyricsRuntimeCapabilities.current) else { return }
 #if DEBUG
@@ -439,7 +454,7 @@ final class MenuBarController: NSObject {
                 } else {
                     exactSource = nil
                 }
-                let lines = try await lyricsClient.syncedLyrics(for: track, bypassCache: force, exactSource: exactSource,
+                let lines = try await lyricsClient.syncedLyrics(for: track, bypassCache: forceRefresh, exactSource: exactSource,
                                                                 playerSource: sourceName,
                                                                 nativeTrackID: expectedIdentifier, isrc: isrc)
                 guard !Task.isCancelled, currentTrack == track, currentTrackIdentity == identity else { return }

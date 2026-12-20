@@ -69,6 +69,21 @@ actor Calls {
         check(LyricHighlightLayout.smoothedProgress(displayed: jump, previousTarget: 0, target: 0.6,
                                                     isActive: true, immediately: true, reduceMotion: false) == 0.6,
               "line changes immediately reset displayed sweep")
+        var lastDrawn: CGFloat = -1
+        var redraws = 0
+        var lastDrawnFrame = 0
+        var longestGap = 0
+        for frame in 1...360 {
+            let displayed = CGFloat(frame) * 0.0002
+            if LyricHighlightLayout.shouldRedrawSweep(displayed: displayed, lastDrawn: lastDrawn, target: displayed) {
+                redraws += 1
+                lastDrawn = displayed
+                longestGap = max(longestGap, frame - lastDrawnFrame)
+                lastDrawnFrame = frame
+            }
+        }
+        check(redraws >= 50, "six-second long-note sweep requests repeated redraws")
+        check(max(longestGap, 360 - lastDrawnFrame) <= 3, "six-second long-note sweep redraws throughout the note")
         close(LyricClock.moment(at: 10.5, in: words)?.progress, 0.6, "inter-token rest holds completed prefix")
         for t in [12.0, 15, 16.999] { close(LyricClock.moment(at: t, in: words)?.progress, 1, "word end holds complete") }
         let clips = LyricHighlightLayout.clipRects(moment.highlight!, text: moment.text, font: font, rect: NSRect(x:0,y:0,width:40,height:100))

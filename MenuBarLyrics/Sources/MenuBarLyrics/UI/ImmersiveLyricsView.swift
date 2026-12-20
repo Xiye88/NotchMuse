@@ -735,6 +735,7 @@ final class SweepLyricLineView: NSView {
         didSet {
             if isActive != oldValue {
                 displayedProgress = targetProgress
+                lastDrawnProgress = -1
                 invalidateIntrinsicContentSize()
                 needsDisplay = true
             }
@@ -744,6 +745,7 @@ final class SweepLyricLineView: NSView {
     private(set) var targetProgress: CGFloat = 0
     private(set) var displayedProgress: CGFloat = 0
     private var rawSweepProgress: CGFloat = 0
+    private var lastDrawnProgress: CGFloat = -1
     private var highlight: LyricHighlight?
     var customSweepColor: NSColor? { didSet { needsDisplay = true } }
     var customNormalColor: NSColor? { didSet { needsDisplay = true } }
@@ -786,6 +788,7 @@ final class SweepLyricLineView: NSView {
         rawSweepProgress = progress.isFinite ? min(1, max(0, progress)) : 0
         self.highlight = highlight
         let resolved = resolvedProgress(for: highlight, fallback: rawSweepProgress)
+        if immediately { lastDrawnProgress = -1 }
         let previousTarget = targetProgress
         targetProgress = resolved
         let reducedMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -797,7 +800,7 @@ final class SweepLyricLineView: NSView {
             immediately: immediately,
             reduceMotion: reducedMotion
         )
-        if abs(displayedProgress - previousTarget) > 0.001 || abs(resolved - displayedProgress) > 0.001 {
+        if LyricHighlightLayout.shouldRedrawSweep(displayed: displayedProgress, lastDrawn: lastDrawnProgress, target: resolved) {
             needsDisplay = true
         }
     }
@@ -1065,6 +1068,8 @@ final class SweepLyricLineView: NSView {
                     ]
                 )
             }
+
+            if isActive { lastDrawnProgress = displayedProgress }
         }
     }
 }

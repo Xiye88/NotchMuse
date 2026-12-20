@@ -336,7 +336,11 @@ final class LyricsClient {
             ("QQ", { try await QQMusicLyricsSource().manualCandidates(for: queryTrack) }),
             ("Kugou", { try await KugouLyricsSource().manualCandidates(for: queryTrack) }),
             ("LRCLIB", { try await LRCLIBLyricsSource().manualCandidates(for: queryTrack) }),
-            ("LRCMux", { try await LRCMuxLyricsSource().manualCandidates(for: queryTrack) })
+            ("LRCMux", { try await LRCMuxLyricsSource().manualCandidates(for: queryTrack) }),
+            ("Soda", {
+                guard let candidate = try await SodaMusicLyricsSource().candidate(for: queryTrack) else { return [] }
+                return [ManualLyricCandidate(candidate)]
+            })
         ]
         return await withTaskGroup(of: (String, [ManualLyricCandidate], ManualLyricsSearchReport.Status).self) { group in
             for (name, source) in sources {

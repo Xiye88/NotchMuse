@@ -1,5 +1,12 @@
 # NotchMuse Task Board
 
+## Real-device lyric regressions — 2026-12-20
+
+- **State**: LOCAL CANDIDATE COMPLETE / host verification open
+- **Scope**: Fixed immersive long-note sweep redraw starvation, added a 360-frame regression, added Soda QueueCache mtime detection with one retry per track, and included Soda in manual candidate search.
+- **Verification**: Swift build, timing (155), selection (76/76), and manual lyrics scripts pass.
+- **Open**: Host Preview Build 116 real-device long-note and Soda track-switch verification. No release or deployment.
+
 ## Active — Soda Music QueueCache lyrics bridge — 2026-12-20
 
 - **State**: LOCAL CANDIDATE COMPLETE / host verification open

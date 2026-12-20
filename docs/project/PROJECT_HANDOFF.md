@@ -1,5 +1,14 @@
 # NotchMuse Current Handoff
 
+## Real-device lyric regressions — 2026-12-20
+
+Local candidate work on branch `feat/batch1-foundation` targets the next host Preview build (Build 116 verification). Scope is limited to immersive sweep redraw starvation during long notes and Soda Music QueueCache delayed-write retry. Build 112 remains the current released macOS baseline. No public release, deployment, or GitHub synchronization is authorized in this task.
+
+- Completed: track the last sweep progress actually drawn, centralize redraw threshold logic with a 360-frame long-note regression, expose QueueCache modification dates, retry Soda once after a delayed cache write, and include Soda in manual candidate search.
+- Platform scope: the retry observes the macOS Soda QueueCache. Windows obtains Soda lyrics through its HTTP provider and Windows live lyric service, so it has no corresponding file-write trigger.
+- Verification: Swift build PASS, `scripts/test_lyrics_timing.sh` PASS (155), `scripts/test_lyrics_selection.sh` PASS (76/76), and `scripts/test_manual_lyrics.sh` PASS.
+- Open after local verification: Product Owner host Preview Build 116 playback verification on a long note and Soda track switch.
+
 ## Soda Music QueueCache → H5 lyrics bridge — 2026-12-20
 
 Local candidate is complete on `feat/batch1-foundation` (v0.9.2, macOS Build 112 baseline). `SodaMusicLyricsSource.swift` now reads only the Soda Music `QueueCache`, matches queue tracks with the shared matcher, and tries the public H5 `seo_track` KRC path before the unchanged PC fallback. Offline fixtures cover LUNA/GZip extraction, corruption and missing files, KRC parsing, and status `1000091`. `swift build --disable-sandbox --package-path MenuBarLyrics`, `scripts/test_lyrics_selection.sh`, `scripts/test_lyrics_timing.sh`, and `scripts/test_manual_lyrics.sh` pass. No account, cookie, token, release, deployment, or public source synchronization is part of this task. Host Preview Build 115 playback remains the final real-device verification step.

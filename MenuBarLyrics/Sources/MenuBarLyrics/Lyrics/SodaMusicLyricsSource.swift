@@ -27,8 +27,16 @@ final class SodaLocalQueueIndex: @unchecked Sendable {
         self.init(fileURL: path)
     }
 
+    func currentModificationDate() -> Date? {
+        Self.modificationDate(at: fileURL)
+    }
+
+    static func defaultModificationDate() -> Date? {
+        modificationDate(at: defaultPath)
+    }
+
     func tracks() -> [Track] {
-        let modificationDate = (try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.modificationDate]) as? Date
+        let modificationDate = currentModificationDate()
         lock.lock()
         defer { lock.unlock() }
         if hasCache && modificationDate == cachedModificationDate { return cachedTracks }
@@ -67,6 +75,10 @@ final class SodaLocalQueueIndex: @unchecked Sendable {
         collectTracks(from: object, into: &tracks)
         var seen = Set<String>()
         return tracks.filter { seen.insert("\($0.id)\u{1F}\($0.name)\u{1F}\($0.artists.joined(separator: ","))\u{1F}\($0.durationMs)").inserted }
+    }
+
+    private static func modificationDate(at fileURL: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.modificationDate]) as? Date
     }
 
     private static func collectTracks(from value: Any, into tracks: inout [Track]) {

@@ -78,6 +78,13 @@ enum LyricHighlightLayout {
         return abs(error) < 0.002 ? safeTarget : displayed + error * 0.34
     }
 
+    static func shouldRedrawSweep(displayed: CGFloat, lastDrawn: CGFloat, target: CGFloat) -> Bool {
+        lastDrawn < 0
+            || abs(displayed - lastDrawn) > 0.0005
+            || abs(target - displayed) > 0.0005
+            || ((displayed == 0 || displayed == 1) && lastDrawn != displayed)
+    }
+
     /// Wrapped lyrics need a path through glyphs rather than a sweep across both rows at once.
     static func clipRects(_ highlight: LyricHighlight, text: String, font: NSFont, rect: NSRect) -> [NSRect] {
         let storage = NSTextStorage(string: text, attributes: [.font: font])

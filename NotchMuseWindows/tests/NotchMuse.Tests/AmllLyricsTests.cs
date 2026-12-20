@@ -136,7 +136,7 @@ public sealed class AmllLyricsTests
         Assert.Equal("match.ttml", recovered.Id);
         Assert.Equal(Isrc, recovered.Isrc);
         Assert.Equal("AMLL", LyricsSelection.Select([recovered], Spotify).Winner?.Provider);
-        Assert.Single(handler.Requests.Where(uri => uri.AbsolutePath.EndsWith(IndexPath, StringComparison.Ordinal)));
+        Assert.Single(handler.Requests, uri => uri.AbsolutePath.EndsWith(IndexPath, StringComparison.Ordinal));
         Assert.DoesNotContain(handler.Requests, uri => uri.AbsolutePath.EndsWith("/raw-lyrics/wrong.ttml", StringComparison.Ordinal));
 
         var apple = Spotify with { Platform = "apple", NativeId = null, Isrc = null };

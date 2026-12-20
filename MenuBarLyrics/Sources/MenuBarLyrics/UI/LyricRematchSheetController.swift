@@ -334,19 +334,19 @@ final class LyricRematchSheetController: NSWindowController, NSWindowDelegate, N
         let title = titleField.stringValue, artist = artistField.stringValue
         searchTask = Task { [weak self, lyricsClient, targetTrack] in
             let report = await lyricsClient.searchManualCandidates(title: title, artist: artist, track: targetTrack) { [weak self] partial in
-                guard let self, !Task.isCancelled, currentRecordingKey == targetRecordingKey else { return }
-                let count = results.candidates.count
-                results.append(partial.candidates)
-                let added = count..<results.candidates.count
-                if !added.isEmpty { tableView.insertRows(at: IndexSet(integersIn: added), withAnimation: []) }
+                guard let self, !Task.isCancelled, self.currentRecordingKey == self.targetRecordingKey else { return }
+                let count = self.results.candidates.count
+                self.results.append(partial.candidates)
+                let added = count..<self.results.candidates.count
+                if !added.isEmpty { self.tableView.insertRows(at: IndexSet(integersIn: added), withAnimation: []) }
             }
-            guard let self, !Task.isCancelled, currentRecordingKey == targetRecordingKey else { return }
-            spinner.stopAnimation(nil)
+            guard let self, !Task.isCancelled, self.currentRecordingKey == self.targetRecordingKey else { return }
+            self.spinner.stopAnimation(nil)
             let names = report.statuses.filter { $0.value == .success }.keys.sorted()
-                .map { ManualLyricsProviderPresentation.displayName($0) }.joined(separator: zh ? "、" : ", ")
-            let count = results.candidates.count
-            let summary = zh ? "\(count) 个候选" : "\(count) results"
-            statusLabel.stringValue = names.isEmpty ? summary : "\(summary) · \(names)"
+                .map { ManualLyricsProviderPresentation.displayName($0) }.joined(separator: self.zh ? "、" : ", ")
+            let count = self.results.candidates.count
+            let summary = self.zh ? "\(count) 个候选" : "\(count) results"
+            self.statusLabel.stringValue = names.isEmpty ? summary : "\(summary) · \(names)"
         }
     }
 

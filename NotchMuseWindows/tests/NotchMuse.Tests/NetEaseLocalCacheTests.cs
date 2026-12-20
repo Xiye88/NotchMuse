@@ -100,14 +100,63 @@ public sealed class NetEaseLocalCacheTests : IDisposable
     public void AmbiguousRecordingsAndConflictingArtistsOrVersionsStayUnenriched()
     {
         File.WriteAllText(QueuePath, QueueJson[..^1] + "," +
-            QueueJson[1..].Replace(SongId, "99", StringComparison.Ordinal));
+            QueueJson[1..].Replace(SongId, "99", StringComparison.Ordinal)
+                .Replace("203250", "205500", StringComparison.Ordinal));
         File.WriteAllText(HistoryPath, HistoryJson);
         var index = Index();
         Assert.Equal(VipTrack, index.Enrich(VipTrack));
-        var wrongArtist = VipTrack with { Artist = "陈奕迅" };
+        var wrongArtist = VipTrack with { Artist = "方大同" };
         Assert.Equal(wrongArtist, index.Enrich(wrongArtist));
         var wrongVersion = VipTrack with { Title = "星光" };
         Assert.Equal(wrongVersion, index.Enrich(wrongVersion));
+    }
+
+    [Fact]
+    public void HistoryDuplicatesAndCollaboratorSubsetStillEnrichMetadata()
+    {
+        File.WriteAllText(HistoryPath, """
+            {"history":[
+              {"id":"42","name":"Song","ar":[{"name":"主唱"},{"name":"合作歌手"}],"al":{"name":"Album"},"dt":200000},
+              {"id":"42","name":"Song","ar":[{"name":"主唱"},{"name":"合作歌手"}],"al":{"name":"Album"},"dt":200500},
+              {"id":"99","name":"Song","ar":[{"name":"主唱"},{"name":"合作歌手"}],"al":{"name":"Album"},"dt":200800}
+            ]}
+            """);
+
+        var track = new Track("Song", "主唱", "", 0, Platform: "netease");
+        var enriched = Index().Enrich(track);
+
+        Assert.Equal(200, enriched.Duration);
+        Assert.Equal("42", enriched.NativeId);
+        Assert.Equal("Album", enriched.Album);
+    }
+
+    [Fact]
+    public async Task ManualNetEaseSearchUsesCatalogRequestAndReturnsCandidates()
+    {
+        var requests = new List<HttpRequestMessage>();
+        using var client = new HttpClient(new Handler(request =>
+        {
+            requests.Add(request);
+            Assert.Equal(HttpMethod.Post, request.Method);
+            Assert.Equal("application/x-www-form-urlencoded", request.Content!.Headers.ContentType!.ToString());
+            Assert.False(request.Headers.Contains("Cookie"));
+            Assert.DoesNotContain("Chrome/", request.Headers.UserAgent.ToString(), StringComparison.Ordinal);
+            Assert.Contains("s=Song", request.Content.ReadAsStringAsync().GetAwaiter().GetResult(), StringComparison.Ordinal);
+            return """
+                {"code":200,"result":{"songs":[
+                  {"id":7,"name":"Song","ar":[{"name":"Artist"}],"al":{"name":"Album"},"dt":200000},
+                  {"id":8,"name":"Song (Live)","ar":[{"name":"Artist"}],"al":{"name":"Album"},"dt":201000}
+                ]}}
+                """;
+        }));
+
+        var engine = new LyricsEngine([new NetEaseSource(client)]);
+        var rows = await engine.SearchManualCandidatesAsync("Song", "Artist",
+            new Track("Song", "Artist", "Album", 200, Platform: "netease"), CancellationToken.None);
+
+        Assert.True(rows.Count >= 2);
+        Assert.NotEmpty(requests);
+        Assert.Equal("/api/search/get", requests[0].RequestUri!.AbsolutePath);
     }
 
     [Theory]

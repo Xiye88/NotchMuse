@@ -1,5 +1,10 @@
 # NotchMuse Task Board
 
+## Windows real-device lyric and seek regressions — 2026-12-20
+
+- **LOCAL CANDIDATE COMPLETE** on `feat/batch1-foundation`. Fixed Windows slider click seeking, unknown-duration NetEase consensus selection, local queue/history duplicate and collaborator matching, and manual NetEase catalog search. Added xUnit coverage for all three bug groups.
+- Swift build and `scripts/test_lyrics_selection.sh` passed locally. Native Windows CI and real Windows playback verification remain open because this host has no .NET SDK.
+
 ## Windows NetEase playback and correction sharing — 2026-12-20
 
 Local candidate complete. Swift and correction service checks passed. Native Windows CI must run the queue/history and exact-ID xUnit fixtures, followed by Windows NetEase playback verification. [Handoff](PROJECT_HANDOFF.md#windows-netease-playback-and-correction-sharing--2026-12-20)

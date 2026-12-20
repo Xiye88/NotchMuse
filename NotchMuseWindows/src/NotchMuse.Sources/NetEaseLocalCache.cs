@@ -33,26 +33,39 @@ public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath)
             string.IsNullOrWhiteSpace(track.Artist)) return track;
 
         var title = TrackMatcher.NormalizedTitleFormatting(FoldWidth(track.Title));
-        var artists = TrackMatcher.ArtistGroup(FoldWidth(track.Artist));
-        if (artists.Count == 0) return track;
         var normalizedTrack = track with { Title = FoldWidth(track.Title), Artist = FoldWidth(track.Artist),
             Album = FoldWidth(track.Album) };
+        if (TrackMatcher.ArtistGroup(normalizedTrack.Artist).Count == 0) return track;
         var instrumental = LyricsSelection.IsExplicitInstrumental(normalizedTrack.Title, normalizedTrack.Album);
         Recording[] Matches(Recording[] rows) => rows.Where(row =>
             row.TitleKey == title &&
-            TrackMatcher.ArtistGroup(row.Artist).SetEquals(artists) &&
+            TrackMatcher.ArtistsMatchWithCollabFallback(normalizedTrack.Artist, row.Artist) &&
             (!IsSongId(track.NativeId) || row.Id == track.NativeId) &&
             (track.Duration <= 0 || Math.Abs(row.Duration - track.Duration) <= 5) &&
             (instrumental || !LyricsSelection.IsExplicitInstrumental(row.Title, row.Album)) &&
             TrackMatcher.IdentityRejection(normalizedTrack, row.Title, row.Artist,
                 row.Album.Length == 0 ? null : FoldWidth(row.Album), row.Duration) is null)
-            .DistinctBy(row => (row.Id, row.Duration, TrackMatcher.Normalize(row.Album))).Take(2).ToArray();
+            .ToArray();
+
+        Recording[] CollapseDuplicates(IEnumerable<Recording> rows)
+        {
+            var unique = new List<Recording>();
+            foreach (var row in rows)
+            {
+                if (unique.Any(existing => existing.Id == row.Id ||
+                    Math.Abs(existing.Duration - row.Duration) <= 1 &&
+                    existing.TitleKey == row.TitleKey &&
+                    TrackMatcher.ArtistsMatchWithCollabFallback(existing.Artist, row.Artist))) continue;
+                unique.Add(row);
+            }
+            return unique.ToArray();
+        }
 
         lock (gate)
         {
-            var matches = Matches(ReadIfChanged(queuePath, "queue", timestamps.Queue, ref queue));
+            var matches = CollapseDuplicates(Matches(ReadIfChanged(queuePath, "queue", timestamps.Queue, ref queue)));
             if (matches.Length == 0)
-                matches = Matches(ReadIfChanged(historyPath, "history", timestamps.History, ref history));
+                matches = CollapseDuplicates(Matches(ReadIfChanged(historyPath, "history", timestamps.History, ref history)));
             // With conflicting local recordings, leave identification to the normal provider flow.
             if (matches.Length != 1) return track;
             var match = matches[0];

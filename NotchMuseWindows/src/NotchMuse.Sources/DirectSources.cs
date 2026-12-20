@@ -183,45 +183,16 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
         var receivedSearchReply = false;
         foreach (var query in queries)
         {
-            var form = Url("", ("s", query), ("type", "1"), ("limit", "10"), ("offset", "0"))[1..];
-            LyricsCandidate[] candidates = [];
-            HttpRequestException? lastHttpError = null;
-            var httpFailures = 0;
-            var preferredIndex = Volatile.Read(ref preferredEndpointIndex);
-            for (var offset = 0; offset < SearchEndpoints.Length; offset++)
+            LyricsCandidate[] candidates;
+            try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                var endpointIndex = (preferredIndex + offset) % SearchEndpoints.Length;
-                var endpoint = SearchEndpoints[endpointIndex];
-                var usePcHeaders = endpointIndex != 0;
-                using var content = new StringContent(form, Encoding.UTF8);
-                content.Headers.ContentType =
-                    new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-www-form-urlencoded");
-                try
-                {
-                    var json = await JsonAsync(endpoint, cancellationToken, content, "https://music.163.com/",
-                        userAgent: usePcHeaders ? DesktopUserAgent : null, cookie: usePcHeaders ? PcSearchCookie : null);
-                    candidates = ParseSearchCandidates(json, matchingTrack, deduplicateRecordings: exactLyrics is null);
-                    receivedSearchReply = true;
-                    if (candidates.Length > 0)
-                    {
-                        Volatile.Write(ref preferredEndpointIndex, endpointIndex);
-                        break;
-                    }
-                }
-                catch (Exception e) when (!cancellationToken.IsCancellationRequested &&
-                    e is HttpRequestException or JsonException or InvalidDataException or InvalidOperationException)
-                {
-                    if (e is HttpRequestException httpError)
-                    {
-                        lastHttpError = httpError;
-                        httpFailures++;
-                    }
-                }
+                candidates = await SearchCatalogAsync(query, 10, exactLyrics is null, matchingTrack, cancellationToken);
+                receivedSearchReply = true;
             }
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!receivedSearchReply && httpFailures == SearchEndpoints.Length && lastHttpError is not null)
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(lastHttpError);
+            catch (Exception e) when (receivedSearchReply && LyricsEngine.IsProviderFailure(e, cancellationToken))
+            {
+                continue;
+            }
 
             // An ID without verified duration can use catalog metadata for that same ID.
             if (exactLyrics is { } lyrics)
@@ -263,17 +234,14 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
 
     internal override async Task<IReadOnlyList<LyricsCandidate>> SearchManualAsync(Track track, CancellationToken ct)
     {
-        foreach (var endpoint in SearchEndpoints)
+        var queries = new[] { TrackMatcher.SearchQuery(track), TrackMatcher.Simplified(track.Title) }
+            .Where(query => !string.IsNullOrWhiteSpace(query))
+            .Distinct(StringComparer.Ordinal);
+        foreach (var query in queries)
         {
-            using var content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["s"] = $"{track.Title} {track.Artist}".Trim(), ["type"] = "1", ["limit"] = "20", ["offset"] = "0"
-            });
             try
             {
-                var json = await JsonAsync(endpoint, ct, content, "https://music.163.com/",
-                    userAgent: DesktopUserAgent, cookie: PcSearchCookie);
-                var rows = ManualRows(ParseSearchCandidates(json, track, deduplicateRecordings: false));
+                var rows = ManualRows(await SearchCatalogAsync(query, 20, false, track, ct));
                 if (rows.Length > 0) return rows;
             }
             catch (Exception e) when (LyricsEngine.IsProviderFailure(e, ct)) { }
@@ -283,6 +251,48 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
 
     internal override Task<LyricsCandidate?> LoadManualAsync(LyricsCandidate candidate, CancellationToken ct) =>
         LoadLyrics(candidate, ct);
+
+    private async Task<LyricsCandidate[]> SearchCatalogAsync(string query, int limit, bool deduplicateRecordings,
+        Track matchingTrack, CancellationToken ct)
+    {
+        var form = Url("", ("s", query), ("type", "1"), ("limit", limit.ToString(CultureInfo.InvariantCulture)), ("offset", "0"))[1..];
+        HttpRequestException? lastHttpError = null;
+        var httpFailures = 0;
+        var preferredIndex = Volatile.Read(ref preferredEndpointIndex);
+        for (var offset = 0; offset < SearchEndpoints.Length; offset++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var endpointIndex = (preferredIndex + offset) % SearchEndpoints.Length;
+            var endpoint = SearchEndpoints[endpointIndex];
+            var usePcHeaders = endpointIndex != 0;
+            using var content = new StringContent(form, Encoding.UTF8);
+            content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/x-www-form-urlencoded");
+            try
+            {
+                var json = await JsonAsync(endpoint, ct, content, "https://music.163.com/",
+                    userAgent: usePcHeaders ? DesktopUserAgent : null, cookie: usePcHeaders ? PcSearchCookie : null);
+                var candidates = ParseSearchCandidates(json, matchingTrack, deduplicateRecordings);
+                if (candidates.Length > 0)
+                {
+                    Volatile.Write(ref preferredEndpointIndex, endpointIndex);
+                    return candidates;
+                }
+            }
+            catch (Exception e) when (!ct.IsCancellationRequested &&
+                e is HttpRequestException or JsonException or InvalidDataException or InvalidOperationException)
+            {
+                if (e is HttpRequestException httpError)
+                {
+                    lastHttpError = httpError;
+                    httpFailures++;
+                }
+            }
+        }
+        ct.ThrowIfCancellationRequested();
+        if (httpFailures == SearchEndpoints.Length && lastHttpError is not null)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(lastHttpError);
+        return [];
+    }
 
     private LyricsCandidate[] ParseSearchCandidates(JsonNode json, Track matchingTrack, bool deduplicateRecordings = true)
     {

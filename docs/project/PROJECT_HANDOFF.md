@@ -1,5 +1,13 @@
 # NotchMuse Current Handoff
 
+## Windows real-device lyric and seek regressions — 2026-12-20
+
+Local candidate complete on `feat/batch1-foundation`, based on Windows 0.9.2 and macOS Build 112. Scope covers the confirmed Windows progress-slider click seek regression, unknown-duration NetEase consensus selection, NetEase local queue/history enrichment, and manual NetEase catalog search. No build number or public release is assigned.
+
+- Completed: shared NetEase catalog search now preserves endpoint rotation, exact form content type, endpoint-specific headers, and simplified-title fallback. Unknown-duration selection chooses a unique mutually corroborated source cluster before global duration spread checks. Queue/history enrichment collapses repeated recordings and accepts a single SMTC artist against collaborator credits. Slider click and drag seeks retain a pending target through transient mouse-capture loss and commit on release.
+- Verification: `swift build --disable-sandbox --package-path MenuBarLyrics`, `scripts/test_lyrics_selection.sh`, XAML XML parsing, brace/diff checks passed. Native Windows compilation and xUnit execution require Windows CI because this host has no .NET SDK and must not download one.
+- Open issues: native Windows CI, real Windows player verification, and Product Owner release review remain pending.
+
 ## Windows NetEase playback and correction sharing — 2026-12-20
 
 Local candidate on `feat/batch1-foundation` from Windows 0.9.2 and macOS Build 112. Windows reads the NetEase queue and history for recording metadata, uses the catalog ID for YRC/LRC, and retries a miss once after a cache write. Windows gets playback position from SMTC/UIA. macOS associates local NetEase identity with MediaRemote playback. Both rematch dialogs default to sharing eligible online choices and remember a manual opt-out within the dialog. The review service accepts Soda and AMLL as pending submissions, including reports timed by the selected candidate.

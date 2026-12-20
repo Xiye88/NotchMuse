@@ -481,15 +481,37 @@ public static class LyricsSelection
         var pool = bound.Length == 0 ? valid.ToArray() : valid.Where(c =>
             TrackMatcher.AlbumMatches(c.Album, track) || bound.All(b => Math.Abs(b.Duration - c.Duration) <= 3)).ToArray();
         if (pool.Length == 0) return PlainFallback(new(null, "unknown_duration_unverified", rejected));
+
+        bool Corroborates(LyricsCandidate a, LyricsCandidate b) =>
+            a != b && Math.Abs(a.Duration - b.Duration) <= 3 &&
+            Independent(a, b) && TimelinesAgree(a, b) && Disagreement(a, b) is null;
+
+        var consensusClusters = new List<LyricsCandidate[]>();
+        foreach (var seed in pool)
+        {
+            var cluster = pool.Where(candidate => candidate == seed || Corroborates(seed, candidate)).ToArray();
+            cluster = cluster.Where(candidate => cluster.All(peer => candidate == peer || Corroborates(candidate, peer))).ToArray();
+            if (cluster.Length >= 2)
+                consensusClusters.Add(cluster);
+        }
+
+        var distinctClusters = consensusClusters
+            .GroupBy(cluster => string.Join('\u001f', cluster.Select(candidate => candidate.Provider).Order(StringComparer.Ordinal)),
+                StringComparer.Ordinal)
+            .Select(group => group.First())
+            .OrderByDescending(cluster => cluster.Length)
+            .ToArray();
+        if (distinctClusters.Length > 0 &&
+            (distinctClusters.Length == 1 || distinctClusters[0].Length > distinctClusters[1].Length))
+            return PlainFallback(Selected(distinctClusters[0]));
+
         if (pool.Max(c => c.Duration) - pool.Min(c => c.Duration) > 3)
             return PlainFallback(new(null, "unknown_duration_ambiguous", rejected));
 
-        var corroborated = pool.Where(a => pool.Any(b =>
-            Independent(a, b) && TimelinesAgree(a, b) && Disagreement(a, b) is null)).ToArray();
-        if (corroborated.Length > 0) return PlainFallback(Selected(corroborated));
-
         var conflicting = pool.Any(a => pool.Any(b => a != b && Disagreement(a, b) is not null));
         if (conflicting) return PlainFallback(new(null, "unknown_duration_ambiguous", rejected));
+        var corroborated = pool.Where(a => pool.Any(b => Corroborates(a, b))).ToArray();
+        if (corroborated.Length > 0) return PlainFallback(Selected(corroborated));
         var fullSpan = pool.Where(c => c.Platform == track.Platform && track.Platform != "unknown" &&
             c.Provider != "LRCMux" && c.Evidence == LyricsEvidence.TimedLyrics && c.MatcherScore >= 85 &&
             (string.IsNullOrWhiteSpace(track.Album) || TrackMatcher.AlbumMatches(c.Album, track) ||
@@ -503,6 +525,7 @@ public static class LyricsSelection
                 .ThenByDescending(c => c.Platform == track.Platform)
                 .ThenBy(c => c.Document.HasTimingAnomaly)
                 .ThenByDescending(c => c.MatcherScore)
+                .ThenByDescending(c => c.Document.Lines.Sum(line => line.Words?.Count ?? 0))
                 .ThenBy(c => SourceRank(c.Provider))
                 .First();
             return new(winner, "selected", rejected, winner.Duration, DurationSource.EstimatedFromLyrics);

@@ -64,6 +64,13 @@ public static partial class TrackMatcher
         Regex.Replace(value, @"\s+[xX]\s+|(?<![\p{L}\p{N}])(?:featuring\s+|(?:feat|ft)(?:[.．]\s*|\s+))", ",", RegexOptions.IgnoreCase), @"[,，;&＆/×、]")
         .Select(ArtistKey).Where(s => s.Length > 0).ToHashSet(StringComparer.Ordinal);
 
+    public static bool ArtistsMatchWithCollabFallback(string first, string second)
+    {
+        var a = ArtistGroup(first);
+        var b = ArtistGroup(second);
+        return a.SetEquals(b) || a.Count == 1 && a.IsSubsetOf(b) || b.Count == 1 && b.IsSubsetOf(a);
+    }
+
     public static (string Name, HashSet<string> Versions) ParseTitle(string title)
     {
         var name = title.ToLowerInvariant();

@@ -152,6 +152,47 @@ public sealed class EngineTests
     [Fact] public void BrowserRequiresMusicIdentity() { Assert.False(PlayerCatalog.Allows("chrome.exe", "Video - YouTube", "auto")); Assert.True(PlayerCatalog.Allows("chrome.exe", "Song - YouTube Music", "auto")); }
     [Fact] public void CatalogContains36Profiles() => Assert.True(PlayerCatalog.Players.Length >= 36);
     [Fact] public void UnknownSourceDurationIsRejected() => Assert.Equal("source_duration_unknown", LyricsSelection.Rejection(Candidate() with { Duration = 0 }, Song));
+
+    [Fact]
+    public void UnknownDurationUsesUniqueCrossSourceConsensusDespiteOutlier()
+    {
+        var track = new Track("Song", "Artist", "Album", 0, Platform: "netease");
+        LyricsCandidate Source(string provider, string platform, double duration, double shift = 0) =>
+            new(provider, platform, provider + "-id", "Song", "Artist", "Album", duration,
+                new(Enumerable.Range(0, 14).Select(i => new LyricLine(i * 18 + shift, $"Shared vocal line {i}")).ToArray()),
+                MatcherScore: provider == "NetEase" ? 100 : 96);
+
+        var decision = LyricsSelection.Select([
+            Source("NetEase", "netease", 269.8),
+            Source("QQ", "qq", 269.0),
+            Source("Kugou", "kugou", 269.7),
+            Source("LRCLIB", "lrclib", 262.0, 20)
+        ], track);
+
+        Assert.Equal("selected", decision.Reason);
+        Assert.Equal("NetEase", decision.Winner?.Provider);
+        Assert.NotEqual("unknown_duration_ambiguous", decision.Reason);
+    }
+
+    [Fact]
+    public void UnknownDurationConflictingConsensusClustersStayAmbiguous()
+    {
+        var track = new Track("Song", "Artist", "Album", 0, Platform: "netease");
+        LyricsCandidate Source(string provider, string platform, double duration, double shift) =>
+            new(provider, platform, provider + "-id", "Song", "Artist", "Album", duration,
+                new(Enumerable.Range(0, 14).Select(i => new LyricLine(i * 18 + shift, $"Shared vocal line {i}")).ToArray()), 96);
+
+        var decision = LyricsSelection.Select([
+            Source("NetEase", "netease", 269.8, 0),
+            Source("QQ", "qq", 269.0, 0),
+            Source("Kugou", "kugou", 269.7, 40),
+            Source("LRCLIB", "lrclib", 269.2, 40)
+        ], track);
+
+        Assert.Null(decision.Winner);
+        Assert.Equal("unknown_duration_ambiguous", decision.Reason);
+    }
+
     [Fact] public void EmptyLinesNeverMatchInstrumental() => Assert.Null(LyricsSelection.Select([Candidate() with { Document = new([]) }], Song).Winner);
     [Fact] public void AlbumSuffixMatches() => Assert.True(TrackMatcher.AlbumMatches("After Hours", Song with { Album = "After Hours - Single" }));
     [Fact] public void WithInsideSongTitleIsNotCollaborator()

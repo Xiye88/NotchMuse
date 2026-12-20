@@ -384,6 +384,7 @@
     <!-- Ultra-slim Interactive Stage Progress Bar (click anywhere to seek immediately) -->
     <Style x:Key="StageProgressSlider" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
         <Setter Property="Height" Value="18"/>
+        <Setter Property="IsMoveToPointEnabled" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
@@ -394,7 +395,9 @@
                                 <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border x:Name="Fill" Height="3.5" CornerRadius="1.75" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                            <Grid Height="18" Background="Transparent">
+                                                <Border x:Name="Fill" Height="3.5" CornerRadius="1.75" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center"/>
+                                            </Grid>
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
@@ -403,7 +406,9 @@
                                 <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="14" Background="Transparent" VerticalAlignment="Center"/>
+                                            <Grid Height="18" Background="Transparent">
+                                                <Border Height="3.5" Background="Transparent" VerticalAlignment="Center"/>
+                                            </Grid>
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>

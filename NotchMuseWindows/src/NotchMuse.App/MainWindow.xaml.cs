@@ -105,6 +105,7 @@ public partial class MainWindow : Window
     private bool appLaunchRecorded;
     private bool trayMinimizeHintShown;
     private bool draggingProgress;
+    private double? pendingDragTargetSeconds;
     private int seekGeneration;
     private double optimisticSeekPosition;
     private DateTimeOffset optimisticSeekStartedAt = DateTimeOffset.MinValue;
@@ -1317,6 +1318,7 @@ public partial class MainWindow : Window
             currentLineHighlight = null;
             optimisticSeekHoldUntil = DateTimeOffset.MinValue;
             draggingProgress = false;
+            pendingDragTargetSeconds = null;
             if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
             lastEngineResult = null;
             diagnosticsRecorder.RecordEvent("track_changed",
@@ -2529,10 +2531,12 @@ public partial class MainWindow : Window
         var duration = EffectiveDurationSeconds();
         if (duration <= 0 || IsPlainLyricsMode || !CanControlPlayerPosition)
         {
+            pendingDragTargetSeconds = null;
             e.Handled = true;
             return;
         }
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
+        pendingDragTargetSeconds = target;
         ProgressSlider.Value = target;
         DockTimeText.Text = $"{FormatMmSs(target)} / {FormatMmSs(duration)}";
         if (ProgressSlider.CaptureMouse())
@@ -2541,6 +2545,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            pendingDragTargetSeconds = null;
             _ = CommitProgressSeekAsync(target);
         }
         e.Handled = true;
@@ -2553,6 +2558,7 @@ public partial class MainWindow : Window
         var duration = EffectiveDurationSeconds();
         if (duration <= 0) return;
         var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
+        pendingDragTargetSeconds = target;
         ProgressSlider.Value = target;
         DockTimeText.Text = $"{FormatMmSs(target)} / {FormatMmSs(duration)}";
         e.Handled = true;
@@ -2562,7 +2568,10 @@ public partial class MainWindow : Window
     {
         if (!draggingProgress) return;
         var duration = EffectiveDurationSeconds();
-        var target = ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration);
+        var target = duration > 0
+            ? ComputeSeekTargetFromPoint(e.GetPosition(ProgressSlider).X, ProgressSlider.ActualWidth, duration)
+            : pendingDragTargetSeconds ?? 0;
+        pendingDragTargetSeconds = target;
         draggingProgress = false;
         if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
         e.Handled = true;
@@ -2570,17 +2579,23 @@ public partial class MainWindow : Window
         if (duration <= 0 || IsPlainLyricsMode || !CanControlPlayerPosition)
         {
             OnAnimationTick();
+            pendingDragTargetSeconds = null;
             return;
         }
         await CommitProgressSeekAsync(target);
+        pendingDragTargetSeconds = null;
     }
 
     private void OnProgressLostCapture(object sender, System.Windows.Input.MouseEventArgs e)
     {
         if (!draggingProgress) return;
+        var target = pendingDragTargetSeconds;
         draggingProgress = false;
-        // Involuntary capture loss: restore displayed position cleanly without firing an unintended seek
-        OnAnimationTick();
+        pendingDragTargetSeconds = null;
+        if (e.LeftButton != System.Windows.Input.MouseButtonState.Pressed && target is { } fallback)
+            _ = CommitProgressSeekAsync(fallback);
+        else
+            OnAnimationTick();
     }
 
     private bool CanSeekMedia => clockTracker.Mode == ProgressMode.RealSmtc && snapshot?.CanSeek == true;

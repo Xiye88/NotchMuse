@@ -731,9 +731,20 @@ final class SweepLyricLineView: NSView {
     var onSeek: ((TimeInterval) -> Void)?
     var onHoverChanged: ((Bool) -> Void)?
 
-    var isActive: Bool = false { didSet { if isActive != oldValue { invalidateIntrinsicContentSize(); needsDisplay = true } } }
+    var isActive: Bool = false {
+        didSet {
+            if isActive != oldValue {
+                displayedProgress = targetProgress
+                invalidateIntrinsicContentSize()
+                needsDisplay = true
+            }
+        }
+    }
     var distanceFromActive: Int = 99 { didSet { if distanceFromActive != oldValue { needsDisplay = true } } }
-    var sweepProgress: CGFloat = 0 { didSet { if abs(sweepProgress - oldValue) > 0.004 { needsDisplay = true } } }
+    private(set) var targetProgress: CGFloat = 0
+    private(set) var displayedProgress: CGFloat = 0
+    private var rawSweepProgress: CGFloat = 0
+    private var highlight: LyricHighlight?
     var customSweepColor: NSColor? { didSet { needsDisplay = true } }
     var customNormalColor: NSColor? { didSet { needsDisplay = true } }
 
@@ -762,6 +773,40 @@ final class SweepLyricLineView: NSView {
     }
 
     required init?(coder: NSCoder) { nil }
+
+    var sweepProgress: CGFloat {
+        get { targetProgress }
+        set { setSweep(progress: newValue, highlight: highlight, immediately: false) }
+    }
+
+    /// Updates the sweep target. Track changes, line changes, backward seeks,
+    /// and active-state changes use an immediate reset so no old-line drag is
+    /// visible. Only unusually large forward steps are eased over a few frames.
+    func setSweep(progress: CGFloat, highlight: LyricHighlight?, immediately: Bool = false) {
+        rawSweepProgress = progress.isFinite ? min(1, max(0, progress)) : 0
+        self.highlight = highlight
+        let resolved = resolvedProgress(for: highlight, fallback: rawSweepProgress)
+        let previousTarget = targetProgress
+        targetProgress = resolved
+        let reducedMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        displayedProgress = LyricHighlightLayout.smoothedProgress(
+            displayed: displayedProgress,
+            previousTarget: previousTarget,
+            target: resolved,
+            isActive: isActive,
+            immediately: immediately,
+            reduceMotion: reducedMotion
+        )
+        if abs(displayedProgress - previousTarget) > 0.001 || abs(resolved - displayedProgress) > 0.001 {
+            needsDisplay = true
+        }
+    }
+
+    private func resolvedProgress(for highlight: LyricHighlight?, fallback: CGFloat) -> CGFloat {
+        guard let highlight, bounds.width > 0 else { return fallback }
+        let width = max(140, bounds.width - 84)
+        return LyricHighlightLayout.laidOutProgress(highlight, text: primaryText, font: currentFont(), width: width)
+    }
 
     override func resetCursorRects() {
         super.resetCursorRects()
@@ -805,7 +850,12 @@ final class SweepLyricLineView: NSView {
     override func setFrameSize(_ newSize: NSSize) {
         let widthChanged = abs(newSize.width - frame.width) > 1
         super.setFrameSize(newSize)
-        if widthChanged { invalidateIntrinsicContentSize() }
+        if widthChanged {
+            invalidateIntrinsicContentSize()
+            if let highlight {
+                setSweep(progress: rawSweepProgress, highlight: highlight, immediately: true)
+            }
+        }
     }
 
     private func currentFont() -> NSFont {
@@ -947,7 +997,7 @@ final class SweepLyricLineView: NSView {
                 layoutManager.drawGlyphs(forGlyphRange: glyphRange, at: primaryRect.origin)
 
                 let slices = cachedSweepSlices(text: primaryText, font: font, style: style,
-                                               rect: primaryRect, progress: sweepProgress)
+                                               rect: primaryRect, progress: displayedProgress)
                 let clipPath = CGMutablePath()
                 var hasClip = false
                 for slice in slices where slice.clipWidth > 0.25 {
@@ -1945,6 +1995,7 @@ final class ImmersiveLyricsView: NSView {
         lines: [LyricLine],
         activeIndex: Int,
         lineProgress: CGFloat,
+        highlight: LyricHighlight? = nil,
         trackTitle: String?,
         artistName: String?,
         albumName: String? = nil,
@@ -2034,10 +2085,10 @@ final class ImmersiveLyricsView: NSView {
         let lineChanged = activeIndex != self.activeIndex
         if lineChanged {
             self.activeIndex = activeIndex
-            highlightActiveLine(progress: lineProgress)
+            highlightActiveLine(progress: lineProgress, highlight: highlight, immediately: true)
             scrollActiveLineToCenterIfAllowed(animated: true)
         } else if lineViews.indices.contains(activeIndex) {
-            lineViews[activeIndex].sweepProgress = lineProgress
+            lineViews[activeIndex].setSweep(progress: lineProgress, highlight: highlight, immediately: trackChanged)
         }
     }
 
@@ -2142,12 +2193,12 @@ final class ImmersiveLyricsView: NSView {
         layoutDocumentWidth()
     }
 
-    private func highlightActiveLine(progress: CGFloat) {
+    private func highlightActiveLine(progress: CGFloat, highlight: LyricHighlight? = nil, immediately: Bool = false) {
         for (idx, view) in lineViews.enumerated() {
             let isCurrent = idx == activeIndex
             view.isActive = isCurrent
             view.distanceFromActive = abs(idx - activeIndex)
-            view.sweepProgress = isCurrent ? progress : 0
+            view.setSweep(progress: isCurrent ? progress : 0, highlight: isCurrent ? highlight : nil, immediately: immediately)
         }
         layoutSubtreeIfNeeded()
         layoutDocumentWidth()

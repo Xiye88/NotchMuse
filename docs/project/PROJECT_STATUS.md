@@ -1,5 +1,9 @@
 # NotchMuse Project Status
 
+## Immersive lyric sweep timing fix — 2026-12-20
+
+Local candidate complete on `feat/batch1-foundation`. The macOS immersive sweep now uses word highlights and laid-out glyph widths with bounded forward smoothing and immediate reset behavior. Swift build, timing (153), bilingual (23), and manual lyric checks passed. Host Preview Spotify/Soda real-device verification remains pending. No release or deployment.
+
 ## WP3–WP5 lyrics corrections — 2026-12-19
 
 Local macOS build passed. WP4 uses an isolated review queue and loopback tests. WP5 final verification is in progress. No VPS deployment. [Handoff](PROJECT_HANDOFF.md)

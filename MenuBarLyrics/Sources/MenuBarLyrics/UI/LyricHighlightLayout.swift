@@ -19,6 +19,65 @@ enum LyricHighlightLayout {
         return max(0, min(1, (before + max(0, through - before) * highlight.fraction) / total))
     }
 
+    /// Returns the cumulative sweep progress using the actual laid-out glyph widths.
+    /// This keeps mixed scripts, punctuation, spaces, and wrapped fragments at the
+    /// same visual speed as the text that is drawn on screen.
+    static func laidOutProgress(_ highlight: LyricHighlight, text: String, font: NSFont, width: CGFloat) -> CGFloat {
+        let style = NSMutableParagraphStyle()
+        style.alignment = .center
+        style.lineBreakMode = .byWordWrapping
+        let storage = NSTextStorage(string: text, attributes: [.font: font, .paragraphStyle: style])
+        let manager = NSLayoutManager()
+        let container = NSTextContainer(size: NSSize(width: max(20, width), height: .greatestFiniteMagnitude))
+        container.lineFragmentPadding = 0
+        manager.addTextContainer(container)
+        storage.addLayoutManager(manager)
+        manager.ensureLayout(for: container)
+
+        let glyphRange = manager.glyphRange(for: container)
+        guard glyphRange.length > 0 else { return 0 }
+        let beforeCount = min((highlight.prefixBefore as NSString).length, storage.length)
+        let throughCount = min(max(beforeCount, (highlight.prefixThrough as NSString).length), storage.length)
+        let before = manager.glyphRange(forCharacterRange: NSRange(location: 0, length: beforeCount), actualCharacterRange: nil)
+        let through = manager.glyphRange(forCharacterRange: NSRange(location: 0, length: throughCount), actualCharacterRange: nil)
+
+        var totalWidth: CGFloat = 0
+        var completedWidth: CGFloat = 0
+        var activeWidth: CGFloat = 0
+        manager.enumerateLineFragments(forGlyphRange: glyphRange) { _, usedRect, _, fragmentRange, _ in
+            let lineWidth = max(0, usedRect.width)
+            totalWidth += lineWidth
+            let fragmentStart = fragmentRange.location
+            let fragmentEnd = NSMaxRange(fragmentRange)
+            let completedEnd = min(fragmentEnd, NSMaxRange(before))
+            if completedEnd > fragmentStart {
+                let range = NSRange(location: fragmentStart, length: completedEnd - fragmentStart)
+                completedWidth += max(0, manager.boundingRect(forGlyphRange: range, in: container).width)
+            }
+            let activeStart = max(fragmentStart, NSMaxRange(before))
+            let activeEnd = min(fragmentEnd, NSMaxRange(through))
+            if activeEnd > activeStart {
+                let range = NSRange(location: activeStart, length: activeEnd - activeStart)
+                activeWidth += max(0, manager.boundingRect(forGlyphRange: range, in: container).width)
+            }
+        }
+        guard totalWidth > 0 else { return 0 }
+        let fraction = highlight.fraction.isFinite ? max(0, min(1, highlight.fraction)) : 0
+        let value = (completedWidth + activeWidth * fraction) / totalWidth
+        return max(0, min(1, value))
+    }
+
+    static func smoothedProgress(displayed: CGFloat, previousTarget: CGFloat, target: CGFloat,
+                                 isActive: Bool, immediately: Bool, reduceMotion: Bool) -> CGFloat {
+        let safeTarget = target.isFinite ? min(1, max(0, target)) : 0
+        guard !immediately, !reduceMotion, isActive,
+              safeTarget + 0.0005 >= previousTarget else { return safeTarget }
+        let largeStep = safeTarget - previousTarget > 0.035 || safeTarget - displayed > 0.035
+        guard largeStep else { return safeTarget }
+        let error = safeTarget - displayed
+        return abs(error) < 0.002 ? safeTarget : displayed + error * 0.34
+    }
+
     /// Wrapped lyrics need a path through glyphs rather than a sweep across both rows at once.
     static func clipRects(_ highlight: LyricHighlight, text: String, font: NSFont, rect: NSRect) -> [NSRect] {
         let storage = NSTextStorage(string: text, attributes: [.font: font])

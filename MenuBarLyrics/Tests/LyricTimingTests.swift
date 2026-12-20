@@ -41,6 +41,34 @@ actor Calls {
         let all = ("iiiWW" as NSString).size(withAttributes: [.font:font]).width
         close(measured, (before + (all - before) * 0.5) / all, "actual proportional font width")
         check(abs(measured - moment.progress) > 0.02, "glyph widths differ from character count")
+        let mixedText = "中English 词"
+        let mixedLine = LyricLine(time: 0, text: mixedText, endTime: 2, segments: [
+            LyricSegment(time: 0, endTime: 1, text: "中English"), LyricSegment(time: 1, endTime: 2, text: " 词")
+        ])
+        let mixedHighlight = LyricClock.moment(at: 0.999, in: [mixedLine])!.highlight!
+        let mixedPixelProgress = LyricHighlightLayout.laidOutProgress(mixedHighlight, text: mixedText, font: font, width: 400)
+        let mixedExpected = ("中English" as NSString).size(withAttributes: [.font: font]).width
+            * mixedHighlight.fraction / (mixedText as NSString).size(withAttributes: [.font: font]).width
+        check(abs(mixedPixelProgress - mixedExpected) < 0.0015,
+              "mixed CJK and Latin sweep uses laid-out glyph width")
+        let wrappedText = "中 English 中文"
+        let wrappedLine = LyricLine(time: 0, text: wrappedText, endTime: 2, segments: [
+            LyricSegment(time: 0, endTime: 1, text: "中 English"), LyricSegment(time: 1, endTime: 2, text: " 中文")
+        ])
+        let wrappedPixelProgress = LyricHighlightLayout.laidOutProgress(
+            LyricClock.moment(at: 0.999, in: [wrappedLine])!.highlight!, text: wrappedText, font: font, width: 70
+        )
+        check(wrappedPixelProgress.isFinite && wrappedPixelProgress > 0 && wrappedPixelProgress < 1,
+              "wrapped mixed-script sweep stays finite and ordered")
+        let jump = LyricHighlightLayout.smoothedProgress(displayed: 0, previousTarget: 0, target: 0.6,
+                                                         isActive: true, immediately: false, reduceMotion: false)
+        check(jump > 0 && jump < 0.6, "large forward sweep steps are lightly damped")
+        check(LyricHighlightLayout.smoothedProgress(displayed: jump, previousTarget: 0.6, target: 0.1,
+                                                    isActive: true, immediately: false, reduceMotion: false) == 0.1,
+              "backward seeks immediately reset displayed sweep")
+        check(LyricHighlightLayout.smoothedProgress(displayed: jump, previousTarget: 0, target: 0.6,
+                                                    isActive: true, immediately: true, reduceMotion: false) == 0.6,
+              "line changes immediately reset displayed sweep")
         close(LyricClock.moment(at: 10.5, in: words)?.progress, 0.6, "inter-token rest holds completed prefix")
         for t in [12.0, 15, 16.999] { close(LyricClock.moment(at: t, in: words)?.progress, 1, "word end holds complete") }
         let clips = LyricHighlightLayout.clipRects(moment.highlight!, text: moment.text, font: font, rect: NSRect(x:0,y:0,width:40,height:100))
@@ -94,6 +122,10 @@ actor Calls {
         let yrc = LyricParser.parseYRC("[10000,2000](10000,200,0)iii(10800,1200,0)WW")
         check(yrc[0].segments[1].time == 10.8 && yrc[0].timingFidelity == .word, "YRC absolute tokens")
         check(LyricParser.parseYRC("[10000,2000](10000,0,0)iii(10800,1200,0)WW")[0].segments.isEmpty, "zero word duration rejected")
+        let zeroWord = LyricClock.moment(at: 10, in: [LyricLine(time: 10, text: "AB", endTime: 12,
+            segments: [LyricSegment(time: 10, endTime: 10, text: "AB")])])
+        check(zeroWord?.progress.isFinite == true && (0...1).contains(zeroWord?.progress ?? -1)
+              && zeroWord?.highlight == nil, "zero-duration word timing never produces NaN or negative sweep")
         let netease = NetEaseLyricsSource()
         let richData = try JSONSerialization.data(withJSONObject:["code":200,"yrc":["lyric":"[10000,2000](10000,200,0)iii(10800,1200,0)WW"],"lrc":["lyric":"[00:10]iiiWW"]])
         check(try netease.parseLyrics(richData)?[0].timingFidelity == .word, "NetEase prefers validated richer payload")

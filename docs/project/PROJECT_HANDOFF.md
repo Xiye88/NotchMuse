@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## Immersive lyric sweep timing fix — 2026-12-20
+
+Local candidate on `feat/batch1-foundation` (v0.9.2, macOS Build 112 baseline). Immersive lyric lines now receive `LyricHighlight`, resolve sweep targets from real `NSLayoutManager` glyph widths, and lightly damp unusually large forward frame steps while immediately resetting on line changes, track changes, and backward seeks. Added mixed-script, wrapped-layout, zero-duration, and reset-state timing assertions. Swift build and the timing, bilingual, and manual lyric scripts pass. Host Preview Spotify/Soda playback remains the final real-device acceptance step. No release, deployment, or public source synchronization.
+
 ## WP3–WP5 lyrics corrections — 2026-12-19
 
 Local candidate on `feat/batch1-foundation` (v0.9.2, macOS Build 112 baseline). The empty-state button now says “Manual Match” / “手动匹配”. Applying a manual selection writes locally first. A fresh, unchecked consent box permits one asynchronous metadata post after a successful save. Local imports and restoring automatic matching never submit. The ephemeral request bucket rotates on launch. Raw addresses and device identifiers stay out of the queue.

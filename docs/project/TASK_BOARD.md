@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Immersive lyric sweep timing fix — 2026-12-20
+
+- **LOCAL CANDIDATE COMPLETE** on `feat/batch1-foundation`: passed `swift build --disable-sandbox --package-path MenuBarLyrics`, `scripts/test_lyrics_timing.sh` (153), `scripts/test_bilingual_lyrics.sh` (23), and `scripts/test_manual_lyrics.sh`. Host Preview Spotify/Soda real-device verification remains open. No release or deployment.
+
 ## WP3–WP5 lyrics corrections — 2026-12-19
 
 - WP3 and WP4 implemented locally on `feat/batch1-foundation`. Manual Match opens the rematch sheet. Consent is per correction, local imports stay private and publication requires explicit evidence.

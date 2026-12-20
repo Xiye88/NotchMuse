@@ -638,16 +638,18 @@ final class MenuBarController: NSObject {
             artworkImage: artworkImage
         )
         let currentPos = currentPlaybackPosition() ?? latestPlayerPosition ?? 0
-        let activeIdx = displayFrame(at: currentPos).activeLineIndex ?? -1
-        let lineProg = computeImmersiveLineProgress(position: currentPos, activeIndex: activeIdx)
-        updateStage(activeIdx, progress: lineProg, artwork: artworkImage, source: activeSource)
+        let frame = displayFrame(at: currentPos)
+        let activeIdx = frame.activeLineIndex ?? -1
+        let lineProg = frame.moment?.progress ?? computeImmersiveLineProgress(position: currentPos, activeIndex: activeIdx)
+        updateStage(activeIdx, progress: lineProg, highlight: frame.moment?.highlight, artwork: artworkImage, source: activeSource)
     }
 
-    private func updateStage(_ activeIdx: Int, progress lineProg: CGFloat, artwork artworkImage: NSImage?, source activeSource: PlayerSource) {
+    private func updateStage(_ activeIdx: Int, progress lineProg: CGFloat, highlight: LyricHighlight?, artwork artworkImage: NSImage?, source activeSource: PlayerSource) {
         settingsWindowController?.updateImmersiveLyrics(
             lines: displayedLines,
             activeIndex: activeIdx,
             lineProgress: lineProg,
+            highlight: highlight,
             trackTitle: currentTrack?.name,
             artistName: currentTrack?.artist,
             albumName: currentTrack?.album,
@@ -709,7 +711,7 @@ final class MenuBarController: NSObject {
             setDisplay(isPlaybackPaused ? L10n.format("Paused: %@", fallback) : fallback)
         }
         settingsWindowController?.updateLiveLyricLine(frame.moment?.text)
-        updateStage(frame.activeLineIndex ?? -1, progress: frame.moment?.progress ?? 0, artwork: artworkImage, source: activeSource)
+        updateStage(frame.activeLineIndex ?? -1, progress: frame.moment?.progress ?? 0, highlight: frame.moment?.highlight, artwork: artworkImage, source: activeSource)
         updateProgressTimer()
     }
 

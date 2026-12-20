@@ -299,6 +299,42 @@ class LyricsSearchTests(unittest.TestCase):
 
         fallback.assert_not_called()
 
+    @patch.object(site_server, "search_cn_lyrics")
+    @patch.object(site_server, "music_search", return_value=[])
+    @patch.object(site_server, "lrclib_search")
+    def test_non_cjk_weak_lrclib_triggers_cn_fallback(
+        self, lyrics, music, fallback
+    ):
+        lyrics.return_value = [
+            {**lyric_row(1, "That's All Right", "Elvis Presley"), "syncedLyrics": "[00:01.00]Well that's all right"}
+        ]
+        fallback.return_value = [
+            {**lyric_row("ne:2", "Rock 'n' Roll That's All", "黄莺莺"), "source": "netease", "syncedLyrics": "[00:01.00]Rock n roll"}
+        ]
+
+        results = site_server.lyrics_search("Rock 'n' Roll That's All", "", "")
+
+        fallback.assert_called_once_with("Rock 'n' Roll That's All")
+        self.assertEqual(results[0]["artistName"], "黄莺莺")
+        self.assertEqual(results[0]["trackName"], "Rock 'n' Roll That's All")
+
+    @patch.object(site_server, "search_cn_lyrics")
+    @patch.object(site_server, "music_search", return_value=[])
+    @patch.object(site_server, "lrclib_search")
+    def test_non_cjk_exact_lrclib_skips_cn_fallback(
+        self, lyrics, music, fallback
+    ):
+        lyrics.return_value = [
+            {**lyric_row(1, "Bohemian Rhapsody", "Queen"), "syncedLyrics": "[00:01.00]Is this the real life"}
+        ]
+
+        results = site_server.lyrics_search("Bohemian Rhapsody Queen", "", "")
+
+        fallback.assert_not_called()
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["trackName"], "Bohemian Rhapsody")
+        self.assertEqual(results[0]["artistName"], "Queen")
+
     @patch.object(cn_lyrics_fallback, "urlopen")
     def test_cn_fallback_qq_and_netease_parsing_and_dedup(self, urlopen):
         query = "旦增尼玛 西海谣"

@@ -387,10 +387,48 @@ def lyrics_search(q, track, artist):
             artwork = []
 
     if not is_cjk:
+        query_norm = normalized(track or q)
+        query_tokens = set(query_norm.split())
+
+        def has_strong_match(row):
+            if not wants_instrumental and is_instrumental(row):
+                return False
+
+            row_title = normalized(row.get("trackName"))
+            row_artist = normalized(row.get("artistName"))
+            if not query_norm or not row_title:
+                return False
+            if row_title == query_norm or query_norm in row_title:
+                return True
+            if row_title in query_norm and row_artist:
+                artist_tokens = set(row_artist.split())
+                if artist_tokens and artist_tokens & query_tokens:
+                    return True
+            return False
+
+        if not artist:
+            if not wants_instrumental and not any(has_strong_match(row) for row in rows) and query_norm:
+                cn_rows = _optional_search(search_cn_lyrics, best_query)
+                merged = []
+                seen = set()
+                for row in cn_rows + rows:
+                    if row["id"] not in seen:
+                        seen.add(row["id"])
+                        merged.append(row)
+                rows = sorted(
+                    merged,
+                    key=lambda row: (
+                        not has_strong_match(row),
+                        not wants_instrumental and is_instrumental(row),
+                        not bool(row.get("syncedLyrics")),
+                    ),
+                )
+            elif not wants_instrumental:
+                rows = sorted(rows, key=is_instrumental)
+            return [lyric_result(row, artwork) for row in rows[:20]]
+
         if not wants_instrumental:
             rows = sorted(rows, key=is_instrumental)
-        if not artist:
-            return [lyric_result(row, artwork) for row in rows[:20]]
         wanted_rows = [
             row for row in rows
             if wanted
@@ -457,6 +495,13 @@ def lyrics_search(q, track, artist):
             or (row.get("plainLyrics") or "").strip()
         )
         for row in by_id.values()
+    ):
+        for row in _optional_search(search_cn_lyrics, best_query):
+            by_id.setdefault(row["id"], row)
+    elif (
+        not is_cjk
+        and artist
+        and not any(has_strong_match(row) for row in by_id.values())
     ):
         for row in _optional_search(search_cn_lyrics, best_query):
             by_id.setdefault(row["id"], row)

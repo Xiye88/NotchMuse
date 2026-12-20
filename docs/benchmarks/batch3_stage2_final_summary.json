@@ -1,0 +1,489 @@
+{
+  "generated_from": "923681b → task23-final",
+  "batches": {
+    "1": {
+      "vocal": 17000,
+      "before_hit": 15423,
+      "after_hit": 15423,
+      "hit_delta": 0,
+      "guards": 1000,
+      "before_guard_false": 0,
+      "after_guard_false": 0,
+      "after_guard_unresolved": 22,
+      "network": "unknown",
+      "by_profile": {
+        "domestic": {
+          "before_hit": 3139,
+          "after_hit": 3139,
+          "total": 3400
+        },
+        "local_file": {
+          "before_hit": 3038,
+          "after_hit": 3038,
+          "total": 3400
+        },
+        "soda": {
+          "before_hit": 3189,
+          "after_hit": 3189,
+          "total": 3400
+        },
+        "standard": {
+          "before_hit": 3233,
+          "after_hit": 3233,
+          "total": 3400
+        },
+        "youtube": {
+          "before_hit": 2824,
+          "after_hit": 2824,
+          "total": 3400
+        }
+      },
+      "by_language": {
+        "de": {
+          "before_hit": 255,
+          "after_hit": 255,
+          "total": 300
+        },
+        "en": {
+          "before_hit": 4220,
+          "after_hit": 4220,
+          "total": 4500
+        },
+        "es": {
+          "before_hit": 273,
+          "after_hit": 273,
+          "total": 300
+        },
+        "fr": {
+          "before_hit": 274,
+          "after_hit": 274,
+          "total": 300
+        },
+        "id": {
+          "before_hit": 1039,
+          "after_hit": 1039,
+          "total": 1250
+        },
+        "it": {
+          "before_hit": 537,
+          "after_hit": 537,
+          "total": 600
+        },
+        "ja": {
+          "before_hit": 2301,
+          "after_hit": 2301,
+          "total": 2500
+        },
+        "ko": {
+          "before_hit": 1550,
+          "after_hit": 1550,
+          "total": 1750
+        },
+        "ms": {
+          "before_hit": 831,
+          "after_hit": 831,
+          "total": 1000
+        },
+        "yue": {
+          "before_hit": 1370,
+          "after_hit": 1370,
+          "total": 1500
+        },
+        "zh-Hans": {
+          "before_hit": 2773,
+          "after_hit": 2773,
+          "total": 3000
+        }
+      },
+      "roots": {
+        "selection_reject": 808,
+        "unclassified": 576,
+        "source_miss": 83,
+        "dirty_metadata": 60,
+        "matcher_reject": 16,
+        "provider_response_error": 34
+      },
+      "reasons": {
+        "identity_ambiguous": 152,
+        "rejected": 32,
+        "no_candidates": 481,
+        "qualified_candidate_lost_to_duration_over": 47,
+        "timeline_conflict": 118,
+        "duration_over": 50,
+        "no_compatible_recording_in_observed_searches": 83,
+        "content_ambiguity": 146,
+        "resolver_metadata_unverified": 268,
+        "canonical_hit_with_changed_query": 60,
+        "unverified_user_contribution": 22,
+        "artist_mismatch": 11,
+        "album_version_mismatch": 7,
+        "qualified_candidate_lost_to_artist_mismatch": 21,
+        "version_mismatch": 3,
+        "timeline_out_of_recording": 7,
+        "duration_risk": 8,
+        "title_mismatch": 5,
+        "QQ=invalid_response": 29,
+        "unverified_cross_platform_timeline": 6,
+        "timeline_exceeds_source_duration": 2,
+        "NetEase=invalid_response": 5,
+        "instrumental_recording": 4,
+        "ambiguous_gap": 9,
+        "unresolved_content_ambiguity": 1
+      },
+      "quality_flags": {
+        "timeline_order_or_overlap": 169,
+        "suspected_wrong_language": 37,
+        "too_short": 10
+      },
+      "winner_providers": {
+        "NetEase": 4774,
+        "Kugou": 6447,
+        "LRCMux": 2113,
+        "LRCLIB": 1389,
+        "QQ": 875
+      }
+    },
+    "2": {
+      "vocal": 18000,
+      "before_hit": 10155,
+      "after_hit": 10155,
+      "hit_delta": 0,
+      "guards": 2000,
+      "before_guard_false": 0,
+      "after_guard_false": 0,
+      "after_guard_unresolved": 451,
+      "network": "unknown",
+      "by_profile": {
+        "domestic": {
+          "before_hit": 2108,
+          "after_hit": 2108,
+          "total": 3600
+        },
+        "local_file": {
+          "before_hit": 1944,
+          "after_hit": 1944,
+          "total": 3600
+        },
+        "soda": {
+          "before_hit": 2138,
+          "after_hit": 2138,
+          "total": 3600
+        },
+        "standard": {
+          "before_hit": 2152,
+          "after_hit": 2152,
+          "total": 3600
+        },
+        "youtube": {
+          "before_hit": 1813,
+          "after_hit": 1813,
+          "total": 3600
+        }
+      },
+      "by_language": {
+        "en": {
+          "before_hit": 1138,
+          "after_hit": 1138,
+          "total": 2750
+        },
+        "es-419": {
+          "before_hit": 414,
+          "after_hit": 414,
+          "total": 450
+        },
+        "id": {
+          "before_hit": 1232,
+          "after_hit": 1232,
+          "total": 1500
+        },
+        "ja": {
+          "before_hit": 1398,
+          "after_hit": 1398,
+          "total": 2500
+        },
+        "ko": {
+          "before_hit": 1321,
+          "after_hit": 1321,
+          "total": 2000
+        },
+        "ms": {
+          "before_hit": 678,
+          "after_hit": 678,
+          "total": 1000
+        },
+        "pt": {
+          "before_hit": 336,
+          "after_hit": 336,
+          "total": 450
+        },
+        "th": {
+          "before_hit": 385,
+          "after_hit": 385,
+          "total": 450
+        },
+        "tl": {
+          "before_hit": 349,
+          "after_hit": 349,
+          "total": 450
+        },
+        "vi": {
+          "before_hit": 369,
+          "after_hit": 369,
+          "total": 450
+        },
+        "zh-Hans": {
+          "before_hit": 2535,
+          "after_hit": 2535,
+          "total": 6000
+        }
+      },
+      "roots": {
+        "unclassified": 3828,
+        "source_miss": 1813,
+        "selection_reject": 1063,
+        "matcher_reject": 226,
+        "snapshot_missing": 18,
+        "dirty_metadata": 242,
+        "provider_response_error": 650,
+        "network_or_ratelimit": 5
+      },
+      "reasons": {
+        "no_candidates": 3210,
+        "no_compatible_recording_in_observed_searches": 1813,
+        "lyric_credit_artist_mismatch": 8,
+        "ambiguous_gap": 65,
+        "Kugou=missing_snapshot": 1,
+        "identity_ambiguous": 125,
+        "duration_over": 16,
+        "canonical_hit_with_changed_query": 214,
+        "LRCMux=missing_snapshot": 16,
+        "qualified_candidate_lost_to_duration_over": 16,
+        "timeline_conflict": 64,
+        "resolver_metadata_unverified": 365,
+        "QQ=invalid_response": 526,
+        "content_ambiguity": 101,
+        "unverified_cross_platform_timeline": 38,
+        "NetEase=invalid_response": 120,
+        "album_version_mismatch": 25,
+        "title_mismatch": 158,
+        "rejected": 141,
+        "NetEase=invalid_response, QQ=invalid_response": 4,
+        "timeline_out_of_recording": 16,
+        "timeline_exceeds_source_duration": 5,
+        "artist_mismatch": 24,
+        "qualified_candidate_lost_to_artist_mismatch": 34,
+        "duration_risk": 24,
+        "Kugou=missing_snapshot, LRCMux=missing_snapshot": 1,
+        "unverified_user_contribution": 180,
+        "instrumental_recording": 488,
+        "no_vocal_text": 5,
+        "adapter_dropped": 28,
+        "unverified_partial_lyrics": 9,
+        "LRCLIB=transport_-1001": 5
+      },
+      "quality_flags": {
+        "timeline_order_or_overlap": 25,
+        "suspected_wrong_language": 79,
+        "too_short": 17
+      },
+      "winner_providers": {
+        "LRCLIB": 1895,
+        "Kugou": 3313,
+        "NetEase": 2772,
+        "QQ": 468,
+        "LRCMux": 1839
+      }
+    },
+    "3": {
+      "vocal": 18000,
+      "before_hit": 12456,
+      "after_hit": 12847,
+      "hit_delta": 391,
+      "guards": 2000,
+      "before_guard_false": 127,
+      "after_guard_false": 118,
+      "after_guard_unresolved": 377,
+      "network": "unknown",
+      "by_profile": {
+        "domestic": {
+          "before_hit": 2198,
+          "after_hit": 2589,
+          "total": 3600
+        },
+        "local_file": {
+          "before_hit": 2510,
+          "after_hit": 2510,
+          "total": 3600
+        },
+        "soda": {
+          "before_hit": 2787,
+          "after_hit": 2787,
+          "total": 3600
+        },
+        "standard": {
+          "before_hit": 2861,
+          "after_hit": 2861,
+          "total": 3600
+        },
+        "youtube": {
+          "before_hit": 2100,
+          "after_hit": 2100,
+          "total": 3600
+        }
+      },
+      "by_language": {
+        "ar": {
+          "before_hit": 217,
+          "after_hit": 217,
+          "total": 500
+        },
+        "de": {
+          "before_hit": 224,
+          "after_hit": 224,
+          "total": 350
+        },
+        "en": {
+          "before_hit": 3984,
+          "after_hit": 3984,
+          "total": 6000
+        },
+        "es": {
+          "before_hit": 211,
+          "after_hit": 211,
+          "total": 350
+        },
+        "fr": {
+          "before_hit": 241,
+          "after_hit": 241,
+          "total": 350
+        },
+        "hi": {
+          "before_hit": 258,
+          "after_hit": 258,
+          "total": 500
+        },
+        "it": {
+          "before_hit": 263,
+          "after_hit": 263,
+          "total": 350
+        },
+        "ja": {
+          "before_hit": 619,
+          "after_hit": 619,
+          "total": 750
+        },
+        "ko": {
+          "before_hit": 655,
+          "after_hit": 655,
+          "total": 750
+        },
+        "nl": {
+          "before_hit": 188,
+          "after_hit": 188,
+          "total": 400
+        },
+        "pa": {
+          "before_hit": 183,
+          "after_hit": 183,
+          "total": 400
+        },
+        "pl": {
+          "before_hit": 217,
+          "after_hit": 217,
+          "total": 400
+        },
+        "ru": {
+          "before_hit": 295,
+          "after_hit": 295,
+          "total": 500
+        },
+        "sv": {
+          "before_hit": 326,
+          "after_hit": 326,
+          "total": 400
+        },
+        "tr": {
+          "before_hit": 327,
+          "after_hit": 327,
+          "total": 500
+        },
+        "yue": {
+          "before_hit": 1974,
+          "after_hit": 2155,
+          "total": 2500
+        },
+        "zh-Hans": {
+          "before_hit": 2274,
+          "after_hit": 2484,
+          "total": 3000
+        }
+      },
+      "roots": {
+        "unclassified": 2195,
+        "selection_reject": 1729,
+        "source_miss": 334,
+        "dirty_metadata": 247,
+        "provider_response_error": 455,
+        "matcher_reject": 72,
+        "network_or_ratelimit": 121
+      },
+      "reasons": {
+        "no_candidates": 1926,
+        "identity_ambiguous": 209,
+        "no_compatible_recording_in_observed_searches": 334,
+        "canonical_hit_with_changed_query": 240,
+        "content_ambiguity": 244,
+        "resolver_metadata_unverified": 814,
+        "qualified_candidate_lost_to_duration_over": 62,
+        "rejected": 135,
+        "qualified_candidate_lost_to_artist_mismatch": 35,
+        "QQ=invalid_response": 378,
+        "unverified_cross_platform_timeline": 44,
+        "duration_risk": 44,
+        "timeline_conflict": 98,
+        "duration_over": 62,
+        "title_mismatch": 22,
+        "artist_mismatch": 42,
+        "LRCLIB=transport_-1200, LRCMux=transport_-1001": 31,
+        "LRCLIB=transport_-1200": 10,
+        "LRCLIB=transport_-1001, LRCMux=transport_-1001": 48,
+        "LRCLIB=transport_-1001, LRCMux=transport_-1004": 2,
+        "LRCLIB=transport_-1001": 5,
+        "LRCMux=transport_-1001": 9,
+        "unverified_user_contribution": 35,
+        "LRCLIB=transport_-1001, LRCMux=transport_-1001, QQ=invalid_response": 5,
+        "timeline_exceeds_source_duration": 14,
+        "album_version_mismatch": 36,
+        "ambiguous_gap": 32,
+        "LRCLIB=transport_-1009": 5,
+        "timeline_out_of_recording": 79,
+        "NetEase=invalid_response": 72,
+        "version_mismatch": 21,
+        "adapter_dropped": 7,
+        "live_edition_duration_outlier": 2,
+        "qualified_candidate_lost_to_version_mismatch": 2,
+        "instrumental_recording": 37,
+        "NetEase=invalid_response, QQ=invalid_response": 5,
+        "LRCMux=transport_-1001, QQ=invalid_response": 1,
+        "LRCLIB=transport_-1200, QQ=invalid_response": 5,
+        "edge_only_transcript": 1
+      },
+      "quality_flags": {
+        "timeline_order_or_overlap": 90,
+        "too_short": 9
+      },
+      "winner_providers": {
+        "Kugou": 4033,
+        "LRCLIB": 2648,
+        "QQ": 672,
+        "NetEase": 4079,
+        "LRCMux": 1694
+      }
+    }
+  },
+  "totals": {
+    "before_hit": 38034,
+    "after_hit": 38425,
+    "vocal": 53000
+  }
+}

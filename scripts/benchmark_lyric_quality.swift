@@ -102,6 +102,17 @@ struct BenchmarkLyricQuality: Encodable {
         return zip(starts, starts.dropFirst()).filter { $1 < $0 - 0.25 }.count
     }
 
+    static func backwardYRCStarts(in text: String) -> Int {
+        let pattern = try! NSRegularExpression(pattern: #"^\[([0-9]+),[0-9]+\]"#)
+        let starts = text.split(whereSeparator: \.isNewline).compactMap { part -> Int? in
+            let line = String(part)
+            guard let match = pattern.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+                  let range = Range(match.range(at: 1), in: line) else { return nil }
+            return Int(line[range])
+        }
+        return zip(starts, starts.dropFirst()).filter { $1 < $0 - 250 }.count
+    }
+
     static func rawTimings(url: URL, body: Data) -> [String: Int] {
         guard let json = try? JSONSerialization.jsonObject(with: body) else { return [:] }
         if url.host == "lrclib.net", let rows = json as? [[String: Any]] {
@@ -112,8 +123,13 @@ struct BenchmarkLyricQuality: Encodable {
         }
         if url.host == "music.163.com", url.path.contains("/lyric"),
            let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "id" })?.value,
-           let row = json as? [String: Any], let lrc = row["lrc"] as? [String: Any], let text = lrc["lyric"] as? String {
-            return [id: backwardStarts(in: text)]
+           let row = json as? [String: Any] {
+            if let yrc = row["yrc"] as? [String: Any], let text = yrc["lyric"] as? String, !text.isEmpty {
+                return [id: backwardYRCStarts(in: text)]
+            }
+            if let lrc = row["lrc"] as? [String: Any], let text = lrc["lyric"] as? String {
+                return [id: backwardStarts(in: text)]
+            }
         }
         if url.host == "api.lrcmux.dev", let row = json as? [String: Any], let lines = row["lines"] as? [[String: Any]] {
             let times = lines.compactMap { $0["start"] as? Int }

@@ -22,6 +22,7 @@ final class LyricsClient {
     private let legacySources: [Source]?
     private let candidateSources: [CandidateSource]
     private let sourceNames: [String]
+    private let includesAMLL: Bool
     private var cache = LyricsCache(capacity: 100)
     private var candidateCache: [String: [LyricsCandidate]] = [:]
     private var cacheKeys: [String] = []
@@ -100,6 +101,7 @@ final class LyricsClient {
         self.manualStore = manualStore
         self.backendShadow = backendShadow ?? LyricsBackendShadow()
         self.legacySources = sources
+        self.includesAMLL = candidateSources == nil
         if let identityResolver { self.identityResolver = identityResolver }
         else if LyricsRuntimeCapabilities.current {
             self.identityResolver = { try await SpotifyIdentityResolver.resolvePublic($0) }
@@ -239,7 +241,12 @@ final class LyricsClient {
         defer { identityTask?.cancel() }
         var sources = candidateSources, names = sourceNames
         if let exactSource { sources.append(exactSource); names.append("NetEaseExactID (Preview)") }
-        var collected = await Self.collect(sources, names: names, for: context.track,
+        if includesAMLL { names.append("AMLL") }
+        func sourcesForContext(_ context: LyricsSelectionContext) -> [CandidateSource] {
+            guard includesAMLL else { return sources }
+            return sources + [{ _ in await AMLLLyricsSource.shared.candidate(for: context) }]
+        }
+        var collected = await Self.collect(sourcesForContext(context), names: names, for: context.track,
             window: context.platform == "spotify" ? 4.5 : 8, context: context, boundedSpotify: context.platform == "spotify")
         try Task.checkCancellation()
         var decision = LyricsSelection.select(collected.candidates, context: context)
@@ -260,7 +267,7 @@ final class LyricsClient {
                     // Provider adapters make their own artist/album selection. A raw
                     // candidate cannot stand in for a query using the full identity.
                     context = canonicalContext
-                    collected = await Self.collect(sources, names: names, for: canonical,
+                    collected = await Self.collect(sourcesForContext(context), names: names, for: canonical,
                         window: 4.5, context: context, boundedSpotify: true)
                     try Task.checkCancellation()
                     statuses = collected.statuses
@@ -337,6 +344,7 @@ final class LyricsClient {
             ("Kugou", { try await KugouLyricsSource().manualCandidates(for: queryTrack) }),
             ("LRCLIB", { try await LRCLIBLyricsSource().manualCandidates(for: queryTrack) }),
             ("LRCMux", { try await LRCMuxLyricsSource().manualCandidates(for: queryTrack) }),
+            ("AMLL", { await AMLLLyricsSource.shared.manualCandidates(for: queryTrack) }),
             ("Soda", {
                 guard let candidate = try await SodaMusicLyricsSource().candidate(for: queryTrack) else { return [] }
                 return [ManualLyricCandidate(candidate)]
@@ -589,9 +597,10 @@ final class LyricsClient {
             for (index, source) in sources.enumerated() {
                 group.addTask {
                     let label = names.indices.contains(index) ? names[index] : "source_\(index + 1)"
-                    let budget = boundedSpotify ? min(window, ["LRCLIB": 4.0, "NetEase": 3.5, "QQ": 3.5, "Kugou": 3.5, "LRCMux": 1.5, "Soda": 0.5][label] ?? window) : window
+                    let budget = label == "AMLL" ? min(window, 1.5) :
+                        (boundedSpotify ? min(window, ["LRCLIB": 4.0, "NetEase": 3.5, "QQ": 3.5, "Kugou": 3.5, "LRCMux": 1.5, "Soda": 0.5][label] ?? window) : window)
                     let (candidate, status) = await boundedSource(source, track: track, budget: budget, label: label)
-                    return .source(index, candidate, status)
+                    return .source(index, candidate, label == "AMLL" && candidate == nil ? "optional_miss" : status)
                 }
             }
             group.addTask { try? await Task.sleep(for: .seconds(window)); return .deadline }
@@ -614,13 +623,14 @@ final class LyricsClient {
                         DebugLog.lyricsDiagnostic("selection.candidate provider=\(candidate.provider) source_platform=\(candidate.sourcePlatform ?? "unknown") source_id=\(candidate.sourceTrackID ?? "unknown") title=\(DebugLog.metadata(candidate.sourceTitle)) artist=\(DebugLog.metadata(candidate.sourceArtist)) album=\(DebugLog.metadata(candidate.sourceAlbum ?? "unknown")) duration=\(candidate.sourceDuration ?? -1) score=\(candidate.matcherScore ?? -1) first=\(candidate.document.normalizedLines.first?.time ?? -1) last=\(candidate.document.normalizedLines.last?.time ?? -1) fidelity=\(candidate.document.timingFidelity.rawValue) elapsed=\(candidate.elapsed)")
                     }
                     // All primary direct providers must finish before generic selection.
-                    // A validated recording need not wait for supplemental Soda or the unbound resolver.
+                    // A validated recording need not wait for supplemental providers.
+                    let supplementalSources = ["LRCMux", "Soda", "AMLL"]
                     if let context,
-                       sources.indices.allSatisfy({ names.indices.contains($0) && ["LRCMux", "Soda"].contains(names[$0]) || statuses[names.indices.contains($0) ? names[$0] : "source_\($0 + 1)"] != nil }),
+                       sources.indices.allSatisfy({ names.indices.contains($0) && supplementalSources.contains(names[$0]) || statuses[names.indices.contains($0) ? names[$0] : "source_\($0 + 1)"] != nil }),
                        let winner = LyricsSelection.select(candidates, context: context).winner,
                        winner.provider != "LRCMux" {
                         group.cancelAll()
-                        for supplemental in ["LRCMux", "Soda"] where statuses[supplemental] == nil && names.contains(supplemental) {
+                        for supplemental in supplementalSources where statuses[supplemental] == nil && names.contains(supplemental) {
                             statuses[supplemental] = "skipped_after_strict_direct_selection"
                         }
                         return Collection(candidates: candidates, statuses: statuses, hadSuccessfulSource: successful)

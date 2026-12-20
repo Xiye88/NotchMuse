@@ -301,7 +301,7 @@ enum LyricsSelection {
         guard let preferred = ranked.first else {
             return Decision(winner: nil, tier: nil, reason: candidates.isEmpty ? "no_candidates" : "rejected", rejected: rejected)
         }
-        let selected = preferred.candidate.document.hasTimingAnomaly ? ranked.dropFirst().first { peer in
+        var selected = preferred.candidate.document.hasTimingAnomaly ? ranked.dropFirst().first { peer in
             peer.tier == preferred.tier && !peer.candidate.document.hasTimingAnomaly &&
             (sameRecordingTimeline(preferred.candidate, peer.candidate) ||
              corroboratedTimingFallback(preferred.candidate, peer.candidate, among: ranked.filter {
@@ -310,6 +310,14 @@ enum LyricsSelection {
         } ?? preferred : preferred
         if selected.candidate.provider != preferred.candidate.provider {
             rejected[preferred.candidate.provider] = "timeline_order_or_overlap"
+        }
+        if selected.candidate.provider != "AMLL", !isHighConfidenceSodaWordTiming(selected.candidate),
+           let amll = ranked.first(where: { peer in
+               peer.candidate.provider == "AMLL" && peer.tier == selected.tier &&
+                   !peer.candidate.document.hasTimingAnomaly && sameRecordingTimeline(peer.candidate, selected.candidate) &&
+                   improvesPresentation(peer.candidate.document, over: selected.candidate.document)
+           }) {
+            selected = amll
         }
         for candidate in candidates where candidate.provider != selected.candidate.provider && rejected[candidate.provider] == nil {
             rejected[candidate.provider] = conflicting[candidate.provider].map { "\($0)_lower_identity" } ?? "lower_rank"
@@ -409,6 +417,8 @@ enum LyricsSelection {
         // LRCMux's resolver IDs/ISRC describe its lookup, not proven lyric identity.
         guard candidate.provider != "LRCMux" else { return 4 }
         if candidate.liveIdentityVerified && candidate.provider == "NetEaseExactID (Preview)" && context.platform == "netease" && candidate.sourcePlatform == "netease" && candidate.sourceTrackID?.isEmpty == false { return 1 }
+        if candidate.provider == "AMLL" && context.platform == "netease" && candidate.sourcePlatform == "netease",
+           let id = candidate.sourceTrackID, id == context.nativeTrackID { return 1 }
         if candidate.sourcePlatform == context.platform, let source = candidate.sourceTrackID, !source.isEmpty,
            let native = catalogNativeID(context), normalizedID(source, platform: context.platform) == native { return 1 }
         if let source = RecordingISRC.normalized(candidate.sourceISRC), let isrc = RecordingISRC.normalized(context.isrc),
@@ -862,7 +872,13 @@ enum LyricsSelection {
             candidate.document.timingFidelity == .word && (candidate.matcherScore ?? 0) >= 96
     }
 
+    private static func improvesPresentation(_ incoming: TimedLyricDocument, over current: TimedLyricDocument) -> Bool {
+        let rank = fidelityRank(incoming), currentRank = fidelityRank(current)
+        return rank < currentRank || (rank == currentRank &&
+            incoming.lines.filter { $0.translation != nil }.count > current.lines.filter { $0.translation != nil }.count)
+    }
+
     private static func sourceOrder(_ provider: String) -> Int {
-        ["NetEaseExactID (Preview)", "LRCLIB", "NetEase", "LRCMux", "QQ", "Kugou", "Soda"].firstIndex(of: provider) ?? 100
+        ["NetEaseExactID (Preview)", "AMLL", "LRCLIB", "NetEase", "LRCMux", "QQ", "Kugou", "Soda"].firstIndex(of: provider) ?? 100
     }
 }

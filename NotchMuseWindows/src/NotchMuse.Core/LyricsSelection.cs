@@ -20,7 +20,7 @@ public static class LyricsSelection
 
     private static readonly string[] SourcePriority =
     [
-        "LRCLIB", "NetEase", "LRCMux", "QQ", "Kugou", "Soda"
+        "AMLL", "LRCLIB", "NetEase", "LRCMux", "QQ", "Kugou", "Soda"
     ];
 
     public static bool IsInstrumentalNotice(string value)
@@ -335,7 +335,7 @@ public static class LyricsSelection
         if (c.Provider == "LRCMux") return 4;
         if (c.Platform == t.Platform && !string.IsNullOrEmpty(c.Id) && !string.IsNullOrEmpty(t.NativeId) &&
             c.Id.Replace("spotify:track:", "", StringComparison.Ordinal) == t.NativeId.Replace("spotify:track:", "", StringComparison.Ordinal) &&
-            (t.Platform != "netease" || c.LiveIdentityVerified)) return 1;
+            (t.Platform != "netease" || c.LiveIdentityVerified || c.Provider == "AMLL")) return 1;
         if (!string.IsNullOrEmpty(c.Isrc) && !string.IsNullOrEmpty(t.Isrc) &&
             TrackMatcher.Normalize(c.Isrc) == TrackMatcher.Normalize(t.Isrc)) return 2;
         if (TrackMatcher.AlbumMatches(c.Album, t)) return 3;
@@ -809,6 +809,13 @@ public static class LyricsSelection
                 winner = clean;
             }
         }
+        if (winner.Provider is not ("AMLL" or "Soda"))
+        {
+            var amll = ranked.FirstOrDefault(peer => peer.Candidate.Provider == "AMLL" &&
+                peer.EffectiveTier == top.EffectiveTier && !peer.Candidate.Document.HasTimingAnomaly &&
+                SameRecordingTimeline(peer.Candidate, winner) && ImprovesPresentation(peer.Candidate.Document, winner.Document)).Candidate;
+            if (amll is not null) winner = amll;
+        }
         foreach (var candidate in repaired)
         {
             if (candidate.Provider != winner.Provider)
@@ -846,5 +853,13 @@ public static class LyricsSelection
         if (document.Lines.All(line => line.Words is { Count: > 0 })) return 3;
         if (document.Lines.All(line => line.End.HasValue)) return 2;
         return 0;
+    }
+
+    private static bool ImprovesPresentation(LyricDocument incoming, LyricDocument current)
+    {
+        var fidelity = TimingFidelity(incoming);
+        var currentFidelity = TimingFidelity(current);
+        return fidelity > currentFidelity || (fidelity == currentFidelity &&
+            incoming.Lines.Count(line => line.Translation is not null) > current.Lines.Count(line => line.Translation is not null));
     }
 }

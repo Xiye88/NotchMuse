@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## AMLL word-timed lyrics — 2026-12-20
+
+Implementation started on `feat/batch1-foundation` from v0.9.2 / macOS Build 112 and Windows 0.9.2. The existing worktree will host the paired TTML parsers, anonymous lookup and recording-identity checks. Local builds and offline regressions are pending. No new build number is assigned.
+
 ## Soda Music entries title matching — 2026-12-20
 
 Local fix complete on `feat/batch1-foundation` (v0.9.2 / macOS Build 112 baseline). After a QueueCache miss, the bounded `entries.db` index uses normalized titles and is rebuilt on file modification. It prefers the latest title-and-artist match. A unique title with no cache artist evidence still needs H5 artist confirmation.

@@ -12,6 +12,8 @@ public sealed record LyricLine(double Start, string Text, double? End = null,
     IReadOnlyList<LyricWord>? Words = null, string? Translation = null);
 public sealed record LyricDocument(IReadOnlyList<LyricLine> Lines, double Offset = 0, bool? RawBackwardStarts = null)
 {
+    public TtmlMetadata? Ttml { get; init; }
+
     internal static bool BackwardStarts(IEnumerable<double> starts)
     {
         var previous = double.NegativeInfinity;
@@ -40,6 +42,7 @@ public sealed record LyricDocument(IReadOnlyList<LyricLine> Lines, double Offset
         Words = l.Words?.Select(w => w with { Start = w.Start - Offset, End = w.End - Offset }).ToArray()
     }).OrderBy(l => l.Start).ToArray();
 }
+public sealed record TtmlMetadata(string Provider, IReadOnlyDictionary<string, string[]> Fields, double? Duration);
 public enum LyricsEvidence
 {
     TimedLyrics,

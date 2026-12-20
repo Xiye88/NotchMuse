@@ -14,9 +14,10 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
     private readonly Dictionary<Track, (DateTimeOffset Expires, EngineResult Result)> cache = new();
     private readonly object cacheLock = new();
 
-    public static LyricsEngine Create(HttpClient client) =>
+    public static LyricsEngine Create(HttpClient client, bool preview = false) =>
         new([new LrclibSource(client), new NetEaseSource(client), new QqSource(client),
-            new KugouSource(client), new LrcMuxSource(client), new SodaSource(client)]);
+            new KugouSource(client), new LrcMuxSource(client), new SodaSource(client),
+            new AmllLyricsSource(client, AmllLyricsSource.GetCachePath(preview))]);
 
     private static bool IsTransientError(SourceResult result) =>
         result.Status == "error" && result.Error is
@@ -57,7 +58,7 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources)
 
             // All primary sources and the active Soda player source must finish.
             if (pending.Values.Any(source =>
-                source.Name is not ("LRCMux" or "Soda") ||
+                source.Name is not ("LRCMux" or "Soda" or "AMLL") ||
                 (source.Name == "Soda" && track.Platform == "soda")))
                 continue;
 

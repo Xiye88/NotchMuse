@@ -9,6 +9,11 @@ enum DebugLog {
     static func lyrics(_ text: String) { }
 }
 
+private actor AMLLFixtureRequests {
+    var paths: [String] = []
+    func record(_ path: String) { paths.append(path) }
+}
+
 @main struct LyricsProviderCandidateTests {
     static func main() async throws {
         var checks = 0
@@ -277,6 +282,94 @@ enum DebugLog {
         check(entriesIndex.matchingTrack(for: multipleArtists)?.id == packedID, "changed mtime rebuilds the index and matches a packed artist among multiple credits")
         let olderTitle = SpotifyTrack(name: "早期不同标题", artist: "苏晚星", album: "", duration: 201)
         check(entriesIndex.matchingTrack(for: olderTitle) == nil, "the later record replaces an older title for the same ID")
+
+        let amllDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("notchmuse-amll-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: amllDirectory) }
+        let amllCache = amllDirectory.appendingPathComponent("amll-index.jsonl")
+        let isrc = "USAAA2600001", spotifyID = "4uLU6hMCjMI75M1A2tKUQC"
+        func amllContext(_ platform: String, _ id: String?, _ isrc: String? = nil) -> LyricsSelectionContext {
+            .init(track: track, playerSource: platform, nativeTrackID: id, isrc: isrc)
+        }
+        let exactContext = amllContext("spotify", "spotify:track:" + spotifyID, isrc)
+        let directPath = "spotify-lyrics/\(spotifyID).ttml"
+        check(AMLLLyricsSource.directPath(for: exactContext) == directPath, "AMLL strips the Spotify track URI prefix")
+        check(AMLLLyricsSource.directPath(for: amllContext("appleMusic", "1234567890")) == "am-lyrics/1234567890.ttml" &&
+              AMLLLyricsSource.directPath(for: amllContext("NetEaseMusic", "12345")) == "ncm-lyrics/12345.ttml" &&
+              AMLLLyricsSource.directPath(for: amllContext("QQMusic", "001QqIDabc")) == "qq-lyrics/001QqIDabc.ttml",
+              "AMLL routes the catalog IDs to their own folders")
+        check(AMLLLyricsSource.directPath(for: amllContext("apple", "A12BADFE12345678")) == nil &&
+              AMLLLyricsSource.directPath(for: amllContext("qq", "../12345")) == nil && AMLLLyricsSource.cacheURL(preview: true) != AMLLLyricsSource.cacheURL(preview: false),
+              "AMLL rejects local and path-like IDs and isolates Preview")
+
+        let vocal = ["First verse", "Next phrase", "Soft dawn", "Closing door", "Bright waves", "City lights"]
+        let body = zip([10, 40, 70, 100, 145, 185], vocal).map { time, words in
+            "<p begin='\(time)s' end='\(time + 2)s'><span begin='\(time)s' end='\(time + 2)s'>\(words)</span><span m:role='x-translation'>译文</span></p>"
+        }.joined()
+        let payload = """
+        <tt xmlns:m="http://www.w3.org/ns/ttml#metadata" xmlns:amll="http://www.example.com/ns/amll">
+        <head><metadata><amll:meta key="musicName" value="Song"/><amll:meta key="artists" value="Artist"/>
+        <amll:meta key="album" value="Single"/><amll:meta key="album" value="Request Album"/>
+        <amll:meta key="spotifyId" value="\(spotifyID)"/><amll:meta key="isrc" value="\(isrc)"/></metadata></head>
+        <body dur="200s">\(body)</body></tt>
+        """
+        let requests = AMLLFixtureRequests()
+        let direct = AMLLLyricsSource(cacheURL: amllCache) { path, _ in
+            await requests.record(path)
+            return path == directPath ? payload : nil
+        }
+        let exactAMLL = await direct.candidate(for: exactContext)
+        check(exactAMLL?.sourceTrackID == spotifyID && exactAMLL?.sourceISRC == isrc && exactAMLL?.sourceAlbum == "Request Album" &&
+              exactAMLL.map { LyricsSelection.identityTier($0, context: exactContext) } == 1, "AMLL verifies aliases and retains native and ISRC identity")
+        check(await requests.paths == [directPath], "AMLL exact hit uses one GET")
+        let conflicting = AMLLLyricsSource(cacheURL: amllCache.appendingPathExtension("conflict")) { path, _ in
+            path == directPath ? payload.replacingOccurrences(of: "value=\"Artist\"", with: "value=\"Other Artist\"") : nil
+        }
+        check(await conflicting.candidate(for: exactContext) == nil, "AMLL exact ID cannot override a conflicting artist")
+        check(await direct.candidate(for: amllContext("spotify", spotifyID, "USAAA2600002")) == nil, "AMLL rejects conflicting ISRC")
+
+        let index = """
+        malformed row
+        {"rawLyricFile":"wrong.ttml","metadata":[["musicName",["Song (Live)"]],["artists",["Artist"]],["album",["Request Album"]]]}
+        {"rawLyricFile":"../unsafe.ttml","metadata":[["musicName",["Song"]],["artists",["Artist"]]]}
+        {"rawLyricFile":"match.ttml","metadata":[["musicName",["Song"]],["artists",["Artist"]],["album",["Request Album"]],["isrc",["\(isrc)"]]]}
+        """
+        let indexRequests = AMLLFixtureRequests()
+        let indexed = AMLLLyricsSource(cacheURL: amllCache) { path, _ in
+            await indexRequests.record(path)
+            if path == "metadata/raw-lyrics-index.jsonl" {
+                try? await Task.sleep(for: .milliseconds(80))
+                return index
+            }
+            return path == "raw-lyrics/match.ttml" ? "<tt xmlns:m='http://www.w3.org/ns/ttml#metadata'><body dur='200s'>\(body)</body></tt>" : nil
+        }
+        check(await indexed.candidate(for: exactContext) == nil, "AMLL direct miss and cold index yield immediately")
+        var recovered: LyricsCandidate?
+        for _ in 0..<100 {
+            recovered = await indexed.candidate(for: exactContext)
+            if recovered != nil { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let paths = await indexRequests.paths
+        check(recovered?.sourceISRC == isrc && recovered?.sourceTrackID == "match.ttml" &&
+              recovered.map { LyricsSelection.identityTier($0, context: exactContext) } == 2,
+              "AMLL JSONL verifies title, artist and ISRC and loads the raw lyric after 404")
+        check(paths.filter { $0 == "metadata/raw-lyrics-index.jsonl" }.count == 1 &&
+              !paths.contains("raw-lyrics/wrong.ttml") && FileManager.default.fileExists(atPath: amllCache.path),
+              "AMLL refresh coalesces and skips malformed, live and unsafe index entries")
+        let metadataContext = amllContext("apple", nil)
+        let unbound = await indexed.candidate(for: metadataContext)
+        check(unbound?.evidence == .userContribution && unbound.map {
+            LyricsSelection.select([$0], context: metadataContext).winner == nil
+        } == true, "AMLL metadata-only lyrics need independent corroboration")
+        let manualAMLL = await indexed.manualCandidates(for: track)
+        check(manualAMLL.first?.precision == .word && manualAMLL.first?.preloadedDocument?.lines.first?.translation == "译文",
+              "AMLL manual search provides a playable bilingual document")
+        let peer = LyricsCandidate(document: .init(lines: zip([10.0, 40, 70, 100, 145, 185], vocal).map {
+            LyricLine(time: $0.0, text: $0.1)
+        }), provider: "NetEase", sourcePlatform: "netease", sourceTrackID: "42", sourceTitle: track.name,
+            sourceArtist: track.artist, sourceAlbum: track.album, sourceDuration: 200, matcherScore: 100)
+        let corroborated = LyricsSelection.select([peer] + [unbound].compactMap { $0 }, context: metadataContext)
+        check(corroborated.winner?.provider == "AMLL", "AMLL word timing can upgrade the same corroborated recording")
 
         for candidate in [lrclib, neteaseCandidate, muxCandidate, qqCandidate, kugouCandidate, sodaCandidate] {
             check(candidate.sourceTitle == "Song" && candidate.sourceArtist == "Artist", "selected title/artist retained")

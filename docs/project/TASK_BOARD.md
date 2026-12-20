@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## AMLL word-timed lyrics — 2026-12-20
+
+- In progress on macOS and Windows. [Handoff](PROJECT_HANDOFF.md#amll-word-timed-lyrics--2026-12-20)
+
 ## Soda Music entries title matching — 2026-12-20
 
 - **LOCAL CANDIDATE COMPLETE** on `feat/batch1-foundation`. Build, selection, manual lyrics and shared Swift vectors passed. The local cache resolves both title variants to the official ID. Host Preview playback and Windows CI remain open. [Handoff](PROJECT_HANDOFF.md#soda-music-entries-title-matching--2026-12-20)

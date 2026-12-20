@@ -183,6 +183,7 @@ swiftc -parse-as-library -O -swift-version 5 \
   "$BUILD_DIR/QQMusicLyricsSource.swift" \
   "$BUILD_DIR/KugouLyricsSource.swift" \
   "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/SodaMusicLyricsSource.swift" \
+  "$ROOT/MenuBarLyrics/Sources/MenuBarLyrics/Lyrics/AMLLLyricsSource.swift" \
   "$BUILD_DIR/LyricsClient.swift" \
   -o "$BIN"
 

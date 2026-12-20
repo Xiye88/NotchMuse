@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
 
 namespace NotchMuse.Core;
 
@@ -65,6 +67,141 @@ public static partial class LyricParser
             }
         }
         return new(lines.OrderBy(l => l.Start).ToArray(), offset, LyricDocument.BackwardStarts(primaryStarts));
+    }
+
+    private static readonly XNamespace TtmlMetadataNamespace = "http://www.w3.org/ns/ttml#metadata";
+    private static readonly XNamespace AmllNamespace = "http://www.example.com/ns/amll";
+    private static readonly XNamespace ITunesNamespace = "http://music.apple.com/lyric-ttml-internal";
+
+    public static LyricDocument ParseTtml(string text, string provider = "AMLL")
+    {
+        LyricDocument Empty() => new([]) { Ttml = new(provider, new Dictionary<string, string[]>(), null) };
+        XDocument xml;
+        try
+        {
+            using var input = new StringReader(text.TrimStart('\uFEFF'));
+            using var reader = XmlReader.Create(input, new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 2 * 1024 * 1024
+            });
+            xml = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+        }
+        catch (XmlException) { return Empty(); }
+
+        if (xml.Root is not { Name.LocalName: "tt" } root || Elements(root, "body").FirstOrDefault() is not { } body)
+            return Empty();
+        var metadata = Elements(Elements(root, "head").FirstOrDefault(), "metadata").FirstOrDefault();
+        var fields = (metadata?.Elements(AmllNamespace + "meta") ?? [])
+            .Select(meta => (Key: (string?)meta.Attribute("key"), Value: (string?)meta.Attribute("value")))
+            .Where(pair => !string.IsNullOrEmpty(pair.Key) && !string.IsNullOrEmpty(pair.Value))
+            .GroupBy(pair => pair.Key!)
+            .ToDictionary(group => group.Key, group => group.Select(pair => pair.Value!).ToArray());
+        var subtitles = Elements(metadata, "iTunesMetadata")
+            .SelectMany(node => Elements(node, "translations"))
+            .SelectMany(node => Elements(node, "translation"))
+            .Where(node => (string?)node.Attribute("type") == "subtitle")
+            .SelectMany(track => Elements(track, "text").Select(node => (
+                Key: (string?)node.Attribute("for"), Language: (string?)track.Attribute(XNamespace.Xml + "lang") ?? "",
+                Text: string.Concat(TtmlPieces(node).Select(piece => piece.Text)))))
+            .Where(row => row.Key is not null)
+            .ToLookup(row => row.Key!, row => (row.Language, row.Text));
+
+        var lines = new List<LyricLine>();
+        foreach (var row in TtmlRows(body))
+        {
+            if (TtmlTime((string?)row.Attribute("begin")) is not { } start ||
+                TtmlTime((string?)row.Attribute("end")) is not { } end || end <= start)
+                continue;
+            var translations = Elements(row, "span").Where(node => TtmlRole(node) == "x-translation")
+                .Select(node => (Language: (string?)node.Attribute(XNamespace.Xml + "lang") ?? "",
+                    Text: string.Concat(TtmlPieces(node).Select(piece => piece.Text))))
+                .Concat(subtitles[(string?)row.Attribute(ITunesNamespace + "key") ?? ""])
+                .Where(value => !string.IsNullOrWhiteSpace(value.Text)).ToArray();
+            var translation = (translations.FirstOrDefault(value => value.Language.StartsWith("zh", StringComparison.OrdinalIgnoreCase)).Text
+                ?? translations.FirstOrDefault().Text)?.Trim();
+            var pieces = TtmlPieces(row).ToArray();
+            var content = string.Concat(pieces.Select(piece => piece.Text)).Trim();
+            if (content.Length == 0) continue;
+            var words = new List<LyricWord>();
+            var spaces = "";
+            foreach (var piece in pieces)
+            {
+                if (piece.Begin is { } begin && piece.End is { } wordEnd && wordEnd > begin)
+                {
+                    words.Add(new(begin, wordEnd, words.Count == 0 ? piece.Text.TrimStart() : spaces + piece.Text));
+                    spaces = "";
+                }
+                else if (string.IsNullOrWhiteSpace(piece.Text)) spaces += piece.Text;
+                else { words.Clear(); break; }
+            }
+            if (words.Count > 0) words[^1] = words[^1] with { Text = words[^1].Text.TrimEnd() };
+            var valid = words.Select((word, i) => word.Start >= start && word.End <= end + .001 &&
+                (i == 0 || word.Start >= words[i - 1].End - .001)).All(value => value)
+                && string.Concat(words.Select(word => word.Text)) == content;
+            lines.Add(new(start, content, end, valid ? words : [], translation));
+        }
+        return lines.Count == 0 ? Empty() : new(lines.OrderBy(line => line.Start).ToArray(),
+            RawBackwardStarts: LyricDocument.BackwardStarts(lines.Select(line => line.Start)))
+        {
+            Ttml = new(provider, fields, TtmlTime((string?)body.Attribute("dur")))
+        };
+    }
+
+    private static IEnumerable<XElement> Elements(XElement? parent, string name) =>
+        parent?.Elements().Where(node => node.Name.LocalName == name) ?? [];
+
+    private static string? TtmlRole(XElement node) =>
+        (string?)node.Attribute(TtmlMetadataNamespace + "role") is { } role && role is ("x-bg" or "x-translation" or "x-roman") ? role : null;
+
+    private static IEnumerable<XElement> TtmlRows(XElement parent, int depth = 0)
+    {
+        if (depth >= 32) yield break;
+        foreach (var node in parent.Elements())
+        {
+            if (TtmlRole(node) is not null) continue;
+            if (node.Name.LocalName == "p") yield return node;
+            if (node.Name.LocalName == "div")
+                foreach (var row in TtmlRows(node, depth + 1)) yield return row;
+        }
+    }
+
+    private static IEnumerable<(string Text, double? Begin, double? End)> TtmlPieces(XElement node, int depth = 0)
+    {
+        if (depth >= 32) yield break;
+        foreach (var child in node.Nodes())
+        {
+            if (child is XElement element)
+            {
+                if (TtmlRole(element) is not null) continue;
+                var pieces = TtmlPieces(element, depth + 1);
+                if (element.Name.LocalName == "span" && TtmlTime((string?)element.Attribute("begin")) is { } begin &&
+                    TtmlTime((string?)element.Attribute("end")) is { } end)
+                {
+                    var content = string.Concat(pieces.Select(piece => piece.Text));
+                    if (content.Length > 0) yield return (content, begin, end);
+                }
+                else
+                    foreach (var piece in pieces) yield return piece;
+            }
+            else if (child is XText value &&
+                !(string.IsNullOrWhiteSpace(value.Value) && (value.Value.Contains('\r') || value.Value.Contains('\n'))))
+                yield return (Regex.Replace(value.Value, @"[ \t]*[\r\n]+[ \t]*", " "), null, null);
+        }
+    }
+
+    private static double? TtmlTime(string? raw)
+    {
+        if (raw is null || !Regex.IsMatch(raw, @"\A(?:[0-9]+:){0,2}[0-9]+(?:\.[0-9]+)?s?\z") ||
+            (raw.EndsWith('s') && raw.Contains(':'))) return null;
+        var result = 0d;
+        var parts = raw.TrimEnd('s').Split(':');
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (!double.TryParse(parts[i], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) ||
+                (i > 0 && number >= 60)) return null;
+            result = result * 60 + number;
+        }
+        return double.IsFinite(result) ? result : null;
     }
 
     public static LyricDocument ParsePlain(string text)

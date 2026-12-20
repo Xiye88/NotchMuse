@@ -61,14 +61,19 @@ public struct LyricsMetadata: Equatable, Sendable {
     public var lyricOffset: TimeInterval
     /// Descriptive silence duration; never added as a second offset.
     public var leadingSilence: TimeInterval?
+    public var ttmlFields: [String: [String]]
+    public var ttmlDuration: TimeInterval?
 
     public init(provider: String? = nil, platformTrackID: String? = nil, isrc: String? = nil,
-                lyricOffset: TimeInterval = 0, leadingSilence: TimeInterval? = nil) {
+                lyricOffset: TimeInterval = 0, leadingSilence: TimeInterval? = nil,
+                ttmlFields: [String: [String]] = [:], ttmlDuration: TimeInterval? = nil) {
         self.provider = provider
         self.platformTrackID = platformTrackID
         self.isrc = isrc
         self.lyricOffset = lyricOffset.isFinite ? lyricOffset : 0
         self.leadingSilence = leadingSilence
+        self.ttmlFields = ttmlFields
+        self.ttmlDuration = ttmlDuration
     }
 }
 
@@ -108,6 +113,191 @@ public struct TimedLyricDocument: Equatable, Sendable {
 
 public enum LyricParser {
     public static func parse(_ lrc: String) -> [LyricLine] { parseDocument(lrc).normalizedLines }
+
+    public static func parseTTML(_ text: String, provider: String? = "AMLL") -> TimedLyricDocument {
+        let empty = TimedLyricDocument(lines: [], metadata: LyricsMetadata(provider: provider))
+        guard text.utf8.count <= 2 * 1024 * 1024, !text.contains("<!DOCTYPE"),
+              let root = TTMLReader.parse(text), root.name == "tt",
+              let body = elements(root, "body").first else { return empty }
+        let head = elements(root, "head").first.flatMap { elements($0, "metadata").first }
+        var fields: [String: [String]] = [:]
+        var subtitles: [String: [(language: String, text: String)]] = [:]
+        if let head {
+            for meta in elements(head, "meta") where meta.uri == "http://www.example.com/ns/amll" {
+                guard let key = attribute(meta, "key"), let value = attribute(meta, "value"), !value.isEmpty else { continue }
+                fields[key, default: []].append(value)
+            }
+            for itunes in elements(head, "iTunesMetadata") {
+                for container in elements(itunes, "translations") {
+                    for track in elements(container, "translation") where attribute(track, "type") == "subtitle" {
+                        for node in elements(track, "text") {
+                            guard let key = attribute(node, "for") else { continue }
+                            subtitles[key, default: []].append((attribute(track, "lang", uri: xmlNamespace) ?? "",
+                                                               ttmlPieces(node).map(\.text).joined()))
+                        }
+                    }
+                }
+            }
+        }
+        func rows(_ parent: TTMLReader.Element) -> [TTMLReader.Element] {
+            parent.children.compactMap(\.element).flatMap { node -> [TTMLReader.Element] in
+                if ttmlRole(node) != nil { return [] }
+                if node.name == "p" { return [node] }
+                return node.name == "div" ? rows(node) : []
+            }
+        }
+        let lines: [LyricLine] = rows(body).compactMap { row in
+            guard let start = ttmlTime(attribute(row, "begin")), let end = ttmlTime(attribute(row, "end")), end > start else { return nil }
+            var translations = elements(row, "span").filter { ttmlRole($0) == "x-translation" }.map {
+                (language: attribute($0, "lang", uri: xmlNamespace) ?? "", text: ttmlPieces($0).map(\.text).joined())
+            }
+            if let key = attribute(row, "key", uri: "http://music.apple.com/lyric-ttml-internal") {
+                translations += subtitles[key] ?? []
+            }
+            let usable = translations.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            let translation = (usable.first { $0.language.lowercased().hasPrefix("zh") } ?? usable.first)?
+                .text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let pieces = ttmlPieces(row)
+            let content = pieces.map(\.text).joined().trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !content.isEmpty else { return nil }
+            var words: [LyricSegment] = [], spaces = ""
+            for piece in pieces {
+                if let begin = piece.begin, let end = piece.end, end > begin {
+                    let word = words.isEmpty ? piece.text.replacingOccurrences(of: #"^\s+"#, with: "", options: .regularExpression) : spaces + piece.text
+                    words.append(LyricSegment(time: begin, endTime: end, text: word))
+                    spaces = ""
+                } else if piece.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    spaces += piece.text
+                } else {
+                    words.removeAll(); break
+                }
+            }
+            if let last = words.popLast() {
+                words.append(LyricSegment(time: last.time, endTime: last.endTime,
+                    text: last.text.replacingOccurrences(of: #"\s+$"#, with: "", options: .regularExpression)))
+            }
+            return LyricLine(time: start, text: content, translation: translation, endTime: end, segments: words)
+        }
+        guard !lines.isEmpty else { return empty }
+        return TimedLyricDocument(lines: lines, metadata: LyricsMetadata(provider: provider, isrc: fields["isrc"]?.first,
+            ttmlFields: fields, ttmlDuration: ttmlTime(attribute(body, "dur"))))
+    }
+
+    private static let xmlNamespace = "http://www.w3.org/XML/1998/namespace"
+
+    private static func elements(_ parent: TTMLReader.Element, _ name: String) -> [TTMLReader.Element] {
+        parent.children.compactMap(\.element).filter { $0.name == name }
+    }
+
+    private static func attribute(_ node: TTMLReader.Element, _ name: String, uri: String? = nil) -> String? {
+        return node.attributes[uri.map { $0 + "}" + name } ?? name]
+    }
+
+    private static func ttmlRole(_ node: TTMLReader.Element) -> String? {
+        let role = attribute(node, "role", uri: "http://www.w3.org/ns/ttml#metadata")
+        return role.flatMap { ["x-bg", "x-translation", "x-roman"].contains($0) ? $0 : nil }
+    }
+
+    private static func ttmlPieces(_ node: TTMLReader.Element) -> [(text: String, begin: Double?, end: Double?)] {
+        node.children.flatMap { child -> [(text: String, begin: Double?, end: Double?)] in
+            if let element = child.element {
+                guard ttmlRole(element) == nil else { return [] }
+                let pieces = ttmlPieces(element)
+                if element.name == "span", let begin = ttmlTime(attribute(element, "begin")),
+                   let end = ttmlTime(attribute(element, "end")) {
+                    let content = pieces.map(\.text).joined()
+                    return content.isEmpty ? [] : [(content, begin, end)]
+                }
+                return pieces
+            }
+            guard case let .text(raw) = child else { return [] }
+            if raw.contains(where: \.isNewline), raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [] }
+            return [(raw.replacingOccurrences(of: #"[ \t]*[\r\n]+[ \t]*"#, with: " ", options: .regularExpression), nil, nil)]
+        }
+    }
+
+    private static func ttmlTime(_ raw: String?) -> Double? {
+        guard let raw, raw.range(of: #"\A(?:[0-9]+:){0,2}[0-9]+(?:\.[0-9]+)?s?\z"#, options: .regularExpression) != nil,
+              !(raw.hasSuffix("s") && raw.contains(":")) else { return nil }
+        let parts = (raw.hasSuffix("s") ? raw.dropLast() : raw[...]).split(separator: ":")
+        let numbers = parts.compactMap { Double($0) }
+        guard numbers.count == parts.count, numbers.dropFirst().allSatisfy({ $0 < 60 }) else { return nil }
+        let result = numbers.reduce(0) { $0 * 60 + $1 }
+        return result.isFinite ? result : nil
+    }
+
+    // XMLParser preserves whitespace between spans and resolves any namespace prefix used by the file.
+    private final class TTMLReader: NSObject, XMLParserDelegate {
+        struct Element {
+            let name: String
+            let uri: String
+            let attributes: [String: String]
+            var children: [Child] = []
+        }
+        enum Child {
+            case element(Element)
+            case text(String)
+
+            var element: Element? {
+                if case let .element(value) = self { return value }
+                return nil
+            }
+        }
+
+        private var root: Element?
+        private var stack: [Element] = []
+        private var namespaces = ["xml": [xmlNamespace]]
+        private var characters = ""
+
+        static func parse(_ text: String) -> Element? {
+            let delegate = TTMLReader()
+            let parser = XMLParser(data: Data(text.utf8))
+            parser.shouldProcessNamespaces = true
+            parser.shouldReportNamespacePrefixes = true
+            parser.shouldResolveExternalEntities = false
+            parser.delegate = delegate
+            return parser.parse() ? delegate.root : nil
+        }
+
+        func parser(_ parser: XMLParser, didStartMappingPrefix prefix: String, toURI uri: String) {
+            namespaces[prefix, default: []].append(uri)
+        }
+
+        func parser(_ parser: XMLParser, didEndMappingPrefix prefix: String) {
+            _ = namespaces[prefix]?.popLast()
+        }
+
+        func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?,
+                    qualifiedName: String?, attributes: [String: String]) {
+            guard stack.count < 32 else { parser.abortParsing(); return }
+            flushText()
+            var resolved: [String: String] = [:]
+            for (key, value) in attributes {
+                let parts = key.split(separator: ":", maxSplits: 1)
+                if parts.count == 2, let uri = namespaces[String(parts[0])]?.last {
+                    resolved[uri + "}" + String(parts[1])] = value
+                } else {
+                    resolved[key] = value
+                }
+            }
+            stack.append(Element(name: name, uri: namespaceURI ?? "", attributes: resolved))
+        }
+
+        func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
+            flushText()
+            guard let element = stack.popLast() else { return }
+            if stack.isEmpty { root = element }
+            else { stack[stack.count - 1].children.append(.element(element)) }
+        }
+
+        func parser(_ parser: XMLParser, foundCharacters string: String) { characters += string }
+        func parser(_ parser: XMLParser, foundCDATA data: Data) { characters += String(decoding: data, as: UTF8.self) }
+
+        private func flushText() {
+            if !characters.isEmpty, !stack.isEmpty { stack[stack.count - 1].children.append(.text(characters)) }
+            characters = ""
+        }
+    }
 
     public static func parseDocument(_ lrc: String, provider: String? = nil) -> TimedLyricDocument {
         let rows = lrc.split(whereSeparator: \.isNewline).map(parseLine)

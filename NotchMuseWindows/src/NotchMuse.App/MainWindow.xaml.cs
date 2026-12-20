@@ -178,7 +178,8 @@ public partial class MainWindow : Window
     public MainWindow(bool isAuditMode = false)
     {
         auditMode = isAuditMode;
-        engine = LyricsEngine.Create(client);
+        engine = LyricsEngine.Create(client,
+            preview: UpdateService.CurrentVersion.Contains("-preview", StringComparison.OrdinalIgnoreCase));
         analyticsTestMode = Environment.GetCommandLineArgs().Skip(1)
             .Any(arg => arg.StartsWith("--", StringComparison.Ordinal))
             || AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "testhost")

@@ -1511,7 +1511,7 @@ enum ManualLyricsProviderPresentation {
         case "NetEase", "NetEaseExactID (Preview)": zh ? "网易云" : "NetEase"
         case "QQ": zh ? "QQ音乐" : "QQ Music"
         case "Kugou": zh ? "酷狗" : "Kugou"
-        case "LRCLIB", "LRCMux": provider
+        case "LRCLIB", "LRCMux", "AMLL": provider
         case "Soda": zh ? "汽水" : "Soda"
         case "LocalLRC": zh ? "本地LRC" : "Local LRC"
         default: provider

@@ -131,6 +131,19 @@
   ],
   "matcher": [
     {
+      "name": "AMLL title collisions cannot bind a cover or a live take",
+      "title": "Blue Hour",
+      "artist": "North Star",
+      "duration": 200,
+      "video": false,
+      "winner": 2,
+      "candidates": [
+        { "title": "Blue Hour", "artist": "Other Artist", "duration": 200 },
+        { "title": "Blue Hour (Live)", "artist": "North Star", "duration": 200 },
+        { "title": "Blue Hour", "artist": "North Star", "duration": 200 }
+      ]
+    },
+    {
       "name": "Soda cover title with space before parentheses",
       "title": "突然好想你 (女生弹唱版)",
       "artist": "苏晚星",

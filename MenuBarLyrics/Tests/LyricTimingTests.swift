@@ -19,6 +19,36 @@ actor Calls {
     static func close(_ a: CGFloat?, _ b: CGFloat, _ label: String) { check(abs((a ?? -100) - b) < 0.0001, label) }
 
     @MainActor static func main() async throws {
+        let ttml = """
+        <tt xmlns="http://www.w3.org/ns/ttml" xmlns:m="http://www.w3.org/ns/ttml#metadata"
+            xmlns:amll="http://www.example.com/ns/amll" xmlns:i="http://music.apple.com/lyric-ttml-internal">
+        <head><metadata>
+          <amll:meta key="artists" value="Singer"/><amll:meta key="artists" value="Guest"/>
+          <amll:meta key="isrc" value="USAAA2600001"/>
+          <iTunesMetadata><translations><translation type="subtitle" xml:lang="zh">
+            <text for="L2">下一句<span m:role="x-bg">和声</span></text>
+          </translation></translations></iTunesMetadata>
+        </metadata></head>
+        <body dur="8s"><div xmlns="">
+          <p begin="00:00:01.000" end="00:03.0" i:key="L1"><span begin="1s" end="1.5">One</span> <span begin="1.5s" end="2.25s">ツー &amp; 三</span><span m:role="x-translation" xml:lang="en">English fallback</span><span m:role="x-translation" xml:lang="zh-CN">一 二 三</span><span m:role="x-roman">roman</span><span m:role="x-bg"><span begin="2.25s" end="3s">backing</span><span m:role="x-translation">和声</span></span></p>
+          <p begin="4s" end="5s" i:key="L2">Next line</p>
+          <p begin="6s" end="7s"><span begin="6s" end="7.5s">Real line time</span></p>
+          <p end="8s">No begin</p>
+        </div></body></tt>
+        """
+        let parsedTTML = LyricParser.parseTTML(ttml)
+        check(parsedTTML.metadata.ttmlFields["artists"] == ["Singer", "Guest"] &&
+              parsedTTML.metadata.isrc == "USAAA2600001" && parsedTTML.metadata.ttmlDuration == 8, "TTML preserves metadata aliases and duration")
+        check(parsedTTML.lines.map(\.text) == ["One ツー & 三", "Next line", "Real line time"], "TTML separates foreground from translation, romanization and backing vocals")
+        check(parsedTTML.lines.first?.segments == [.init(time: 1, endTime: 1.5, text: "One"),
+              .init(time: 1.5, endTime: 2.25, text: " ツー & 三")], "TTML keeps native word boundaries and spaces")
+        check(parsedTTML.lines.first?.translation == "一 二 三" && parsedTTML.lines.dropFirst().first?.translation == "下一句",
+              "TTML prefers Chinese and links head subtitles by line key")
+        check(parsedTTML.lines.last?.segments.isEmpty == true && parsedTTML.lines.last?.endTime == 7, "TTML malformed word timing retains the measured line")
+        check(LyricParser.parseTTML("<tt><body><p>Untimed</p></body></tt>").lines.isEmpty &&
+              LyricParser.parseTTML("<tt><body>").lines.isEmpty &&
+              LyricParser.parseTTML("<!DOCTYPE tt [<!ENTITY x 'wrong'>]><tt><body><p begin='1' end='2'>&x;</p></body></tt>").lines.isEmpty,
+              "TTML rejects untimed, malformed and DTD payloads")
         check(LyricHighlightLayout.verticalStart(glyphCount:40,rows:11,progress:1,staticText:true) == 0, "fully lit static vertical lyrics retain their opening glyphs")
         check(LyricHighlightLayout.verticalStart(glyphCount:40,rows:11,progress:1,staticText:false) == 18, "real timed vertical lyrics retain their completed viewport")
         check(LyricHighlightLayout.verticalStart(glyphCount:40,rows:11,progress:0.5,staticText:false) == 9, "real timed vertical viewport still follows timing")

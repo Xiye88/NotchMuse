@@ -32,6 +32,16 @@ public partial class MainWindow : Window
     private const uint WmHotkey = 0x0312;
     private const uint VkL = 0x4C;
 
+    internal static string FormatProviderLabel(string provider, bool english) => english ? provider : provider switch
+    {
+        "NetEase" => "网易云",
+        "QQ" => "QQ 音乐",
+        "Kugou" => "酷狗",
+        "Soda" => "汽水音乐",
+        "Local LRC" => "本地 LRC",
+        _ => provider
+    };
+
     [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hwnd, int id, uint modifiers, uint key);
     [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hwnd, int id);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
@@ -1529,7 +1539,9 @@ public partial class MainWindow : Window
         var matching = activeDecision is null && lookupCts is not null;
         var estimatedLabel = en ? "Estimated sync" : "估算进度";
         var matchingLabel = en ? "Matching lyrics…" : "正在匹配歌词…";
-        DockSourceTag.Text = estimated ? estimatedLabel : activeCandidate?.Provider ?? (matching ? matchingLabel : "");
+        DockSourceTag.Text = activeCandidate is { } candidate
+            ? FormatProviderLabel(candidate.Provider, en) + (estimated ? $" · {estimatedLabel}" : "")
+            : estimated ? estimatedLabel : matching ? matchingLabel : "";
 
         var status = matching ? matchingLabel : (en ? "Instrumental / No synced lyrics" : "暂无同步歌词");
         if (IsPlainLyricsMode)

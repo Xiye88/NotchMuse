@@ -63,9 +63,15 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
     protected static IReadOnlyList<LyricsCandidate> Ranked(Track track, IEnumerable<LyricsCandidate> candidates)
     {
         var preferred = PreferAlbum(track, candidates.Where(c => IsAccepted(track, c)));
-        if (!track.HasKnownDuration && HasDurationAmbiguity(preferred)) return [];
         var pool = TrackMatcher.CollapseRecordingDuplicates(track, preferred);
-        return track.HasKnownDuration && pool.Count >= 2 && pool[0].MatcherScore - pool[1].MatcherScore < 6 ? [] : pool;
+        if (pool.Count == 0) return [];
+        if (!track.HasKnownDuration)
+        {
+            var top = pool[0].MatcherScore;
+            var contenders = pool.Where(c => top - c.MatcherScore < 6).ToArray();
+            return HasDurationAmbiguity(contenders) ? [] : contenders;
+        }
+        return pool.Count >= 2 && pool[0].MatcherScore - pool[1].MatcherScore < 6 ? [] : pool;
     }
 
     protected static bool IsAccepted(Track track, LyricsCandidate c) =>

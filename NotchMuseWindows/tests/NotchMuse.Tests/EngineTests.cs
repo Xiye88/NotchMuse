@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using System.IO;
 using System.Net.Http;
@@ -191,6 +192,62 @@ public sealed class EngineTests
 
         Assert.Null(decision.Winner);
         Assert.Equal("unknown_duration_ambiguous", decision.Reason);
+    }
+
+    [Fact]
+    public async Task SodaLiveVerifiedCandidateReturnsImmediatelyWithoutWaitingForSlowSources()
+    {
+        var track = Song with { Platform = "soda" };
+        var soda = new TestSource("Soda", async (_, ct) =>
+        {
+            await Task.Delay(50, ct);
+            var lines = Enumerable.Range(0, 15).Select(i =>
+                new LyricLine(i * 10, $"Vocal phrase number {i}", Words: [new(i * 10, i * 10 + 1, "Vocal")])).ToArray();
+            return new LyricsCandidate("Soda", "soda", "live-id", track.Title, track.Artist, track.Album,
+                track.Duration, new(lines), 100, LiveIdentityVerified: true);
+        });
+        var slow = new TestSource("LRCLIB", async (_, ct) =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            return null;
+        });
+        var stopwatch = Stopwatch.StartNew();
+
+        var result = await new LyricsEngine(new ILyricsSource[] { soda, slow }).FindAsync(track, CancellationToken.None);
+
+        stopwatch.Stop();
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(1));
+        Assert.Equal("Soda", result.Decision.Winner?.Provider);
+    }
+
+    [Fact]
+    public void UnknownDurationRankedKeepsClearTopMatchDespiteLowerScoredVariantDuration()
+    {
+        var track = new Track("Song", "Artist", "Album", 0, Platform: "netease");
+        var original = new LyricsCandidate("NetEase", "netease", "original", "Song", "Artist", "Album", 200,
+            new(Enumerable.Range(0, 15).Select(i => new LyricLine(i * 10, $"Vocal phrase {i}")).ToArray()), 100);
+        var variant = original with { Id = "variant", Duration = 230, MatcherScore = 85 };
+        var ranked = RankingProbe.RankCandidates(track, [original, variant]);
+        Assert.NotEmpty(ranked);
+        Assert.Equal("original", ranked[0].Id);
+
+        var sameScoreVariant = variant with { MatcherScore = 100, Id = "same-score-variant" };
+        Assert.Empty(RankingProbe.RankCandidates(track, [original, sameScoreVariant]));
+    }
+
+    private sealed class TestSource(string name, Func<Track, CancellationToken, Task<LyricsCandidate?>> fetch) : ILyricsSource
+    {
+        public string Name { get; } = name;
+        public Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken) => fetch(track, cancellationToken);
+    }
+
+    private sealed class RankingProbe(HttpClient client) : HttpLyricsSource(client)
+    {
+        public override string Name => "Probe";
+        public override Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken) =>
+            Task.FromResult<LyricsCandidate?>(null);
+        public static IReadOnlyList<LyricsCandidate> RankCandidates(Track track, IEnumerable<LyricsCandidate> candidates) =>
+            Ranked(track, candidates);
     }
 
     [Fact] public void EmptyLinesNeverMatchInstrumental() => Assert.Null(LyricsSelection.Select([Candidate() with { Document = new([]) }], Song).Winner);

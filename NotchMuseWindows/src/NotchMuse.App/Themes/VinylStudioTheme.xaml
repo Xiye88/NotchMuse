@@ -384,7 +384,7 @@
     <!-- Ultra-slim Interactive Stage Progress Bar (click anywhere to seek immediately) -->
     <Style x:Key="StageProgressSlider" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
         <Setter Property="Height" Value="18"/>
-        <Setter Property="IsMoveToPointEnabled" Value="True"/>
+        <Setter Property="IsMoveToPointEnabled" Value="False"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">

@@ -96,7 +96,8 @@ public partial class LyricRematchWindow : Window
             var time = candidate.Duration is > 0 and <= 86400
                 ? TimeSpan.FromSeconds(candidate.Duration).ToString(@"m\:ss", CultureInfo.InvariantCulture) : "—";
             var title = string.IsNullOrWhiteSpace(candidate.Artist) ? candidate.Title : $"{candidate.Title} — {candidate.Artist}";
-            return new CandidateRow(candidate, title, $"{candidate.Provider} · {precision} · {time}");
+            return new CandidateRow(candidate, title,
+                $"{MainWindow.FormatProviderLabel(candidate.Provider, english)} · {precision} · {time}");
         }).ToArray();
         settingRows = false;
     }

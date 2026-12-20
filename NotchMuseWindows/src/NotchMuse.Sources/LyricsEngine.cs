@@ -132,7 +132,14 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources, ManualLyr
         {
             var completed = await Task.WhenAny(pending.Keys).WaitAsync(ct).ConfigureAwait(false);
             pending.Remove(completed);
-            results.Add(await completed.ConfigureAwait(false));
+            var completedResult = await completed.ConfigureAwait(false);
+            results.Add(completedResult);
+
+            if (track.Platform == "soda" && completedResult.Candidate is
+                { Provider: "Soda", Platform: "soda", LiveIdentityVerified: true,
+                  Evidence: LyricsEvidence.TimedLyrics, Document.Lines.Count: > 0, Document.HasTimingAnomaly: false } sodaHit &&
+                LyricsSelection.Rejection(sodaHit, track) is null)
+                break;
 
             if (!track.HasKnownDuration || pending.Count == 0)
                 continue;

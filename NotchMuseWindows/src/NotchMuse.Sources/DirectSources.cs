@@ -434,10 +434,11 @@ public sealed class QqSource(HttpClient client) : HttpLyricsSource(client)
                 param = new { grp = 1, num_per_page = 20, page_num = 1, query, search_type = 0 }
             }
         };
-        using var content = new StringContent(JsonSerializer.Serialize(body, new JsonSerializerOptions
+        using var content = new ByteArrayContent(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(body, new JsonSerializerOptions
         {
             Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        }), Encoding.UTF8, "application/json");
+        })));
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
         var json = await JsonAsync("https://u.y.qq.com/cgi-bin/musicu.fcg", ct, content, "https://c.y.qq.com/");
         return Rows(json["req_1"]?["data"]?["body"]?["song"]?["list"]).Select(row => Song(track, row)).ToArray();
     }

@@ -27,8 +27,8 @@ final class LyricFrameTests: XCTestCase {
             LyricLine(time: 16, text: "Next", endTime: 17)
         ]
         let document = TimedLyricDocument(lines: lines)
-        XCTAssertEqual(LyricClock.frame(at: 4, in: document).interludeProgress, 0.5, accuracy: 0.001)
-        XCTAssertEqual(LyricClock.frame(at: 12, in: document).interludeProgress, 3.0 / 7.0, accuracy: 0.001)
+        XCTAssertEqual(Double(LyricClock.frame(at: 4, in: document).interludeProgress ?? -1), 0.5, accuracy: 0.001)
+        XCTAssertEqual(Double(LyricClock.frame(at: 12, in: document).interludeProgress ?? -1), 3.0 / 7.0, accuracy: 0.001)
         XCTAssertNil(LyricClock.frame(at: 10, in: TimedLyricDocument(lines: [LyricLine(time: 1, text: "A", endTime: 2), LyricLine(time: 7, text: "B")])).interludeProgress)
     }
 

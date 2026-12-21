@@ -46,6 +46,9 @@
 - [Lyrics to LRC Converter](https://notchmuse.com/lyrics-to-lrc/): Browser-local plain text lyrics to LRC draft converter using a start offset and line interval.
 - [LRC Editor](https://notchmuse.com/lrc-editor/): Browser-local line-by-line LRC editor for fixing lyric text, nudging timestamps, shifting offsets, and editing metadata.
 - [LRC Player](https://notchmuse.com/lrc-player/): Browser-local LRC lyrics player for playing local audio alongside synced lyrics with live highlight, click-to-seek, and offset calibration.
+- [LRC to VTT Converter](https://notchmuse.com/lrc-to-vtt/): Browser-local LRC to WebVTT (.vtt) subtitle converter with millisecond precision.
+- [VTT to LRC Converter](https://notchmuse.com/vtt-to-lrc/): Browser-local WebVTT to synced LRC converter that strips headers, cue numbers, and styling tags.
+- [LRC Validator & Auto-Fixer](https://notchmuse.com/lrc-validator/): Browser-local LRC linter and 1-click auto-fixer for invalid timestamps, out-of-order lines, missing brackets, extra blank lines, and BOM/encoding issues.
 - [Best MacBook Notch Apps](https://notchmuse.com/best-macbook-notch-apps/): Objective use-case comparison of NotchMuse, Boring Notch, NotchNook, and Alcove.
 - [Menu Bar Lyrics for Mac](https://notchmuse.com/menu-bar-lyrics/): Setup, placement, width, and permissions for Status Bar Mode.
 - [Spotify Lyrics on Mac](https://notchmuse.com/spotify-lyrics-mac/): Live synced Spotify lyrics in the menu bar, notch, or floating overlay.
@@ -101,6 +104,9 @@
 - [纯文本歌词转 LRC 草稿](https://notchmuse.com/zh/lyrics-to-lrc/): 浏览器本地按起始时间与每行间隔将纯文本歌词快速转为可编辑 LRC 草稿。
 - [LRC 歌词编辑器](https://notchmuse.com/zh/lrc-editor/): 浏览器本地逐行修正已有 LRC 文件的歌词文本、单行或全局时间戳与元数据。
 - [LRC 歌词播放器](https://notchmuse.com/zh/lrc-player/): 浏览器本地导入音频与 LRC 歌词同步高亮播放，支持点击歌词跳转与时间偏移微调。
+- [LRC 转 VTT 转换器](https://notchmuse.com/zh/lrc-to-vtt/): 浏览器本地将同步 LRC 歌词转为标准 WebVTT 网页字幕。
+- [VTT 转 LRC 转换器](https://notchmuse.com/zh/vtt-to-lrc/): 浏览器本地清除 WebVTT 文件头、序号与 HTML 样式标签并转为标准 LRC。
+- [LRC 歌词校验与自动修复](https://notchmuse.com/zh/lrc-validator/): 浏览器本地检测非法时间戳、时间轴倒序、缺失右括号、多余空行与 BOM/编码问题，并支持一键修复。
 - [MacBook 刘海软件推荐与对比](https://notchmuse.com/zh/best-macbook-notch-apps/): 客观对比 NotchMuse、Boring Notch、NotchNook 与 Alcove。
 - [Mac 菜单栏歌词](https://notchmuse.com/zh/menu-bar-lyrics/): 菜单栏模式设置、显示宽度与权限说明。
 - [Spotify Mac 桌面歌词](https://notchmuse.com/zh/spotify-lyrics-mac/): 在 Mac 桌面、刘海旁与菜单栏实时显示 Spotify 同步歌词。

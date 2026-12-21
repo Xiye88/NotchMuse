@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>LRC 歌词校验与自动修复工具 — 本地检测时间戳错误与乱码 | NotchMuse</title>
+  <meta name="description" content="在浏览器本地校验同步 LRC 歌词，并自动修复常见的播放器错误。检测时间戳、排序、括号、空行和编码问题，无需上传文件。">
+  <link rel="canonical" href="https://notchmuse.com/zh/lrc-validator/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-validator/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-validator/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-validator/">
+  <meta property="og:title" content="LRC 歌词校验与自动修复工具 — 本地检测时间戳错误与乱码 | NotchMuse">
+  <meta property="og:description" content="在浏览器本地校验同步 LRC 歌词，并自动修复常见的播放器错误。">
+  <meta property="og:url" content="https://notchmuse.com/zh/lrc-validator/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LRC 歌词校验与自动修复工具 — 本地检测时间戳错误与乱码 | NotchMuse">
+  <meta name="twitter:description" content="在浏览器本地校验同步 LRC 歌词，并自动修复常见的播放器错误。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=5">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "LRC 歌词校验与自动修复",
+    "url": "https://notchmuse.com/zh/lrc-validator/",
+    "inLanguage": "zh-Hans",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "任意现代浏览器",
+    "browserRequirements": "需要 JavaScript 才能使用交互功能",
+    "description": "在浏览器本地校验同步 LRC 歌词，并自动修复常见的播放器错误。",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "NotchMuse",
+        "item": "https://notchmuse.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "LRC 歌词校验与自动修复",
+        "item": "https://notchmuse.com/zh/lrc-validator/"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "校验工具可以检测哪些常见的 LRC 错误？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "它会检测五种导致歌词无法显示的常见问题，包括无效时间戳、时间戳顺序颠倒、多余空行、缺少右方括号，以及 UTF-8 BOM 或编码问题。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "一键自动修复 LRC 是如何工作的？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "自动修复会在浏览器中应用安全的格式修正，包括移除 UTF-8 BOM、统一换行符、清理多余空行、在时间戳明确时补齐缺少的右方括号，并按时间顺序排列带时间戳的歌词行。修复后的 LRC 会先显示出来，供你复制或下载前检查。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "为什么 UTF-8 BOM 会导致 LRC 歌词乱码？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "UTF-8 BOM 是某些文本文件开头的不可见标记。不支持正确处理它的播放器可能会把前几个字符当作歌词，或者无法解析第一个时间戳。校验工具会检测并移除该标记，同时保留歌词内容。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "我的 LRC 文件会被上传到其他地方吗？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "不会。校验工具会在浏览器本地读取和处理 LRC 文本。你的歌词、校验结果和修复后的内容无需离开设备。"
+        }
+      }
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lrc_validator">
+  <a class="skip-link" href="#tool-workspace">跳转到工具</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/compatible-players/">播放器</a>
+      <a class="nav-desktop-only" href="/zh/windows/">Windows 版</a>
+      <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
+      <a class="language-toggle" id="language-toggle" href="/lrc-validator/" lang="en">English</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="面包屑导航">
+        <a href="/">首页</a><span aria-hidden="true">/</span><span aria-current="page">LRC 歌词校验与自动修复</span>
+      </nav>
+      <h1>LRC 歌词校验与自动修复</h1>
+      <p class="lead">检测同步歌词中常见的播放器错误，并直接在浏览器中修复安全的格式问题。</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">请启用 JavaScript 以校验和修复 LRC 歌词。下面的格式说明和故障排查信息仍可查看。</p></noscript>
+
+      <section class="tool-panel" aria-label="LRC 校验工作区">
+        <div id="val-dropzone" class="tool-dropzone" tabindex="0">
+          <p><strong>将 LRC 文件拖放到这里</strong>，或使用文件选择器。</p>
+          <label class="button button-small" for="val-file">选择 LRC 文件</label>
+          <input id="val-file" type="file" accept=".lrc,.txt,text/plain" hidden>
+          <button type="button" class="button button-small button-quiet" id="val-sample">加载错误示例</button>
+          <button type="button" class="button button-small button-quiet" id="val-clear">清除</button>
+        </div>
+
+        <label class="tool-field">LRC 输入
+          <textarea id="val-input" rows="10" spellcheck="false" placeholder="在此粘贴 LRC 歌词"></textarea>
+        </label>
+
+        <section id="val-summary" class="lrcval-summary" aria-label="校验摘要"></section>
+        <p id="val-status" class="tool-status" role="status">加载文件或粘贴 LRC 歌词即可开始。</p>
+        <ul id="val-issues" class="lrcval-list" aria-label="校验结果"></ul>
+
+        <div class="tool-actions" aria-label="LRC 校验操作">
+          <button type="button" class="button button-small" id="val-autofix">自动修复 LRC</button>
+          <button type="button" class="button button-small button-quiet" id="val-copy" disabled>复制修复后的 LRC</button>
+          <button type="button" class="button button-small button-quiet" id="val-download" disabled>下载修复后的 .lrc</button>
+          <a class="button button-small button-quiet" id="val-open-editor" href="/zh/lrc-editor/">在 LRC 编辑器中微调 →</a>
+          <a class="button button-small button-quiet" id="val-open-player" href="/zh/lrc-player/">在 LRC 播放器中测试 →</a>
+        </div>
+
+        <label class="tool-field">修复后的 LRC 预览
+          <textarea id="val-output" rows="10" readonly spellcheck="false" aria-describedby="val-status" placeholder="修复后的 LRC 内容会显示在这里"></textarea>
+        </label>
+
+        <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+      </section>
+
+      <aside class="tool-banner" aria-label="NotchMuse 桌面版">
+        <p><strong>使用 NotchMuse，在 39 款以上的应用中播放音乐时查看同步歌词。</strong><br><span class="tool-meta">在灵动岛、菜单栏或悬浮窗口中跟随每一句歌词。</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-validator-banner" data-platform="mac">下载 Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="lrc-validator-banner" data-platform="windows">下载 Windows .zip</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="why-validate">
+          <h2>为什么要校验 LRC 文件？</h2>
+          <p>LRC 播放器要求带时间戳的歌词行遵循可识别的格式。一个格式错误的时间戳、未匹配的括号或意外的编码标记，都可能导致播放器跳过某一行，或隐藏整个歌词文件。</p>
+          <p>此校验工具会在本地检查源文本，列出发现的问题，并为安全的格式问题提供修复后的预览。你可以使用 <a href="/zh/lrc-tools/">LRC 工具</a>处理时间轴，也可以继续使用 <a href="/zh/lrc-editor/">LRC 编辑器</a>和 <a href="/zh/lrc-player/">LRC 播放器</a>。</p>
+        </section>
+
+        <section class="guide-section" id="common-errors">
+          <h2>五种常见的 LRC 错误</h2>
+
+          <h3>1. 无效时间戳</h3>
+          <p>LRC 时间标签使用方括号和分秒数值，例如 <code>[00:12.50]</code>。分钟或秒数无效、缺少数字，或小数格式错误，都可能导致播放器无法识别该行。校验工具会标记不符合支持的 LRC 时间格式的时间戳文本。</p>
+
+          <h3>2. 时间戳顺序颠倒</h3>
+          <p>部分播放器要求带时间戳的歌词行从歌曲开头到结尾依次排列。时间顺序颠倒的歌词行可能在错误的时刻出现，或被播放器忽略。自动修复可以按照每行的第一个时间戳排序，同时保留歌词文本。</p>
+
+          <h3>3. 多余空行</h3>
+          <p>对于解析规则严格的播放器，空行和行末空白可能会生成空的歌词条目。校验工具会识别不必要的空行，自动修复会将其移除，同时保留有意义的歌词内容。</p>
+
+          <h3>4. 缺少右方括号</h3>
+          <p>每个时间戳都应同时包含左方括号和右方括号，例如 <code>[01:05.20]第二段</code>。缺少右方括号会使时间戳无法与普通文本区分。时间戳结构明确时，自动修复会补齐右方括号。</p>
+
+          <h3>5. UTF-8 BOM 和编码问题</h3>
+          <p>UTF-8 BOM 是可能出现在文本文件开头的不可见标记。不支持正确处理它的播放器可能显示乱码，或无法解析第一个时间戳。校验工具会检测该标记，自动修复会将其移除。将文件保存为 UTF-8 也有助于在不同播放器中保留非英文歌词。</p>
+        </section>
+
+        <section class="guide-section" id="auto-fix">
+          <h2>自动修复的工作方式</h2>
+          <p>自动修复会在浏览器中应用可预测的修正，并将结果放入修复后的 LRC 预览中。它会移除开头的 UTF-8 BOM、统一换行符、清理多余空行、补齐明确缺少的右方括号，并在源文件存在顺序问题时按时间顺序排列带时间戳的歌词行。</p>
+          <p>复制或下载前请检查输出内容。如果需要编辑时间轴或歌词文本，可以在 <a href="/zh/lrc-editor/">LRC 编辑器</a>中打开结果，也可以在 <a href="/zh/lrc-player/">LRC 播放器</a>中测试修复后的文件。</p>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>本地私密校验</h2>
+          <p>校验工具会在浏览器中读取文件并执行检查。歌词、校验结果和修复后的内容无需上传到服务器，因此适合处理个人歌词和未发布作品。</p>
+        </section>
+
+        <section class="guide-section" id="workflow">
+          <h2>相关 LRC 工具</h2>
+          <p>使用 <a href="/zh/lrc-tools/">LRC 工具</a>处理时间轴，使用 <a href="/zh/lrc-editor/">LRC 编辑器</a>编辑歌词和时间戳，使用 <a href="/zh/lrc-player/">LRC 播放器</a>测试同步播放，使用 <a href="/zh/lrc-to-vtt/">LRC 转 VTT</a>创建 WebVTT 字幕，使用 <a href="/zh/vtt-to-lrc/">VTT 转 LRC</a>将字幕提示转换回歌词，或使用 <a href="/zh/lrc-generator/">LRC 生成器</a>创建新的同步歌词文件。</p>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>常见问题</h2>
+          <details>
+            <summary>校验工具可以检测哪些常见的 LRC 错误？</summary>
+            <p>它会检测五种导致歌词无法显示的常见问题，包括无效时间戳、时间戳顺序颠倒、多余空行、缺少右方括号，以及 UTF-8 BOM 或编码问题。</p>
+          </details>
+          <details>
+            <summary>一键自动修复 LRC 是如何工作的？</summary>
+            <p>自动修复会在浏览器中应用安全的格式修正，包括移除 UTF-8 BOM、统一换行符、清理多余空行、在时间戳明确时补齐缺少的右方括号，并按时间顺序排列带时间戳的歌词行。修复后的 LRC 会先显示出来，供你复制或下载前检查。</p>
+          </details>
+          <details>
+            <summary>为什么 UTF-8 BOM 会导致 LRC 歌词乱码？</summary>
+            <p>UTF-8 BOM 是某些文本文件开头的不可见标记。不支持正确处理它的播放器可能会把前几个字符当作歌词，或者无法解析第一个时间戳。校验工具会检测并移除该标记，同时保留歌词内容。</p>
+          </details>
+          <details>
+            <summary>我的 LRC 文件会被上传到其他地方吗？</summary>
+            <p>不会。校验工具会在浏览器本地读取和处理 LRC 文本。你的歌词、校验结果和修复后的内容无需离开设备。</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="本页内容">
+        <a href="#tool-workspace">工作区</a>
+        <a href="#why-validate">为什么校验 LRC？</a>
+        <a href="#common-errors">五种常见错误</a>
+        <a href="#auto-fix">自动修复的工作方式</a>
+        <a href="#privacy">隐私</a>
+        <a href="#workflow">相关工具</a>
+        <a href="#faq">常见问题</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">相关工具</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>处理同步歌词和时间轴工具。</p></a>
+        <a class="guide-card" href="/zh/lrc-editor/"><h3>LRC 编辑器<span aria-hidden="true">→</span></h3><p>在浏览器中编辑歌词时间轴和元数据。</p></a>
+        <a class="guide-card" href="/zh/lrc-player/"><h3>LRC 播放器<span aria-hidden="true">→</span></h3><p>通过音频播放测试同步歌词。</p></a>
+        <a class="guide-card" href="/zh/lrc-to-vtt/"><h3>LRC 转 VTT<span aria-hidden="true">→</span></h3><p>将同步歌词转换为 WebVTT 字幕。</p></a>
+        <a class="guide-card" href="/zh/vtt-to-lrc/"><h3>VTT 转 LRC<span aria-hidden="true">→</span></h3><p>将 WebVTT 字幕提示转换为 LRC 歌词。</p></a>
+        <a class="guide-card" href="/zh/lrc-generator/"><h3>LRC 生成器<span aria-hidden="true">→</span></h3><p>根据音频时间轴创建同步歌词。</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="页脚导航">
+      <a href="/zh/compatible-players/">播放器</a>
+      <a href="/zh/lrc-tools/">LRC 工具</a>
+      <a href="/zh/lrc-to-srt/">LRC 转 SRT</a>
+      <a href="/about/">关于</a><a href="/privacy/">隐私</a><a href="/terms/">条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>分析设置</button>
+    </nav>
+    <p>© NotchMuse</p>
+    <p class="footer-disclaimer">NotchMuse 是一个独立软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐或网易云音乐没有隶属、背书或赞助关系。所有商标均归其各自所有者所有。</p>
+  </footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">允许网站分析吗？</strong>
+      <p>分析功能用于统计工具操作和下载点击。歌词、搜索内容和图片不会被纳入统计。<a href="/privacy/">查看隐私详情</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>拒绝分析</button>
+      <button type="button" class="button button-small" data-consent-accept>允许分析</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>关闭</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/lrc-validator/lrc-validator.js?v=1" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+</body>
+</html>

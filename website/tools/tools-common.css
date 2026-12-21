@@ -382,3 +382,29 @@
 @media (max-width: 650px) {
   .nm-export-nudge { left: 12px; right: 12px; bottom: 72px; max-width: none; }
 }
+
+/* Issue #24: LRC Validator issue list */
+.lrcval-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.lrcval-list { display: grid; gap: 8px; margin: 10px 0 12px; padding: 0; list-style: none; max-height: 360px; overflow-y: auto; }
+.lrcval-item {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: start;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+  font-size: .85rem; line-height: 1.45; overflow-wrap: anywhere;
+}
+.lrcval-item.is-error { border-color: #ff827e66; background: #ff827e10; }
+.lrcval-item.is-warn, .lrcval-item.is-warning { border-color: #eab35a66; background: #eab35a10; }
+.lrcval-item.is-ok { border-color: #9eebd155; background: #9eebd110; color: #b6efdd; }
+.lrcval-badge {
+  display: inline-flex; align-items: center; padding: 3px 9px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--bg);
+  color: var(--muted); font-size: .78rem; font-weight: 600;
+}
+.lrcval-line-no {
+  padding: 2px 7px; border-radius: 6px; background: #ffffff10; color: #ffbd8f;
+  font: .78rem/1.3 ui-monospace, monospace; white-space: nowrap;
+}
+.lrcval-code {
+  display: block; margin-top: 4px; padding: 4px 8px; border-radius: 6px;
+  background: #070b12; color: var(--muted); font: .78rem/1.4 ui-monospace, monospace;
+  overflow-x: auto; white-space: pre-wrap;
+}

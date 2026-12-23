@@ -18,6 +18,8 @@ NotchMuse 所有 LRC 格式与时间轴工具均在**浏览器本地离线运行
 - [LRC 转 VTT 转换器](https://notchmuse.com/zh/lrc-to-vtt/)
 - [VTT 转 LRC 转换器](https://notchmuse.com/zh/vtt-to-lrc/)
 - [LRC 校验与自动修复](https://notchmuse.com/zh/lrc-validator/)
+- [歌词罗马音与拼音转换](https://notchmuse.com/zh/romanized-lyrics/)
+- [韩语歌词罗马音转换](https://notchmuse.com/zh/korean-lyrics-romanization/)
 - [歌词转 PDF](https://notchmuse.com/zh/lyrics-to-pdf/) — 支持中文与长文本自动分页，A4 / Letter 可打印
 - [LRC 歌词生成器](https://notchmuse.com/zh/lrc-generator/) — 本地导入音频边听边逐行打点
 - [纯文本歌词转 LRC 草稿](https://notchmuse.com/zh/lyrics-to-lrc/) — 按起始时间与行间隔快速生成可编辑草稿

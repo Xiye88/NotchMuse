@@ -49,6 +49,8 @@
 - [LRC to VTT Converter](https://notchmuse.com/lrc-to-vtt/): Browser-local LRC to WebVTT (.vtt) subtitle converter with millisecond precision.
 - [VTT to LRC Converter](https://notchmuse.com/vtt-to-lrc/): Browser-local WebVTT to synced LRC converter that strips headers, cue numbers, and styling tags.
 - [LRC Validator & Auto-Fixer](https://notchmuse.com/lrc-validator/): Browser-local LRC linter and 1-click auto-fixer for invalid timestamps, out-of-order lines, missing brackets, extra blank lines, and BOM/encoding issues.
+- [Romanized Lyrics Converter](https://notchmuse.com/romanized-lyrics/): Browser-local Japanese romaji, Korean romanization, and Chinese pinyin converter with bilingual dual-line output and LRC timestamp preservation.
+- [Korean Lyrics Romanization](https://notchmuse.com/korean-lyrics-romanization/): Browser-local Hangul lyrics romanizer with Korean phonological rules, romanized-only or dual-line view, LRC export, and Lyrics Card Generator handoff.
 - [Best MacBook Notch Apps](https://notchmuse.com/best-macbook-notch-apps/): Objective use-case comparison of NotchMuse, Boring Notch, NotchNook, and Alcove.
 - [Menu Bar Lyrics for Mac](https://notchmuse.com/menu-bar-lyrics/): Setup, placement, width, and permissions for Status Bar Mode.
 - [Spotify Lyrics on Mac](https://notchmuse.com/spotify-lyrics-mac/): Live synced Spotify lyrics in the menu bar, notch, or floating overlay.
@@ -107,6 +109,8 @@
 - [LRC 转 VTT 转换器](https://notchmuse.com/zh/lrc-to-vtt/): 浏览器本地将同步 LRC 歌词转为标准 WebVTT 网页字幕。
 - [VTT 转 LRC 转换器](https://notchmuse.com/zh/vtt-to-lrc/): 浏览器本地清除 WebVTT 文件头、序号与 HTML 样式标签并转为标准 LRC。
 - [LRC 歌词校验与自动修复](https://notchmuse.com/zh/lrc-validator/): 浏览器本地检测非法时间戳、时间轴倒序、缺失右括号、多余空行与 BOM/编码问题，并支持一键修复。
+- [歌词罗马音与拼音转换器](https://notchmuse.com/zh/romanized-lyrics/): 浏览器本地将日语、韩语、中文歌词转为「原文 + 罗马音/拼音」双行对照，保留 LRC 时间轴导出。
+- [韩语歌词罗马音转换](https://notchmuse.com/zh/korean-lyrics-romanization/): 针对韩语发音规则优化的 Hangul 罗马音工具，支持仅罗马音与双行视图切换、LRC 导出及一键制作歌词卡。
 - [MacBook 刘海软件推荐与对比](https://notchmuse.com/zh/best-macbook-notch-apps/): 客观对比 NotchMuse、Boring Notch、NotchNook 与 Alcove。
 - [Mac 菜单栏歌词](https://notchmuse.com/zh/menu-bar-lyrics/): 菜单栏模式设置、显示宽度与权限说明。
 - [Spotify Mac 桌面歌词](https://notchmuse.com/zh/spotify-lyrics-mac/): 在 Mac 桌面、刘海旁与菜单栏实时显示 Spotify 同步歌词。

@@ -12,7 +12,8 @@
     'lyrics_downloader', 'lyrics_card_generator', 'lyrics_translator', 'song_finder_by_lyrics',
     'lrc_tools', 'lrc_to_srt', 'srt_to_lrc', 'lyrics_to_pdf',
     'lrc_generator', 'lyrics_to_lrc', 'lrc_editor', 'lrc_player',
-    'lrc_to_vtt', 'vtt_to_lrc', 'lrc_validator'
+    'lrc_to_vtt', 'vtt_to_lrc', 'lrc_validator',
+    'romanized_lyrics', 'korean_lyrics_romanization'
   ];
   const pillars = ['lyrics_lab', 'music_discovery', 'music_creation'];
   const destinations = [...tools];
@@ -30,6 +31,7 @@
       'lrc-tools-banner', 'lrc-to-srt-banner', 'srt-to-lrc-banner', 'lyrics-to-pdf-banner',
       'lrc-generator-banner', 'lyrics-to-lrc-banner', 'lrc-editor-banner', 'lrc-player-banner',
       'lrc-to-vtt-banner', 'vtt-to-lrc-banner', 'lrc-validator-banner',
+      'romanized-lyrics-banner', 'korean-lyrics-romanization-banner',
       'floating', 'results_inline', 'post-export-nudge'
     ],
     platform: ['mac', 'windows'],
@@ -38,7 +40,8 @@
       'search', 'translate', 'find_song', 'cover_search', 'cover_load', 'edit', 'export', 'copy', 'handoff',
       'convert_lrc_to_srt', 'convert_srt_to_lrc', 'shift_lrc', 'strip_timestamps', 'generate_pdf',
       'generate_lrc', 'tap_sync', 'estimate_lrc', 'edit_lrc', 'sort_lrc', 'clean_lrc', 'play_lrc', 'seek_lrc',
-      'convert_lrc_to_vtt', 'convert_vtt_to_lrc', 'validate_lrc', 'autofix_lrc'
+      'convert_lrc_to_vtt', 'convert_vtt_to_lrc', 'validate_lrc', 'autofix_lrc',
+      'romanize_lyrics', 'romanize_korean'
     ],
     feedback_type: ['feature_request', 'missing_lyrics', 'wrong_lyrics_match', 'download_format', 'download_failed', 'view_only', 'positive'],
     error_code: [

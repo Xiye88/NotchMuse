@@ -18,6 +18,8 @@ All NotchMuse LRC utilities run **100% locally in your browser** using JavaScrip
 - [LRC to VTT Converter](https://notchmuse.com/lrc-to-vtt/)
 - [VTT to LRC Converter](https://notchmuse.com/vtt-to-lrc/)
 - [LRC Validator & Auto-Fixer](https://notchmuse.com/lrc-validator/)
+- [Romanized Lyrics Converter](https://notchmuse.com/romanized-lyrics/)
+- [Korean Lyrics Romanization](https://notchmuse.com/korean-lyrics-romanization/)
 - [Lyrics to PDF](https://notchmuse.com/lyrics-to-pdf/) — printable A4 / Letter sheets with CJK & multi-page pagination
 - [LRC Generator](https://notchmuse.com/lrc-generator/) — tap-sync lyrics line by line against a local audio file
 - [Lyrics to LRC](https://notchmuse.com/lyrics-to-lrc/) — turn plain text into an estimated LRC draft

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b101a">
+  <title>歌词罗马音转换器——日语、韩语和中文 | NotchMuse</title>
+  <meta name="description" content="在浏览器本地将日语歌词转换为罗马音、韩语歌词转换为罗马字、中文歌词转换为拼音，支持双语双行输出并保留 .lrc 时间戳。">
+  <link rel="canonical" href="https://notchmuse.com/zh/romanized-lyrics/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/romanized-lyrics/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/romanized-lyrics/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/romanized-lyrics/">
+  <meta property="og:title" content="歌词罗马音转换器——日语、韩语和中文 | NotchMuse">
+  <meta property="og:description" content="在浏览器本地将日语歌词转换为罗马音、韩语歌词转换为罗马字、中文歌词转换为拼音，支持双语双行输出并保留 .lrc 时间戳。">
+  <meta property="og:url" content="https://notchmuse.com/zh/romanized-lyrics/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="歌词罗马音转换器——日语、韩语和中文 | NotchMuse">
+  <meta name="twitter:description" content="在浏览器本地将日语歌词转换为罗马音、韩语歌词转换为罗马字、中文歌词转换为拼音，支持双语双行输出并保留 .lrc 时间戳。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="stylesheet" href="/style.css?v=17">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=5">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"歌词罗马音转换器","url":"https://notchmuse.com/zh/romanized-lyrics/","inLanguage":"zh-Hans","applicationCategory":"MultimediaApplication","operatingSystem":"任何现代浏览器","browserRequirements":"交互功能需要启用 JavaScript","description":"在浏览器本地将日语歌词转换为罗马音、韩语歌词转换为罗马字、中文歌词转换为拼音，支持双语双行输出并保留 .lrc 时间戳。","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","inLanguage":"zh-Hans","itemListElement":[{"@type":"ListItem","position":1,"name":"NotchMuse","item":"https://notchmuse.com/zh/"},{"@type":"ListItem","position":2,"name":"歌词罗马音转换器","item":"https://notchmuse.com/zh/romanized-lyrics/"}]}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh-Hans","mainEntity":[{"@type":"Question","name":"歌词会上传到服务器吗？","acceptedAnswer":{"@type":"Answer","text":"不会。转换过程在浏览器本地完成，歌词、源文件和生成的结果无需离开你的设备。"}},{"@type":"Question","name":"日语歌词可以转换哪些内容？","acceptedAnswer":{"@type":"Answer","text":"转换器支持日语假名以及内置的常见歌词汉字。假名会转换为罗马音，无法确定或不支持的汉字会保留，方便你检查结果。"}},{"@type":"Question","name":"韩语罗马字是怎样转换的？","acceptedAnswer":{"@type":"Answer","text":"韩文音节块会按照浏览器本地的韩语修订罗马字规则转换，并处理歌词中常见的音韵变化。"}},{"@type":"Question","name":"中文拼音包含声调吗？","acceptedAnswer":{"@type":"Answer","text":"包含。中文字符使用内置字典转换，字典覆盖 6,700 多个汉字。你可以在工作区设置中关闭声调符号。"}},{"@type":"Question","name":"LRC 时间戳会保留吗？","acceptedAnswer":{"@type":"Answer","text":"会。开启保留时间戳后，下载的 LRC 文件会继续在原文和罗马音行中保留 LRC 时间标签。"}}]}
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="romanized_lyrics">
+  <a class="skip-link" href="#tool-workspace">跳转到工具</a>
+  <header class="site-header wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="主导航"><a class="nav-desktop-only" href="/zh/compatible-players/">播放器</a><a class="nav-desktop-only" href="/zh/windows/">Windows 版</a><a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a><a class="language-toggle" id="language-toggle" href="/romanized-lyrics/" lang="en">English</a></nav></header>
+  <main class="wrap">
+    <header class="tool-header"><nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">歌词罗马音转换器</span></nav><h1>歌词罗马音转换器</h1><p class="lead">将日语、韩语和中文歌词转换为易读的罗马音、罗马字或拼音，同时保留歌词同步信息。</p></header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">请启用 JavaScript 以使用转换器。下方仍提供转换说明和常见问题。</p></noscript>
+      <section class="tool-panel" aria-label="歌词罗马音转换工作区">
+        <div id="rom-dropzone" class="tool-dropzone" tabindex="0"><p><strong>将 LRC 或文本文件拖放到此处</strong>，或在下方粘贴歌词。</p><label for="rom-file" class="tool-btn button button-small">选择歌词文件</label><input type="file" id="rom-file" accept=".lrc,.txt,text/plain" hidden><button type="button" class="button button-small button-quiet" id="rom-sample-ja">日语示例</button><button type="button" class="button button-small button-quiet" id="rom-sample-ko">韩语示例</button><button type="button" class="button button-small button-quiet" id="rom-sample-zh">中文示例</button><button type="button" class="button button-small button-quiet" id="rom-clear">清除</button></div>
+        <label class="tool-field">歌词输入<textarea id="rom-input" rows="11" spellcheck="false" placeholder="在此粘贴歌词或 LRC 内容"></textarea></label>
+        <div class="tool-grid"><label class="tool-field">语言<select id="rom-lang"><option value="auto">自动识别</option><option value="ja">日语</option><option value="ko">韩语</option><option value="zh">中文</option></select></label><label class="tool-field">输出方式<select id="rom-mode"><option value="bilingual">原文 + 罗马音</option><option value="romanized_only">仅罗马音</option></select></label><label class="tool-field"><span>中文声调</span><span><input id="rom-tones" type="checkbox" checked> 包含声调符号</span></label><label class="tool-field"><span>LRC 时间戳</span><span><input id="rom-keep-ts" type="checkbox" checked> 保留时间戳</span></label></div>
+        <p class="tool-status" id="rom-status" role="status">粘贴歌词或加载示例以开始。</p>
+        <label class="tool-field">罗马音输出<textarea id="rom-output" rows="11" readonly spellcheck="false" aria-describedby="rom-status"></textarea></label>
+        <div class="tool-actions" aria-label="歌词罗马音操作"><button type="button" class="button button-small" id="rom-copy">复制结果</button><button type="button" class="button button-small button-quiet" id="rom-download-lrc">下载 .lrc</button><button type="button" class="button button-small button-quiet" id="rom-download-txt">下载 .txt</button><a class="button button-small button-quiet" id="rom-open-card" href="/zh/lyrics-card-generator/">制作歌词卡片</a></div>
+        <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+      </section>
+      <aside class="tool-banner" aria-label="NotchMuse 桌面端" data-download-placement="romanized-lyrics-banner"><p><strong>使用 NotchMuse 桌面端，在 Mac 和 Windows 上实时显示原文 + 译文 + 罗马音/注音三层同步歌词。</strong><br><span class="tool-meta">播放音乐时同步跟随歌词内容。</span></p><div class="tool-actions"><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="romanized-lyrics-banner" data-platform="mac">下载 Mac .dmg</a><a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="romanized-lyrics-banner" data-platform="windows">下载 Windows .zip</a></div></aside>
+    </div>
+    <div class="guide-layout"><article class="guide-content"><section class="guide-section" id="how-to-use"><h2>如何使用歌词罗马音转换器</h2><ol><li>将 <code>.lrc</code> 或文本文件拖入工作区，或者在输入框中粘贴歌词。</li><li>选择日语、韩语、中文，或使用自动识别。</li><li>选择双语输出或仅罗马音输出，再设置中文声调和时间戳保留方式。</li><li>复制结果，或下载 LRC、TXT 文件。</li></ol></section><section class="guide-section" id="local-conversion"><h2>浏览器本地转换</h2><p>转换过程在浏览器本地完成，歌词和生成的文件无需上传。日语支持假名以及内置的常见歌词汉字。韩语支持音节块的完整音韵修订罗马字规则，并处理常见的连读音变。中文支持超过 6,700 个汉字的内置字典，可生成拼音。</p><p>人名和少见汉字可能存在多种读法。转换器会保留无法确定或不支持的字符，方便你在下载前检查结果。</p></section><section class="guide-section" id="related"><h2>更多歌词工具</h2><p>你还可以使用<a href="/zh/korean-lyrics-romanization/">韩语歌词罗马字</a>、<a href="/zh/lyrics-translator/">歌词翻译器</a>、<a href="/zh/lyrics-card-generator/">歌词卡片生成器</a>、<a href="/zh/lrc-tools/">LRC 工具</a>和<a href="/zh/lrc-player/">LRC 播放器</a>。</p></section><section class="guide-section faq" id="faq"><h2>常见问题</h2><details><summary>歌词会上传到服务器吗？</summary><p>不会。转换过程在浏览器本地完成，歌词、源文件和生成的结果无需离开你的设备。</p></details><details><summary>日语歌词可以转换哪些内容？</summary><p>转换器支持日语假名以及内置的常见歌词汉字。假名会转换为罗马音，无法确定或不支持的汉字会保留，方便你检查结果。</p></details><details><summary>韩语罗马字是怎样转换的？</summary><p>韩文音节块会按照浏览器本地的韩语修订罗马字规则转换，并处理歌词中常见的音韵变化。</p></details><details><summary>中文拼音包含声调吗？</summary><p>包含。中文字符使用内置字典转换，字典覆盖 6,700 多个汉字。你可以在工作区设置中关闭声调符号。</p></details><details><summary>LRC 时间戳会保留吗？</summary><p>会。开启保留时间戳后，下载的 LRC 文件会继续在原文和罗马音行中保留 LRC 时间标签。</p></details></section></article><aside class="guide-toc" aria-label="本页内容"><a href="#tool-workspace">工作区</a><a href="#how-to-use">使用方法</a><a href="#local-conversion">本地转换</a><a href="#related">相关工具</a><a href="#faq">常见问题</a></aside></div>
+  </main>
+  <footer class="site-footer wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="页脚导航"><a href="/zh/compatible-players/">播放器</a><a href="/zh/lrc-tools/">LRC 工具</a><a href="/about/">关于</a><a href="/privacy/">隐私</a><a href="/terms/">条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>分析设置</button></nav><p>© NotchMuse</p><p class="footer-disclaimer">NotchMuse 是独立的软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐或网易云音乐没有关联，也未得到这些品牌的认可或赞助。所有商标均归其各自所有者所有。</p></footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden><div><strong id="consent-title">允许网站分析吗？</strong><p>分析功能会统计工具操作和下载点击。歌词、搜索内容和图片不会被收集。<a href="/privacy/">查看隐私详情</a></p></div><div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝分析</button><button type="button" class="button button-small" data-consent-accept>允许分析</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div></aside>
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/tools/pinyin-dict.js" defer></script>
+  <script src="/tools/romanize-engine.js" defer></script>
+  <script src="/romanized-lyrics/romanized-lyrics.js" defer></script>
+  <script src="/tools/feedback-widget.js" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

@@ -162,6 +162,34 @@
                                        VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
+                    <Border x:Name="FeedbackCapsule" DockPanel.Dock="Bottom" Height="32" Margin="0,8,0,0"
+                            CornerRadius="9" BorderBrush="{DynamicResource BorderStrongBrush}" BorderThickness="1"
+                            Padding="10,0" Cursor="Hand" MouseLeftButtonUp="OnFeedbackClick">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid VerticalAlignment="Center">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource AccentBrush}"
+                                  StrokeThickness="1.4" StrokeLineJoin="Round" VerticalAlignment="Center"
+                                  Data="M3,1 H13 Q15,1 15,3 V10 Q15,12 13,12 H8 L4,15 V12 H3 Q1,12 1,10 V3 Q1,1 3,1 Z M4,5 H12 M4,8 H9"/>
+                            <TextBlock Grid.Column="1" x:Name="FeedbackCapsuleText" Text="问题反馈 / 提建议" Margin="7,0"
+                                       FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Grid.Column="2" Text="›" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </Grid>
+                    </Border>
+
 
                     <!-- 3. Four Tactile Navigation Rows (38px height, 9px radius, amber LED bar) -->
                     <StackPanel VerticalAlignment="Top">
@@ -328,6 +356,7 @@
                         </StackPanel>
                         <Grid Grid.Column="1">
                             <ScrollViewer x:Name="LyricsScrollViewer"
+                                          Background="Transparent"
                                           VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Disabled"
                                           Padding="28,0,28,0"
@@ -394,7 +423,20 @@
                     </Grid>
 
                     <!-- Frosted Floating Bottom Playback Dock -->
-                    <Border Grid.Row="1"
+                    <StackPanel Grid.Row="1">
+                        <Border x:Name="NetEaseSyncNoticeBar" Visibility="Collapsed" Background="{DynamicResource ControlBrush}"
+                                BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1" CornerRadius="10"
+                                Margin="20,0,20,8" Padding="12,7">
+                            <DockPanel>
+                                <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0"/>
+                                <Button DockPanel.Dock="Right" x:Name="DismissNetEaseSyncNoticeBtn" Content="✕"
+                                        Style="{StaticResource GhostIconButton}" Width="22" Height="22" Margin="6,0,0,0"
+                                        Click="OnDismissNetEaseSyncNotice"/>
+                                <TextBlock x:Name="NetEaseSyncNoticeText" FontSize="11.5" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            </DockPanel>
+                        </Border>
+                    <Border
                             Margin="20,0,20,16"
                             CornerRadius="16"
                             Background="{DynamicResource FrostedBarBrush}"
@@ -532,6 +574,7 @@
                             </Grid>
                         </StackPanel>
                     </Border>
+                    </StackPanel>
                 </Grid>
 
                 <!-- ======================================================== -->

@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Windows timeline and feedback — 2026-12-24
+
+Local candidate on `feat/batch1-foundation` based on `0cc5497`, Windows preview.54, no new build assigned. Player seek capability gates slider and lyric clicks. NetEase has a dismissible read-only reminder. The sidebar opens bilingual in-app feedback with optional diagnostics. Windows UI only, no matching changes. Release cross-build passed. All eight new tests passed. Portable results 334/338 versus 326/330 on baseline with the same four failures. Native Windows suite, live player checks and end-to-end delivery pending.
+
 ## Windows NetEase sync — 2026-12-24
 
 Local follow-up to preview.54 on feat/batch1-foundation, no build assigned. Artwork loads after notification. NetEase estimated playback starts with a one-time 1.6 s lead. Estimated clocks without seek support allow lyric-only calibration. Windows adapter only, shared matching unchanged. Release cross-build and 96 clock tests passed. Portable tests passed 326/330 with four known failures. Native Windows suite and live NetEase/Soda timing checks pending on Windows.

@@ -1,0 +1,60 @@
+<Window x:Class="NotchMuse.App.FeedbackWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource TextPrimaryBrush}">
+    <StackPanel Margin="22,16,22,20">
+        <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="21" FontWeight="Bold"/>
+        <TextBlock x:Name="Intro" TextWrapping="Wrap" Margin="0,6,0,16" Foreground="{DynamicResource TextSecondaryBrush}"/>
+        <Border Style="{StaticResource SegmentedContainer}">
+            <UniformGrid Rows="1" x:Name="Types">
+                <UniformGrid.Resources>
+                    <Style TargetType="RadioButton" BasedOn="{StaticResource SegmentedOption}">
+                        <Setter Property="Padding" Value="3,6"/>
+                        <Setter Property="FontSize" Value="11"/>
+                    </Style>
+                </UniformGrid.Resources>
+                <RadioButton x:Name="Suggestion" Tag="feature_request" IsChecked="True"/>
+                <RadioButton x:Name="Missing" Tag="missing_lyrics"/>
+                <RadioButton x:Name="Wrong" Tag="wrong_lyrics_match"/>
+                <RadioButton x:Name="Praise" Tag="positive"/>
+            </UniformGrid>
+        </Border>
+        <Label x:Name="DescriptionLabel" Target="{Binding ElementName=Description}" Padding="0,14,0,5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+        <TextBox x:Name="Description" AcceptsReturn="True" TextWrapping="Wrap" Height="100" MaxLength="800"
+                 Padding="10,8" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto">
+            <TextBox.Template>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8" SnapsToDevicePixels="True">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                      VerticalAlignment="Stretch" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </TextBox.Template>
+        </TextBox>
+        <TextBlock HorizontalAlignment="Right" Margin="0,4,0,0" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                   Text="{Binding Text.Length, ElementName=Description, StringFormat={}{0} / 800}"/>
+        <Label x:Name="ContactLabel" Target="{Binding ElementName=Contact}" Padding="0,0,0,5" Foreground="{DynamicResource TextPrimaryBrush}"/>
+        <TextBox x:Name="Contact" MaxLength="254" Height="32"/>
+        <CheckBox x:Name="IncludeInfo" IsChecked="True" Margin="0,14,0,0">
+            <TextBlock x:Name="Consent" FontSize="11.5" TextWrapping="Wrap" MaxWidth="348"/>
+        </CheckBox>
+        <TextBlock x:Name="StatusLine" MinHeight="20" Margin="0,10" FontSize="12" TextWrapping="Wrap"
+                   Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.LiveSetting="Polite"/>
+        <DockPanel LastChildFill="False">
+            <Button x:Name="CopyGroup" Click="OnCopy" Padding="6,5" FontSize="11"/>
+            <Button DockPanel.Dock="Right" x:Name="Submit" Click="OnSubmit" Style="{StaticResource AccentPillButton}"
+                    Padding="14,6"/>
+            <Button DockPanel.Dock="Right" x:Name="CancelButton" IsCancel="True" Margin="0,0,8,0" Padding="10,5"/>
+        </DockPanel>
+    </StackPanel>
+</Window>

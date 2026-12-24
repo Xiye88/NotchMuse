@@ -126,6 +126,7 @@ public partial class MainWindow : Window
     private DateTimeOffset nextNetEaseProcessCheckAt = DateTimeOffset.UtcNow.AddSeconds(3);
     private bool netEaseProcessCheckInFlight;
     private bool netEaseRunningWithoutSmtc;
+    private bool netEaseSyncNoticeDismissed;
     private int netEaseProcessCheckGeneration;
     private readonly NetEaseTimelineBridge netEaseTimelineBridge = new();
     private CancellationTokenSource? netEaseTrackCts;
@@ -1549,6 +1550,7 @@ public partial class MainWindow : Window
 
     private void UpdateLyricsStatus(PlaybackSnapshot value)
     {
+        UpdateNetEaseSyncNotice();
         var en = settings.EnglishLanguage;
         var estimated = clockTracker.Mode == ProgressMode.EstimatedLocal ||
             activeDecision?.DurationSource == DurationSource.EstimatedFromLyrics;
@@ -1651,6 +1653,7 @@ public partial class MainWindow : Window
 
     private void UpdateTrackChrome(PlaybackSnapshot? value)
     {
+        UpdateNetEaseSyncNotice();
         var en = settings.EnglishLanguage;
         var isPlaying = value?.Playing == true;
         var hasTrack = value is not null;
@@ -1753,22 +1756,21 @@ public partial class MainWindow : Window
         {
             ProgressSlider.Maximum = durationSeconds;
             ProgressSlider.Value = Math.Clamp(positionSeconds, 0, durationSeconds);
-            ProgressSlider.IsEnabled = CanInteractWithTimeline && !IsPlainLyricsMode;
-            ProgressSlider.ToolTip = CanControlPlayerPosition ? null : CanCalibrateLocalTimeline
-                ? settings.EnglishLanguage
-                    ? "Click or drag to calibrate local lyric sync (player does not expose seek)"
-                    : "点击或拖动可手动校准本地歌词进度（网易云暂未开放双向同步）"
-                : settings.EnglishLanguage
-                ? "Current player does not expose timeline seek control"
-                : "当前播放器未开放系统进度控制，暂不支持拖动跳转";
+            ProgressSlider.IsEnabled = CanControlPlayerPosition && !IsPlainLyricsMode;
         }
         else
         {
             ProgressSlider.Maximum = 1;
             ProgressSlider.Value = 0;
             ProgressSlider.IsEnabled = false;
-            ProgressSlider.ToolTip = null;
         }
+        ProgressSlider.ToolTip = CanControlPlayerPosition || snapshot is null ? null : snapshot.Track.Platform == "netease"
+            ? settings.EnglishLanguage
+                ? "NetEase Cloud Music does not expose timeline sync on Windows"
+                : "因网易云客户端限制，暂不支持两端进度同步"
+            : settings.EnglishLanguage
+            ? "Current player does not expose timeline seek control"
+            : "当前播放器未开放系统进度控制，暂不支持拖动跳转";
     }
 
     private void RebuildLyricsLines()
@@ -1813,7 +1815,7 @@ public partial class MainWindow : Window
             {
                 row.SeekRequested += async target =>
                 {
-                    if (target < 0 || IsPlainLyricsMode || !CanInteractWithTimeline) return;
+                    if (target < 0 || IsPlainLyricsMode || !CanControlPlayerPosition) return;
 
                     InteractionMotion.Rebound(row, 0.94);
                     await CommitProgressSeekAsync(target - EffectiveLyricsOffset);
@@ -2262,7 +2264,9 @@ public partial class MainWindow : Window
     // =========================================================================
     private void ApplyLanguage()
     {
+        UpdateNetEaseSyncNotice();
         var en = settings.EnglishLanguage;
+        FeedbackCapsuleText.Text = en ? "Send Feedback" : "问题反馈 / 提建议";
         NavLyricsLabel.Text = en ? "Lyrics" : "歌词";
         NavDisplayLabel.Text = en ? "Display" : "显示";
         NavAppearanceLabel.Text = en ? "Appearance" : "外观";
@@ -2506,6 +2510,39 @@ public partial class MainWindow : Window
 
     private void OnGitHubClick(object sender, RoutedEventArgs e) => OpenExternalUrl("https://github.com/Xiye88/NotchMuse");
 
+    private void UpdateNetEaseSyncNotice()
+    {
+        var canSeek = CanControlPlayerPosition;
+        LyricsLinesHost.IsHitTestVisible = canSeek;
+        var visible = !netEaseSyncNoticeDismissed && !netEaseRunningWithoutSmtc &&
+            snapshot is { Track.Platform: "netease" } && !canSeek;
+        NetEaseSyncNoticeBar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        if (!visible) return;
+        NetEaseSyncNoticeText.Text = settings.EnglishLanguage
+            ? "NetEase Cloud Music does not expose timeline sync on Windows. Soda Music, Spotify, QQ Music, and other players support full progress sync."
+            : "因网易云客户端限制，暂不支持两端进度同步；汽水音乐、Spotify、QQ 音乐等其他播放器均支持进度同步。";
+    }
+
+    private void OnDismissNetEaseSyncNotice(object sender, RoutedEventArgs e)
+    {
+        netEaseSyncNoticeDismissed = true;
+        UpdateNetEaseSyncNotice();
+    }
+
+    private void OnFeedbackClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        InteractionMotion.Rebound(FeedbackCapsule, 0.96);
+        var info = $"NotchMuse {UpdateService.CurrentVersion} | {Environment.OSVersion.VersionString}";
+        if (snapshot is { } current)
+        {
+            var source = activeCandidate is { } match ? $"matched ({match.Provider})"
+                : lookupCts is null ? "unmatched" : "matching";
+            info += $" | {ResolvePlayerLabel(current)} | {source} | {current.Track.Title} — {current.Track.Artist}";
+        }
+        else info += " | idle";
+        new FeedbackWindow(client, settings.EnglishLanguage, info) { Owner = this }.ShowDialog();
+    }
+
     private void OnAnnouncementClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         Capture("announcement_opened");
@@ -2563,7 +2600,7 @@ public partial class MainWindow : Window
     private void OnProgressMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         var duration = EffectiveDurationSeconds();
-        if (duration <= 0 || IsPlainLyricsMode || !CanInteractWithTimeline)
+        if (duration <= 0 || IsPlainLyricsMode || !CanControlPlayerPosition)
         {
             pendingDragTargetSeconds = null;
             e.Handled = true;
@@ -2587,7 +2624,7 @@ public partial class MainWindow : Window
 
     private void OnProgressMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (!draggingProgress || IsPlainLyricsMode || !CanInteractWithTimeline ||
+        if (!draggingProgress || IsPlainLyricsMode || !CanControlPlayerPosition ||
             e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
         var duration = EffectiveDurationSeconds();
         if (duration <= 0) return;
@@ -2610,7 +2647,7 @@ public partial class MainWindow : Window
         if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
         e.Handled = true;
 
-        if (duration <= 0 || IsPlainLyricsMode || !CanInteractWithTimeline)
+        if (duration <= 0 || IsPlainLyricsMode || !CanControlPlayerPosition)
         {
             OnAnimationTick();
             pendingDragTargetSeconds = null;
@@ -2634,18 +2671,13 @@ public partial class MainWindow : Window
 
     private bool CanSeekMedia => clockTracker.Mode == ProgressMode.RealSmtc && snapshot?.CanSeek == true;
 
-    private bool CanCalibrateLocalTimeline =>
-        PlaybackClockTracker.CanCalibrateLocalTimeline(clockTracker.Mode, snapshot?.CanSeek == true, netEaseBridgeCanSeek);
-
-    private bool CanInteractWithTimeline => CanControlPlayerPosition || CanCalibrateLocalTimeline;
-
     private bool CanControlPlayerPosition =>
         PlaybackClockTracker.CanControlPlayerSeek(clockTracker.Mode, snapshot?.CanSeek == true, netEaseBridgeCanSeek);
 
     private async Task CommitProgressSeekAsync(double targetSeconds)
     {
         var seekMedia = CanSeekMedia;
-        if (snapshot is not { } target || IsPlainLyricsMode || !CanInteractWithTimeline ||
+        if (snapshot is not { } target || IsPlainLyricsMode || !CanControlPlayerPosition ||
             (!seekMedia && netEaseBridgeCanSeek && netEaseBridgeSeekInFlight) || !double.IsFinite(targetSeconds)) return;
 
         var duration = EffectiveDurationSeconds();
@@ -2658,23 +2690,9 @@ public partial class MainWindow : Window
             ? target.LastUpdatedTimeUtc
             : null;
 
-        diagnosticsRecorder.RecordEvent("seek_or_calibrate",
+        diagnosticsRecorder.RecordEvent("seek",
             $"mode={clockTracker.Mode} target={clamped:0.###}s canSeek={target.CanSeek} uiaCanSeek={netEaseBridgeCanSeek}",
             now);
-
-        if (!seekMedia && !netEaseBridgeCanSeek && CanCalibrateLocalTimeline)
-        {
-            netEaseStartupLeadPending = false;
-            seekVerification.Cancel();
-            optimisticSeekHoldUntil = DateTimeOffset.MinValue;
-            clockTracker.CalibrateTo(clamped, now);
-            ApplyProgressSlider(clamped, duration);
-            DockTimeText.Text = $"{FormatMmSs(clamped)} / {FormatMmSs(duration)}";
-            InteractionSoundEngine.Play(InteractionSoundCue.Step);
-            ApplyLyricsAtPosition(clamped);
-            ApplySeekVerificationResult(new SeekVerificationResult(SeekOutcome.LocalCalibrationOnly, clamped, clamped), now);
-            return;
-        }
 
         if (!seekMedia)
         {

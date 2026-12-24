@@ -1,0 +1,91 @@
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Windows;
+using NotchMuse.App.Themes;
+using NotchMuse.Core;
+
+namespace NotchMuse.App;
+
+public partial class FeedbackWindow : Window
+{
+    private readonly HttpClient client;
+    private readonly bool english;
+    private readonly string info;
+    private readonly CancellationTokenSource lifetime = new();
+
+    public FeedbackWindow(HttpClient client, bool english, string info)
+    {
+        this.client = client;
+        this.english = english;
+        this.info = info;
+        InitializeComponent();
+        SourceInitialized += (_, _) => ThemeManager.ApplyWindowChrome(this, ThemeManager.IsDarkActive);
+        Closed += (_, _) =>
+        {
+            lifetime.Cancel();
+            lifetime.Dispose();
+        };
+        Title = english ? "Send Feedback" : "意见反馈";
+        Intro.Text = english ? "Report a bug, tell us about lyrics, or suggest a feature." : "欢迎反馈 Bug、歌词匹配问题或功能建议。";
+        Suggestion.Content = english ? "Issue / Idea" : "问题 / 建议";
+        Missing.Content = english ? "Missing lyrics" : "歌词缺失";
+        Wrong.Content = english ? "Wrong lyrics" : "歌词错配";
+        Praise.Content = english ? "Praise" : "好评鼓励";
+        DescriptionLabel.Content = english ? "Description" : "问题描述";
+        ContactLabel.Content = english ? "Email or QQ (optional)" : "联系方式（邮箱或 QQ，选填）";
+        Consent.Text = english ? "Include version, system, player, song, artist and lyrics source for troubleshooting."
+            : "附带当前版本与播放器信息（不含隐私，帮助更快排查）";
+        IncludeInfo.ToolTip = info;
+        CopyGroup.Content = english ? "Copy QQ group 1137981671" : "复制 QQ 群 1137981671";
+        CancelButton.Content = english ? "Cancel" : "取消";
+        Submit.Content = english ? "Submit" : "提交反馈";
+    }
+
+    private void OnCopy(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText("1137981671");
+            StatusLine.Text = english ? "Group number copied." : "已复制群号";
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            StatusLine.Text = english ? "Clipboard busy. Try again." : "剪贴板忙，请重试";
+        }
+    }
+
+    private async void OnSubmit(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(Description.Text))
+        {
+            StatusLine.Text = english ? "Please enter a description." : "请填写问题描述";
+            Description.Focus();
+            return;
+        }
+
+        var selected = Types.Children.OfType<System.Windows.Controls.RadioButton>().First(r => r.IsChecked == true);
+        var bytes = FeedbackSubmission.Build(Description.Text, Contact.Text, (string)selected.Tag, english,
+            IncludeInfo.IsChecked == true ? info : "");
+        using var content = new ByteArrayContent(bytes);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        var token = lifetime.Token;
+        Submit.IsEnabled = CopyGroup.IsEnabled = Types.IsEnabled = IncludeInfo.IsEnabled = false;
+        Description.IsReadOnly = Contact.IsReadOnly = true;
+        StatusLine.Text = english ? "Sending…" : "提交中…";
+        try
+        {
+            using var response = await client.PostAsync(FeedbackSubmission.Endpoint, content, token);
+            response.EnsureSuccessStatusCode();
+            StatusLine.Text = english ? "Feedback received. Thank you!" : "已收到反馈，非常感谢！";
+            await Task.Delay(1200, token);
+            Close();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            if (token.IsCancellationRequested) return;
+            StatusLine.Text = english ? "Please retry or join QQ group 1137981671." : "提交失败，请重试或加入 QQ 群 1137981671。";
+            Submit.IsEnabled = CopyGroup.IsEnabled = Types.IsEnabled = IncludeInfo.IsEnabled = true;
+            Description.IsReadOnly = Contact.IsReadOnly = false;
+        }
+    }
+}

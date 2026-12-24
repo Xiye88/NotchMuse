@@ -19,11 +19,16 @@
   <a href="mailto:support@notchmuse.com"><img src="docs/assets/readme/button-contact.svg" alt="反馈与合作" width="180" height="42"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <a href="#whats-new-v093">版本亮点</a> · <a href="#macos-showcase">macOS 演示</a> · <a href="#windows-showcase">Windows 演示</a> · <a href="#39-supported-players">39+ 款播放器</a> · <a href="#quick-start">快速上手</a> · <a href="#community--support">社区与支持</a> · <a href="#contact">联系方式</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="#whats-new-v094">版本亮点</a> · <a href="#macos-showcase">macOS 演示</a> · <a href="#windows-showcase">Windows 演示</a> · <a href="#39-supported-players">39+ 款播放器</a> · <a href="#quick-start">快速上手</a> · <a href="#community--support">社区与支持</a> · <a href="#contact">联系方式</a></p>
 
-<a name="whats-new-v093"></a>
+<a name="whats-new-v094"></a>
 
-## v0.9.3 版本亮点
+## v0.9.4 版本亮点
+
+- **Windows 网易云 3.x 匹配率大幅突破与网络抗超时升级。** 通过只读解析本地缓存与 `webdb.dat` 还原真实曲目 ID 与时长，搭配直连/代理自动回退网络层与异步封面加载，显著提升歌词命中率与跟拍体验，并为网易云只读进度条补充可关闭清晰提示。
+- **双端新增「问题反馈」入口与 Windows 免梯子自动更新。** macOS 与 Windows 左侧栏版本条正上方均新增中英双语一键反馈窗；Windows 自动更新升级为优先走 `notchmuse.com` 检测与 `dl.notchmuse.com` 高速直链下载，国内无梯子也能顺畅升级。
+
+### v0.9.3 更新回顾
 
 - **Studio 沉浸双栏升级与 60 FPS 逐字扫词（macOS + Windows 双端）。** 左侧专辑封面居中呈现，切歌封面切换更稳；修复超长音卡顿，逐字推进更贴合真实人声节奏。
 - **手动匹配歌词、汽水官方逐字秒出与 AMLL 词库。** 支持多源搜索实时预览、单曲偏移微调（`±0.1s` / `±0.5s`）与本地 `.lrc` 导入；双端接入汽水音乐官方逐字歌词并优化至秒级出词（Windows 支持进度条直接单击跳转），同步接入 CC0 开源 AMLL 逐字词库与 Windows 空闲性能优化。

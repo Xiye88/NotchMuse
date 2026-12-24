@@ -19,11 +19,16 @@
   <a href="mailto:support@notchmuse.com"><img src="docs/assets/readme/button-contact.svg" alt="Feedback &amp; Collab" width="180" height="42"></a>
 </p>
 
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#whats-new-v093">What's New</a> · <a href="#macos-showcase">macOS Showcase</a> · <a href="#windows-showcase">Windows Showcase</a> · <a href="#39-supported-players">39+ Players</a> · <a href="#quick-start">Quick Start</a> · <a href="#community--support">Community &amp; Support</a> · <a href="#contact">Contact</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#whats-new-v094">What's New</a> · <a href="#macos-showcase">macOS Showcase</a> · <a href="#windows-showcase">Windows Showcase</a> · <a href="#39-supported-players">39+ Players</a> · <a href="#quick-start">Quick Start</a> · <a href="#community--support">Community &amp; Support</a> · <a href="#contact">Contact</a></p>
 
-<a name="whats-new-v093"></a>
+<a name="whats-new-v094"></a>
 
-## What's New · v0.9.3
+## What's New · v0.9.4
+
+- **Windows NetEase 3.x Lyrics Breakthrough & Resilient Networking.** Read-only `.idx`/`.uc` cache + `webdb.dat` lookup restores real song IDs and durations when SMTC reports `00:00`, paired with IPv4-first direct/proxy fallback routing and smoother async cover loading.
+- **In-App Feedback (macOS + Windows) & Direct Windows Updates.** Added a bilingual **Send Feedback** button right above the bottom-left version banner on both platforms, and switched Windows updates to direct `notchmuse.com` / `dl.notchmuse.com` delivery for reliable VPN-free upgrades.
+
+### Highlights from v0.9.3
 
 - **Studio Dual-Column UI & Smooth 60 FPS Word Sweep (macOS + Windows).** Refined Studio layout with centered album artwork, reliable cover updates on track switch, and fluid long-note word-by-word highlighting without jumps.
 - **Manual Match, Instant Soda Music KRC & AMLL Catalog.** Search across providers with live preview, tune per-track timing offset (`±0.1s` / `±0.5s`) or import `.lrc`, resolve official Soda Music word-timed KRC lyrics in under a second (with single-click progress bar seek on Windows), and tap into the CC0 AMLL word-timed lyrics catalog.

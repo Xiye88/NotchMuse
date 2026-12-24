@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.4 — macOS Build 114 / Windows 0.9.4
+
+**Released 2026-12-24; Windows NetEase 3.x matching breakthrough & resilient HTTP networking, bilingual in-app Feedback on macOS & Windows, and VPN-free Windows updates.**
+
+- Windows NetEase 3.x breakthrough: added read-only `.idx`/`.uc` cache & `webdb.dat` SQLite track resolution to recover real song IDs and durations when SMTC reports `00:00`, plus IPv4-first resilient direct/proxy HTTP routing to eliminate proxy timeouts.
+- Windows playback polish: loaded SMTC artwork asynchronously, removed startup lead overshoot, added startup grace period before idle SMTC banners, and locked NetEase progress bar to read-only with a clear dismissible notice while keeping full two-way sync for Soda Music, Spotify, and QQ Music.
+- In-app Feedback (macOS & Windows): added a prominent bilingual **Send Feedback** entry above the bottom-left version banner on both platforms with categorized issue reporting and optional version/player diagnostics.
+- Direct Windows updates: switched update checks to `notchmuse.com/announcements.json` and direct installer downloads via `dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe` (GitHub fallback retained).
+- [Bilingual release notes](docs/releases/v0.9.4/RELEASE_NOTES.en.md).
+
 ## 0.9.3 — macOS Build 113 / Windows 0.9.3
 
 **Released 2026-12-20; Studio dual-column UI & 60 FPS word sweep, Manual Lyrics Match & per-track offset, instant Soda Music official KRC, and AMLL word-timed catalog.**

@@ -6,6 +6,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>NotchMuse</title>
         <item>
+            <title>0.9.4</title>
+            <pubDate>Thu, 24 Dec 2026 22:46:33 +0800</pubDate>
+            <link>https://notchmuse.com/</link>
+            <sparkle:version>114</sparkle:version>
+            <sparkle:shortVersionString>0.9.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <sparkle:releaseNotesLink>https://notchmuse.com/releases/v0.9.4/NotchMuse.html</sparkle:releaseNotesLink>
+            <sparkle:releaseNotesLink xml:lang="zh">https://notchmuse.com/releases/v0.9.4/NotchMuse.zh.html</sparkle:releaseNotesLink>
+            <enclosure url="https://github.com/Xiye88/NotchMuse/releases/download/v0.9.4/NotchMuse.dmg" length="7584034" type="application/octet-stream" sparkle:edSignature="5nUPgK7M9ghHiCESqsHh7RaoIvqI9L0mdMQvqB2NXNb6eaNFfjVmJo9vlW6xBvLsz5YutxV8vMY9MccP7eB2DQ=="/>
+        </item>
+        <item>
             <title>0.9.3</title>
             <pubDate>Sun, 20 Dec 2026 22:12:25 +0800</pubDate>
             <link>https://notchmuse.com/</link>
@@ -56,6 +68,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: u3BqiwAoSYkBaP2y9xTq71bUrVcqSjAxGqqH756+mAyH5YkcJvCN5y8YGmOtAH9hdHi5MMtAH9BTk1sbrY9OBw==
-length: 4889
+edSignature: hMC31T8bhBEDzXbZZWt9TVIldf0Pe+8ubE609oXKPbP4R1alJEA/AHn9G/mpuFU45Ogel9gqVdp3MNAbOs7fDg==
+length: 5866
 -->

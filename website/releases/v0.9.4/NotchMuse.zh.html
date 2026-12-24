@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NotchMuse v0.9.4 更新说明</title>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --bg: #0b0b0d;
+      --card: #161618;
+      --border: rgba(255, 255, 255, 0.10);
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
+      --accent: #ff8a36;
+      --accent-soft: rgba(255, 138, 54, 0.14);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f5f5f7;
+        --card: #ffffff;
+        --border: rgba(0, 0, 0, 0.08);
+        --text: #1d1d1f;
+        --muted: #6e6e73;
+        --accent: #e06d1b;
+        --accent-soft: rgba(224, 109, 27, 0.10);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 22px 28px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro SC", "PingFang SC", sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .lang-radio { position: absolute; opacity: 0; pointer-events: none; }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .title-group h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .badge {
+      display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600;
+    }
+    .lang-switch {
+      display: inline-flex; padding: 2px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border);
+      user-select: none; -webkit-user-select: none;
+    }
+    .lang-switch label {
+      display: inline-block; color: var(--muted); font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    }
+    #lang-zh:checked ~ .wrap label[for="lang-zh"],
+    #lang-en:checked ~ .wrap label[for="lang-en"] { background: var(--accent); color: #ffffff; }
+    #panel-zh, #panel-en { display: none; }
+    #lang-zh:checked ~ .wrap #panel-zh,
+    #lang-en:checked ~ .wrap #panel-en { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px; margin-bottom: 14px;
+    }
+    h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+    ul { margin: 0; padding-left: 18px; }
+    li { margin-bottom: 6px; }
+    .metrics {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px; margin: 10px 0 12px;
+    }
+    .metric {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
+    .metric strong { color: var(--accent); }
+    .qr-box { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .qr-box img {
+      width: 124px; height: 124px; border-radius: 10px;
+      background: #fff; padding: 4px; border: 1px solid var(--border);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body>
+  <input class="lang-radio" type="radio" name="release-lang" id="lang-en">
+  <input class="lang-radio" type="radio" name="release-lang" id="lang-zh" checked>
+
+  <div class="wrap">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>NotchMuse v0.9.4</h1>
+        <span class="badge">Build 114 · macOS 14+ &amp; Windows 11/10</span>
+      </div>
+      <div class="lang-switch" role="tablist" aria-label="Language">
+        <label for="lang-en" id="btn-en">English</label>
+        <label for="lang-zh" id="btn-zh">中文</label>
+      </div>
+    </div>
+
+    <div id="panel-en">
+      <div class="card">
+        <h2>1. Windows NetEase 3.x Lyrics Breakthrough &amp; Resilient Networking</h2>
+        <div class="metrics">
+          <div class="metric"><span>NetEase 3.x Lookup</span><strong>Cache + webdb</strong></div>
+          <div class="metric"><span>Proxy/Direct HTTP</span><strong>Auto Fallback</strong></div>
+          <div class="metric"><span>In-App Feedback</span><strong>Mac + Windows</strong></div>
+          <div class="metric"><span>Windows Updates</span><strong>Direct CDN</strong></div>
+        </div>
+        <ul>
+          <li><strong>NetEase Cloud Music 3.x matching overhaul</strong>: Read-only lookup of local cache files and <code>webdb.dat</code> restores real song IDs and track durations even when SMTC reports <code>00:00</code>, sharply lifting lyrics match rates.</li>
+          <li><strong>Resilient direct/proxy networking</strong>: IPv4-first connections with direct-first routing for domestic lyric providers and automatic proxy fallback eliminate timeouts under system proxies.</li>
+          <li><strong>Cleaner playback feel</strong>: Asynchronous cover loading prevents track-switch delays, startup grace period stops flashing SMTC alerts, and a dismissible notice clearly explains NetEase's Windows read-only progress bar while Soda Music, Spotify, and QQ Music keep full two-way sync.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>2. In-App Feedback (Mac &amp; Windows) &amp; Direct Windows Updates</h2>
+        <ul>
+          <li><strong>One-click Feedback entry</strong>: Added a dedicated <strong>Send Feedback</strong> button right above the bottom-left version banner on both macOS and Windows (full English &amp; Chinese UI), supporting categorized bug/lyrics reports with optional version &amp; player diagnostics.</li>
+          <li><strong>VPN-free Windows update checks</strong>: Windows now checks <code>notchmuse.com</code> first and downloads installers directly from <code>dl.notchmuse.com</code>, falling back to GitHub only if unreachable.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Community &amp; Feedback</h2>
+        <div class="qr-box">
+          <img src="https://notchmuse.com/assets/qq-group-qr.png" alt="NotchMuse QQ User Group 1137981671 QR Code">
+          <div style="flex:1; min-width:220px;">
+            <p style="margin:0 0 8px;">Scan to join <strong>QQ User Group 1137981671</strong> (<a href="https://qm.qq.com/q/J6W0oSPtu0">Join directly</a>) for feedback and release updates.</p>
+            <p style="margin:0 0 6px;">Feedback &amp; collaboration: <a href="mailto:support@notchmuse.com">support@notchmuse.com</a></p>
+            <p style="margin:0;">Issues &amp; releases: <a href="https://github.com/Xiye88/NotchMuse">github.com/Xiye88/NotchMuse</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-zh">
+      <div class="card">
+        <h2>1. Windows 网易云 3.x 匹配率大幅突破与网络抗超时升级</h2>
+        <div class="metrics">
+          <div class="metric"><span>网易云 3.x 识别</span><strong>本地库 + 缓存直取</strong></div>
+          <div class="metric"><span>歌词源网络</span><strong>直连/代理自动回退</strong></div>
+          <div class="metric"><span>应用内意见反馈</span><strong>双端已上线</strong></div>
+          <div class="metric"><span>Windows 更新</span><strong>免梯子高速直连</strong></div>
+        </div>
+        <ul>
+          <li><strong>网易云音乐 3.x 匹配率飞跃</strong>：新增只读解析本地缓存与 <code>webdb.dat</code>，即使客户端 SMTC 上报时长为 0 也能还原真实曲目 ID 与时长，歌词命中率大幅提升。</li>
+          <li><strong>直连 / 代理双路抗超时</strong>：新增 IPv4 优先与国内歌词源直连优先机制（异常自动切代理），彻底解决开启系统代理时多源集体超时导致搜不到词的问题。</li>
+          <li><strong>节奏与交互打磨</strong>：切歌封面改为异步加载不再卡顿、消除启动瞬间误闪红条；针对网易云客户端限制锁定只读进度条并给出可关闭温和提示（汽水音乐、Spotify、QQ 音乐保持完整双向同步）。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>2. 双端新增「问题反馈」入口与 Windows 免梯子自动更新</h2>
+        <ul>
+          <li><strong>左下角一键反馈（Mac &amp; Windows）</strong>：双端左侧栏版本条正上方新增「问题反馈 / 提建议」入口（完整中英双语与深浅色适配），支持按问题/建议、歌词缺失、歌词错配、好评鼓励分类直达开发者，并可选附带版本与播放器排障信息。</li>
+          <li><strong>Windows 免梯子自动更新</strong>：更新检测优先走 <code>notchmuse.com</code>，点击下载直连 <code>dl.notchmuse.com</code> 高速镜像，国内无梯子也能稳定收到后续新版并一键下载（仅异常时兜底 GitHub）。</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>加入用户交流群与反馈</h2>
+        <div class="qr-box">
+          <img src="https://notchmuse.com/assets/qq-group-qr.png" alt="NotchMuse QQ 用户交流群 1137981671 二维码">
+          <div style="flex:1; min-width:220px;">
+            <p style="margin:0 0 8px;">扫码加入 <strong>QQ 用户交流群 1137981671</strong>（<a href="https://qm.qq.com/q/J6W0oSPtu0">点击直达加群</a>），第一时间反馈问题与获取更新。</p>
+            <p style="margin:0 0 6px;">反馈与合作邮箱：<a href="mailto:support@notchmuse.com">support@notchmuse.com</a></p>
+            <p style="margin:0;">GitHub 仓库：<a href="https://github.com/Xiye88/NotchMuse">github.com/Xiye88/NotchMuse</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

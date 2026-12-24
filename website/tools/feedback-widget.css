@@ -198,12 +198,12 @@ body.has-feedback-widget .bencho-toast-stack {
 .nm-feedback-chip:hover:not(:disabled),
 .nm-feedback-close:hover {
   border-color: var(--orange);
-  background: #ff8a3612;
+  background: rgba(255, 107, 44, 0.08);
 }
 
 .nm-feedback-types .nm-feedback-chip[aria-pressed="true"] {
   border-color: var(--orange);
-  background: #ff8a361a;
+  background: rgba(255, 107, 44, 0.12);
   color: #ffcca7;
 }
 
@@ -285,7 +285,7 @@ body.has-feedback-widget .bencho-toast-stack {
   padding: 6px 12px;
   border-color: var(--orange);
   border-radius: 999px;
-  background: #ff8a361a;
+  background: rgba(255, 107, 44, 0.12);
   font-size: .85rem;
   font-weight: 600;
   line-height: 1.35;
@@ -293,7 +293,7 @@ body.has-feedback-widget .bencho-toast-stack {
 }
 
 .nm-feedback-submit:hover:not(:disabled) {
-  background: #ff8a3630;
+  background: rgba(255, 107, 44, 0.20);
 }
 
 .nm-feedback-submit:active:not(:disabled),

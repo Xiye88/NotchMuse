@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="/style.css?v=18">
+  <link rel="stylesheet" href="/style.css?v=19">
   <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
   <script type="application/ld+json">
@@ -62,7 +62,7 @@
   <meta name="google-adsense-account" content="ca-pub-6664956398636868">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
 </head>
-<body class="guide-page" data-download-version="0.9.3">
+<body class="guide-page" data-download-version="0.9.4">
   <a class="skip-link" href="#guide-content">跳到正文</a>
   <header class="site-header wrap">
     <a class="brand" href="/zh/" aria-label="NotchMuse 首页"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
@@ -89,8 +89,15 @@
             <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="hero">推荐：直接下载 .zip 版 ↗</a>
             <a class="button button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="hero">安装版 (.exe)</a>
           </div>
-          <p class="windows-version">v0.9.3 · Windows 11 / 10（64 位）· 免费</p>
+          <p class="windows-version">v0.9.4 · Windows 11 / 10（64 位）· 免费</p>
           <p><strong>不知道选哪个？直接下载 .zip 版就行</strong>——解压后双击即可使用，不用走安装步骤，也不容易被系统拦截。</p>
+          <div class="cli-install-bar" data-cli-platform="windows" aria-label="PowerShell 一键安装">
+            <div class="cli-install-head"><span class="cli-install-label">PowerShell / Codex 一键安装</span></div>
+            <div class="cli-install-row">
+              <code data-cli-cmd>irm https://notchmuse.com/install.ps1 | iex</code>
+              <button type="button" class="cli-install-copy" data-cli-copy><span data-cli-label>复制</span></button>
+            </div>
+          </div>
           <p class="fine">如果习惯传统安装方式，再选 .exe 安装版 · <a href="https://github.com/Xiye88/NotchMuse/releases/latest">GitHub 备用下载</a> · <a href="https://dl.notchmuse.com/latest/SHA256SUMS.txt">校验值</a></p>
         </div>
       </div>
@@ -188,7 +195,7 @@
           <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe" data-download-placement="footer">下载 Windows 版 ↗</a>
           <a class="button button-quiet" href="/zh/compatible-players/">查看两端兼容播放器 →</a>
         </div>
-        <p class="fine">v0.9.3 · Windows 11/10 · 安装版 .exe / 便携版 .zip</p>
+        <p class="fine">v0.9.4 · Windows 11/10 · 安装版 .exe / 便携版 .zip</p>
       </div>
     </section>
 
@@ -222,5 +229,6 @@
   <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/showcase.js?v=2" defer></script>
+  <script src="/cli-install.js?v=1" defer></script>
 </body>
 </html>

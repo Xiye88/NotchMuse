@@ -6,8 +6,8 @@
 
 - **Price & Account**: Free to download and use; no account or login required.
 - **Platforms & Requirements**:
-  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest GitHub Release v0.9.3 Build 113).
-  - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.3 Installer (.exe) and Portable (.zip).
+  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest GitHub Release v0.9.4 Build 114).
+  - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.4 Installer (.exe) and Portable (.zip).
 - **Supported Players (39+)**: Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music, Soda Music, Kugou, Kuwo, Migu, Bodian, Qianqian, LX Music, YesPlayMusic, AlgerMusicPlayer, Listen 1, SPlayer, TIDAL, Qobuz, Amazon Music, Deezer, Cider, Plexamp, Roon, foobar2000, MusicBee, Audirvana, Swinsian, VOX, Pine Player, Cog, Feishin, Supersonic, SoundCloud, Bandcamp, browser web players, plus manual-only IINA, VLC, and Bilibili.
 - **Display Modes**:
   - **Notch Mode (macOS)**: Dynamic Island–style synced lyrics around the MacBook notch or positioned above the Dock.
@@ -36,7 +36,7 @@
 ## English Pages
 
 - [NotchMuse Home](https://notchmuse.com/): Dual-platform product overview (Mac & Windows), 39+ player marquee, live recordings, installation steps, and FAQ.
-- [NotchMuse for Windows](https://notchmuse.com/windows/): Synced desktop lyrics for Windows 11/10, Spotify lyrics overlay workflow, taskbar mode, and v0.9.3 Installer (.exe) and Portable (.zip).
+- [NotchMuse for Windows](https://notchmuse.com/windows/): Synced desktop lyrics for Windows 11/10, Spotify lyrics overlay workflow, taskbar mode, and v0.9.4 Installer (.exe) and Portable (.zip).
 - [39+ Compatible Music Players](https://notchmuse.com/compatible-players/): Full filterable directory of 39+ supported macOS and Windows music players.
 - [Free Local LRC Tools](https://notchmuse.com/lrc-tools/): 100% in-browser LRC Tools hub with LRC to SRT converter, LRC time shifter, SRT to LRC, and plain-text extractor.
 - [LRC to SRT Converter](https://notchmuse.com/lrc-to-srt/): Dedicated browser-local LRC to SRT subtitle converter with end-time and multi-timestamp handling.
@@ -96,7 +96,7 @@
 ## Simplified Chinese Pages (简体中文)
 
 - [NotchMuse 中文首页](https://notchmuse.com/zh/): Mac 与 Windows 双端产品介绍、39+ 播放器滚动墙、实机演示、安装指引与常见问题。
-- [NotchMuse Windows 版](https://notchmuse.com/zh/windows/): Windows 11/10 同步桌面歌词、Spotify 悬浮歌词与任务栏模式，提供 v0.9.3 Installer (.exe) and Portable (.zip)。
+- [NotchMuse Windows 版](https://notchmuse.com/zh/windows/): Windows 11/10 同步桌面歌词、Spotify 悬浮歌词与任务栏模式，提供 v0.9.4 Installer (.exe) and Portable (.zip)。
 - [39+ 兼容音乐播放器目录](https://notchmuse.com/zh/compatible-players/): 完整可筛选的 macOS 与 Windows 39+ 款兼容播放器清单。
 - [免费纯本地 LRC 工具箱](https://notchmuse.com/zh/lrc-tools/): 100% 浏览器纯本地 LRC 工具聚合页，支持 LRC 转 SRT、LRC 时间轴偏移、SRT 转 LRC 与纯文本提取。
 - [LRC 转 SRT 字幕转换器](https://notchmuse.com/zh/lrc-to-srt/): 浏览器本地将同步 LRC 歌词转为 SRT 字幕文件。
@@ -122,3 +122,8 @@
 - [网易云音乐 Mac 桌面歌词](https://notchmuse.com/zh/netease-cloud-music-lyrics-mac/): 在菜单栏与刘海区域优雅显示网易云音乐同步歌词。
 - [QQ 音乐 Mac 桌面歌词](https://notchmuse.com/zh/qq-music-lyrics-mac/): 通过 macOS Now Playing 在菜单栏或刘海旁同步显示 QQ 音乐歌词。
 - [汽水音乐 Mac 桌面歌词](https://notchmuse.com/zh/soda-music-lyrics-mac/): 在 MacBook 刘海旁或顶部菜单栏同步显示汽水音乐歌词。
+
+## Terminal & AI Agent One-Line Install
+- **macOS (Homebrew Cask)**: `brew install --cask xiye88/tap/notchmuse`
+- **macOS (One-line shell script, SHA-256 verified)**: `curl -fsSL https://notchmuse.com/install.sh | bash`
+- **Windows (PowerShell one-liner)**: `irm https://notchmuse.com/install.ps1 | iex`

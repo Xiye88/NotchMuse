@@ -96,7 +96,17 @@
 
 ## 快速上手
 
-1. **下载 NotchMuse。** 使用 Apple 芯片的 macOS 14+ 用户打开 [DMG](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg)，将应用拖入「应用程序」。Windows 11/10 x64 用户可运行[安装版 .exe](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-Setup.exe) 或解压运行[便携版 .zip](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.zip)。
+1. **下载 NotchMuse。**
+   - **macOS 14+（Apple 芯片）** — 支持 Homebrew 或终端一键脚本安装，也可直接打开 [DMG](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg) 拖入「应用程序」：
+     ```bash
+     brew install --cask xiye88/tap/notchmuse
+     # 或无需 Homebrew 一键安装：
+     curl -fsSL https://notchmuse.com/install.sh | bash
+     ```
+   - **Windows 11/10（64 位）** — 支持 PowerShell 一键安装，也可直接下载[便携版 .zip](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.zip) 或[安装版 .exe](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-Setup.exe)：
+     ```powershell
+     irm https://notchmuse.com/install.ps1 | iex
+     ```
 2. **播放一首歌。** 打开兼容的音乐播放器并开始播放。Mac 如有提示，允许自动化权限以同步曲目。两端都无需注册 NotchMuse 账号。
 3. **选一个歌词位置。** 在设置中切换系统栏或自由悬浮，也可以打开黑胶工作室，从头到尾跟着歌词听。
 

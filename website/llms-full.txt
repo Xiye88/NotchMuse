@@ -30,20 +30,20 @@
 
 ---
 
-## 3. Latest Release & Download Channels (v0.9.3)
+## 3. Latest Release & Download Channels (v0.9.4)
 
-- **Latest GitHub Release**: `v0.9.3` (`NotchMuse v0.9.3 (macOS Build 113 · Windows 0.9.3)`), published `2026-12-20T14:43:00Z`
-- **Release Page**: https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.3
+- **Latest GitHub Release**: `v0.9.4` (`NotchMuse v0.9.4 (macOS Build 114 · Windows 0.9.4)`), published `2026-12-24T15:01:56Z`
+- **Release Page**: https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.4
 - **Machine-Readable Metadata**: https://notchmuse.com/release.json
 - **macOS (Apple silicon, macOS 14+)**:
   - Direct Mirror: https://dl.notchmuse.com/latest/NotchMuse.dmg
-  - GitHub Release: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/NotchMuse.dmg
+  - GitHub Release: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.4/NotchMuse.dmg
   - Note: Intel (x86_64) Macs are not supported. Direct downloads are not yet Apple-notarized; on first launch, open **System Settings → Privacy & Security → Open Anyway** if macOS prompts.
 - **Windows (Windows 11 / 10, 64-bit x64)**:
   - Installer (.exe) Mirror: https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe
-  - Installer (.exe) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/NotchMuse-Windows-Setup.exe
+  - Installer (.exe) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.4/NotchMuse-Windows-Setup.exe
   - Portable (.zip) Mirror: https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip
-  - Portable (.zip) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/NotchMuse-Windows-win-x64-portable.zip
+  - Portable (.zip) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.4/NotchMuse-Windows-win-x64-portable.zip
 
 ---
 
@@ -105,3 +105,8 @@ All LRC utilities run 100% locally in the browser with no file uploads:
 - About: https://notchmuse.com/about/
 - Privacy Policy: https://notchmuse.com/privacy/
 - Terms of Use: https://notchmuse.com/terms/
+
+## Terminal & AI Agent One-Line Install
+- **macOS (Homebrew Cask)**: `brew install --cask xiye88/tap/notchmuse`
+- **macOS (One-line shell script, SHA-256 verified)**: `curl -fsSL https://notchmuse.com/install.sh | bash`
+- **Windows (PowerShell one-liner)**: `irm https://notchmuse.com/install.ps1 | iex`

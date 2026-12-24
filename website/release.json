@@ -1,16 +1,22 @@
 {
   "name": "NotchMuse",
-  "version": "0.9.3",
-  "tag": "v0.9.3",
-  "release_name": "NotchMuse v0.9.3 (macOS Build 113 · Windows 0.9.3)",
-  "published_at": "2026-12-20T14:43:00Z",
-  "release_url": "https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.3",
+  "version": "0.9.4",
+  "tag": "v0.9.4",
+  "release_name": "NotchMuse v0.9.4 (macOS Build 114 · Windows 0.9.4)",
+  "published_at": "2026-12-24T15:01:56Z",
+  "release_url": "https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.4",
   "repository": "https://github.com/Xiye88/NotchMuse",
   "website": "https://notchmuse.com/",
   "llms_txt": "https://notchmuse.com/llms.txt",
   "llms_full_txt": "https://notchmuse.com/llms-full.txt",
   "agent_skills_index": "https://notchmuse.com/.well-known/agent-skills/index.json",
-  "checksums_url": "https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/SHA256SUMS.txt",
+  "checksums_url": "https://github.com/Xiye88/NotchMuse/releases/download/v0.9.4/SHA256SUMS.txt",
+  "cli_install": {
+    "homebrew_cask": "brew install --cask xiye88/tap/notchmuse",
+    "homebrew_tap": "https://github.com/Xiye88/homebrew-tap",
+    "macos_shell": "curl -fsSL https://notchmuse.com/install.sh | bash",
+    "windows_powershell": "irm https://notchmuse.com/install.ps1 | iex"
+  },
   "platforms": {
     "macos_arm64": {
       "os": "macOS",
@@ -19,10 +25,10 @@
       "notarized": false,
       "format": "dmg",
       "filename": "NotchMuse.dmg",
-      "size_bytes": 7267327,
-      "sha256": "e25fa385873b8d29f5ab4d31b6432ee436ec5c5525f6a4e6bd417e70e86bc46d",
+      "size_bytes": 7584034,
+      "sha256": "566ed0b770231e3debef90c33cc8e7acdaaff84243a8556406855ccb1765846e",
       "download_url": "https://dl.notchmuse.com/latest/NotchMuse.dmg",
-      "github_url": "https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/NotchMuse.dmg"
+      "github_url": "https://github.com/Xiye88/NotchMuse/releases/download/v0.9.4/NotchMuse.dmg"
     },
     "macos_intel": null,
     "windows_x64_installer": {
@@ -31,10 +37,10 @@
       "arch": "x64",
       "format": "exe",
       "filename": "NotchMuse-Windows-Setup.exe",
-      "size_bytes": 67773940,
-      "sha256": "c36ec9483598ba0f55b09c2e0521e2fd895273b2c894cd1c8add2ca4c3e56db2",
+      "size_bytes": 68867046,
+      "sha256": "089182f280886a84bb3ff631c35debd9df7eb8f715ff29b564d51683c1ffe25c",
       "download_url": "https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe",
-      "github_url": "https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/NotchMuse-Windows-Setup.exe"
+      "github_url": "https://github.com/Xiye88/NotchMuse/releases/download/v0.9.4/NotchMuse-Windows-Setup.exe"
     },
     "windows_x64_portable": {
       "os": "Windows",
@@ -42,10 +48,10 @@
       "arch": "x64",
       "format": "zip",
       "filename": "NotchMuse-Windows-win-x64-portable.zip",
-      "size_bytes": 67189322,
-      "sha256": "85d74d1c9f236082b84a70f406161f35f780b4f0fbf99ead7367821ff542d8c3",
+      "size_bytes": 68285069,
+      "sha256": "67e034013428f162e0db98c1e78f53a9f1ec0a8baf8ebfb3c1f51a7b305db1ea",
       "download_url": "https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip",
-      "github_url": "https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/NotchMuse-Windows-win-x64-portable.zip"
+      "github_url": "https://github.com/Xiye88/NotchMuse/releases/download/v0.9.4/NotchMuse-Windows-win-x64-portable.zip"
     }
   }
 }

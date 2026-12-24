@@ -1159,7 +1159,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
             return "text/markdown; charset=utf-8"
         if lower.endswith(".json"):
             return "application/json; charset=utf-8"
-        if lower.endswith(".txt"):
+        if lower.endswith((".txt", ".sh", ".ps1")):
             return "text/plain; charset=utf-8"
         return super().guess_type(path)
 

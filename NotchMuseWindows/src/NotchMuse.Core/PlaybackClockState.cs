@@ -187,7 +187,7 @@ public sealed class PlaybackClockTracker
         return true;
     }
 
-    public const double NetEaseEstimatedStartLeadSeconds = 1.6;
+    public const double NetEaseEstimatedStartLeadSeconds = 0;
 
     public static double EstimatedStartupLeadSeconds(string? platform) =>
         string.Equals(platform, "netease", StringComparison.OrdinalIgnoreCase) ? NetEaseEstimatedStartLeadSeconds : 0;

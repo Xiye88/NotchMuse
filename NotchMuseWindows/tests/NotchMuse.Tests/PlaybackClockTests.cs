@@ -13,7 +13,7 @@ public sealed class PlaybackClockTests
     [Fact]
     public void EstimatedStartupLeadOnlyAppliesToNetEase()
     {
-        Assert.Equal(1.6, PlaybackClockTracker.EstimatedStartupLeadSeconds("netease"));
+        Assert.Equal(0, PlaybackClockTracker.EstimatedStartupLeadSeconds("netease"));
         foreach (var platform in new[] { "soda", "spotify", "qq", null })
             Assert.Equal(0, PlaybackClockTracker.EstimatedStartupLeadSeconds(platform));
     }

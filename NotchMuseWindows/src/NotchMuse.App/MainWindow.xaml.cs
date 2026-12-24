@@ -123,7 +123,7 @@ public partial class MainWindow : Window
     private string? seekFeedbackStatusNote;
     private DateTimeOffset lastSmtcPollAt = DateTimeOffset.MinValue;
     private bool smtcPollInFlight;
-    private DateTimeOffset nextNetEaseProcessCheckAt = DateTimeOffset.MinValue;
+    private DateTimeOffset nextNetEaseProcessCheckAt = DateTimeOffset.UtcNow.AddSeconds(3);
     private bool netEaseProcessCheckInFlight;
     private bool netEaseRunningWithoutSmtc;
     private int netEaseProcessCheckGeneration;
@@ -2451,7 +2451,7 @@ public partial class MainWindow : Window
     private void ResetIdleNetEaseCheckIfVisible()
     {
         if (snapshot is null && CanCheckIdleNetEaseProcess(IsVisible, WindowState))
-            nextNetEaseProcessCheckAt = DateTimeOffset.MinValue;
+            nextNetEaseProcessCheckAt = DateTimeOffset.UtcNow.AddSeconds(1.5);
     }
 
     private void OnQuickThemeToggle(object sender, RoutedEventArgs e)

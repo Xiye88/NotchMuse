@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Windows lyrics routing and NetEase web database — 2026-12-24
+
+- **Local candidate complete** on `feat/batch1-foundation`. The Windows cross-build and 21 targeted offline cases passed. Native Windows CI and real-device checks remain pending. [Handoff](PROJECT_HANDOFF.md#windows-lyrics-routing-and-netease-web-database--2026-12-24)
+
 ## Windows NetEase 3.x audio cache — 2026-12-24
 
 - **Local candidate complete** on `feat/batch1-foundation`. Cache indexing, recording identity, estimated duration, and fast-path fixtures passed. Native Windows CI and real NetEase playback verification remain open. [Handoff](PROJECT_HANDOFF.md#windows-netease-3x-audio-cache--2026-12-24)

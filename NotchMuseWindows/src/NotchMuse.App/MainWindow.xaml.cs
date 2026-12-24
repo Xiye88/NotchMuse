@@ -9,7 +9,6 @@ using NotchMuse.Sources;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Net;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -53,7 +52,7 @@ public partial class MainWindow : Window
 
     private readonly AppSettings settings = AppSettings.Load();
     private readonly SmtcService media = new();
-    private readonly HttpClient client = new(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(12) };
+    private readonly HttpClient client = ResilientHttpHandler.CreateClient();
     private readonly LyricsEngine engine;
     private static readonly HttpClient CorrectionClient = LyricsCorrectionSync.CreateClient();
     private readonly LyricsCorrectionSync corrections = new(CorrectionClient, UpdateService.CurrentVersion);

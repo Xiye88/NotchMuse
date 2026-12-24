@@ -2,11 +2,13 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Data.Sqlite;
 using NotchMuse.Core;
 
 namespace NotchMuse.Sources;
 
-public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath, string? cacheDirectory = null)
+public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath, string? cacheDirectory = null,
+    string? webDbPath = null)
 {
     private const int MaximumBytes = 32 * 1024 * 1024;
     private static readonly string DataDirectory = Path.Combine(
@@ -14,11 +16,19 @@ public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath,
         "Netease", "CloudMusic");
     private static readonly Regex CacheFileName = new(@"^([1-9][0-9]{4,14})-[^\\/.]+\.(?:idx|uc|uc!|info)$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex SqlIdentifier = new(@"\A[A-Za-z0-9_]+\z", RegexOptions.CultureInvariant);
+    private static readonly string[] WebDbTables =
+        ["web_track", "web_history", "web_queue", "web_cloud_track", "web_offline_track"];
+    private static readonly string[] WebDbJsonColumns = ["track", "detail", "json", "data", "content", "info"];
 
     public NetEaseLocalQueueIndex() : this(Path.Combine(DataDirectory, "webdata", "file", "queue"),
-        Path.Combine(DataDirectory, "webdata", "file", "history"), Path.Combine(DataDirectory, "Cache", "Cache")) { }
+        Path.Combine(DataDirectory, "webdata", "file", "history"), Path.Combine(DataDirectory, "Cache", "Cache"),
+        Path.Combine(DataDirectory, "Library", "webdb.dat")) { }
 
-    public NetEaseLocalQueueIndex(string queuePath, string historyPath) : this(queuePath, historyPath, null) { }
+    public NetEaseLocalQueueIndex(string queuePath, string historyPath) : this(queuePath, historyPath, null, null) { }
+
+    public NetEaseLocalQueueIndex(string queuePath, string historyPath, string? cacheDirectory) :
+        this(queuePath, historyPath, cacheDirectory, null) { }
 
     private sealed record Recording(string Id, string Title, string TitleKey, string Artist, string Album, double Duration);
     private sealed record Cache(DateTime? Stamp, Recording[] Recordings);
@@ -26,7 +36,15 @@ public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath,
     private Cache queue = new(null, []), history = new(null, []);
 
     public (DateTime? Queue, DateTime? History) ModificationTimes => (Stamp(queuePath), Stamp(historyPath));
-    public DateTime? CacheModificationTime => LatestCacheWriteUtc();
+    public DateTime? CacheModificationTime
+    {
+        get
+        {
+            var cacheStamp = LatestCacheWriteUtc();
+            var webDbStamp = webDbPath is null ? null : Stamp(webDbPath);
+            return cacheStamp is null || webDbStamp > cacheStamp ? webDbStamp : cacheStamp;
+        }
+    }
 
     public IReadOnlyList<string> RecentCacheSongIds(int maxCount = 15) => maxCount <= 0 ? [] : ReadCacheFiles()
         .OrderByDescending(file => file.WriteTimeUtc)
@@ -67,40 +85,15 @@ public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath,
         if (track.Platform != "netease" || string.IsNullOrWhiteSpace(track.Title) ||
             string.IsNullOrWhiteSpace(track.Artist)) return track;
 
-        var title = TrackMatcher.NormalizedTitleFormatting(FoldWidth(track.Title));
-        var normalizedTrack = track with { Title = FoldWidth(track.Title), Artist = FoldWidth(track.Artist),
-            Album = FoldWidth(track.Album) };
+        var normalizedTrack = NormalizeTrack(track);
         if (TrackMatcher.ArtistGroup(normalizedTrack.Artist).Count == 0) return track;
-        var instrumental = LyricsSelection.IsExplicitInstrumental(normalizedTrack.Title, normalizedTrack.Album);
-        Recording[] Matches(Recording[] rows) => rows.Where(row =>
-            row.TitleKey == title &&
-            TrackMatcher.ArtistsMatchWithCollabFallback(normalizedTrack.Artist, row.Artist) &&
-            (!IsSongId(track.NativeId) || row.Id == track.NativeId) &&
-            (track.Duration <= 0 || Math.Abs(row.Duration - track.Duration) <= 5) &&
-            (instrumental || !LyricsSelection.IsExplicitInstrumental(row.Title, row.Album)) &&
-            TrackMatcher.IdentityRejection(normalizedTrack, row.Title, row.Artist,
-                row.Album.Length == 0 ? null : FoldWidth(row.Album), row.Duration) is null)
-            .ToArray();
-
-        Recording[] CollapseDuplicates(IEnumerable<Recording> rows)
-        {
-            var unique = new List<Recording>();
-            foreach (var row in rows)
-            {
-                if (unique.Any(existing => existing.Id == row.Id ||
-                    Math.Abs(existing.Duration - row.Duration) <= 1 &&
-                    existing.TitleKey == row.TitleKey &&
-                    TrackMatcher.ArtistsMatchWithCollabFallback(existing.Artist, row.Artist))) continue;
-                unique.Add(row);
-            }
-            return unique.ToArray();
-        }
-
         lock (gate)
         {
-            var matches = CollapseDuplicates(Matches(ReadIfChanged(queuePath, "queue", timestamps.Queue, ref queue)));
+            var matches = CollapseDuplicates(Matches(normalizedTrack,
+                ReadIfChanged(queuePath, "queue", timestamps.Queue, ref queue)));
             if (matches.Length == 0)
-                matches = CollapseDuplicates(Matches(ReadIfChanged(historyPath, "history", timestamps.History, ref history)));
+                matches = CollapseDuplicates(Matches(normalizedTrack,
+                    ReadIfChanged(historyPath, "history", timestamps.History, ref history)));
             // With conflicting local recordings, leave identification to the normal provider flow.
             if (matches.Length != 1) return track;
             var match = matches[0];
@@ -111,6 +104,153 @@ public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath,
                 NativeId = string.IsNullOrWhiteSpace(track.NativeId) ? match.Id : track.NativeId
             };
         }
+    }
+
+    public Track EnrichFromWebDb(Track track)
+    {
+        if (track.Platform != "netease" || IsSongId(track.NativeId) ||
+            string.IsNullOrWhiteSpace(track.Title) || string.IsNullOrWhiteSpace(track.Artist) ||
+            webDbPath is null || !File.Exists(webDbPath)) return track;
+
+        try
+        {
+            var normalizedTrack = NormalizeTrack(track);
+            if (TrackMatcher.ArtistGroup(normalizedTrack.Artist).Count == 0) return track;
+            var title = normalizedTrack.Title.Trim();
+            var bracket = title.IndexOf('(');
+            var keyword = bracket >= 0 ? title[..bracket].TrimEnd() : title;
+            if (keyword.Length < 2) keyword = title;
+            var pattern = "%" + keyword.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = webDbPath,
+                Mode = SqliteOpenMode.ReadOnly,
+                Cache = SqliteCacheMode.Default,
+                // Release the player's file after each lookup and bound managed retries for busy reads.
+                Pooling = false,
+                DefaultTimeout = 1
+            }.ToString());
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA query_only = ON; PRAGMA busy_timeout = 150;";
+            command.ExecuteNonQuery();
+
+            var matches = CollapseDuplicates(Matches(normalizedTrack, ReadWebDbRecordings(connection, pattern)));
+            if (matches.Length != 1) return track;
+            var match = matches[0];
+            return track with
+            {
+                Duration = track.Duration > 0 ? track.Duration : match.Duration,
+                Album = string.IsNullOrWhiteSpace(track.Album) ? match.Album : track.Album,
+                NativeId = match.Id
+            };
+        }
+        catch (Exception)
+        {
+            // The live database is optional. Locked, replaced, or unreadable data leaves the track unchanged.
+            return track;
+        }
+    }
+
+    private static IEnumerable<Recording> ReadWebDbRecordings(SqliteConnection connection, string pattern)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table'";
+        var tables = new List<string>();
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                var name = reader.GetString(0);
+                if (SqlIdentifier.IsMatch(name) && (WebDbTables.Contains(name, StringComparer.OrdinalIgnoreCase) ||
+                    name.Contains("track", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("history", StringComparison.OrdinalIgnoreCase)))
+                    tables.Add(name);
+            }
+        }
+
+        foreach (var table in tables.OrderBy(name => NamePriority(name, WebDbTables)))
+        {
+            command.CommandText = $"PRAGMA table_info(\"{table}\")";
+            var columns = new List<string>();
+            using (var reader = command.ExecuteReader())
+            {
+                while (reader.Read())
+                {
+                    var name = reader.GetString(1);
+                    var type = reader.GetString(2).ToUpperInvariant();
+                    if (SqlIdentifier.IsMatch(name) && (type.Length == 0 || type == "JSON" ||
+                        type.Contains("TEXT") || type.Contains("CHAR") || type.Contains("CLOB")))
+                        columns.Add(name);
+                }
+            }
+
+            foreach (var column in columns.OrderBy(name => NamePriority(name, WebDbJsonColumns)))
+            {
+                command.CommandText = $"""
+                    SELECT "{column}" FROM "{table}" WHERE "{column}" LIKE @pattern ESCAPE '\' LIMIT 50
+                    """;
+                command.Parameters.AddWithValue("@pattern", pattern);
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        if (reader.IsDBNull(0)) continue;
+                        var json = reader.GetString(0).TrimStart();
+                        if (!json.StartsWith('{')) continue;
+                        Recording? recording;
+                        try
+                        {
+                            using var document = JsonDocument.Parse(json);
+                            recording = ReadRecording(document.RootElement);
+                        }
+                        catch (JsonException) { continue; }
+                        if (recording is not null) yield return recording;
+                    }
+                }
+                command.Parameters.Clear();
+            }
+        }
+    }
+
+    private static int NamePriority(string name, string[] preferred)
+    {
+        var index = Array.FindIndex(preferred, value => value.Equals(name, StringComparison.OrdinalIgnoreCase));
+        return index < 0 ? preferred.Length : index;
+    }
+
+    private static Track NormalizeTrack(Track track) => track with
+    {
+        Title = FoldWidth(track.Title), Artist = FoldWidth(track.Artist), Album = FoldWidth(track.Album)
+    };
+
+    private static IEnumerable<Recording> Matches(Track normalizedTrack, IEnumerable<Recording> rows)
+    {
+        var title = TrackMatcher.NormalizedTitleFormatting(normalizedTrack.Title);
+        var instrumental = LyricsSelection.IsExplicitInstrumental(normalizedTrack.Title, normalizedTrack.Album);
+        return rows.Where(row =>
+            row.TitleKey == title &&
+            TrackMatcher.ArtistsMatchWithCollabFallback(normalizedTrack.Artist, row.Artist) &&
+            (!IsSongId(normalizedTrack.NativeId) || row.Id == normalizedTrack.NativeId) &&
+            (normalizedTrack.Duration <= 0 || Math.Abs(row.Duration - normalizedTrack.Duration) <= 5) &&
+            (instrumental || !LyricsSelection.IsExplicitInstrumental(row.Title, row.Album)) &&
+            TrackMatcher.IdentityRejection(normalizedTrack, row.Title, row.Artist,
+                row.Album.Length == 0 ? null : FoldWidth(row.Album), row.Duration) is null);
+    }
+
+    private static Recording[] CollapseDuplicates(IEnumerable<Recording> rows)
+    {
+        var unique = new List<Recording>();
+        foreach (var row in rows)
+        {
+            if (unique.Any(existing => existing.Id == row.Id ||
+                Math.Abs(existing.Duration - row.Duration) <= 1 &&
+                existing.TitleKey == row.TitleKey &&
+                TrackMatcher.ArtistsMatchWithCollabFallback(existing.Artist, row.Artist))) continue;
+            unique.Add(row);
+        }
+        return unique.ToArray();
     }
 
     private static string FoldWidth(string value) => value.Normalize(NormalizationForm.FormKC);
@@ -164,26 +304,27 @@ public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath,
 
         var records = new List<Recording>();
         foreach (var item in entries.EnumerateArray())
-        {
-            var wrapped = Field(item, "track");
-            var row = wrapped.ValueKind == JsonValueKind.Object ? wrapped : item;
-            var id = Field(row, "id");
-            var songId = id.ValueKind == JsonValueKind.Number ? id.GetRawText() : Text(id);
-            var title = Text(Field(row, "name"));
-            var artist = Artists(Field(row, "artists"));
-            if (artist.Length == 0) artist = Artists(Field(row, "ar"));
-            var album = Text(Field(Field(row, "album"), "name"));
-            if (album.Length == 0) album = Text(Field(Field(row, "al"), "name"));
-            var duration = Seconds(Field(row, "duration"));
-            if (duration <= 0) duration = Seconds(Field(row, "dt"));
-            if (IsSongId(songId) && title.Length > 0 && artist.Length > 0 && duration > 0)
-            {
-                var foldedTitle = FoldWidth(title);
-                records.Add(new(songId, foldedTitle, TrackMatcher.NormalizedTitleFormatting(foldedTitle),
-                    FoldWidth(artist), album, duration));
-            }
-        }
+            if (ReadRecording(item) is { } recording) records.Add(recording);
         return records.ToArray();
+    }
+
+    private static Recording? ReadRecording(JsonElement item)
+    {
+        var wrapped = Field(item, "track");
+        var row = wrapped.ValueKind == JsonValueKind.Object ? wrapped : item;
+        var id = Field(row, "id");
+        var songId = id.ValueKind == JsonValueKind.Number ? id.GetRawText() : Text(id);
+        var title = Text(Field(row, "name"));
+        var artist = Artists(Field(row, "artists"));
+        if (artist.Length == 0) artist = Artists(Field(row, "ar"));
+        var album = Text(Field(Field(row, "album"), "name"));
+        if (album.Length == 0) album = Text(Field(Field(row, "al"), "name"));
+        var duration = Seconds(Field(row, "duration"));
+        if (duration <= 0) duration = Seconds(Field(row, "dt"));
+        if (!IsSongId(songId) || title.Length == 0 || artist.Length == 0 || duration <= 0) return null;
+
+        var foldedTitle = FoldWidth(title);
+        return new(songId, foldedTitle, TrackMatcher.NormalizedTitleFormatting(foldedTitle), FoldWidth(artist), album, duration);
     }
 
     private static JsonElement Field(JsonElement item, string name) =>

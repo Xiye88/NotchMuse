@@ -2,6 +2,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using Microsoft.Data.Sqlite;
 using NotchMuse.Core;
 using NotchMuse.Sources;
 using Xunit;
@@ -23,6 +24,7 @@ public sealed class NetEaseLocalCacheTests : IDisposable
     private readonly string directory = Directory.CreateTempSubdirectory("notchmuse-netease-").FullName;
     private string QueuePath => Path.Combine(directory, "queue");
     private string HistoryPath => Path.Combine(directory, "history");
+    private string WebDbPath => Path.Combine(directory, "webdb.dat");
     private NetEaseLocalQueueIndex Index() => new(QueuePath, HistoryPath);
 
     [Fact]
@@ -45,6 +47,64 @@ public sealed class NetEaseLocalCacheTests : IDisposable
         Assert.Equal(new[] { "2633757005", "186016" }, index.RecentCacheSongIds(2));
         Assert.Empty(index.RecentCacheSongIds(0));
         Assert.Equal(timestamp.AddSeconds(3), index.CacheModificationTime);
+    }
+
+    [Fact]
+    public async Task WebDbEnrichResolvesTrackIdDurationAndAlbumReadOnly()
+    {
+        WriteWebDb(
+            (40123, """{"track":{"id":"40123","name":"失约海","ar":[{"name":"sea蕊"}],"al":{"name":"失约海"},"dt":207925}}"""),
+            (186016, """{"id":186016,"name":"晴天","artists":[{"name":"周杰伦"}],"album":{"name":"叶惠美"},"duration":269000}"""));
+        var timestamp = new DateTime(2026, 12, 24, 8, 0, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(WebDbPath, timestamp);
+        var originalBytes = File.ReadAllBytes(WebDbPath);
+        WriteCacheFile("186016-320-abcd.idx", timestamp.AddSeconds(-2));
+        var index = new NetEaseLocalQueueIndex(QueuePath, HistoryPath, directory, WebDbPath);
+        Assert.Equal(timestamp, index.CacheModificationTime);
+        WriteCacheFile("186016-320-abcd.idx", timestamp.AddSeconds(2));
+        Assert.Equal(timestamp.AddSeconds(2), index.CacheModificationTime);
+
+        var track = new Track("失约海", "sea蕊", "", 0, Platform: "netease");
+        Assert.Equal(track with { NativeId = "40123", Duration = 207.925, Album = "失约海" }, index.EnrichFromWebDb(track));
+        var sunny = track with { Title = "晴天", Artist = "周杰伦" };
+        Assert.Equal(sunny with { NativeId = "186016", Duration = 269, Album = "叶惠美" }, index.EnrichFromWebDb(sunny));
+
+        var requests = new List<Uri>();
+        using var client = new HttpClient(new Handler(request =>
+        {
+            requests.Add(request.RequestUri!);
+            return """{"code":200,"lrc":{"lyric":"[00:10.00]Offline fixture line"}}""";
+        }));
+        var source = new NetEaseSource(client, index);
+        var result = await source.FetchAsync(track, CancellationToken.None);
+
+        var candidate = Assert.IsType<LyricsCandidate>(result);
+        Assert.Equal("40123", candidate.Id);
+        Assert.Equal(207.925, candidate.Duration);
+        Assert.Equal("失约海", candidate.Album);
+        Assert.True(candidate.LiveIdentityVerified);
+        var uri = Assert.Single(requests);
+        Assert.Equal("/api/song/lyric/v1", uri.AbsolutePath);
+        Assert.StartsWith("?id=40123&", uri.Query);
+        requests.Clear();
+        var engineResult = await new LyricsEngine([source]).FindAsync(track, CancellationToken.None);
+        Assert.Equal("40123", engineResult.Decision.Winner?.Id);
+        Assert.Equal(207.925, engineResult.Decision.EstimatedDuration);
+        Assert.Equal(uri, Assert.Single(requests));
+        Assert.Equal(originalBytes, File.ReadAllBytes(WebDbPath));
+        Assert.Equal(timestamp, File.GetLastWriteTimeUtc(WebDbPath));
+    }
+
+    [Fact]
+    public void WebDbEnrichRejectsAmbiguousDifferentDurationVersions()
+    {
+        WriteWebDb(
+            (40123, """{"id":40123,"name":"失约海","ar":[{"name":"sea蕊"}],"dt":207925}"""),
+            (40124, """{"id":40124,"name":"失约海","ar":[{"name":"sea蕊"}],"dt":173000}"""));
+        var index = new NetEaseLocalQueueIndex(QueuePath, HistoryPath, webDbPath: WebDbPath);
+        var track = new Track("失约海", "sea蕊", "", 0, Platform: "netease");
+
+        Assert.Equal(track, index.EnrichFromWebDb(track));
     }
 
     [Fact]
@@ -98,6 +158,28 @@ public sealed class NetEaseLocalCacheTests : IDisposable
         var path = Path.Combine(directory, name);
         File.WriteAllBytes(path, []);
         File.SetLastWriteTimeUtc(path, timestamp);
+    }
+
+    private void WriteWebDb(params (long Id, string Json)[] tracks)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = WebDbPath,
+            Pooling = false
+        }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "CREATE TABLE web_track (tid INTEGER PRIMARY KEY, track TEXT)";
+        command.ExecuteNonQuery();
+        command.CommandText = "INSERT INTO web_track (tid, track) VALUES (@id, @track)";
+        var id = command.Parameters.Add("@id", SqliteType.Integer);
+        var track = command.Parameters.Add("@track", SqliteType.Text);
+        foreach (var row in tracks)
+        {
+            id.Value = row.Id;
+            track.Value = row.Json;
+            command.ExecuteNonQuery();
+        }
     }
 
     [Fact]

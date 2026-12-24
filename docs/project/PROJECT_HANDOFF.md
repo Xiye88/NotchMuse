@@ -1,5 +1,12 @@
 # NotchMuse Current Handoff
 
+## Windows lyrics routing and NetEase web database — 2026-12-24
+
+Local candidate complete on `feat/batch1-foundation` from Windows `0.9.4-preview.53`. The shared Windows HTTP client uses direct/proxy fallback, and the NetEase source tries a read-only SQLite exact-ID lookup before the audio cache. The lookup reuses the current recording identity checks and uses the verified metadata for the existing exact lyrics path. macOS binds its exact ID through its own playback adapter, so the PC database lookup is Windows-specific. No new build number is assigned.
+
+- Windows Release cross-build passed with zero warnings. All 21 targeted offline cases passed on macOS. The portable suite passed 324 of 328 cases, with the same four failures on the unmodified branch baseline.
+- Native Windows CI and real-device checks of proxy recovery, SQLite lookup and duration display remain pending.
+
 ## Windows NetEase 3.x audio cache — 2026-12-24
 
 Local candidate complete on `feat/batch1-foundation`, based on Windows 0.9.3 and macOS Build 113. The portable CI package version is `0.9.4-preview.<run number>`. Windows NetEase 3.x reads cache filenames and write times, checks recent song IDs against the current track with one catalog request, and passes the verified duration to the progress bar. The Windows cache adapter is specific to the PC client. macOS verifies local NetEase identity through MediaRemote and its own playback cache.

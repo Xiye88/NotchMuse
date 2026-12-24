@@ -164,16 +164,22 @@ public sealed class NetEaseSource(HttpClient client, NetEaseLocalQueueIndex? loc
     public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
     {
         var matchingTrack = track with { Artist = track.Artist.Replace('/', ',') };
+        var exactTrack = matchingTrack;
+        if (track.Platform == "netease" && !NetEaseLocalQueueIndex.IsSongId(track.NativeId) &&
+            localQueue is not null && !LyricsSelection.IsExplicitInstrumental(track.Title, track.Album))
+            exactTrack = await Task.Run(() => localQueue.EnrichFromWebDb(matchingTrack), cancellationToken).ConfigureAwait(false);
+
+        cancellationToken.ThrowIfCancellationRequested();
         LyricsCandidate? exactLyrics = null;
-        if (track.Platform == "netease" && NetEaseLocalQueueIndex.IsSongId(track.NativeId) &&
-            !LyricsSelection.IsExplicitInstrumental(track.Title, track.Album))
+        if (exactTrack.Platform == "netease" && NetEaseLocalQueueIndex.IsSongId(exactTrack.NativeId) &&
+            !LyricsSelection.IsExplicitInstrumental(exactTrack.Title, exactTrack.Album))
         {
-            // The queue adapter binds this ID to the current recording before handing it to the source.
-            var exact = Candidate(matchingTrack, "netease", track.NativeId!, track.Title, matchingTrack.Artist,
-                track.Album, track.Duration, new([])) with { LiveIdentityVerified = true };
+            // Local metadata binds this ID to the current recording.
+            var exact = Candidate(exactTrack, "netease", exactTrack.NativeId!, exactTrack.Title, exactTrack.Artist,
+                exactTrack.Album, exactTrack.Duration, new([])) with { LiveIdentityVerified = true };
             try { exactLyrics = await LoadLyrics(exact, cancellationToken); }
             catch (Exception e) when (LyricsEngine.IsProviderFailure(e, cancellationToken)) { }
-            if (exactLyrics is not null && CanReturnExact(matchingTrack, exactLyrics)) return exactLyrics;
+            if (exactLyrics is not null && CanReturnExact(exactTrack, exactLyrics)) return exactLyrics;
         }
 
         if (track.Platform == "netease" && localQueue is not null &&

@@ -3255,7 +3255,7 @@ public partial class MainWindow : Window
         CheckUpdateButton.IsEnabled = false;
         try
         {
-            var latest = await updateService.GetLatestAsync(windowCts.Token);
+            var latest = await updateService.GetLatestAsync(windowCts.Token, settings.EnglishLanguage);
             if (closed || !IsLoaded) return;
             if (latest is not null && UpdateService.IsNewer(UpdateService.CurrentVersion, latest))
             {
@@ -3320,7 +3320,7 @@ public partial class MainWindow : Window
         // 2. Check GitHub Releases latest for automatic update alert
         try
         {
-            var latest = await updateService.GetLatestAsync(windowCts.Token);
+            var latest = await updateService.GetLatestAsync(windowCts.Token, settings.EnglishLanguage);
             if (closed || latest is null || string.IsNullOrWhiteSpace(latest.TagName)) return;
             latestReleaseUrl = string.IsNullOrWhiteSpace(latest.HtmlUrl) ? latestReleaseUrl : latest.HtmlUrl;
             var hasNewer = UpdateService.IsNewer(UpdateService.CurrentVersion, latest);

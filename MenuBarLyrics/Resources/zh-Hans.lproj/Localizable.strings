@@ -274,3 +274,24 @@
 "Checks for updates and downloads them in the background." = "自动检查更新并在后台下载。";
 "Automatic checks only (previous setting)." = "仅自动检查更新（沿用原设置）。";
 "Updates are unavailable in this build." = "此构建暂不可检查更新。";
+
+/* In-app feedback */
+"Send Feedback" = "意见反馈";
+"Send Feedback Sidebar" = "问题反馈 / 提建议";
+"Independently built and still improving — bugs happen. Bug reports, lyrics fixes, and feature ideas are very welcome." = "独立开发维护中，难免还有 Bug，欢迎反馈问题、歌词错漏或功能建议。";
+"Issue / Idea" = "问题 / 建议";
+"Missing Lyrics" = "歌词缺失";
+"Wrong Lyrics" = "歌词错配";
+"Praise" = "好评鼓励";
+"Feedback description" = "反馈描述";
+"Contact (optional, email or QQ)" = "联系方式（选填，邮箱或 QQ）";
+"Include version and player info (helps us troubleshoot)" = "附带当前版本与播放器信息（不含隐私，帮助更快排查）";
+"Copy QQ group 1137981671" = "复制 QQ 群 1137981671";
+"Cancel" = "取消";
+"Submit Feedback" = "提交反馈";
+"QQ group number copied." = "已复制 QQ 群号。";
+"Enter a description before submitting." = "请先填写反馈描述。";
+"Sending…" = "提交中…";
+"Thanks! We received your feedback." = "已收到反馈，谢谢！";
+"Couldn’t send feedback. Try again or join our QQ group." = "提交失败，请重试或加入 QQ 群反馈。";
+"NotchMuse %@ (Build %@) · macOS %@ · %@" = "NotchMuse %@（构建 %@） · macOS %@ · %@";

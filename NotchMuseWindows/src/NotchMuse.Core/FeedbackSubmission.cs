@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -6,6 +7,27 @@ namespace NotchMuse.Core;
 public static class FeedbackSubmission
 {
     public static readonly Uri Endpoint = new("https://notchmuse.com/api/tools/feedback");
+
+    public const string Origin = "https://notchmuse.com";
+    public const string WindowsReferer = "https://notchmuse.com/windows/";
+
+    public static HttpRequestMessage CreateRequest(string description, string contact, string type, bool english,
+        string appVersion, string diagnostics = "")
+    {
+        var content = new ByteArrayContent(Build(description, contact, type, english, diagnostics));
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        var request = new HttpRequestMessage(HttpMethod.Post, Endpoint) { Content = content };
+        request.Headers.Add("Origin", Origin);
+        request.Headers.Referrer = new Uri(WindowsReferer);
+        request.Headers.UserAgent.Add(CreateUserAgent(appVersion));
+        return request;
+    }
+
+    public static ProductInfoHeaderValue CreateUserAgent(string appVersion) =>
+        ProductHeaderValue.TryParse("NotchMuse-Windows/" + appVersion, out var product) &&
+        product.Version == appVersion
+            ? new ProductInfoHeaderValue(product)
+            : new ProductInfoHeaderValue("NotchMuse-Windows", "0.9");
 
     private static readonly Regex Email = new(
         """^[^\s@<>(),;:"\[\]\\]+@[^\s@<>(),;:"\[\]\\]+\.[^\s@<>(),;:"\[\]\\]{2,}$""",

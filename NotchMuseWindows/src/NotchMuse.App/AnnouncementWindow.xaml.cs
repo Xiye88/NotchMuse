@@ -140,7 +140,7 @@ public partial class AnnouncementWindow : Window
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             announcement = await updateService.GetAnnouncementAsync(cts.Token);
-            var latest = await updateService.GetLatestAsync(cts.Token);
+            var latest = await updateService.GetLatestAsync(cts.Token, english);
             if (latest is not null && UpdateService.IsNewer(CurrentVersion, latest))
             {
                 availableUpdate = latest;

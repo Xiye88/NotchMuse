@@ -662,6 +662,23 @@ class FeedbackTests(unittest.TestCase):
             ("legacy", ""),
         )
 
+    def test_feishu_card_channels(self):
+        self.ingest(self.feedback_payload())
+        row = dict(self.rows()[0])
+        for tool, label, kind, title in [
+            ("windows_app", "Windows App 端反馈", "missing_lyrics", "歌词缺失"),
+            ("macos_app", "macOS App 端反馈", "feature_request", "功能建议"),
+            ("lyrics_downloader", "网页端反馈", "wrong_lyrics_match", "歌词匹配错误"),
+        ]:
+            with self.subTest(tool=tool):
+                row.update(tool_name=tool, feedback_type=kind, project_name="NotchMuse")
+                card = feedback_ingest.build_feishu_card(row)["card"]
+                self.assertEqual(card["header"]["title"]["content"], f"NotchMuse {label} · {title}")
+                self.assertEqual(card["elements"][0]["fields"][0], {
+                    "is_short": True,
+                    "text": {"tag": "lark_md", "content": f"**反馈来源**\n{label}"},
+                })
+
     def test_contact_email_validation_and_feishu_card(self):
         for value in (None, "", " \t\n"):
             with self.subTest(value=value):

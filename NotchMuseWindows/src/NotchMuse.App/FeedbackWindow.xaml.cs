@@ -1,5 +1,4 @@
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Windows;
 using NotchMuse.App.Themes;
 using NotchMuse.Core;
@@ -26,7 +25,7 @@ public partial class FeedbackWindow : Window
             lifetime.Dispose();
         };
         Title = english ? "Send Feedback" : "意见反馈";
-        Intro.Text = english ? "Report a bug, tell us about lyrics, or suggest a feature." : "欢迎反馈 Bug、歌词匹配问题或功能建议。";
+        Intro.Text = english ? "Independently built and still improving — bugs happen. Bug reports, lyrics fixes, and feature ideas are very welcome." : "独立开发维护中，难免还有 Bug，欢迎反馈问题、歌词错漏或功能建议。";
         Suggestion.Content = english ? "Issue / Idea" : "问题 / 建议";
         Missing.Content = english ? "Missing lyrics" : "歌词缺失";
         Wrong.Content = english ? "Wrong lyrics" : "歌词错配";
@@ -64,17 +63,15 @@ public partial class FeedbackWindow : Window
         }
 
         var selected = Types.Children.OfType<System.Windows.Controls.RadioButton>().First(r => r.IsChecked == true);
-        var bytes = FeedbackSubmission.Build(Description.Text, Contact.Text, (string)selected.Tag, english,
-            IncludeInfo.IsChecked == true ? info : "");
-        using var content = new ByteArrayContent(bytes);
-        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        using var request = FeedbackSubmission.CreateRequest(Description.Text, Contact.Text, (string)selected.Tag, english,
+            UpdateService.CurrentVersion, IncludeInfo.IsChecked == true ? info : "");
         var token = lifetime.Token;
         Submit.IsEnabled = CopyGroup.IsEnabled = Types.IsEnabled = IncludeInfo.IsEnabled = false;
         Description.IsReadOnly = Contact.IsReadOnly = true;
         StatusLine.Text = english ? "Sending…" : "提交中…";
         try
         {
-            using var response = await client.PostAsync(FeedbackSubmission.Endpoint, content, token);
+            using var response = await client.SendAsync(request, token);
             response.EnsureSuccessStatusCode();
             StatusLine.Text = english ? "Feedback received. Thank you!" : "已收到反馈，非常感谢！";
             await Task.Delay(1200, token);

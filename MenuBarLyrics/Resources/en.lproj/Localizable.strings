@@ -273,3 +273,24 @@
 "Show Sidebar" = "Show Sidebar";
 "Toggle Sidebar" = "Toggle Sidebar";
 "Video & Media (Manual Only)" = "Video & Media (Manual Only)";
+
+/* In-app feedback */
+"Send Feedback" = "Send Feedback";
+"Send Feedback Sidebar" = "Send Feedback";
+"Independently built and still improving — bugs happen. Bug reports, lyrics fixes, and feature ideas are very welcome." = "Independently built and still improving — bugs happen. Bug reports, lyrics fixes, and feature ideas are very welcome.";
+"Issue / Idea" = "Issue / Idea";
+"Missing Lyrics" = "Missing Lyrics";
+"Wrong Lyrics" = "Wrong Lyrics";
+"Praise" = "Praise";
+"Feedback description" = "Feedback description";
+"Contact (optional, email or QQ)" = "Contact (optional, email or QQ)";
+"Include version and player info (helps us troubleshoot)" = "Include version and player info (helps us troubleshoot)";
+"Copy QQ group 1137981671" = "Copy QQ group 1137981671";
+"Cancel" = "Cancel";
+"Submit Feedback" = "Submit Feedback";
+"QQ group number copied." = "QQ group number copied.";
+"Enter a description before submitting." = "Enter a description before submitting.";
+"Sending…" = "Sending…";
+"Thanks! We received your feedback." = "Thanks! We received your feedback.";
+"Couldn’t send feedback. Try again or join our QQ group." = "Couldn’t send feedback. Try again or join our QQ group.";
+"NotchMuse %@ (Build %@) · macOS %@ · %@" = "NotchMuse %@ (Build %@) · macOS %@ · %@";

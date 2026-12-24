@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Text.Json;
 using NotchMuse.Core;
 using Xunit;
@@ -6,6 +7,25 @@ namespace NotchMuse.Tests;
 
 public class FeedbackSubmissionTests
 {
+    [Theory]
+    [InlineData("0.9.4-preview.57", "0.9.4-preview.57")]
+    [InlineData("", "0.9")]
+    [InlineData("invalid version", "0.9")]
+    [InlineData("0.9\r\nOther: value", "0.9")]
+    public async Task CreatesPostRequestWithRequiredHeadersAndPayload(string version, string safeVersion)
+    {
+        using var request = FeedbackSubmission.CreateRequest("test", "QQ", "positive", true, version, "diagnostics");
+        Assert.Equal(HttpMethod.Post, request.Method);
+        Assert.Equal(FeedbackSubmission.Endpoint, request.RequestUri);
+        Assert.Equal("https://notchmuse.com", Assert.Single(request.Headers.GetValues("Origin")));
+        Assert.Equal("https://notchmuse.com/windows/", request.Headers.Referrer?.AbsoluteUri);
+        Assert.Equal($"NotchMuse-Windows/{safeVersion}", request.Headers.UserAgent.ToString());
+        Assert.NotNull(request.Content);
+        Assert.Equal("application/json", request.Content.Headers.ContentType?.MediaType);
+        var bytes = await request.Content.ReadAsByteArrayAsync();
+        Assert.Equal(FeedbackSubmission.Build("test", "QQ", "positive", true, "diagnostics"), bytes);
+    }
+
     [Theory]
     [InlineData("feature_request", false, "zh-Hans")]
     [InlineData("missing_lyrics", true, "en")]

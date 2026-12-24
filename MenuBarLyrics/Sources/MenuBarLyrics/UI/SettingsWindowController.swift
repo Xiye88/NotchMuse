@@ -393,6 +393,11 @@ final class SettingsWindowController: NSWindowController {
     private let automaticUpdateSwitch = NSSwitch()
     private let automaticUpdateHelp = NSTextField(labelWithString: "")
     private var announcementBanner: NSView?
+    private var feedbackButton: NSButton?
+    private var feedbackAboveAnnouncement: NSLayoutConstraint?
+    private var feedbackAboveQuickActions: NSLayoutConstraint?
+    private var feedbackWindow: FeedbackWindowController?
+    private var feedbackPlayback = "idle"
     private var announcementTitleButton: NSButton?
     private var announcementUnreadDot: NSView?
     private var announcementObserver: NSObjectProtocol?
@@ -1118,6 +1123,10 @@ final class SettingsWindowController: NSWindowController {
         let compactBanner = makeAnnouncementBanner()
         announcementBanner = compactBanner
         sidebarPanel.addSubview(compactBanner)
+        let feedbackCapsule = makeFeedbackCapsule()
+        sidebarPanel.addSubview(feedbackCapsule)
+        feedbackAboveAnnouncement = feedbackCapsule.bottomAnchor.constraint(equalTo: compactBanner.topAnchor, constant: -8)
+        feedbackAboveQuickActions = feedbackCapsule.bottomAnchor.constraint(equalTo: sidebarQuickActions.topAnchor, constant: -8)
         updateAnnouncementBanner()
         announcementObserver = NotificationCenter.default.addObserver(forName: AnnouncementManager.notification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.updateAnnouncementBanner() }
@@ -1208,6 +1217,10 @@ final class SettingsWindowController: NSWindowController {
             sidebar.leadingAnchor.constraint(equalTo: sidebarPanel.leadingAnchor, constant: 12),
             sidebar.trailingAnchor.constraint(equalTo: sidebarPanel.trailingAnchor, constant: -12),
             sidebar.topAnchor.constraint(equalTo: sidebarPanel.topAnchor, constant: 40),
+            feedbackCapsule.leadingAnchor.constraint(equalTo: sidebarPanel.leadingAnchor, constant: 12),
+            feedbackCapsule.trailingAnchor.constraint(equalTo: sidebarPanel.trailingAnchor, constant: -12),
+            feedbackCapsule.heightAnchor.constraint(equalToConstant: 32),
+            sidebar.bottomAnchor.constraint(lessThanOrEqualTo: feedbackCapsule.topAnchor, constant: -8),
             compactBanner.leadingAnchor.constraint(equalTo: sidebarPanel.leadingAnchor, constant: 12),
             compactBanner.trailingAnchor.constraint(equalTo: sidebarPanel.trailingAnchor, constant: -12),
             compactBanner.bottomAnchor.constraint(equalTo: sidebarQuickActions.topAnchor, constant: -8),
@@ -2108,7 +2121,57 @@ final class SettingsWindowController: NSWindowController {
         return box
     }
 
+    private func makeFeedbackCapsule() -> NSView {
+        let capsule = AppearanceSurfaceView()
+        capsule.translatesAutoresizingMaskIntoConstraints = false
+        capsule.wantsLayer = true
+        capsule.surfaceColor = AppearanceSurfaceColors.card
+        capsule.layer?.cornerRadius = 8
+        capsule.layer?.cornerCurve = .continuous
+        capsule.surfaceBorderColor = AppearanceSurfaceColors.border
+        capsule.layer?.borderWidth = 0.5
+
+        let button = FeedbackCapsuleButton(title: "", target: self, action: #selector(showFeedback))
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.isBordered = false
+        button.alignment = .left
+        button.font = .systemFont(ofSize: 11.5, weight: .medium)
+        button.lineBreakMode = .byTruncatingTail
+        let icon = NSImageView()
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        icon.image = NSImage(systemSymbolName: "bubble.left.and.text.bubble.right", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
+        icon.contentTintColor = AppearanceSurfaceColors.accent
+        button.onHover = { [weak capsule] hovering in
+            capsule?.surfaceColor = hovering ? AppearanceSurfaceColors.accentSoft : AppearanceSurfaceColors.card
+        }
+        feedbackButton = button
+
+        let chevron = NSImageView()
+        chevron.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 10, weight: .semibold))
+        chevron.contentTintColor = .tertiaryLabelColor
+        chevron.translatesAutoresizingMaskIntoConstraints = false
+        capsule.addSubview(icon)
+        capsule.addSubview(button)
+        capsule.addSubview(chevron)
+        NSLayoutConstraint.activate([
+            icon.leadingAnchor.constraint(equalTo: capsule.leadingAnchor, constant: 9),
+            icon.centerYAnchor.constraint(equalTo: capsule.centerYAnchor),
+            icon.widthAnchor.constraint(equalToConstant: 16),
+            button.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 5),
+            button.trailingAnchor.constraint(equalTo: chevron.leadingAnchor, constant: -5),
+            button.topAnchor.constraint(equalTo: capsule.topAnchor),
+            button.bottomAnchor.constraint(equalTo: capsule.bottomAnchor),
+            chevron.trailingAnchor.constraint(equalTo: capsule.trailingAnchor, constant: -8),
+            chevron.centerYAnchor.constraint(equalTo: capsule.centerYAnchor),
+            chevron.widthAnchor.constraint(equalToConstant: 10),
+        ])
+        return capsule
+    }
+
     private func updateAnnouncementBanner() {
+        feedbackButton?.title = L10n.text("Send Feedback Sidebar")
         guard let banner = announcementBanner, let button = announcementTitleButton else { return }
         if let active = AnnouncementManager.shared.activeAnnouncement {
             button.title = active.localizedTitle
@@ -2117,6 +2180,9 @@ final class SettingsWindowController: NSWindowController {
         } else {
             banner.isHidden = true
         }
+        feedbackAboveAnnouncement?.isActive = false
+        feedbackAboveQuickActions?.isActive = false
+        (banner.isHidden ? feedbackAboveQuickActions : feedbackAboveAnnouncement)?.isActive = true
     }
 
     @objc private func openAnnouncement() {
@@ -2125,6 +2191,23 @@ final class SettingsWindowController: NSWindowController {
 
     @objc private func checkForUpdates() {
         UpdateController.shared.checkForUpdates()
+    }
+
+    @objc private func showFeedback() {
+        if let feedbackWindow, feedbackWindow.window?.isVisible == true {
+            feedbackWindow.window?.makeKeyAndOrderFront(nil)
+            return
+        }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.9"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        let osVersion = "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
+        let diagnostics = L10n.format("NotchMuse %@ (Build %@) · macOS %@ · %@", version, build, osVersion, feedbackPlayback)
+        let controller = FeedbackWindowController(appVersion: version, diagnostics: diagnostics)
+        feedbackWindow = controller
+        controller.showWindow(nil)
+        controller.window?.makeKeyAndOrderFront(nil)
+        AppAnalytics.shared.capture("feedback_window_opened")
     }
 
     private func showSupport() {
@@ -2197,10 +2280,17 @@ final class SettingsWindowController: NSWindowController {
         artistName: String?,
         trackText: String?,
         lyricsFeedback: LyricsFeedback,
+        lyricsProvider: String?,
         needsPermission: PermissionFixKind?,
         liveLyricLine: String?,
         artworkImage: NSImage? = nil
     ) {
+        if playerConnected, (isPlaying || isPaused), let trackText, !trackText.isEmpty {
+            feedbackPlayback = [playerName, lyricsFeedback.displayText, lyricsProvider, trackText]
+                .compactMap { $0 }.joined(separator: " · ")
+        } else {
+            feedbackPlayback = "idle"
+        }
         activePermissionFix = needsPermission
         permissionFixButton.isHidden = needsPermission == nil
         if let needsPermission {
@@ -2259,6 +2349,7 @@ final class SettingsWindowController: NSWindowController {
         let languages = AppLanguage.allCases
         guard languages.indices.contains(languagePopUp.indexOfSelectedItem) else { return }
         UserDefaults.standard.set(languages[languagePopUp.indexOfSelectedItem].rawValue, forKey: AppPreferences.languageKey)
+        updateAnnouncementBanner()
         let alert = NSAlert()
         alert.messageText = L10n.text("Language Change")
         alert.informativeText = L10n.text("Restart NotchMuse to apply the new language.")

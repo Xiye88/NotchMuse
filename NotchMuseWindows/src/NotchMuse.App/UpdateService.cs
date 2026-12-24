@@ -1,6 +1,8 @@
+using System.IO;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Net.Http;
 using NotchMuse.Core;
 
@@ -20,6 +22,10 @@ public sealed record AnnouncementInfo(
 
 public sealed class UpdateService(HttpClient client, Action? onUpdateCheck = null)
 {
+    public const string DirectWindowsSetupUrl = "https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe";
+    private static readonly Regex ReleaseTag = new(
+        @"\Av?(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\z",
+        RegexOptions.NonBacktracking);
     private const string LatestUrl = "https://api.github.com/repos/Xiye88/NotchMuse/releases/latest";
     private const string AnnouncementFeedUrl = "https://notchmuse.com/announcements.json";
     internal static string CurrentVersion { get; } = typeof(UpdateService).Assembly
@@ -38,7 +44,7 @@ public sealed class UpdateService(HttpClient client, Action? onUpdateCheck = nul
             "桌面三模式全线双行：Win11 居中任务栏左下角、顶部悬浮岛与自由悬浮均实时响应单/双行切换",
             "自由悬浮更跟手：基于真实歌词胶囊贴边拖拽（直达顶/底边），6 键全图标悬停栏紧贴操控",
             "智能鼠标穿透避让：锁定穿透状态下鼠标移近歌词自动隐藏避让，零遮挡点击后方窗口",
-            "自动更新检测已默认开启：后台静默监测 GitHub Releases 新版并在左下角即时提醒"
+            "自动更新检测已默认开启：有新版时在左下角提醒"
         ],
         HighlightsEn:
         [
@@ -64,16 +70,22 @@ public sealed class UpdateService(HttpClient client, Action? onUpdateCheck = nul
             if (root.TryGetProperty("enabled", out var enabledEl) && enabledEl.ValueKind == JsonValueKind.False)
                 return FallbackAnnouncement;
 
-            var id = GetStringProp(root, "id") ?? FallbackAnnouncement.Id;
-            var titleZh = GetStringProp(root, "title_zh");
-            var titleEn = GetStringProp(root, "title_en");
-            var url = GetStringProp(root, "url") ?? FallbackAnnouncement.Url;
-            if (string.IsNullOrWhiteSpace(titleZh) && string.IsNullOrWhiteSpace(titleEn)) return FallbackAnnouncement;
+            var items = GetItems(root);
+            var first = items.ValueKind == JsonValueKind.Array && items.GetArrayLength() > 0 ? items[0] : default;
+            var id = GetStringProp(root, "id") ?? GetStringProp(first, "id") ?? FallbackAnnouncement.Id;
+            var titleZh = GetStringProp(root, "title_zh") ?? GetStringProp(first, "title_zh");
+            var titleEn = GetStringProp(root, "title_en") ?? GetStringProp(first, "title_en");
+            var url = GetStringProp(root, "url") ?? GetStringProp(first, "url") ?? FallbackAnnouncement.Url;
+            if (titleZh is null && titleEn is null) return FallbackAnnouncement;
 
-            var summaryZh = GetStringProp(root, "body_zh") ?? GetStringProp(root, "summary_zh") ?? FallbackAnnouncement.SummaryZh;
-            var summaryEn = GetStringProp(root, "body_en") ?? GetStringProp(root, "summary_en") ?? FallbackAnnouncement.SummaryEn;
-            var highlightsZh = GetStringArrayProp(root, "highlights_zh") ?? FallbackAnnouncement.HighlightsZh;
-            var highlightsEn = GetStringArrayProp(root, "highlights_en") ?? FallbackAnnouncement.HighlightsEn;
+            var bodyZh = GetStringProp(root, "body_zh");
+            var bodyEn = GetStringProp(root, "body_en");
+            var summaryZh = bodyZh ?? GetStringProp(root, "summary_zh") ?? GetStringProp(first, "body_zh") ?? FallbackAnnouncement.SummaryZh;
+            var summaryEn = bodyEn ?? GetStringProp(root, "summary_en") ?? GetStringProp(first, "body_en") ?? FallbackAnnouncement.SummaryEn;
+            var highlightsZh = GetStringArrayProp(root, "highlights_zh")
+                ?? SplitHighlights(bodyZh ?? GetStringProp(first, "body_zh")) ?? FallbackAnnouncement.HighlightsZh;
+            var highlightsEn = GetStringArrayProp(root, "highlights_en")
+                ?? SplitHighlights(bodyEn ?? GetStringProp(first, "body_en")) ?? FallbackAnnouncement.HighlightsEn;
 
             return new AnnouncementInfo(
                 id,
@@ -92,7 +104,46 @@ public sealed class UpdateService(HttpClient client, Action? onUpdateCheck = nul
     }
 
     private static string? GetStringProp(JsonElement root, string name) =>
-        root.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.String ? el.GetString() : null;
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var el) &&
+        el.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(el.GetString()) ? el.GetString() : null;
+
+    private static JsonElement GetItems(JsonElement root) =>
+        root.ValueKind == JsonValueKind.Object && root.TryGetProperty("items", out var items) &&
+        items.ValueKind == JsonValueKind.Array ? items : default;
+
+    private static IReadOnlyList<string>? SplitHighlights(string? body)
+    {
+        var lines = body?.Split('\n').Select(line => line.Trim().TrimStart('•', '-').Trim())
+            .Where(line => line.Length > 0).ToArray();
+        return lines is { Length: > 0 } ? lines : null;
+    }
+
+    private static string? GetHttpsDownload(JsonElement item)
+    {
+        var value = GetStringProp(item, "windows_download_url");
+        return Uri.TryCreate(value, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps ? value : null;
+    }
+
+    public static ReleaseInfo? ParseAnnouncementReleaseJson(JsonElement root, bool english = false)
+    {
+        var item = root;
+        var items = GetItems(root);
+        if (items.ValueKind == JsonValueKind.Array)
+        {
+            item = items.EnumerateArray().FirstOrDefault(entry => GetStringProp(entry, "kind") == "release" &&
+                GetStringProp(entry, "id") is { } id && ReleaseTag.IsMatch(id));
+        }
+        var tag = GetStringProp(item, "id");
+        if (tag is null || !ReleaseTag.IsMatch(tag)) return null;
+
+        var preferred = english ? "en" : "zh";
+        var alternate = english ? "zh" : "en";
+        return new ReleaseInfo(tag,
+            GetStringProp(item, "title_" + preferred) ?? GetStringProp(item, "title_" + alternate) ?? $"NotchMuse {tag}",
+            GetStringProp(item, "body_" + preferred) ?? GetStringProp(item, "body_" + alternate) ?? "",
+            GetStringProp(item, "url") ?? GetStringProp(root, "url") ?? "https://notchmuse.com/",
+            GetHttpsDownload(item) ?? GetHttpsDownload(root) ?? DirectWindowsSetupUrl);
+    }
 
     private static IReadOnlyList<string>? GetStringArrayProp(JsonElement root, string name)
     {
@@ -109,9 +160,28 @@ public sealed class UpdateService(HttpClient client, Action? onUpdateCheck = nul
         return list.Count > 0 ? list : null;
     }
 
-    public async Task<ReleaseInfo?> GetLatestAsync(CancellationToken cancellationToken)
+    public async Task<ReleaseInfo?> GetLatestAsync(CancellationToken cancellationToken, bool english = false)
     {
         onUpdateCheck?.Invoke();
+        try
+        {
+            using var feedRequest = new HttpRequestMessage(HttpMethod.Get, AnnouncementFeedUrl);
+            feedRequest.Headers.UserAgent.Add(FeedbackSubmission.CreateUserAgent(CurrentVersion));
+            using var feedResponse = await client.SendAsync(feedRequest, cancellationToken).ConfigureAwait(false);
+            if (feedResponse.IsSuccessStatusCode)
+            {
+                await using var feedStream = await feedResponse.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+                using var feed = await JsonDocument.ParseAsync(feedStream, cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (ParseAnnouncementReleaseJson(feed.RootElement, english) is { } release) return release;
+            }
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
+            ex is HttpRequestException or IOException or JsonException or OperationCanceledException)
+        {
+            // The GitHub release endpoint remains available as a fallback.
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+
         using var request = new HttpRequestMessage(HttpMethod.Get, LatestUrl);
         request.Headers.UserAgent.Add(new ProductInfoHeaderValue("NotchMuse-Windows", "0.9"));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));

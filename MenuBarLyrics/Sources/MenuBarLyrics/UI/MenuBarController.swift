@@ -648,6 +648,7 @@ final class MenuBarController: NSObject {
             artistName: currentTrack?.artist,
             trackText: trackText,
             lyricsFeedback: latestLyricsFeedback,
+            lyricsProvider: manualPreview?.candidate.provider ?? currentLyricDocument?.metadata.provider,
             needsPermission: needsPermission,
             liveLyricLine: liveLyric,
             artworkImage: artworkImage

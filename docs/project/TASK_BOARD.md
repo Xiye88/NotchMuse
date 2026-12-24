@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## 0.9.4-preview.57 · feat/batch1-foundation · b11bbe1
+
+Local, no new build. Device pass except Windows feedback 403. In progress: request headers, Windows direct updates and Mac feedback. Pending cross-platform checks and native UI verification.
+
 ## Windows timeline and feedback — 2026-12-24
 
 Local candidate on `feat/batch1-foundation` based on `0cc5497`, Windows preview.54, no new build assigned. Player seek capability gates slider and lyric clicks. NetEase has a dismissible read-only reminder. The sidebar opens bilingual in-app feedback with optional diagnostics. Windows UI only, no matching changes. Release cross-build passed. All eight new tests passed. Portable results 334/338 versus 326/330 on baseline with the same four failures. Native Windows suite, live player checks and end-to-end delivery pending.

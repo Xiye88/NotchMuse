@@ -373,7 +373,16 @@ def _escape_markdown(value):
     return MARKDOWN_RE.sub(r"\\\1", str(value))
 
 
+def _feedback_channel_label(tool_name):
+    if tool_name == "windows_app":
+        return "Windows App 端反馈"
+    if tool_name == "macos_app":
+        return "macOS App 端反馈"
+    return "网页端反馈"
+
+
 def build_feishu_card(row):
+    channel_label = _feedback_channel_label(row["tool_name"])
     type_zh, color = FEEDBACK_TYPES[row["feedback_type"]]
     ts_utc = row["ts_utc"]
     try:
@@ -388,6 +397,7 @@ def build_feishu_card(row):
 
     message = row["message"] or "（用户仅选择了快捷反馈类型，未填写补充说明）"
     fields = [
+        {"is_short": True, "text": {"tag": "lark_md", "content": f"**反馈来源**\n{_escape_markdown(channel_label)}"}},
         {"is_short": True, "text": {"tag": "lark_md", "content": f"**项目名称**\n{_escape_markdown(row['project_name'])}"}},
         {"is_short": True, "text": {"tag": "lark_md", "content": f"**反馈类型**\n{_escape_markdown(type_zh)} ({row['feedback_type']})"}},
         {"is_short": True, "text": {"tag": "lark_md", "content": f"**来源页面**\n{_escape_markdown(row['source_page'])} / {_escape_markdown(row['tool_name'])}"}},
@@ -424,7 +434,7 @@ def build_feishu_card(row):
                 "template": color,
                 "title": {
                     "tag": "plain_text",
-                    "content": f"{row['project_name']} 官网用户反馈 · {type_zh}",
+                    "content": f"{row['project_name']} {channel_label} · {type_zh}",
                 },
             },
             "elements": [

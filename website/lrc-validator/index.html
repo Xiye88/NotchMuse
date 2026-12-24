@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0A0B">
+  <title>LRC Validator &amp; Auto-Fixer — Check Synced Lyrics Errors Locally | NotchMuse</title>
+  <meta name="description" content="Validate synchronized LRC lyrics and automatically fix common player-breaking errors locally in your browser. Check timestamps, ordering, brackets, blank lines, and encoding issues without uploading your file.">
+  <link rel="canonical" href="https://notchmuse.com/lrc-validator/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-validator/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-validator/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-validator/">
+  <meta property="og:title" content="LRC Validator &amp; Auto-Fixer — Check Synced Lyrics Errors Locally | NotchMuse">
+  <meta property="og:description" content="Validate synchronized LRC lyrics and automatically fix common player-breaking errors locally in your browser.">
+  <meta property="og:url" content="https://notchmuse.com/lrc-validator/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LRC Validator &amp; Auto-Fixer — Check Synced Lyrics Errors Locally | NotchMuse">
+  <meta name="twitter:description" content="Validate synchronized LRC lyrics and automatically fix common player-breaking errors locally in your browser.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/style.css?v=18">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "LRC Validator & Auto-Fixer",
+    "url": "https://notchmuse.com/lrc-validator/",
+    "inLanguage": "en",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any modern browser",
+    "browserRequirements": "Requires JavaScript for interactive features",
+    "description": "Validate synchronized LRC lyrics and automatically fix common player-breaking errors locally in your browser.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "NotchMuse",
+        "item": "https://notchmuse.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "LRC Validator & Auto-Fixer",
+        "item": "https://notchmuse.com/lrc-validator/"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What common LRC errors does the validator detect?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It checks five common causes of lyrics not appearing in players: invalid timestamps, timestamps in reverse order, extra blank lines, missing closing brackets, and UTF-8 BOM or encoding problems."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does one-click LRC auto-fix work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Auto-Fix applies safe formatting corrections in your browser. It removes a UTF-8 BOM, normalizes line endings and unnecessary blank lines, restores missing closing timestamp brackets when the intended timestamp is clear, and sorts timestamped lines into chronological order. The corrected LRC is shown for review before you copy or download it."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why does a UTF-8 BOM cause garbled LRC text?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "A UTF-8 BOM is an invisible marker at the beginning of some text files. Players that do not handle it correctly may interpret the first characters as lyric text or fail to parse the first timestamp. The validator detects and removes the marker while preserving the lyric content."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is my LRC file uploaded anywhere?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. The validator reads and processes your LRC text locally in your browser. Your lyrics, validation results, and fixed output do not need to leave your device."
+        }
+      }
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.3" data-tool-pillar="lyrics_lab" data-tool-name="lrc_validator">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/lrc-validator/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">LRC Validator &amp; Auto-Fixer</span>
+      </nav>
+      <h1>LRC Validator &amp; Auto-Fixer</h1>
+      <p class="lead">Check synchronized lyrics for common player-breaking errors and repair safe formatting problems directly in your browser.</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">Enable JavaScript to validate and repair LRC lyrics. The format guide and troubleshooting information below are available now.</p></noscript>
+
+      <section class="tool-panel" aria-label="LRC validation workspace">
+        <div id="val-dropzone" class="tool-dropzone" tabindex="0">
+          <p><strong>Drop an LRC file here</strong> or use the file picker.</p>
+          <label class="button button-small" for="val-file">Choose LRC file</label>
+          <input id="val-file" type="file" accept=".lrc,.txt,text/plain" hidden>
+          <button type="button" class="button button-small button-quiet" id="val-sample">Load sample with errors</button>
+          <button type="button" class="button button-small button-quiet" id="val-clear">Clear</button>
+        </div>
+
+        <label class="tool-field">LRC input
+          <textarea id="val-input" rows="10" spellcheck="false" placeholder="Paste LRC lyrics here"></textarea>
+        </label>
+
+        <section id="val-summary" class="lrcval-summary" aria-label="Validation summary"></section>
+        <p id="val-status" class="tool-status" role="status">Load a file or paste LRC lyrics to begin.</p>
+        <ul id="val-issues" class="lrcval-list" aria-label="Validation results"></ul>
+
+        <div class="tool-actions" aria-label="LRC validation actions">
+          <button type="button" class="button button-small" id="val-autofix">Auto-Fix LRC</button>
+          <button type="button" class="button button-small button-quiet" id="val-copy" disabled>Copy fixed LRC</button>
+          <button type="button" class="button button-small button-quiet" id="val-download" disabled>Download fixed .lrc</button>
+          <a class="button button-small button-quiet" id="val-open-editor" href="/lrc-editor/">Fine-tune in LRC Editor →</a>
+          <a class="button button-small button-quiet" id="val-open-player" href="/lrc-player/">Test in LRC Player →</a>
+        </div>
+
+        <label class="tool-field">Fixed LRC preview
+          <textarea id="val-output" rows="10" readonly spellcheck="false" aria-describedby="val-status" placeholder="Fixed LRC output will appear here"></textarea>
+        </label>
+
+        <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+      </section>
+
+      <aside class="tool-banner" aria-label="NotchMuse desktop app">
+        <p><strong>Get NotchMuse to see synced lyrics while you play music across 39+ apps.</strong><br><span class="tool-meta">Follow each line in the notch, menu bar, or floating overlay.</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-validator-banner" data-platform="mac">Download Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="lrc-validator-banner" data-platform="windows">Download Windows .zip</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="why-validate">
+          <h2>Why validate an LRC file?</h2>
+          <p>LRC players expect timestamped lyric lines to follow a recognizable format. A single malformed timestamp, unmatched bracket, or unexpected encoding marker can cause a player to skip a line or hide the entire lyrics file.</p>
+          <p>This validator checks the source text locally, lists the issues it finds, and provides a corrected preview for safe formatting problems. Use <a href="/lrc-tools/">LRC Tools</a> for timing utilities, or continue with <a href="/lrc-editor/">LRC Editor</a> and <a href="/lrc-player/">LRC Player</a>.</p>
+        </section>
+
+        <section class="guide-section" id="common-errors">
+          <h2>Five common LRC errors</h2>
+
+          <h3>1. Invalid timestamps</h3>
+          <p>LRC timing tags use square brackets and a minute-second value, such as <code>[00:12.50]</code>. Invalid minutes, seconds, missing digits, or malformed decimal values can prevent a player from recognizing the line. The validator flags timestamp text that does not match a supported LRC time format.</p>
+
+          <h3>2. Timestamps in reverse order</h3>
+          <p>Some players expect timestamped lines to progress from the beginning of the song to the end. Lines placed out of chronological order can appear at the wrong moment or be ignored. Auto-Fix can sort timestamped lines by their first timestamp while retaining the lyric text.</p>
+
+          <h3>3. Extra blank lines</h3>
+          <p>Blank lines and trailing whitespace can create empty lyric entries in players with strict parsers. The validator identifies unnecessary empty lines and Auto-Fix removes them while preserving meaningful lyric content.</p>
+
+          <h3>4. Missing closing brackets</h3>
+          <p>Every timestamp should have both an opening and closing square bracket, for example <code>[01:05.20]Second verse</code>. A missing right bracket makes the timestamp indistinguishable from ordinary text. Auto-Fix restores the closing bracket when the timestamp structure is unambiguous.</p>
+
+          <h3>5. UTF-8 BOM and encoding problems</h3>
+          <p>A UTF-8 BOM is an invisible marker that may appear at the beginning of a text file. Players that do not handle it correctly can display garbled characters or fail to parse the first timestamp. The validator detects the marker and Auto-Fix removes it. Saving the file as UTF-8 also helps preserve non-English lyrics across players.</p>
+        </section>
+
+        <section class="guide-section" id="auto-fix">
+          <h2>How Auto-Fix works</h2>
+          <p>Auto-Fix applies predictable corrections in your browser and places the result in the fixed LRC preview. It removes a leading UTF-8 BOM, normalizes line endings, removes unnecessary blank lines, restores an unambiguous missing closing bracket, and sorts timestamped lines chronologically when the source contains an ordering issue.</p>
+          <p>Review the output before copying or downloading it. When timing or lyric text needs editorial changes, open the result in <a href="/lrc-editor/">LRC Editor</a>. You can test the repaired file in <a href="/lrc-player/">LRC Player</a>.</p>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>Private local validation</h2>
+          <p>The validator reads your file and performs its checks locally in your browser. Lyrics, validation results, and fixed output do not need to be uploaded to a server, making the tool suitable for personal lyrics and unreleased work.</p>
+        </section>
+
+        <section class="guide-section" id="workflow">
+          <h2>Related LRC tools</h2>
+          <p>Use <a href="/lrc-tools/">LRC Tools</a> to work with timing utilities, <a href="/lrc-editor/">LRC Editor</a> to edit lyrics and timestamps, <a href="/lrc-player/">LRC Player</a> to test synchronized playback, <a href="/lrc-to-vtt/">LRC to VTT</a> to create WebVTT subtitles, <a href="/vtt-to-lrc/">VTT to LRC</a> to convert subtitle cues back into lyrics, and <a href="/lrc-generator/">LRC Generator</a> to create a new synchronized lyrics file.</p>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>Frequently asked questions</h2>
+          <details>
+            <summary>What common LRC errors does the validator detect?</summary>
+            <p>It checks five common causes of lyrics not appearing in players: invalid timestamps, timestamps in reverse order, extra blank lines, missing closing brackets, and UTF-8 BOM or encoding problems.</p>
+          </details>
+          <details>
+            <summary>How does one-click LRC auto-fix work?</summary>
+            <p>Auto-Fix applies safe formatting corrections in your browser. It removes a UTF-8 BOM, normalizes line endings and unnecessary blank lines, restores missing closing timestamp brackets when the intended timestamp is clear, and sorts timestamped lines into chronological order. The corrected LRC is shown for review before you copy or download it.</p>
+          </details>
+          <details>
+            <summary>Why does a UTF-8 BOM cause garbled LRC text?</summary>
+            <p>A UTF-8 BOM is an invisible marker at the beginning of some text files. Players that do not handle it correctly may interpret the first characters as lyric text or fail to parse the first timestamp. The validator detects and removes the marker while preserving the lyric content.</p>
+          </details>
+          <details>
+            <summary>Is my LRC file uploaded anywhere?</summary>
+            <p>No. The validator reads and processes your LRC text locally in your browser. Your lyrics, validation results, and fixed output do not need to leave your device.</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="On this page">
+        <a href="#tool-workspace">Workspace</a>
+        <a href="#why-validate">Why validate LRC?</a>
+        <a href="#common-errors">Five common errors</a>
+        <a href="#auto-fix">How Auto-Fix works</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#workflow">Related tools</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">Related tools</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/lrc-tools/"><h3>LRC Tools<span aria-hidden="true">→</span></h3><p>Work with synchronized lyrics and timing utilities.</p></a>
+        <a class="guide-card" href="/lrc-editor/"><h3>LRC Editor<span aria-hidden="true">→</span></h3><p>Edit lyric timing and metadata in your browser.</p></a>
+        <a class="guide-card" href="/lrc-player/"><h3>LRC Player<span aria-hidden="true">→</span></h3><p>Test synchronized lyrics with audio playback.</p></a>
+        <a class="guide-card" href="/lrc-to-vtt/"><h3>LRC to VTT<span aria-hidden="true">→</span></h3><p>Convert synchronized lyrics into WebVTT subtitles.</p></a>
+        <a class="guide-card" href="/vtt-to-lrc/"><h3>VTT to LRC<span aria-hidden="true">→</span></h3><p>Convert WebVTT subtitle cues into LRC lyrics.</p></a>
+        <a class="guide-card" href="/lrc-generator/"><h3>LRC Generator<span aria-hidden="true">→</span></h3><p>Create synchronized lyrics from audio timing.</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="/lrc-to-srt/">LRC to SRT</a>
+      <a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse</p>
+    <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p>
+  </footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/privacy/">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/lrc-validator/lrc-validator.js?v=1" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+</body>
+</html>

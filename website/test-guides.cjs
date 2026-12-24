@@ -20,7 +20,7 @@ const topics = [
 ];
 const urls = ['/', '/zh/', ...topics.flatMap(slug => [`/${slug}/`, `/zh/${slug}/`])];
 const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
-const otherPages = ['windows', 'compatible-players', 'lrc-tools', 'lrc-to-srt', 'srt-to-lrc', 'lyrics-to-pdf', 'lrc-generator', 'lyrics-to-lrc', 'lrc-editor', 'lrc-player', 'lyrics-downloader', 'lyrics-card-generator', 'lyrics-translator', 'song-finder-by-lyrics']
+const otherPages = ['windows', 'compatible-players', 'lrc-tools', 'lrc-to-srt', 'srt-to-lrc', 'lyrics-to-pdf', 'lrc-generator', 'lyrics-to-lrc', 'lrc-editor', 'lrc-player', 'lrc-to-vtt', 'vtt-to-lrc', 'lrc-validator', 'romanized-lyrics', 'korean-lyrics-romanization', 'lyrics-downloader', 'lyrics-card-generator', 'lyrics-translator', 'song-finder-by-lyrics']
   .flatMap(slug => ['/' + slug + '/', '/zh/' + slug + '/']);
 const publishedGuidePages = [
   { suffix: '/guides/', schemaType: 'CollectionPage' },
@@ -56,7 +56,7 @@ const batch1ProductPaths = [
 ];
 const batch2ProductPaths = ['/youtube-music-desktop-lyrics/'];
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
-assert.equal(sitemapPaths.length, 79);
+assert.equal(sitemapPaths.length, 89);
 assert.equal(new Set(sitemapPaths).size, sitemapPaths.length, 'Unique sitemap paths');
 assert.deepEqual(sitemapPaths, [
   ...urls.slice(0, 2),

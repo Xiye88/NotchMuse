@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0A0B">
+  <title>VTT to LRC Converter (WebVTT to Synced Lyrics) — Free Local Tool | NotchMuse</title>
+  <meta name="description" content="Convert WebVTT subtitles into synchronized LRC lyrics directly in your browser. Remove WebVTT headers, cue numbers, and HTML style tags, adjust the overall timing, and download an LRC file locally.">
+  <link rel="canonical" href="https://notchmuse.com/vtt-to-lrc/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/vtt-to-lrc/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/vtt-to-lrc/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/vtt-to-lrc/">
+  <meta property="og:title" content="VTT to LRC Converter (WebVTT to Synced Lyrics) — Free Local Tool | NotchMuse">
+  <meta property="og:description" content="Convert WebVTT subtitles into synchronized LRC lyrics directly in your browser. Remove WebVTT headers, cue numbers, and HTML style tags, adjust the overall timing, and download an LRC file locally.">
+  <meta property="og:url" content="https://notchmuse.com/vtt-to-lrc/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VTT to LRC Converter (WebVTT to Synced Lyrics) — Free Local Tool | NotchMuse">
+  <meta name="twitter:description" content="Convert WebVTT subtitles into synchronized LRC lyrics directly in your browser. Remove WebVTT headers, cue numbers, and HTML style tags, adjust the overall timing, and download an LRC file locally.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/style.css?v=18">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "VTT to LRC Converter",
+    "url": "https://notchmuse.com/vtt-to-lrc/",
+    "inLanguage": "en",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any modern browser",
+    "browserRequirements": "Requires JavaScript for interactive features",
+    "description": "Convert WebVTT subtitles into synchronized LRC lyrics directly in your browser. Remove WebVTT headers, cue numbers, and HTML style tags, adjust the overall timing, and download an LRC file locally.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "NotchMuse",
+        "item": "https://notchmuse.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "VTT to LRC Converter",
+        "item": "https://notchmuse.com/vtt-to-lrc/"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What does the VTT to LRC converter remove automatically?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The converter removes the WEBVTT header, cue sequence numbers, NOTE blocks, and WebVTT HTML-style tags such as i, c, and v while preserving the lyric text and cue start times."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I correct the timing of the whole LRC file?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Enter a positive or negative value in the overall offset field. The converter applies that offset to every cue start time and prevents resulting timestamps from going below zero."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can I listen to the converted lyrics?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "After conversion, select Play in LRC Player to open the LRC Player and audition the synchronized lyrics with audio."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is my VTT file uploaded to a server?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. The file is read and converted locally in your browser. Your VTT content and generated LRC output do not need to leave your device."
+        }
+      }
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.3" data-tool-pillar="lyrics_lab" data-tool-name="vtt_to_lrc">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/vtt-to-lrc/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">VTT to LRC Converter</span>
+      </nav>
+      <h1>VTT to LRC Converter</h1>
+      <p class="lead">Convert WebVTT subtitles into synchronized LRC lyrics for music players and lyric tools.</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">Enable JavaScript to use the converter. The format guide and troubleshooting information below are available now.</p></noscript>
+
+      <section class="tool-panel" aria-label="VTT input">
+        <div id="v2l-dropzone" class="tool-dropzone" tabindex="0">
+          <p><strong>Drop a VTT file here</strong> or use the file picker.</p>
+          <label class="button button-small" for="v2l-file">Choose VTT file</label>
+          <input id="v2l-file" type="file" accept=".vtt,.txt,text/plain" hidden>
+          <button type="button" class="button button-small button-quiet" id="v2l-sample">Load sample</button>
+          <button type="button" class="button button-small button-quiet" id="v2l-clear">Clear</button>
+        </div>
+
+        <div class="tool-grid">
+          <label class="tool-field">Timestamp precision
+            <select id="v2l-precision">
+              <option value="2">[mm:ss.xx]</option>
+              <option value="3">[mm:ss.xxx]</option>
+            </select>
+          </label>
+          <label class="tool-field">Overall offset
+            <input id="v2l-offset" type="number" step="0.1" value="0">
+            <span class="tool-meta">Seconds added to every cue start time.</span>
+          </label>
+          <label class="tool-field">Multiple-line handling
+            <select id="v2l-multiline">
+              <option value="space">Join with spaces</option>
+              <option value="split">Keep line breaks</option>
+            </select>
+          </label>
+          <label class="tool-field">Title
+            <input id="v2l-title" type="text" placeholder="Optional title">
+          </label>
+          <label class="tool-field">Artist
+            <input id="v2l-artist" type="text" placeholder="Optional artist">
+          </label>
+        </div>
+
+        <div class="tool-grid">
+          <label class="tool-field">WebVTT input
+            <textarea id="v2l-input" rows="10" spellcheck="false" placeholder="Paste WebVTT subtitles here"></textarea>
+          </label>
+          <label class="tool-field">LRC output
+            <textarea id="v2l-output" rows="10" readonly spellcheck="false" aria-describedby="v2l-status"></textarea>
+          </label>
+        </div>
+
+        <p class="tool-status" id="v2l-status" role="status">Load the sample or paste WebVTT subtitles to begin.</p>
+        <div class="tool-actions" aria-label="VTT to LRC actions">
+          <button type="button" class="button button-small" id="v2l-copy" disabled>Copy LRC</button>
+          <button type="button" class="button button-small button-quiet" id="v2l-download" disabled>Download .lrc</button>
+          <a class="button button-small button-quiet" id="v2l-open-player" href="/lrc-player/">Play in LRC Player →</a>
+        </div>
+        <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+      </section>
+
+      <aside class="tool-banner" aria-label="NotchMuse desktop app">
+        <p><strong>Get NotchMuse to see synced lyrics while you play music across 39+ apps.</strong><br><span class="tool-meta">Follow each line in the notch, menu bar, or floating overlay.</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="vtt-to-lrc-banner" data-platform="mac">Download Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="vtt-to-lrc-banner" data-platform="windows">Download Windows .zip</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="why-convert">
+          <h2>Why convert WebVTT to LRC?</h2>
+          <p>WebVTT is widely used for timed subtitles in HTML5 audio and video. LRC is designed for synchronized lyrics in music players. Converting a VTT file lets you reuse timed subtitle text as lyrics for compatible players and lyric editors.</p>
+          <p>For more timing and file tools, open <a href="/lrc-tools/">LRC Tools</a>. You can convert the result back to VTT with <a href="/lrc-to-vtt/">LRC to VTT</a>, check it with <a href="/lrc-validator/">LRC Validator</a>, play it in <a href="/lrc-player/">LRC Player</a>, edit it in <a href="/lrc-editor/">LRC Editor</a>, or convert subtitle files with <a href="/srt-to-lrc/">SRT to LRC</a>.</p>
+        </section>
+
+        <section class="guide-section" id="cleanup">
+          <h2>What the converter cleans up</h2>
+          <p>The converter removes the <code>WEBVTT</code> header and cue sequence numbers automatically. It also skips <code>NOTE</code> blocks, which contain WebVTT comments rather than lyric lines.</p>
+          <p>WebVTT text can contain HTML-style tags for presentation and voice information. Tags such as <code>&lt;i&gt;</code>, <code>&lt;/i&gt;</code>, <code>&lt;c&gt;</code>, <code>&lt;/c&gt;</code>, <code>&lt;v Speaker&gt;</code>, and <code>&lt;/v&gt;</code> are removed from the converted lyric text while the readable content is kept.</p>
+          <p>Each cue contributes its start timestamp and text to the LRC output. Cue end times are not needed by LRC, so they are used only to identify the cue range and are omitted from the result.</p>
+        </section>
+
+        <section class="guide-section" id="formats">
+          <h2>WebVTT and LRC format differences</h2>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Topic</th>
+                  <th scope="col">WebVTT</th>
+                  <th scope="col">LRC</th>
+                  <th scope="col">Conversion behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>File header</td>
+                  <td>Starts with <code>WEBVTT</code></td>
+                  <td>No required file header</td>
+                  <td>The WebVTT header is removed.</td>
+                </tr>
+                <tr>
+                  <td>Cue numbering</td>
+                  <td>May contain sequence numbers</td>
+                  <td>Uses timestamped lyric lines</td>
+                  <td>Standalone cue numbers are skipped.</td>
+                </tr>
+                <tr>
+                  <td>Timestamp format</td>
+                  <td><code>HH:MM:SS.mmm</code></td>
+                  <td><code>[mm:ss.xx]</code> or <code>[mm:ss.xxx]</code></td>
+                  <td>Cue start times are converted to the selected LRC precision.</td>
+                </tr>
+                <tr>
+                  <td>Cue range</td>
+                  <td>Start and end timestamps</td>
+                  <td>Usually a start timestamp only</td>
+                  <td>The cue end time is discarded.</td>
+                </tr>
+                <tr>
+                  <td>Text styling</td>
+                  <td>May contain tags such as <code>&lt;i&gt;</code> and <code>&lt;c&gt;</code></td>
+                  <td>Plain lyric text</td>
+                  <td>Supported HTML-style tags are removed from the text.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="guide-section" id="offset">
+          <h2>Correct the overall timing</h2>
+          <p>Use the Overall offset field when the entire subtitle track starts too early or too late. Enter a positive number to move every lyric later, or a negative number to move every lyric earlier. The converter applies the same adjustment to every cue start time and keeps timestamps at or above zero.</p>
+          <p>Choose <code>[mm:ss.xx]</code> for compact two-digit fractional seconds or <code>[mm:ss.xxx]</code> when you want millisecond precision. For cues with multiple text lines, join them with spaces or preserve their line breaks with the Multiple-line handling option.</p>
+        </section>
+
+        <section class="guide-section" id="next-step">
+          <h2>Listen to the converted lyrics</h2>
+          <p>After the LRC output is generated, copy or download it and open <a href="/lrc-player/">LRC Player</a> to audition the timing with audio. The Play in LRC Player button takes you directly to the player so you can continue checking the result.</p>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>Private browser-based conversion</h2>
+          <p>The converter reads and processes your VTT file locally in your browser. Your subtitles, lyric text, and generated LRC output do not need to be uploaded to a server, making the tool suitable for private files and unreleased work.</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>Common errors and fixes</h2>
+          <h3>No valid WebVTT cues found</h3>
+          <p>Check that the input contains cue timing lines such as <code>00:00:12.500 --&gt; 00:00:15.000</code>. The file may include the <code>WEBVTT</code> header, cue numbers, and <code>NOTE</code> blocks because the converter handles those automatically.</p>
+          <h3>The lyrics are shifted</h3>
+          <p>Use Overall offset to move all output timestamps together. Positive values move the lyrics later and negative values move them earlier.</p>
+          <h3>The output contains unexpected formatting</h3>
+          <p>WebVTT styling and voice tags are removed from the lyric text. If the source uses custom markup outside the supported tags, review the generated LRC output before downloading it.</p>
+          <p>For further timing checks, use <a href="/lrc-validator/">LRC Validator</a> or adjust individual lines with <a href="/lrc-editor/">LRC Editor</a>.</p>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>Frequently asked questions</h2>
+          <details>
+            <summary>What does the VTT to LRC converter remove automatically?</summary>
+            <p>The converter removes the <code>WEBVTT</code> header, cue sequence numbers, <code>NOTE</code> blocks, and WebVTT HTML-style tags such as <code>&lt;i&gt;</code>, <code>&lt;c&gt;</code>, and <code>&lt;v&gt;</code> while preserving the lyric text and cue start times.</p>
+          </details>
+          <details>
+            <summary>Can I correct the timing of the whole LRC file?</summary>
+            <p>Yes. Enter a positive or negative value in the Overall offset field. The converter applies that offset to every cue start time and prevents resulting timestamps from going below zero.</p>
+          </details>
+          <details>
+            <summary>How can I listen to the converted lyrics?</summary>
+            <p>After conversion, select Play in LRC Player to open the LRC Player and audition the synchronized lyrics with audio.</p>
+          </details>
+          <details>
+            <summary>Is my VTT file uploaded to a server?</summary>
+            <p>No. The file is read and converted locally in your browser. Your VTT content and generated LRC output do not need to leave your device.</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="On this page">
+        <a href="#tool-workspace">Workspace</a>
+        <a href="#why-convert">Why convert WebVTT to LRC?</a>
+        <a href="#cleanup">Automatic cleanup</a>
+        <a href="#formats">Format differences</a>
+        <a href="#offset">Timing offset</a>
+        <a href="#next-step">Listen in LRC Player</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#faq">FAQ</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">Related tools</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/lrc-tools/"><h3>LRC Tools<span aria-hidden="true">→</span></h3><p>Shift timing and work with LRC files.</p></a>
+        <a class="guide-card" href="/lrc-to-vtt/"><h3>LRC to VTT<span aria-hidden="true">→</span></h3><p>Convert synchronized lyrics into WebVTT subtitles.</p></a>
+        <a class="guide-card" href="/lrc-validator/"><h3>LRC Validator<span aria-hidden="true">→</span></h3><p>Check LRC timestamps, metadata, and formatting.</p></a>
+        <a class="guide-card" href="/lrc-player/"><h3>LRC Player<span aria-hidden="true">→</span></h3><p>Play audio with synchronized LRC lyrics.</p></a>
+        <a class="guide-card" href="/lrc-editor/"><h3>LRC Editor<span aria-hidden="true">→</span></h3><p>Edit lyric timing and metadata in your browser.</p></a>
+        <a class="guide-card" href="/srt-to-lrc/"><h3>SRT to LRC<span aria-hidden="true">→</span></h3><p>Convert SRT subtitles into synchronized lyrics.</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Footer navigation">
+      <a href="/guides/">Guides</a>
+      <a href="/compatible-players/">Players</a>
+      <a href="/lrc-tools/">LRC Tools</a>
+      <a href="/lrc-to-srt/">LRC to SRT</a>
+      <a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+    </nav>
+    <p>© NotchMuse</p>
+    <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p>
+  </footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">Allow website analytics?</strong>
+      <p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/privacy/">Privacy details</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/vtt-to-lrc/vtt-to-lrc.js?v=1" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+</body>
+</html>

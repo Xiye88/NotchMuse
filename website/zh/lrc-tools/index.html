@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b101a">
+  <meta name="theme-color" content="#0A0A0B">
   <title>LRC 转 SRT 字幕与 LRC 时间轴偏移工具 — 免费在线纯本地处理 | NotchMuse</title>
   <meta name="description" content="免费在线 LRC 转 SRT 字幕、LRC 时间轴整体提前/延后偏移（毫秒/秒）、SRT 转 LRC 以及一键清除时间轴提取纯文本。100% 浏览器纯本地计算，文件绝不上传服务器。">
   <link rel="canonical" href="https://notchmuse.com/zh/lrc-tools/">
@@ -25,8 +25,11 @@
   <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
   <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
-  <link rel="stylesheet" href="/style.css?v=16">
-  <link rel="stylesheet" href="/guides.css?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/style.css?v=18">
+  <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
@@ -63,7 +66,7 @@
   <meta name="google-adsense-account" content="ca-pub-6664956398636868">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
 </head>
-<body class="guide-page" data-private-tool data-download-version="0.9.1" data-tool-pillar="lyrics_lab" data-tool-name="lrc_tools">
+<body class="guide-page" data-private-tool data-download-version="0.9.3" data-tool-pillar="lyrics_lab" data-tool-name="lrc_tools">
   <a class="skip-link" href="#tool-workspace">跳到工具区</a>
   <header class="site-header wrap">
     <a class="brand" href="/zh/" aria-label="NotchMuse 首页"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
@@ -265,6 +268,11 @@
           <div class="guide-card-grid">
             <a class="guide-card" href="/zh/lrc-to-srt/"><h3>LRC 转 SRT 转换器<span aria-hidden="true">→</span></h3><p>独立字幕转换工具，支持末行时长与多时间轴排序。</p></a>
             <a class="guide-card" href="/zh/srt-to-lrc/"><h3>SRT 转 LRC 转换器<span aria-hidden="true">→</span></h3><p>将 SRT 字幕转为同步歌词，支持精度与元数据头配置。</p></a>
+            <a class="guide-card" href="/zh/lrc-to-vtt/"><h3>LRC 转 VTT 转换器<span aria-hidden="true">→</span></h3><p>将同步 LRC 歌词转为标准 WebVTT 网页字幕文件。</p></a>
+            <a class="guide-card" href="/zh/vtt-to-lrc/"><h3>VTT 转 LRC 转换器<span aria-hidden="true">→</span></h3><p>自动清除 WebVTT 文件头、序号与样式标签，输出标准 LRC。</p></a>
+            <a class="guide-card" href="/zh/lrc-validator/"><h3>LRC 校验与自动修复<span aria-hidden="true">→</span></h3><p>逐行检测非法时间戳、倒序、缺失括号、多余空行与 BOM 编码并一键修复。</p></a>
+            <a class="guide-card" href="/zh/romanized-lyrics/"><h3>歌词罗马音与拼音转换<span aria-hidden="true">→</span></h3><p>浏览器本地将日语、韩语、中文歌词或 LRC 转为原文 + 罗马音/拼音双行对照。</p></a>
+            <a class="guide-card" href="/zh/korean-lyrics-romanization/"><h3>韩语歌词罗马音转换<span aria-hidden="true">→</span></h3><p>按韩语连音与音变规则生成罗马音，支持双行/仅罗马音切换与 LRC 导出。</p></a>
             <a class="guide-card" href="/zh/lyrics-to-pdf/"><h3>歌词转 PDF<span aria-hidden="true">→</span></h3><p>将歌词排版为可打印 A4 / Letter PDF，支持中文与自动分页。</p></a>
             <a class="guide-card" href="/zh/lrc-generator/"><h3>LRC 歌词生成器<span aria-hidden="true">→</span></h3><p>本地导入音频并逐行打点，从零制作真实同步的 LRC 歌词。</p></a>
             <a class="guide-card" href="/zh/lyrics-to-lrc/"><h3>纯文本歌词转 LRC 草稿<span aria-hidden="true">→</span></h3><p>按起始时间与行间隔快速生成可编辑的 LRC 时间轴草稿。</p></a>

@@ -6,8 +6,8 @@
 
 - **Price & Account**: Free to download and use; no account or login required.
 - **Platforms & Requirements**:
-  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest GitHub Release v0.9.2 Build 112).
-  - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.2 Installer (.exe) and Portable (.zip).
+  - **macOS**: macOS 14 or later on Apple silicon Macs (M1 series or later; latest GitHub Release v0.9.3 Build 113).
+  - **Windows**: Windows 11 / Windows 10 (64-bit), v0.9.3 Installer (.exe) and Portable (.zip).
 - **Supported Players (39+)**: Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music, Soda Music, Kugou, Kuwo, Migu, Bodian, Qianqian, LX Music, YesPlayMusic, AlgerMusicPlayer, Listen 1, SPlayer, TIDAL, Qobuz, Amazon Music, Deezer, Cider, Plexamp, Roon, foobar2000, MusicBee, Audirvana, Swinsian, VOX, Pine Player, Cog, Feishin, Supersonic, SoundCloud, Bandcamp, browser web players, plus manual-only IINA, VLC, and Bilibili.
 - **Display Modes**:
   - **Notch Mode (macOS)**: Dynamic Island–style synced lyrics around the MacBook notch or positioned above the Dock.
@@ -36,7 +36,7 @@
 ## English Pages
 
 - [NotchMuse Home](https://notchmuse.com/): Dual-platform product overview (Mac & Windows), 39+ player marquee, live recordings, installation steps, and FAQ.
-- [NotchMuse for Windows](https://notchmuse.com/windows/): Synced desktop lyrics for Windows 11/10, Spotify lyrics overlay workflow, taskbar mode, and v0.9.1 Installer (.exe) and Portable (.zip).
+- [NotchMuse for Windows](https://notchmuse.com/windows/): Synced desktop lyrics for Windows 11/10, Spotify lyrics overlay workflow, taskbar mode, and v0.9.3 Installer (.exe) and Portable (.zip).
 - [39+ Compatible Music Players](https://notchmuse.com/compatible-players/): Full filterable directory of 39+ supported macOS and Windows music players.
 - [Free Local LRC Tools](https://notchmuse.com/lrc-tools/): 100% in-browser LRC Tools hub with LRC to SRT converter, LRC time shifter, SRT to LRC, and plain-text extractor.
 - [LRC to SRT Converter](https://notchmuse.com/lrc-to-srt/): Dedicated browser-local LRC to SRT subtitle converter with end-time and multi-timestamp handling.
@@ -46,6 +46,11 @@
 - [Lyrics to LRC Converter](https://notchmuse.com/lyrics-to-lrc/): Browser-local plain text lyrics to LRC draft converter using a start offset and line interval.
 - [LRC Editor](https://notchmuse.com/lrc-editor/): Browser-local line-by-line LRC editor for fixing lyric text, nudging timestamps, shifting offsets, and editing metadata.
 - [LRC Player](https://notchmuse.com/lrc-player/): Browser-local LRC lyrics player for playing local audio alongside synced lyrics with live highlight, click-to-seek, and offset calibration.
+- [LRC to VTT Converter](https://notchmuse.com/lrc-to-vtt/): Browser-local LRC to WebVTT (.vtt) subtitle converter with millisecond precision.
+- [VTT to LRC Converter](https://notchmuse.com/vtt-to-lrc/): Browser-local WebVTT to synced LRC converter that strips headers, cue numbers, and styling tags.
+- [LRC Validator & Auto-Fixer](https://notchmuse.com/lrc-validator/): Browser-local LRC linter and 1-click auto-fixer for invalid timestamps, out-of-order lines, missing brackets, extra blank lines, and BOM/encoding issues.
+- [Romanized Lyrics Converter](https://notchmuse.com/romanized-lyrics/): Browser-local Japanese romaji, Korean romanization, and Chinese pinyin converter with bilingual dual-line output and LRC timestamp preservation.
+- [Korean Lyrics Romanization](https://notchmuse.com/korean-lyrics-romanization/): Browser-local Hangul lyrics romanizer with Korean phonological rules, romanized-only or dual-line view, LRC export, and Lyrics Card Generator handoff.
 - [Best MacBook Notch Apps](https://notchmuse.com/best-macbook-notch-apps/): Objective use-case comparison of NotchMuse, Boring Notch, NotchNook, and Alcove.
 - [Menu Bar Lyrics for Mac](https://notchmuse.com/menu-bar-lyrics/): Setup, placement, width, and permissions for Status Bar Mode.
 - [Spotify Lyrics on Mac](https://notchmuse.com/spotify-lyrics-mac/): Live synced Spotify lyrics in the menu bar, notch, or floating overlay.
@@ -67,22 +72,22 @@
 
 - [Spotify desktop lyrics guides](https://notchmuse.com/guides/)
 - [How to See Lyrics on Spotify Desktop and Web](https://notchmuse.com/guides/how-to-see-lyrics-on-spotify-desktop/)
-- [Spotify Lyrics Not Showing? How to Check What’s Wrong](https://notchmuse.com/guides/spotify-lyrics-not-showing/)
+- [Spotify Lyrics Not Showing? 3-Minute 2026 Fix (PC, Mac, Web)](https://notchmuse.com/guides/spotify-lyrics-not-showing/)
 - [How to Keep Spotify Lyrics Visible While You Work](https://notchmuse.com/guides/how-to-keep-spotify-lyrics-on-screen/)
 - [How to Show Spotify Lyrics by the Windows Taskbar](https://notchmuse.com/guides/spotify-taskbar-lyrics-windows/)
-- [Spotify Lyrics Not Syncing? Timing Checks for Listeners](https://notchmuse.com/guides/spotify-lyrics-not-syncing/)
+- [Spotify Lyrics Not Syncing? How to Fix Delay & Offset (2026)](https://notchmuse.com/guides/spotify-lyrics-not-syncing/)
 - [How to Put Spotify Lyrics in the Mac Menu Bar](https://notchmuse.com/guides/spotify-menu-bar-lyrics-setup/)
 - [How to Show Live Lyrics by the MacBook Notch](https://notchmuse.com/guides/macbook-notch-lyrics-setup/)
-- [Why Are Spotify Lyrics Wrong for Some Songs?](https://notchmuse.com/guides/why-spotify-lyrics-are-wrong/)
+- [Musixmatch & Spotify Lyrics Wrong? Fix in 10 Seconds (2026)](https://notchmuse.com/guides/why-spotify-lyrics-are-wrong/)
 - [How to See Lyrics in Apple Music on Mac](https://notchmuse.com/guides/how-to-see-lyrics-on-apple-music-mac/)
-- [YouTube Music Lyrics Not Showing on Desktop?](https://notchmuse.com/guides/youtube-music-lyrics-not-showing/)
+- [YouTube Music Lyrics Not Showing? 5 Fast Fixes (2026)](https://notchmuse.com/guides/youtube-music-lyrics-not-showing/)
 - [How to Fix Lyrics Timing in an LRC File](https://notchmuse.com/guides/how-to-fix-lrc-timing/)
 - [Spotify MiniPlayer Lyrics](https://notchmuse.com/guides/spotify-miniplayer-lyrics/)
 - [What Are Synced Lyrics?](https://notchmuse.com/guides/what-are-synced-lyrics/)
 - [Can You Download Lyrics from Spotify?](https://notchmuse.com/guides/can-you-download-spotify-lyrics/)
 - [Best Lyrics Apps for Mac](https://notchmuse.com/guides/best-lyrics-apps-for-mac/)
 - [Spotify vs. Apple Music Lyrics](https://notchmuse.com/guides/spotify-vs-apple-music-lyrics/)
-- [How to Translate Spotify Lyrics on Desktop](https://notchmuse.com/guides/how-to-translate-spotify-lyrics/)
+- [Translate Spotify Lyrics Free — Live Bilingual & LRC (2026)](https://notchmuse.com/guides/how-to-translate-spotify-lyrics/)
 - [How to Convert an LRC File to SRT](https://notchmuse.com/guides/how-to-convert-lrc-to-srt/)
 - [What Is an LRC File?](https://notchmuse.com/guides/what-is-an-lrc-file/)
 - [How to Open and Play an LRC File](https://notchmuse.com/guides/how-to-open-and-play-an-lrc-file/)
@@ -91,7 +96,7 @@
 ## Simplified Chinese Pages (简体中文)
 
 - [NotchMuse 中文首页](https://notchmuse.com/zh/): Mac 与 Windows 双端产品介绍、39+ 播放器滚动墙、实机演示、安装指引与常见问题。
-- [NotchMuse Windows 版](https://notchmuse.com/zh/windows/): Windows 11/10 同步桌面歌词、Spotify 悬浮歌词与任务栏模式，提供 v0.9.1 Installer (.exe) and Portable (.zip)。
+- [NotchMuse Windows 版](https://notchmuse.com/zh/windows/): Windows 11/10 同步桌面歌词、Spotify 悬浮歌词与任务栏模式，提供 v0.9.3 Installer (.exe) and Portable (.zip)。
 - [39+ 兼容音乐播放器目录](https://notchmuse.com/zh/compatible-players/): 完整可筛选的 macOS 与 Windows 39+ 款兼容播放器清单。
 - [免费纯本地 LRC 工具箱](https://notchmuse.com/zh/lrc-tools/): 100% 浏览器纯本地 LRC 工具聚合页，支持 LRC 转 SRT、LRC 时间轴偏移、SRT 转 LRC 与纯文本提取。
 - [LRC 转 SRT 字幕转换器](https://notchmuse.com/zh/lrc-to-srt/): 浏览器本地将同步 LRC 歌词转为 SRT 字幕文件。
@@ -101,6 +106,11 @@
 - [纯文本歌词转 LRC 草稿](https://notchmuse.com/zh/lyrics-to-lrc/): 浏览器本地按起始时间与每行间隔将纯文本歌词快速转为可编辑 LRC 草稿。
 - [LRC 歌词编辑器](https://notchmuse.com/zh/lrc-editor/): 浏览器本地逐行修正已有 LRC 文件的歌词文本、单行或全局时间戳与元数据。
 - [LRC 歌词播放器](https://notchmuse.com/zh/lrc-player/): 浏览器本地导入音频与 LRC 歌词同步高亮播放，支持点击歌词跳转与时间偏移微调。
+- [LRC 转 VTT 转换器](https://notchmuse.com/zh/lrc-to-vtt/): 浏览器本地将同步 LRC 歌词转为标准 WebVTT 网页字幕。
+- [VTT 转 LRC 转换器](https://notchmuse.com/zh/vtt-to-lrc/): 浏览器本地清除 WebVTT 文件头、序号与 HTML 样式标签并转为标准 LRC。
+- [LRC 歌词校验与自动修复](https://notchmuse.com/zh/lrc-validator/): 浏览器本地检测非法时间戳、时间轴倒序、缺失右括号、多余空行与 BOM/编码问题，并支持一键修复。
+- [歌词罗马音与拼音转换器](https://notchmuse.com/zh/romanized-lyrics/): 浏览器本地将日语、韩语、中文歌词转为「原文 + 罗马音/拼音」双行对照，保留 LRC 时间轴导出。
+- [韩语歌词罗马音转换](https://notchmuse.com/zh/korean-lyrics-romanization/): 针对韩语发音规则优化的 Hangul 罗马音工具，支持仅罗马音与双行视图切换、LRC 导出及一键制作歌词卡。
 - [MacBook 刘海软件推荐与对比](https://notchmuse.com/zh/best-macbook-notch-apps/): 客观对比 NotchMuse、Boring Notch、NotchNook 与 Alcove。
 - [Mac 菜单栏歌词](https://notchmuse.com/zh/menu-bar-lyrics/): 菜单栏模式设置、显示宽度与权限说明。
 - [Spotify Mac 桌面歌词](https://notchmuse.com/zh/spotify-lyrics-mac/): 在 Mac 桌面、刘海旁与菜单栏实时显示 Spotify 同步歌词。

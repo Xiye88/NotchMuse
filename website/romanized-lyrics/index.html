@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0A0B">
+  <title>Romanized Lyrics Converter — Japanese, Korean &amp; Chinese | NotchMuse</title>
+  <meta name="description" content="Convert Japanese lyrics to romaji, Korean lyrics to romanization, and Chinese lyrics to pinyin in your browser locally, with bilingual lines and preserved .lrc timestamps.">
+  <link rel="canonical" href="https://notchmuse.com/romanized-lyrics/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/romanized-lyrics/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/romanized-lyrics/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/romanized-lyrics/">
+  <meta property="og:title" content="Romanized Lyrics Converter — Japanese, Korean &amp; Chinese | NotchMuse">
+  <meta property="og:description" content="Convert Japanese lyrics to romaji, Korean lyrics to romanization, and Chinese lyrics to pinyin in your browser locally, with bilingual lines and preserved .lrc timestamps.">
+  <meta property="og:url" content="https://notchmuse.com/romanized-lyrics/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Romanized Lyrics Converter — Japanese, Korean &amp; Chinese | NotchMuse">
+  <meta name="twitter:description" content="Convert Japanese lyrics to romaji, Korean lyrics to romanization, and Chinese lyrics to pinyin in your browser locally, with bilingual lines and preserved .lrc timestamps.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/style.css?v=18">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Romanized Lyrics Converter","url":"https://notchmuse.com/romanized-lyrics/","inLanguage":"en","applicationCategory":"MultimediaApplication","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript for interactive features","description":"Convert Japanese lyrics to romaji, Korean lyrics to romanization, and Chinese lyrics to pinyin in your browser locally, with bilingual lines and preserved .lrc timestamps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"NotchMuse","item":"https://notchmuse.com/"},{"@type":"ListItem","position":2,"name":"Romanized Lyrics Converter","item":"https://notchmuse.com/romanized-lyrics/"}]}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does the converter upload my lyrics?","acceptedAnswer":{"@type":"Answer","text":"No. Conversion runs locally in your browser. Your lyrics, source file, and generated output do not need to leave your device."}},{"@type":"Question","name":"What Japanese text can be converted to romaji?","acceptedAnswer":{"@type":"Answer","text":"The converter handles Japanese Kana and a built-in set of common lyric Kanji. Kana is converted to romaji while unsupported or ambiguous Kanji are retained so the result stays readable."}},{"@type":"Question","name":"How does Korean romanization work?","acceptedAnswer":{"@type":"Answer","text":"Korean syllable blocks are converted with browser-local Revised Romanization rules, including common phonological changes used in lyrics."}},{"@type":"Question","name":"Does Chinese pinyin include tone marks?","acceptedAnswer":{"@type":"Answer","text":"Yes. Chinese characters are converted with a built-in dictionary covering more than 6,700 characters. You can turn tone marks off in the workspace controls."}},{"@type":"Question","name":"Are LRC timestamps preserved?","acceptedAnswer":{"@type":"Answer","text":"Yes. With timestamp preservation enabled, LRC time tags remain attached to the original and romanized lines in the downloaded LRC output."}}]}
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.3" data-tool-pillar="lyrics_lab" data-tool-name="romanized_lyrics">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/romanized-lyrics/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Romanized Lyrics Converter</span></nav>
+      <h1>Romanized Lyrics Converter</h1>
+      <p class="lead">Convert Japanese, Korean, and Chinese lyrics to readable romaji, romanization, or pinyin while keeping your lyrics synchronized.</p>
+    </header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">Enable JavaScript to use the converter. The conversion guide and frequently asked questions are available below.</p></noscript>
+      <section class="tool-panel" aria-label="Romanized lyrics workspace">
+        <div id="rom-dropzone" class="tool-dropzone" tabindex="0">
+          <p><strong>Drop an LRC or text file here</strong> or paste lyrics below.</p>
+          <label for="rom-file" class="tool-btn button button-small">Choose lyrics file</label>
+          <input type="file" id="rom-file" accept=".lrc,.txt,text/plain" hidden>
+          <button type="button" class="button button-small button-quiet" id="rom-sample-ja">Japanese sample</button>
+          <button type="button" class="button button-small button-quiet" id="rom-sample-ko">Korean sample</button>
+          <button type="button" class="button button-small button-quiet" id="rom-sample-zh">Chinese sample</button>
+          <button type="button" class="button button-small button-quiet" id="rom-clear">Clear</button>
+        </div>
+        <label class="tool-field">Lyrics input<textarea id="rom-input" rows="11" spellcheck="false" placeholder="Paste lyrics or LRC content here"></textarea></label>
+        <div class="tool-grid">
+          <label class="tool-field">Language<select id="rom-lang"><option value="auto">Auto-detect</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="zh">Chinese</option></select></label>
+          <label class="tool-field">Output mode<select id="rom-mode"><option value="bilingual">Original + romanized</option><option value="romanized_only">Romanized only</option></select></label>
+          <label class="tool-field"><span>Chinese tone marks</span><span><input id="rom-tones" type="checkbox" checked> Include tone marks</span></label>
+          <label class="tool-field"><span>LRC timestamps</span><span><input id="rom-keep-ts" type="checkbox" checked> Preserve timestamps</span></label>
+        </div>
+        <p class="tool-status" id="rom-status" role="status">Paste lyrics or load a sample to begin.</p>
+        <label class="tool-field">Romanized output<textarea id="rom-output" rows="11" readonly spellcheck="false" aria-describedby="rom-status"></textarea></label>
+        <div class="tool-actions" aria-label="Romanized lyrics actions">
+          <button type="button" class="button button-small" id="rom-copy">Copy output</button>
+          <button type="button" class="button button-small button-quiet" id="rom-download-lrc">Download .lrc</button>
+          <button type="button" class="button button-small button-quiet" id="rom-download-txt">Download .txt</button>
+          <a class="button button-small button-quiet" id="rom-open-card" href="/lyrics-card-generator/">Make Lyrics Card</a>
+        </div>
+        <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+      </section>
+      <aside class="tool-banner" aria-label="NotchMuse desktop app" data-download-placement="romanized-lyrics-banner">
+        <p><strong>See 3-layer synced lyrics in real time with the NotchMuse desktop app on Mac and Windows.</strong><br><span class="tool-meta">Original + Translation + Romanization/Pronunciation, synchronized while you listen.</span></p>
+        <div class="tool-actions"><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="romanized-lyrics-banner" data-platform="mac">Download Mac .dmg</a><a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="romanized-lyrics-banner" data-platform="windows">Download Windows .zip</a></div>
+      </aside>
+    </div>
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to-use"><h2>How to use the romanized lyrics converter</h2><ol><li>Drop an <code>.lrc</code> or text file into the workspace, or paste lyrics into the input box.</li><li>Choose Japanese, Korean, Chinese, or automatic language detection.</li><li>Select bilingual output or romanized-only output, then adjust Chinese tone marks and timestamp preservation.</li><li>Copy the result or download an LRC or TXT file.</li></ol></section>
+        <section class="guide-section" id="local-conversion"><h2>Browser-local lyrics conversion</h2><p>Conversion happens locally in your browser, so your lyrics and generated files do not need to be uploaded. Japanese support covers Kana and a built-in set of common lyric Kanji. Korean support applies full phonological Revised Romanization for syllable blocks and common connected sounds. Chinese support uses a built-in dictionary covering more than 6,700 characters for Pinyin output.</p><p>Romanization can have multiple valid readings, especially for names and unusual Kanji. The converter keeps uncertain or unsupported characters visible so you can review the result before downloading it.</p></section>
+        <section class="guide-section" id="related"><h2>More lyrics tools</h2><p>Explore <a href="/korean-lyrics-romanization/">Korean lyrics romanization</a>, <a href="/lyrics-translator/">Lyrics Translator</a>, <a href="/lyrics-card-generator/">Lyrics Card Generator</a>, <a href="/lrc-tools/">LRC Tools</a>, and <a href="/lrc-player/">LRC Player</a>.</p></section>
+        <section class="guide-section faq" id="faq"><h2>Frequently asked questions</h2><details><summary>Does the converter upload my lyrics?</summary><p>No. Conversion runs locally in your browser. Your lyrics, source file, and generated output do not need to leave your device.</p></details><details><summary>What Japanese text can be converted to romaji?</summary><p>The converter handles Japanese Kana and a built-in set of common lyric Kanji. Kana is converted to romaji while unsupported or ambiguous Kanji are retained so the result stays readable.</p></details><details><summary>How does Korean romanization work?</summary><p>Korean syllable blocks are converted with browser-local Revised Romanization rules, including common phonological changes used in lyrics.</p></details><details><summary>Does Chinese pinyin include tone marks?</summary><p>Yes. Chinese characters are converted with a built-in dictionary covering more than 6,700 characters. You can turn tone marks off in the workspace controls.</p></details><details><summary>Are LRC timestamps preserved?</summary><p>Yes. With timestamp preservation enabled, LRC time tags remain attached to the original and romanized lines in the downloaded LRC output.</p></details></section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page"><a href="#tool-workspace">Workspace</a><a href="#how-to-use">How to use</a><a href="#local-conversion">Local conversion</a><a href="#related">Related tools</a><a href="#faq">FAQ</a></aside>
+    </div>
+  </main>
+  <footer class="site-footer wrap"><a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="Footer navigation"><a href="/guides/">Guides</a><a href="/compatible-players/">Players</a><a href="/lrc-tools/">LRC Tools</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button></nav><p>© NotchMuse</p><p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden><div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/privacy/">Privacy details</a></p></div><div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>Reject analytics</button><button type="button" class="button button-small" data-consent-accept>Allow analytics</button><button type="button" class="language-toggle" data-consent-close hidden>Close</button></div></aside>
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/tools/pinyin-dict.js" defer></script>
+  <script src="/tools/romanize-engine.js" defer></script>
+  <script src="/romanized-lyrics/romanized-lyrics.js" defer></script>
+  <script src="/tools/feedback-widget.js" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+</body>
+</html>

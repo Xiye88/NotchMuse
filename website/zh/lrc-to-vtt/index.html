@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0A0B">
+  <title>LRC 转 VTT 字幕转换器（WebVTT）— 免费在线本地转换工具 | NotchMuse</title>
+  <meta name="description" content="直接在浏览器中将带时间同步的 LRC 歌词转换为 WebVTT 字幕。支持展开多个时间戳、设置最后一条字幕时长，并在本地下载 VTT 文件。">
+  <link rel="canonical" href="https://notchmuse.com/zh/lrc-to-vtt/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-to-vtt/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-to-vtt/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-to-vtt/">
+  <meta property="og:title" content="LRC 转 VTT 字幕转换器（WebVTT）— 免费在线本地转换工具 | NotchMuse">
+  <meta property="og:description" content="直接在浏览器中将带时间同步的 LRC 歌词转换为 WebVTT 字幕。支持展开多个时间戳、设置最后一条字幕时长，并在本地下载 VTT 文件。">
+  <meta property="og:url" content="https://notchmuse.com/zh/lrc-to-vtt/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LRC 转 VTT 字幕转换器（WebVTT）— 免费在线本地转换工具 | NotchMuse">
+  <meta name="twitter:description" content="直接在浏览器中将带时间同步的 LRC 歌词转换为 WebVTT 字幕。支持展开多个时间戳、设置最后一条字幕时长，并在本地下载 VTT 文件。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="/style.css?v=18">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "LRC 转 VTT 字幕转换器",
+    "url": "https://notchmuse.com/zh/lrc-to-vtt/",
+    "inLanguage": "zh-Hans",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "任何现代浏览器",
+    "browserRequirements": "交互功能需要启用 JavaScript",
+    "description": "直接在浏览器中将带时间同步的 LRC 歌词转换为 WebVTT 字幕。支持展开多个时间戳、设置最后一条字幕时长，并在本地下载 VTT 文件。",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "inLanguage": "zh-Hans",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "NotchMuse",
+        "item": "https://notchmuse.com/zh/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "LRC 转 VTT 字幕转换器",
+        "item": "https://notchmuse.com/zh/lrc-to-vtt/"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "inLanguage": "zh-Hans",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "WebVTT 与 LRC 有什么区别？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "WebVTT 是 HTML5 定时文本格式，以 WEBVTT 标题开头，并使用带小数点的 HH:MM:SS.mmm 时间戳。LRC 通常使用方括号中的歌词开始时间，例如 [mm:ss.xx]。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "一行 LRC 中的多个时间戳如何转换？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "LRC 每行中的每个时间戳都会转换为独立的 WebVTT 字幕片段，并使用相同的歌词文本。字幕片段会在按时间顺序排列的下一个时间戳处结束。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "最后一条 WebVTT 字幕的时长如何设置？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "最后一条字幕没有后续的 LRC 时间戳，因此转换器会添加设置的最后字幕时长。默认值为 4 秒，并且该值必须不小于设置的最短字幕时长。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "我的 LRC 文件会上传到服务器吗？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "不会。LRC 文件会在浏览器中本地读取和转换。歌词与生成的 WebVTT 内容无需离开你的设备。"
+        }
+      }
+    ]
+  }
+  </script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js?v=2" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.3" data-tool-pillar="lyrics_lab" data-tool-name="lrc_to_vtt">
+  <a class="skip-link" href="#tool-workspace">跳转到工具</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="主导航">
+      <a class="nav-desktop-only" href="/zh/compatible-players/">播放器</a>
+      <a class="nav-desktop-only" href="/zh/windows/">Windows 版</a>
+      <a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a>
+      <a class="language-toggle" id="language-toggle" href="/lrc-to-vtt/" lang="en">English</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="面包屑导航">
+        <a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">LRC 转 VTT 字幕转换器</span>
+      </nav>
+      <h1>LRC 转 VTT 字幕转换器（WebVTT）</h1>
+      <p class="lead">将带时间同步的 LRC 歌词转换为适用于 HTML5 视频、音频和兼容字幕播放器的 WebVTT 字幕。</p>
+    </header>
+
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">请启用 JavaScript 以使用转换器。下方的格式说明和常见问题仍可查看。</p></noscript>
+
+      <section class="tool-panel" aria-label="LRC 输入">
+        <div id="vtt-dropzone" class="tool-dropzone" tabindex="0">
+          <p><strong>将 LRC 文件拖放到此处</strong>，或使用文件选择器。</p>
+          <label class="button button-small" for="vtt-file">选择 LRC 文件</label>
+          <input id="vtt-file" type="file" accept=".lrc,.txt,text/plain" hidden>
+          <button type="button" class="button button-small button-quiet" id="vtt-sample">加载示例</button>
+        </div>
+
+        <div class="tool-grid">
+          <label class="tool-field">最后字幕时长
+            <input id="vtt-last-duration" type="number" min="0.5" step="0.1" value="4">
+            <span class="tool-meta">最后一个 LRC 时间戳之后使用的秒数。</span>
+          </label>
+          <label class="tool-field">最短字幕时长
+            <input id="vtt-min-duration" type="number" min="0.1" step="0.1" value="0.5">
+            <span class="tool-meta">时间戳间隔很短时使用的最短时长。</span>
+          </label>
+        </div>
+
+        <div class="tool-grid">
+          <label class="tool-field">LRC 输入
+            <textarea id="vtt-input" rows="10" spellcheck="false" placeholder="在此粘贴 LRC 歌词"></textarea>
+          </label>
+          <label class="tool-field">WebVTT 输出
+            <textarea id="vtt-output" rows="10" readonly spellcheck="false" aria-describedby="vtt-status"></textarea>
+          </label>
+        </div>
+
+        <p class="tool-status" id="vtt-status" role="status">加载示例或粘贴 LRC 歌词以开始。</p>
+        <div class="tool-actions" aria-label="LRC 转 VTT 操作">
+          <button type="button" class="button button-small button-quiet" id="vtt-clear">清除</button>
+          <button type="button" class="button button-small" id="vtt-copy" disabled>复制 VTT</button>
+          <button type="button" class="button button-small button-quiet" id="vtt-download" disabled>下载 .vtt</button>
+        </div>
+        <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+      </section>
+
+      <aside class="tool-banner" aria-label="NotchMuse 桌面版">
+        <p><strong>获取 NotchMuse，在播放音乐时跨 39 款以上应用查看同步歌词。</strong><br><span class="tool-meta">在灵动岛、菜单栏或浮动窗口中跟随每一行歌词。</span></p>
+        <div class="tool-actions">
+          <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-to-vtt-banner" data-platform="mac">下载 Mac .dmg</a>
+          <a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="lrc-to-vtt-banner" data-platform="windows">下载 Windows .zip</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="why-convert">
+          <h2>为什么要将 LRC 转换为 WebVTT？</h2>
+          <p>LRC 常用于音乐播放器中的同步歌词。WebVTT 也称为 VTT，是 HTML5 媒体元素和 <code>&lt;track&gt;</code> 元素支持的定时文本格式。将 LRC 转换为 VTT 后，可以把带时间的歌词作为网页音频和视频的字幕或说明文字使用。</p>
+          <p>如需更多时间和文件工具，请打开 <a href="/zh/lrc-tools/">LRC 工具</a>。你可以使用 <a href="/zh/lrc-validator/">LRC 验证器</a>检查源文件，转换为 <a href="/zh/lrc-to-srt/">LRC 转 SRT</a>，使用 <a href="/zh/lrc-editor/">LRC 编辑器</a>编辑，或通过 <a href="/zh/lrc-player/">LRC 播放器</a>播放。</p>
+        </section>
+
+        <section class="guide-section" id="formats">
+          <h2>LRC 与 WebVTT 的格式差异</h2>
+          <p>LRC 通常使用带方括号的开始时间标识每行歌词，例如 <code>[01:23.45]</code>。WebVTT 使用字幕片段的时间范围，并要求文件开头包含 <code>WEBVTT</code> 标题。</p>
+          <div class="guide-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">项目</th>
+                  <th scope="col">LRC</th>
+                  <th scope="col">WebVTT</th>
+                  <th scope="col">转换方式</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>文件标题</td>
+                  <td>没有必需的文件标题</td>
+                  <td>以 <code>WEBVTT</code> 开头</td>
+                  <td>转换器会添加必需的 WebVTT 标题。</td>
+                </tr>
+                <tr>
+                  <td>时间戳格式</td>
+                  <td><code>[mm:ss.xx]</code> 或 <code>[hh:mm:ss.xx]</code></td>
+                  <td><code>HH:MM:SS.mmm</code></td>
+                  <td>LRC 时间戳会转换为使用小数点和毫秒精度的 WebVTT 时间戳。</td>
+                </tr>
+                <tr>
+                  <td>时间范围</td>
+                  <td>通常只有开始时间</td>
+                  <td>包含开始和结束时间</td>
+                  <td>每个字幕片段在下一个时间戳处结束，最后一个片段使用所选的最后字幕时长。</td>
+                </tr>
+                <tr>
+                  <td>多个时间戳</td>
+                  <td>一行歌词前可以有多个时间戳</td>
+                  <td>每个字幕片段有一个时间范围</td>
+                  <td>转换器会将多个 LRC 时间戳展开为使用相同文本的多个 WebVTT 字幕片段。</td>
+                </tr>
+                <tr>
+                  <td>HTML5 播放</td>
+                  <td>取决于音乐播放器</td>
+                  <td>HTML5 <code>&lt;track&gt;</code> 支持</td>
+                  <td>将 VTT 文件作为兼容音频和视频元素的字幕或说明文字轨道使用。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>与 SRT 不同，WebVTT 的时间戳使用小数点，例如 <code>00:01:23.450</code>。SRT 通常使用逗号，例如 <code>00:01:23,450</code>。转换器会输出 WebVTT 格式。</p>
+        </section>
+
+        <section class="guide-section" id="privacy">
+          <h2>基于浏览器的私密转换</h2>
+          <p>转换器会在浏览器中本地处理你的 LRC 文件。歌词和生成的 WebVTT 内容无需上传到服务器，因此适合处理个人歌词、未发布作品以及包含私人备注的文件。</p>
+        </section>
+
+        <section class="guide-section" id="troubleshooting">
+          <h2>常见错误与解决方法</h2>
+          <h3>找不到有效的 LRC 时间戳</h3>
+          <p>请检查歌词行是否包含类似 <code>[00:12.50]第一行</code> 或 <code>[01:02:03.500]长格式时间戳</code> 的时间戳。<code>[ti:]</code> 和 <code>[ar:]</code> 等元数据标签会被忽略，不会作为时间字幕处理。</p>
+          <h3>最后一条字幕太短</h3>
+          <p>最后一行 LRC 没有后续时间戳来定义结束时间。当最后一句歌词需要显示更长时间时，请增加最后字幕时长。最短字幕时长也会避免时间戳过于接近而产生难以阅读的字幕。</p>
+          <h3>多行歌词包含相同文本</h3>
+          <p>包含多个时间戳的 LRC 行会被展开为每个时间戳对应的一条 WebVTT 字幕。这会保留重复歌词的时间信息，适用于需要独立字幕时间范围的播放器和 HTML5 媒体轨道。</p>
+          <p>如需检查或修复源文件的时间信息，请使用 <a href="/zh/lrc-validator/">LRC 验证器</a>，或使用 <a href="/zh/lrc-editor/">LRC 编辑器</a>编辑文件。</p>
+        </section>
+
+        <section class="guide-section faq" id="faq">
+          <h2>常见问题</h2>
+          <details>
+            <summary>WebVTT 与 LRC 有什么区别？</summary>
+            <p>WebVTT 是 HTML5 定时文本格式，以 <code>WEBVTT</code> 标题开头，并使用带小数点的 <code>HH:MM:SS.mmm</code> 时间戳。LRC 通常使用方括号中的歌词开始时间，例如 <code>[mm:ss.xx]</code>。</p>
+          </details>
+          <details>
+            <summary>一行 LRC 中的多个时间戳如何转换？</summary>
+            <p>LRC 每行中的每个时间戳都会转换为独立的 WebVTT 字幕片段，并使用相同的歌词文本。字幕片段会在按时间顺序排列的下一个时间戳处结束。</p>
+          </details>
+          <details>
+            <summary>最后一条 WebVTT 字幕的时长如何设置？</summary>
+            <p>最后一条字幕没有后续的 LRC 时间戳，因此转换器会添加设置的最后字幕时长。默认值为 4 秒，并且该值必须不小于设置的最短字幕时长。</p>
+          </details>
+          <details>
+            <summary>我的 LRC 文件会上传到服务器吗？</summary>
+            <p>不会。LRC 文件会在浏览器中本地读取和转换。歌词与生成的 WebVTT 内容无需离开你的设备。</p>
+          </details>
+        </section>
+      </article>
+
+      <aside class="guide-toc" aria-label="本页内容">
+        <a href="#tool-workspace">工作区</a>
+        <a href="#why-convert">为什么转换 LRC 为 WebVTT？</a>
+        <a href="#formats">LRC 与 WebVTT 的差异</a>
+        <a href="/privacy/">隐私</a>
+        <a href="#troubleshooting">故障排查</a>
+        <a href="#faq">常见问题</a>
+      </aside>
+    </div>
+
+    <section class="tool-hub guide-related" aria-labelledby="related-tools">
+      <h2 id="related-tools">相关工具</h2>
+      <div class="guide-card-grid tool-link-grid">
+        <a class="guide-card" href="/zh/lrc-tools/"><h3>LRC 工具<span aria-hidden="true">→</span></h3><p>调整时间并处理 LRC 文件。</p></a>
+        <a class="guide-card" href="/zh/vtt-to-lrc/"><h3>VTT 转 LRC<span aria-hidden="true">→</span></h3><p>将 WebVTT 字幕转换为同步歌词。</p></a>
+        <a class="guide-card" href="/zh/lrc-validator/"><h3>LRC 验证器<span aria-hidden="true">→</span></h3><p>检查 LRC 时间戳、元数据和格式。</p></a>
+        <a class="guide-card" href="/zh/lrc-to-srt/"><h3>LRC 转 SRT<span aria-hidden="true">→</span></h3><p>将带时间同步的歌词转换为 SRT 字幕。</p></a>
+        <a class="guide-card" href="/zh/lrc-editor/"><h3>LRC 编辑器<span aria-hidden="true">→</span></h3><p>在浏览器中编辑歌词时间和元数据。</p></a>
+        <a class="guide-card" href="/zh/lrc-player/"><h3>LRC 播放器<span aria-hidden="true">→</span></h3><p>播放带同步 LRC 歌词的音频。</p></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="页脚导航">
+      <a href="/zh/compatible-players/">播放器</a>
+      <a href="/zh/lrc-tools/">LRC 工具</a>
+      <a href="/zh/lrc-to-srt/">LRC 转 SRT</a>
+      <a href="/about/">关于</a><a href="/privacy/">隐私</a><a href="/terms/">条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>分析设置</button>
+    </nav>
+    <p>© NotchMuse</p>
+    <p class="footer-disclaimer">NotchMuse 是独立的软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐或网易云音乐没有关联，也未得到这些品牌的认可或赞助。所有商标均归其各自所有者所有。</p>
+  </footer>
+
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden>
+    <div>
+      <strong id="consent-title">允许网站分析吗？</strong>
+      <p>分析功能会统计工具操作和下载点击。歌词、搜索内容和图片不会被收集。<a href="/privacy/">查看隐私详情</a></p>
+    </div>
+    <div class="consent-actions">
+      <button type="button" class="language-toggle" data-consent-reject>拒绝分析</button>
+      <button type="button" class="button button-small" data-consent-accept>允许分析</button>
+      <button type="button" class="language-toggle" data-consent-close hidden>关闭</button>
+    </div>
+  </aside>
+
+  <script src="/analytics.js?v=3" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=4" defer></script>
+  <script src="/lrc-to-vtt/lrc-to-vtt.js?v=1" defer></script>
+  <script src="/tools/feedback-widget.js?v=2" defer></script>
+</body>
+</html>

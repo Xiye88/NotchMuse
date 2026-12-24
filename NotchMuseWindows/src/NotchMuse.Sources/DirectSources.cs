@@ -147,7 +147,7 @@ public sealed class LrclibSource(HttpClient client) : HttpLyricsSource(client)
     }
 }
 
-public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
+public sealed class NetEaseSource(HttpClient client, NetEaseLocalQueueIndex? localQueue = null) : HttpLyricsSource(client)
 {
     private const string DesktopUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
     private const string PcSearchCookie = "os=pc; appver=1.5.0.75771;";
@@ -174,6 +174,17 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
             try { exactLyrics = await LoadLyrics(exact, cancellationToken); }
             catch (Exception e) when (LyricsEngine.IsProviderFailure(e, cancellationToken)) { }
             if (exactLyrics is not null && CanReturnExact(matchingTrack, exactLyrics)) return exactLyrics;
+        }
+
+        if (track.Platform == "netease" && localQueue is not null &&
+            !LyricsSelection.IsExplicitInstrumental(track.Title, track.Album))
+        {
+            try
+            {
+                if (await FetchFromLocalCacheAsync(matchingTrack, cancellationToken) is { } cached)
+                    return cached;
+            }
+            catch (Exception e) when (LyricsEngine.IsProviderFailure(e, cancellationToken)) { }
         }
 
         var queries = new[] { TrackMatcher.SearchQuery(track), TrackMatcher.Simplified(track.Title) }
@@ -225,6 +236,50 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
         }
 
         return null;
+    }
+
+    private async Task<LyricsCandidate?> FetchFromLocalCacheAsync(Track matchingTrack, CancellationToken ct)
+    {
+        var recentIds = localQueue!.RecentCacheSongIds(15);
+        if (recentIds.Count == 0) return null;
+
+        var json = await JsonAsync(Url("https://music.163.com/api/song/detail/",
+            ("ids", $"[{string.Join(',', recentIds)}]")), ct, referer: "https://music.163.com/");
+        var recency = recentIds.Select((id, index) => (id, index)).ToDictionary(item => item.id, item => item.index);
+        var expectedTitle = TrackMatcher.ParseTitle(matchingTrack.Title);
+        var candidates = new List<(LyricsCandidate Candidate, Track Track, int Recency)>();
+        foreach (var row in Rows(json["songs"]))
+        {
+            var id = S(row["id"]);
+            if (!recency.TryGetValue(id, out var recencyIndex)) continue;
+            var (title, artist, album, duration) = ReadSongMetadata(row);
+            if (!double.IsFinite(duration) || duration <= 0 || LyricsSelection.IsExplicitInstrumental(title, album))
+                continue;
+
+            var resolvedTrack = matchingTrack.HasKnownDuration ? matchingTrack : matchingTrack with { Duration = duration };
+            var candidate = Candidate(resolvedTrack, "netease", id, title, artist, album, duration, new([]));
+            if (!IsAccepted(resolvedTrack, candidate))
+            {
+                var parsedTitle = TrackMatcher.ParseTitle(title);
+                if (!TrackMatcher.ArtistsMatchWithCollabFallback(matchingTrack.Artist, artist) ||
+                    expectedTitle.Name != parsedTitle.Name || !expectedTitle.Versions.SetEquals(parsedTitle.Versions) ||
+                    TrackMatcher.IdentityRejection(resolvedTrack with { Artist = artist }, title, artist, album, duration) is not null)
+                    continue;
+
+                candidate = candidate with { MatcherScore = Math.Max(candidate.MatcherScore, 95) };
+            }
+            candidates.Add((candidate, resolvedTrack, recencyIndex));
+        }
+
+        if (candidates.Count == 0) return null;
+        var (best, bestTrack, _) = candidates.OrderByDescending(item => item.Candidate.MatcherScore)
+            .ThenBy(item => item.Recency).First();
+        var loaded = await LoadLyrics(best, ct);
+        return loaded is not null && (loaded.Evidence == LyricsEvidence.Instrumental ||
+            loaded.Document.Lines.Count > 0 && (loaded.Evidence == LyricsEvidence.PlainLyrics ||
+                LyricsSelection.Rejection(loaded, bestTrack) is null))
+            ? loaded with { LiveIdentityVerified = true }
+            : null;
     }
 
     private static bool CanReturnExact(Track track, LyricsCandidate candidate) =>
@@ -302,20 +357,21 @@ public sealed class NetEaseSource(HttpClient client) : HttpLyricsSource(client)
         var songs = Rows(json["result"]?["songs"])
             .Select(row =>
             {
-                var artist = Artists(row["artists"]);
-                if (string.IsNullOrWhiteSpace(artist))
-                    artist = Artists(row["ar"]);
-
-                var album = S(row["album"]?["name"] ?? row["al"]?["name"]);
-                var durationMs = D(row["duration"]);
-                if (durationMs <= 0)
-                    durationMs = D(row["dt"]);
-
-                return Candidate(matchingTrack, "netease", S(row["id"]), S(row["name"]),
-                    artist, album, durationMs / 1000, new([]));
+                var (title, artist, album, duration) = ReadSongMetadata(row);
+                return Candidate(matchingTrack, "netease", S(row["id"]), title, artist, album, duration, new([]));
             })
             .Where(c => !string.IsNullOrWhiteSpace(c.Id));
         return deduplicateRecordings ? DeduplicateRecordings(songs) : songs.ToArray();
+    }
+
+    private static (string Title, string Artist, string Album, double Duration) ReadSongMetadata(JsonNode row)
+    {
+        var artist = Artists(row["artists"]);
+        if (string.IsNullOrWhiteSpace(artist)) artist = Artists(row["ar"]);
+        var album = S(row["album"]?["name"] ?? row["al"]?["name"]);
+        var durationMs = D(row["duration"]);
+        if (durationMs <= 0) durationMs = D(row["dt"]);
+        return (S(row["name"]), artist, album, durationMs / 1000);
     }
 
     private static LyricsCandidate[] DeduplicateRecordings(IEnumerable<LyricsCandidate> songs) => songs

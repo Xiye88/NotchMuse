@@ -1,5 +1,9 @@
 # NotchMuse Task Board
 
+## Windows NetEase 3.x audio cache — 2026-12-24
+
+- **Local candidate complete** on `feat/batch1-foundation`. Cache indexing, recording identity, estimated duration, and fast-path fixtures passed. Native Windows CI and real NetEase playback verification remain open. [Handoff](PROJECT_HANDOFF.md#windows-netease-3x-audio-cache--2026-12-24)
+
 ## Windows real-device lyric and seek regressions — 2026-12-20
 
 - **LOCAL CANDIDATE COMPLETE** on `feat/batch1-foundation`. Fixed Windows slider click seeking, unknown-duration NetEase consensus selection, local queue/history duplicate and collaborator matching, and manual NetEase catalog search. Added xUnit coverage for all three bug groups.

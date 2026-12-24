@@ -1,5 +1,12 @@
 # NotchMuse Current Handoff
 
+## Windows NetEase 3.x audio cache — 2026-12-24
+
+Local candidate complete on `feat/batch1-foundation`, based on Windows 0.9.3 and macOS Build 113. The portable CI package version is `0.9.4-preview.<run number>`. Windows NetEase 3.x reads cache filenames and write times, checks recent song IDs against the current track with one catalog request, and passes the verified duration to the progress bar. The Windows cache adapter is specific to the PC client. macOS verifies local NetEase identity through MediaRemote and its own playback cache.
+
+- Windows solution cross-build passed with zero warnings. All three new xUnit tests passed on macOS. The portable suite passed 316 of 320 cases, with the same four failures on the unmodified branch baseline. Swift selection, provider, recall, and shared precision regressions passed.
+- Native Windows CI, portable package generation, and real Windows NetEase playback verification remain open.
+
 ## Windows real-device lyric and seek regressions — 2026-12-20
 
 Local candidate complete on `feat/batch1-foundation`, based on Windows 0.9.2 and macOS Build 112. Scope covers the confirmed Windows progress-slider click seek regression, unknown-duration NetEase consensus selection, NetEase local queue/history enrichment, and manual NetEase catalog search. No build number or public release is assigned.

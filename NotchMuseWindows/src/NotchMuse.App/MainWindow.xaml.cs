@@ -65,6 +65,7 @@ public partial class MainWindow : Window
     private readonly NetEaseLocalQueueIndex netEaseQueue = new();
     private Track? netEaseRawTrack;
     private (DateTime? Queue, DateTime? History) netEaseLookupStamp;
+    private DateTime? netEaseCacheStamp;
     private DateTimeOffset nextNetEaseCacheCheck;
     private bool netEaseCacheRetried;
     private LyricRematchWindow? rematchWindow;
@@ -209,7 +210,7 @@ public partial class MainWindow : Window
         auditMode = isAuditMode;
         engine = LyricsEngine.Create(client, preview: AppSettings.IsTestBuild, sodaQueue: sodaQueue,
             manualStore: manualLyrics, publicMappings: isAuditMode ? null :
-                new PublicLyricsMappingStore(CorrectionClient, isTestBuild: AppSettings.IsTestBuild));
+                new PublicLyricsMappingStore(CorrectionClient, isTestBuild: AppSettings.IsTestBuild), netEaseQueue: netEaseQueue);
         analyticsTestMode = Environment.GetCommandLineArgs().Skip(1)
             .Any(arg => arg.StartsWith("--", StringComparison.Ordinal))
             || AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "testhost")
@@ -1425,6 +1426,11 @@ public partial class MainWindow : Window
     private async Task ResolveLyricsAsync(PlaybackSnapshot value, bool force = false)
     {
         if (value.Track.Platform == "soda") sodaLookupStamp = sodaQueue.ModificationTimes;
+        if (value.Track.Platform == "netease")
+        {
+            netEaseCacheStamp = netEaseQueue.CacheModificationTime;
+            nextNetEaseCacheCheck = DateTimeOffset.UtcNow.AddSeconds(1);
+        }
         var lookupGeneration = trackLookupGate.Start(value.Track);
         CancelPendingLookup();
         var lookup = new CancellationTokenSource();
@@ -1882,14 +1888,16 @@ public partial class MainWindow : Window
             }
         }
 
-        if (!auditMode && !netEaseCacheRetried && lookupCts is null && activeCandidate is null &&
-            activeDecision is { Reason: not "instrumental_recording" } &&
+        if (!auditMode && !netEaseCacheRetried && activeDecision?.Reason != "instrumental_recording" &&
             snapshot is { Playing: true, Track.Platform: "netease" } netEase &&
-            netEaseRawTrack is { } raw && now >= nextNetEaseCacheCheck)
+            netEaseRawTrack is { } raw && now >= nextNetEaseCacheCheck &&
+            (activeCandidate is null || EffectiveDurationSeconds() <= 0))
         {
             nextNetEaseCacheCheck = now.AddSeconds(1);
-            if (netEaseQueue.ModificationTimes != netEaseLookupStamp)
+            var cacheStamp = netEaseQueue.CacheModificationTime;
+            if (netEaseQueue.ModificationTimes != netEaseLookupStamp || cacheStamp != netEaseCacheStamp)
             {
+                netEaseCacheStamp = cacheStamp;
                 netEaseCacheRetried = true;
                 var enriched = EnrichNetEasePlayback(netEase with { Track = raw }, readLatestCache: true);
                 snapshot = enriched;

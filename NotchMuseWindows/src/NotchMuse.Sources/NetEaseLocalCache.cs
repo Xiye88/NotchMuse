@@ -1,19 +1,24 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using NotchMuse.Core;
 
 namespace NotchMuse.Sources;
 
-public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath)
+public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath, string? cacheDirectory = null)
 {
     private const int MaximumBytes = 32 * 1024 * 1024;
-    private static readonly string CacheDirectory = Path.Combine(
+    private static readonly string DataDirectory = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Netease", "CloudMusic", "webdata", "file");
+        "Netease", "CloudMusic");
+    private static readonly Regex CacheFileName = new(@"^([1-9][0-9]{4,14})-[^\\/.]+\.(?:idx|uc|uc!|info)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    public NetEaseLocalQueueIndex() : this(Path.Combine(CacheDirectory, "queue"),
-        Path.Combine(CacheDirectory, "history")) { }
+    public NetEaseLocalQueueIndex() : this(Path.Combine(DataDirectory, "webdata", "file", "queue"),
+        Path.Combine(DataDirectory, "webdata", "file", "history"), Path.Combine(DataDirectory, "Cache", "Cache")) { }
+
+    public NetEaseLocalQueueIndex(string queuePath, string historyPath) : this(queuePath, historyPath, null) { }
 
     private sealed record Recording(string Id, string Title, string TitleKey, string Artist, string Album, double Duration);
     private sealed record Cache(DateTime? Stamp, Recording[] Recordings);
@@ -21,6 +26,36 @@ public sealed class NetEaseLocalQueueIndex(string queuePath, string historyPath)
     private Cache queue = new(null, []), history = new(null, []);
 
     public (DateTime? Queue, DateTime? History) ModificationTimes => (Stamp(queuePath), Stamp(historyPath));
+    public DateTime? CacheModificationTime => LatestCacheWriteUtc();
+
+    public IReadOnlyList<string> RecentCacheSongIds(int maxCount = 15) => maxCount <= 0 ? [] : ReadCacheFiles()
+        .OrderByDescending(file => file.WriteTimeUtc)
+        .Select(file => file.Id)
+        .Distinct(StringComparer.Ordinal)
+        .Take(maxCount)
+        .ToArray();
+
+    private DateTime? LatestCacheWriteUtc() => ReadCacheFiles().Max(file => (DateTime?)file.WriteTimeUtc);
+
+    private List<(string Id, DateTime WriteTimeUtc)> ReadCacheFiles()
+    {
+        if (cacheDirectory is null) return [];
+        try
+        {
+            var files = new List<(string, DateTime)>();
+            foreach (var file in new DirectoryInfo(cacheDirectory).EnumerateFiles())
+            {
+                var match = CacheFileName.Match(file.Name);
+                if (match.Success && IsSongId(match.Groups[1].Value))
+                    files.Add((match.Groups[1].Value, file.LastWriteTimeUtc));
+            }
+            return files;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return [];
+        }
+    }
 
     public Track Enrich(Track track) => track.Platform == "netease" ? Enrich(track, ModificationTimes) : track;
 

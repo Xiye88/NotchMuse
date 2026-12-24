@@ -466,7 +466,8 @@ public static class LyricsSelection
                 : new(plainWinner, "selected", rejected, plainWinner.Duration, DurationSource.EstimatedFromLyrics);
         }
 
-        var trusted = valid.Where(c => Tier(c, track) <= 2).ToArray();
+        var trusted = valid.Where(c => Tier(c, track) <= 2 ||
+            (c.LiveIdentityVerified && c.Platform == track.Platform && c.Provider is "NetEase" or "Soda")).ToArray();
         if (trusted.Length > 0)
         {
             var tier = trusted.Min(c => Tier(c, track));

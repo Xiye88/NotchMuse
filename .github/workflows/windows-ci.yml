@@ -30,7 +30,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/feat/batch1-foundation'
         shell: pwsh
         run: |
-          $version = "0.9.2-preview.$env:GITHUB_RUN_NUMBER"
+          $version = "0.9.4-preview.$env:GITHUB_RUN_NUMBER"
           $publish = Join-Path $env:RUNNER_TEMP 'notchmuse-windows-publish'
           dotnet publish src/NotchMuse.App/NotchMuse.App.csproj -c Release -r win-x64 --self-contained true --no-restore -o $publish "-p:Version=$version" "-p:InformationalVersion=$version" -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true
           if ($LASTEXITCODE -ne 0) { throw 'Windows test build publishing failed' }

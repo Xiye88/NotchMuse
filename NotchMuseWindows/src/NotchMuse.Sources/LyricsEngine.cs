@@ -16,8 +16,9 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources, ManualLyr
     private readonly object cacheLock = new();
 
     public static LyricsEngine Create(HttpClient client, bool preview = false, SodaLocalQueueIndex? sodaQueue = null,
-        ManualLyricsStore? manualStore = null, PublicLyricsMappingStore? publicMappings = null) =>
-        new([new LrclibSource(client), new NetEaseSource(client), new QqSource(client),
+        ManualLyricsStore? manualStore = null, PublicLyricsMappingStore? publicMappings = null,
+        NetEaseLocalQueueIndex? netEaseQueue = null) =>
+        new([new LrclibSource(client), new NetEaseSource(client, netEaseQueue), new QqSource(client),
             new KugouSource(client), new LrcMuxSource(client), new SodaSource(client, sodaQueue),
             new AmllLyricsSource(client, AmllLyricsSource.GetCachePath(preview))], manualStore, publicMappings);
 
@@ -135,10 +136,11 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources, ManualLyr
             var completedResult = await completed.ConfigureAwait(false);
             results.Add(completedResult);
 
-            if (track.Platform == "soda" && completedResult.Candidate is
-                { Provider: "Soda", Platform: "soda", LiveIdentityVerified: true,
-                  Evidence: LyricsEvidence.TimedLyrics, Document.Lines.Count: > 0, Document.HasTimingAnomaly: false } sodaHit &&
-                LyricsSelection.Rejection(sodaHit, track) is null)
+            if (completedResult.Candidate is { LiveIdentityVerified: true, Evidence: LyricsEvidence.TimedLyrics,
+                    Document.Lines.Count: > 0, Document.HasTimingAnomaly: false } liveHit &&
+                liveHit.Platform == track.Platform &&
+                liveHit is ({ Provider: "Soda", Platform: "soda" } or { Provider: "NetEase", Platform: "netease" }) &&
+                LyricsSelection.Rejection(liveHit, track) is null)
                 break;
 
             if (!track.HasKnownDuration || pending.Count == 0)

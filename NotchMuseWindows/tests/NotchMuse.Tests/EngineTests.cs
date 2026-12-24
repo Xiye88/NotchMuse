@@ -221,6 +221,32 @@ public sealed class EngineTests
     }
 
     [Fact]
+    public async Task NetEaseLiveVerifiedUnknownDurationReturnsImmediatelyWithRealDuration()
+    {
+        var track = new Track("皇家蓝(ft. Rapeter)", "程思源", "", 0, Platform: "netease");
+        var netEase = new TestSource("NetEase", async (_, ct) =>
+        {
+            await Task.Delay(50, ct);
+            return new LyricsCandidate("NetEase", "netease", "2633757005", track.Title, "程思源, Rapeter", "皇家蓝",
+                218.571, new([new(10, "First fixture line"), new(160, "Last fixture line")]),
+                100, LiveIdentityVerified: true);
+        });
+        var slow = new TestSource("LRCLIB", async (_, ct) =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            return null;
+        });
+        var stopwatch = Stopwatch.StartNew();
+
+        var result = await new LyricsEngine([netEase, slow]).FindAsync(track, CancellationToken.None);
+
+        stopwatch.Stop();
+        Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(1), $"Lookup took {stopwatch.Elapsed}.");
+        Assert.Equal(218.571, result.Decision.EstimatedDuration);
+        Assert.Equal("NetEase", result.Decision.Winner?.Provider);
+    }
+
+    [Fact]
     public void UnknownDurationRankedKeepsClearTopMatchDespiteLowerScoredVariantDuration()
     {
         var track = new Track("Song", "Artist", "Album", 0, Platform: "netease");

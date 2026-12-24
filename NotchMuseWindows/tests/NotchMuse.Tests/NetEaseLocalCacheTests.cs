@@ -26,6 +26,81 @@ public sealed class NetEaseLocalCacheTests : IDisposable
     private NetEaseLocalQueueIndex Index() => new(QueuePath, HistoryPath);
 
     [Fact]
+    public void RecentCacheSongIdsReturnsNewestUniqueIdsFromIdxAndUcFiles()
+    {
+        var index = new NetEaseLocalQueueIndex(QueuePath, HistoryPath, directory);
+        Assert.Empty(index.RecentCacheSongIds());
+        Assert.Null(index.CacheModificationTime);
+
+        var timestamp = new DateTime(2026, 12, 24, 8, 0, 0, DateTimeKind.Utc);
+        WriteCacheFile("2633757005-320-ced8.idx", timestamp.AddSeconds(1));
+        WriteCacheFile("186016-320-fd32.uc", timestamp.AddSeconds(2));
+        WriteCacheFile("2633757005-128-abcd.UC", timestamp.AddSeconds(3));
+        WriteCacheFile("12345-320-abcd.uc!", timestamp);
+        WriteCacheFile("unrelated.idx", timestamp.AddSeconds(6));
+        WriteCacheFile("098765-320-abcd.info", timestamp.AddSeconds(5));
+        WriteCacheFile("123456-320-abcd.tmp", timestamp.AddSeconds(4));
+
+        Assert.Equal(new[] { "2633757005", "186016", "12345" }, index.RecentCacheSongIds());
+        Assert.Equal(new[] { "2633757005", "186016" }, index.RecentCacheSongIds(2));
+        Assert.Empty(index.RecentCacheSongIds(0));
+        Assert.Equal(timestamp.AddSeconds(3), index.CacheModificationTime);
+    }
+
+    [Fact]
+    public async Task NetEaseSourceResolvesSongIdAndDurationFromAudioCacheSkippingPrecachedNextTrack()
+    {
+        var timestamp = new DateTime(2026, 12, 24, 8, 0, 0, DateTimeKind.Utc);
+        WriteCacheFile("2633757005-320-ced8befae4fadf54ebcf336569f9cfb7.idx", timestamp);
+        WriteCacheFile("186016-320-abcd.idx", timestamp.AddSeconds(1));
+
+        var paths = new List<string>();
+        using var client = new HttpClient(new Handler(request =>
+        {
+            var uri = request.RequestUri!;
+            paths.Add(uri.AbsolutePath);
+            Assert.Equal(HttpMethod.Get, request.Method);
+            Assert.Equal(new Uri("https://music.163.com/"), request.Headers.Referrer);
+            switch (uri.AbsolutePath)
+            {
+                case "/api/song/detail/":
+                    Assert.Equal("?ids=[186016,2633757005]", Uri.UnescapeDataString(uri.Query));
+                    return """
+                        {"code":200,"songs":[
+                            {"id":186016,"name":"晴天","artists":[{"name":"周杰伦"}],"album":{"name":"叶惠美"},"duration":269000},
+                            {"id":2633757005,"name":"皇家蓝(ft. Rapeter)","ar":[{"name":"程思源"},{"name":"Rapeter"}],"al":{"name":"皇家蓝"},"dt":218571}
+                        ]}
+                        """;
+                case "/api/song/lyric/v1":
+                    Assert.StartsWith("?id=2633757005&", uri.Query);
+                    return """{"code":200,"lrc":{"lyric":"[00:10.00]Offline fixture line"}}""";
+                default:
+                    throw new InvalidOperationException($"Unexpected request: {uri}");
+            }
+        }));
+        var track = new Track("皇家蓝(ft. Rapeter)", "程思源", "", 0, Platform: "netease");
+        var index = new NetEaseLocalQueueIndex(QueuePath, HistoryPath, directory);
+
+        var result = await new NetEaseSource(client, index).FetchAsync(track, CancellationToken.None);
+
+        var candidate = Assert.IsType<LyricsCandidate>(result);
+        Assert.Equal("2633757005", candidate.Id);
+        Assert.Equal("皇家蓝", candidate.Album);
+        Assert.Equal("程思源, Rapeter", candidate.Artist);
+        Assert.Equal(218.571, candidate.Duration);
+        Assert.True(candidate.LiveIdentityVerified);
+        Assert.Equal("Offline fixture line", Assert.Single(candidate.Document.Lines).Text);
+        Assert.Equal(new[] { "/api/song/detail/", "/api/song/lyric/v1" }, paths);
+    }
+
+    private void WriteCacheFile(string name, DateTime timestamp)
+    {
+        var path = Path.Combine(directory, name);
+        File.WriteAllBytes(path, []);
+        File.SetLastWriteTimeUtc(path, timestamp);
+    }
+
+    [Fact]
     public void QueueHasPriorityAndOnlyFillsMissingFields()
     {
         File.WriteAllText(QueuePath, QueueJson, new UTF8Encoding(true));

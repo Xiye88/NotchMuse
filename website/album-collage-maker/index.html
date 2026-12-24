@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0A0B">
+  <title>Album Collage Maker — 3×3, 4×4 &amp; 5×5 Cover Grid Generator | NotchMuse</title>
+  <meta name="description" content="Create 3x3, 4x4 or 5x5 album cover collages in your browser. Search covers, drop multiple images, drag to reorder, add titles or a watermark, and export an HD PNG.">
+  <link rel="canonical" href="https://notchmuse.com/album-collage-maker/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/album-collage-maker/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/album-collage-maker/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/album-collage-maker/">
+  <meta property="og:title" content="Album Collage Maker — 3×3, 4×4 &amp; 5×5 Cover Grid Generator | NotchMuse">
+  <meta property="og:description" content="Create 3x3, 4x4 or 5x5 album cover collages in your browser. Search covers, drop multiple images, drag to reorder, add titles or a watermark, and export an HD PNG.">
+  <meta property="og:url" content="https://notchmuse.com/album-collage-maker/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Album Collage Maker — 3×3, 4×4 &amp; 5×5 Cover Grid Generator | NotchMuse">
+  <meta name="twitter:description" content="Create 3x3, 4x4 or 5x5 album cover collages in your browser. Search covers, drop multiple images, drag to reorder, add titles or a watermark, and export an HD PNG.">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Manrope:wght@400;500;600;700&amp;family=Outfit:wght@600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="/style.css?v=19">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/feedback-widget.css">
+  <style>
+    #ac-search-form{display:flex;align-items:end;flex-wrap:wrap;gap:12px}#ac-search-form .tool-field{flex:1 1 16rem;min-width:0}#ac-search-input{width:100%;min-width:0}#ac-dropzone,.ac-options,.ac-layout{margin-block:20px}.ac-options{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.ac-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}.ac-layout>*{min-width:0}.ac-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ac-board>*{min-width:0;aspect-ratio:1;overflow:hidden}.ac-board img,.ac-search-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}.ac-search-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:12px}.ac-search-grid>*{min-width:0;overflow-wrap:anywhere}#ac-canvas{display:block;width:100%;height:auto;background:#0A0A0B;border-radius:12px}.ac-share-hint{margin-top:16px}@media(max-width:760px){.ac-layout{grid-template-columns:minmax(0,1fr)}}
+  </style>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Album Collage Maker","url":"https://notchmuse.com/album-collage-maker/","inLanguage":"en","applicationCategory":"MultimediaApplication","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript for interactive features","description":"Create 3x3, 4x4 or 5x5 album cover collages in your browser. Search covers, drop multiple images, drag to reorder, add titles or a watermark, and export an HD PNG.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"NotchMuse","item":"https://notchmuse.com/"},{"@type":"ListItem","position":2,"name":"Album Collage Maker","item":"https://notchmuse.com/album-collage-maker/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How many covers fit in each grid?","acceptedAnswer":{"@type":"Answer","text":"A 3×3 grid holds 9 covers, a 4×4 grid holds 16, and a 5×5 grid holds 25."}},{"@type":"Question","name":"Can I add several images at once?","acceptedAnswer":{"@type":"Answer","text":"Yes. Select multiple images in the file picker or drag them together into the upload area."}},{"@type":"Question","name":"How do I make a seamless collage?","acceptedAnswer":{"@type":"Answer","text":"Set the gap to 0 pixels so adjacent covers touch. Turn off the labels and watermark for an artwork-only grid."}},{"@type":"Question","name":"How do I paste the collage into a message?","acceptedAnswer":{"@type":"Answer","text":"Choose Copy PNG, then paste into a conversation that accepts images. If your browser blocks clipboard access, download the PNG and attach it to your message."}}]}</script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.4" data-tool-pillar="music_creation" data-tool-name="album_collage_maker">
+  <a class="skip-link" href="#tool-workspace">Skip to tool</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <nav aria-label="Main navigation">
+      <a class="nav-desktop-only" href="/compatible-players/">Players</a>
+      <a class="nav-desktop-only" href="/guides/">Guides</a>
+      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a>
+      <a class="language-toggle" id="language-toggle" href="/zh/album-collage-maker/" lang="zh-Hans">简体中文</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <header class="tool-header">
+      <nav class="guide-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Album Collage Maker</span></nav>
+      <h1>Album Collage Maker</h1>
+      <p class="lead">Turn your favorite albums into a 3×3, 4×4 or 5×5 cover grid. Search for artwork or use your own images, then drag covers into place and save the collage as an HD PNG.</p>
+    </header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">Enable JavaScript to create a collage. Instructions and frequently asked questions are available below.</p></noscript>
+      <section class="tool-panel" aria-label="Album collage workspace">
+        <form id="ac-search-form"><label class="tool-field" for="ac-search-input">Album or artist<input type="search" id="ac-search-input" placeholder="Enter an album title or artist name" required></label><button type="submit" id="ac-search-btn" class="button button-small">Search covers</button></form>
+        <p id="ac-search-status" class="tool-status" role="status"></p>
+        <div id="ac-search-results" class="ac-search-grid"></div>
+        <div id="ac-dropzone" class="tool-dropzone" tabindex="0">
+          <p><strong>Drop one or more cover images here</strong> or select files from your device.</p>
+          <input type="file" id="ac-file" accept="image/*" multiple hidden>
+          <label for="ac-file" class="tool-btn button button-small">Upload album covers</label>
+          <button type="button" class="button button-small button-quiet" id="ac-sample">Fill sample grid</button>
+          <button type="button" class="button button-small button-quiet" id="ac-clear">Clear grid</button>
+        </div>
+        <div class="tool-tabs" role="tablist" data-tool-tabs aria-label="Grid size">
+          <button type="button" id="ac-grid-3" role="tab" aria-selected="true">3×3</button>
+          <button type="button" id="ac-grid-4" role="tab" aria-selected="false">4×4</button>
+          <button type="button" id="ac-grid-5" role="tab" aria-selected="false">5×5</button>
+        </div>
+        <div class="ac-options tool-grid">
+          <label><input type="checkbox" id="ac-show-titles" checked> Show album &amp; artist labels</label>
+          <label><input type="checkbox" id="ac-show-watermark" checked> Show subtle watermark</label>
+          <label class="tool-field">Gap<select id="ac-gap"><option value="0">0 px</option><option value="8">8 px</option><option value="16">16 px</option></select></label>
+          <label class="tool-field">Background<select id="ac-bg"><option value="#0A0A0B">Obsidian black</option><option value="#16161A">Charcoal</option><option value="#F5F4F0">Warm white</option></select></label>
+        </div>
+        <div class="ac-layout">
+          <div><h2>Arrange covers</h2><p class="tool-meta">Drag a cover to another slot to change the order.</p><div id="ac-board" class="ac-board" aria-label="Album collage slots"></div></div>
+          <div class="ac-canvas-wrap"><h2>Preview</h2><canvas id="ac-canvas" width="1200" height="1200" aria-label="Album collage preview">Your album collage preview appears here.</canvas>
+            <p id="ac-status" class="tool-status" role="status"></p>
+            <div class="tool-actions"><button type="button" class="button button-small" id="ac-download-png">Download HD PNG</button><button type="button" class="button button-small button-quiet" id="ac-copy-png">Copy PNG</button></div>
+            <div id="ac-share-hint" class="ac-share-hint" hidden>Ready to share! Pair your favorite track with a single lyric card in <a href="/lyrics-card-generator/">Lyrics Card Generator →</a></div>
+            <div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+          </div>
+        </div>
+      </section>
+      <aside class="tool-banner" aria-label="NotchMuse desktop app" data-download-placement="album-collage-maker-banner"><p><strong>Follow along with your favorite albums on Mac and Windows.</strong><br><span class="tool-meta">NotchMuse displays synced lyrics, translations and pronunciation as you listen.</span></p><div class="tool-actions"><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="album-collage-maker-banner" data-platform="mac">Download Mac .dmg</a><a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="album-collage-maker-banner" data-platform="windows">Download Windows .zip</a></div></aside>
+    </div>
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to-use"><h2>How to make an album cover collage</h2><ol><li>Choose a grid size. For a 3×3 collage, pick nine albums and decide which cover you want in the center.</li><li>Search by album or artist and select a cover from the results. You can also drop several images into the upload area at once.</li><li>Drag covers between slots. Check the preview as you adjust the gap, background, labels and watermark.</li><li>Choose Download HD PNG to save the image or Copy PNG to paste it into another app.</li></ol></section>
+        <section class="guide-section" id="related"><h2>Related tools</h2><p>Make a <a href="/lyrics-card-generator/">lyric card</a> for a track from your collage or find its words with <a href="/lyrics-downloader/">Lyrics Downloader</a>. Use <a href="/lrc-tools/">LRC Tools</a> to edit timed lyrics, <a href="/lrc-to-ass/">LRC to ASS</a> to create subtitles, or <a href="/romanized-lyrics/">Romanized Lyrics Converter</a> to follow the pronunciation.</p></section>
+        <section class="guide-section faq" id="faq"><h2>Frequently asked questions</h2><details><summary>How many covers fit in each grid?</summary><p>A 3×3 grid holds 9 covers, a 4×4 grid holds 16, and a 5×5 grid holds 25.</p></details><details><summary>Can I add several images at once?</summary><p>Yes. Select multiple images in the file picker or drag them together into the upload area.</p></details><details><summary>How do I make a seamless collage?</summary><p>Set the gap to 0 pixels so adjacent covers touch. Turn off the labels and watermark for an artwork-only grid.</p></details><details><summary>How do I paste the collage into a message?</summary><p>Choose Copy PNG, then paste into a conversation that accepts images. If your browser blocks clipboard access, download the PNG and attach it to your message.</p></details></section>
+      </article>
+      <aside class="guide-toc" aria-label="On this page"><a href="#tool-workspace">Workspace</a><a href="#how-to-use">How to use</a><a href="#related">Related tools</a><a href="#faq">FAQ</a></aside>
+    </div>
+  </main>
+  <footer class="site-footer wrap"><a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="Footer navigation"><a href="/guides/">Guides</a><a href="/compatible-players/">Players</a><a href="/lrc-tools/">LRC Tools</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button></nav><p>© NotchMuse</p><p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden><div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/privacy/">Privacy details</a></p></div><div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>Reject analytics</button><button type="button" class="button button-small" data-consent-accept>Allow analytics</button><button type="button" class="language-toggle" data-consent-close hidden>Close</button></div></aside>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/album-collage-maker/album-collage-maker.js" defer></script>
+  <script src="/tools/feedback-widget.js" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/analytics.js?v=3" defer></script>
+</body>
+</html>

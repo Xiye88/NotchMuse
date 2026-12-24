@@ -349,7 +349,7 @@ nav a:hover {
 .hero::before {
   content: "";
   position: absolute;
-  inset: -40px -80px auto;
+  inset: -40px 0 auto;
   height: 540px;
   z-index: -1;
   pointer-events: none;
@@ -1741,3 +1741,43 @@ html[lang="zh-Hans"] .closing h2 {
     display: none;
   }
 }
+
+/* CLI / AI Agent one-line install bar */
+.cli-install-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: min(640px, 100%);
+  max-width: 100%;
+  margin: 18px auto 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.09), inset 0 2px 6px rgba(0, 0, 0, 0.42);
+  text-align: left;
+}
+.win-download-card { min-width: 0; }
+.win-download-card .cli-install-bar { width: 100%; max-width: 100%; min-width: 0; margin: 14px 0 6px; }
+.guide-hero > * { min-width: 0; }
+.cli-install-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cli-install-label { font-family: var(--font-mono); font-size: 0.75rem; color: var(--champagne); letter-spacing: 0.04em; }
+.cli-install-tabs { display: inline-flex; gap: 4px; }
+.cli-install-tabs button {
+  padding: 4px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted);
+  font-family: var(--font-mono); font-size: 0.75rem; cursor: pointer; transition: background-color 150ms ease, color 150ms ease;
+}
+.cli-install-tabs button[aria-selected="true"] { background: rgba(255, 107, 44, 0.16); color: #FFD0B5; box-shadow: 0 0 0 1px rgba(255, 107, 44, 0.34); }
+.cli-install-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cli-install-row code {
+  flex: 1 1 auto; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+  font-family: var(--font-mono); font-size: 0.84rem; color: var(--text); padding: 4px 2px;
+}
+.cli-install-row code::-webkit-scrollbar { display: none; }
+.cli-install-copy {
+  flex: none; min-height: 32px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.08); color: var(--text); font-family: var(--font-body); font-size: 0.8rem; font-weight: 600;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); transition: background-color 150ms ease, transform 140ms ease;
+}
+@media (hover: hover) and (pointer: fine) { .cli-install-copy:hover { background: rgba(255, 107, 44, 0.22); } }
+.cli-install-copy:active { transform: scale(0.96); }

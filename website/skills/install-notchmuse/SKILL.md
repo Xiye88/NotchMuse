@@ -22,6 +22,17 @@ Fetch `https://notchmuse.com/release.json` (or `https://github.com/Xiye88/NotchM
 
 ## 3. macOS Installation & First-Launch Steps
 
+**Recommended for AI Agents & Terminal Users (Fastest, SHA-256 Verified)**:
+- **Homebrew Cask**:
+  ```bash
+  brew install --cask xiye88/tap/notchmuse
+  ```
+- **One-Line Installer Script (No Homebrew Required)**:
+  ```bash
+  curl -fsSL https://notchmuse.com/install.sh | bash
+  ```
+
+**Manual DMG Installation**:
 1. **Download**: Get `NotchMuse.dmg` from:
    - Mirror: `https://dl.notchmuse.com/latest/NotchMuse.dmg`
    - Or GitHub Releases: `https://github.com/Xiye88/NotchMuse/releases/latest`
@@ -42,6 +53,12 @@ Fetch `https://notchmuse.com/release.json` (or `https://github.com/Xiye88/NotchM
 
 ## 4. Windows Installation & Update Steps
 
+**Recommended for AI Agents & Terminal Users (PowerShell One-Liner)**:
+```powershell
+irm https://notchmuse.com/install.ps1 | iex
+```
+
+**Manual Package Installation**:
 1. **Choose a Package**:
    - **Installer (`.exe`)**: `https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe`
    - **Portable (`.zip`)**: `https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip`

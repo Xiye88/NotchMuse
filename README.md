@@ -90,7 +90,17 @@ Play music in Spotify, Apple Music, YouTube Music, NetEase Cloud Music, QQ Music
 
 ## Quick Start
 
-1. **Get NotchMuse.** On macOS 14+ with Apple Silicon, open the [DMG](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg) and drag NotchMuse to Applications. On Windows 11/10 x64, run the [Setup installer](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-Setup.exe) or extract the [portable .zip](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.zip).
+1. **Get NotchMuse.**
+   - **macOS 14+ (Apple Silicon)** — install in one line via Homebrew or curl, or open the [DMG](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse.dmg) and drag NotchMuse to Applications:
+     ```bash
+     brew install --cask xiye88/tap/notchmuse
+     # Or without Homebrew:
+     curl -fsSL https://notchmuse.com/install.sh | bash
+     ```
+   - **Windows 11/10 (64-bit)** — install via PowerShell, or download the [portable .zip](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-win-x64-portable.zip) / [Setup installer](https://github.com/Xiye88/NotchMuse/releases/latest/download/NotchMuse-Windows-Setup.exe):
+     ```powershell
+     irm https://notchmuse.com/install.ps1 | iex
+     ```
 2. **Play a song.** Open a supported player and start playback. On Mac, allow Automation if prompted so the app can follow the track. No NotchMuse account is required.
 3. **Choose where lyrics appear.** Pick a system layout or Free Floating in Settings, or open Vinyl Studio to follow the whole song.
 

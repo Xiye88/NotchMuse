@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
-  <link rel="stylesheet" href="/style.css?v=18">
+  <link rel="stylesheet" href="/style.css?v=19">
   <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
   <script type="application/ld+json">
@@ -56,7 +56,7 @@
   <meta name="google-adsense-account" content="ca-pub-6664956398636868">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
 </head>
-<body data-download-version="0.9.3">
+<body data-download-version="0.9.4">
   <a class="skip-link" href="#top">跳到正文</a>
   <header class="site-header wrap">
     <a class="brand" href="#top" aria-label="NotchMuse 首页"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
@@ -80,7 +80,21 @@
           <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="hero">下载 Mac 版</a>
           <a class="button button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe">下载 Windows 版</a>
         </div>
-        <p class="fine">NotchMuse v0.9.3 · macOS 14+（Apple 芯片）· Windows 11/10（安装版 .exe 与便携版 .zip）· 免费开源</p>
+        <p class="fine">NotchMuse v0.9.4 · macOS 14+（Apple 芯片）· Windows 11/10（安装版 .exe 与便携版 .zip）· 免费开源</p>
+        <div class="cli-install-bar" aria-label="终端或 AI 助手一键安装">
+          <div class="cli-install-head">
+            <span class="cli-install-label">终端 / Codex 一键安装</span>
+            <div class="cli-install-tabs" role="tablist" aria-label="安装方式">
+              <button type="button" role="tab" aria-selected="true" data-cli-tab="homebrew" data-cli-cmd="brew install --cask xiye88/tap/notchmuse">Homebrew</button>
+              <button type="button" role="tab" aria-selected="false" data-cli-tab="curl" data-cli-cmd="curl -fsSL https://notchmuse.com/install.sh | bash">macOS 脚本</button>
+              <button type="button" role="tab" aria-selected="false" data-cli-tab="powershell" data-cli-cmd="irm https://notchmuse.com/install.ps1 | iex">Windows</button>
+            </div>
+          </div>
+          <div class="cli-install-row">
+            <code data-cli-cmd>brew install --cask xiye88/tap/notchmuse</code>
+            <button type="button" class="cli-install-copy" data-cli-copy><span data-cli-label>复制</span></button>
+          </div>
+        </div>
       </div>
       <figure class="hero-visual live-showcase">
         <div class="demo-tabs" role="tablist" aria-label="歌词显示模式">
@@ -269,7 +283,8 @@
           <a class="button" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="footer">下载 Mac 版</a>
           <a class="button button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe">下载 Windows 版</a>
         </div>
-        <p class="fine">NotchMuse v0.9.3 · macOS 14+（Apple 芯片）· Windows 11/10（安装版 .exe 与便携版 .zip）· 免费开源</p>
+        <p class="fine">NotchMuse v0.9.4 · macOS 14+（Apple 芯片）· Windows 11/10（安装版 .exe 与便携版 .zip）· 免费开源</p>
+        
       </div>
     </section>
 
@@ -305,5 +320,6 @@
   <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/showcase.js?v=2" defer></script>
+  <script src="/cli-install.js?v=1" defer></script>
 </body>
 </html>

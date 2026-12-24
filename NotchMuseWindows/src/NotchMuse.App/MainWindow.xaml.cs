@@ -132,6 +132,7 @@ public partial class MainWindow : Window
     private bool netEaseBridgePollInFlight;
     private bool netEaseBridgeSeekInFlight;
     private DateTimeOffset nextNetEaseBridgePollAt = DateTimeOffset.MinValue;
+    private bool netEaseStartupLeadPending;
     private bool netEaseBridgeCanSeek;
     private double netEaseBridgeDuration;
     private string? lastRecordedNetEaseProbeSummary;
@@ -1314,6 +1315,7 @@ public partial class MainWindow : Window
             ResetNetEaseTimeline();
         if (trackChanged)
         {
+            netEaseStartupLeadPending = value is { Track.Platform: "netease" };
             sodaCacheRetried = false;
             nextSodaCacheCheck = DateTimeOffset.MinValue;
             netEaseCacheRetried = false;
@@ -1365,6 +1367,15 @@ public partial class MainWindow : Window
                     value.RawEndTimeSeconds - value.RawStartTimeSeconds <= 1 && value.RawPositionSeconds <= 0.05
                     ? capturedAt : now,
                 value?.RawPlaybackStatus ?? "");
+            if (clockTracker.Mode == ProgressMode.RealSmtc)
+                netEaseStartupLeadPending = false;
+            else if (netEaseStartupLeadPending && value is { Track.Platform: "netease", Playing: true } &&
+                     clockTracker.Mode == ProgressMode.EstimatedLocal)
+            {
+                netEaseStartupLeadPending = false;
+                var lead = PlaybackClockTracker.EstimatedStartupLeadSeconds(value.Track.Platform);
+                if (lead > 0) clockTracker.CalibrateTo(lead, capturedAt);
+            }
         }
         if (diagnosticsRecorder.IsRecording && value is not null)
         {
@@ -1742,8 +1753,12 @@ public partial class MainWindow : Window
         {
             ProgressSlider.Maximum = durationSeconds;
             ProgressSlider.Value = Math.Clamp(positionSeconds, 0, durationSeconds);
-            ProgressSlider.IsEnabled = CanControlPlayerPosition;
-            ProgressSlider.ToolTip = CanControlPlayerPosition ? null : settings.EnglishLanguage
+            ProgressSlider.IsEnabled = CanInteractWithTimeline && !IsPlainLyricsMode;
+            ProgressSlider.ToolTip = CanControlPlayerPosition ? null : CanCalibrateLocalTimeline
+                ? settings.EnglishLanguage
+                    ? "Click or drag to calibrate local lyric sync (player does not expose seek)"
+                    : "点击或拖动可手动校准本地歌词进度（网易云暂未开放双向同步）"
+                : settings.EnglishLanguage
                 ? "Current player does not expose timeline seek control"
                 : "当前播放器未开放系统进度控制，暂不支持拖动跳转";
         }
@@ -1798,7 +1813,7 @@ public partial class MainWindow : Window
             {
                 row.SeekRequested += async target =>
                 {
-                    if (target < 0 || IsPlainLyricsMode || !CanControlPlayerPosition) return;
+                    if (target < 0 || IsPlainLyricsMode || !CanInteractWithTimeline) return;
 
                     InteractionMotion.Rebound(row, 0.94);
                     await CommitProgressSeekAsync(target - EffectiveLyricsOffset);
@@ -2548,7 +2563,7 @@ public partial class MainWindow : Window
     private void OnProgressMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         var duration = EffectiveDurationSeconds();
-        if (duration <= 0 || IsPlainLyricsMode || !CanControlPlayerPosition)
+        if (duration <= 0 || IsPlainLyricsMode || !CanInteractWithTimeline)
         {
             pendingDragTargetSeconds = null;
             e.Handled = true;
@@ -2572,7 +2587,7 @@ public partial class MainWindow : Window
 
     private void OnProgressMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (!draggingProgress || IsPlainLyricsMode || !CanControlPlayerPosition ||
+        if (!draggingProgress || IsPlainLyricsMode || !CanInteractWithTimeline ||
             e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
         var duration = EffectiveDurationSeconds();
         if (duration <= 0) return;
@@ -2595,7 +2610,7 @@ public partial class MainWindow : Window
         if (ProgressSlider.IsMouseCaptured) ProgressSlider.ReleaseMouseCapture();
         e.Handled = true;
 
-        if (duration <= 0 || IsPlainLyricsMode || !CanControlPlayerPosition)
+        if (duration <= 0 || IsPlainLyricsMode || !CanInteractWithTimeline)
         {
             OnAnimationTick();
             pendingDragTargetSeconds = null;
@@ -2619,14 +2634,19 @@ public partial class MainWindow : Window
 
     private bool CanSeekMedia => clockTracker.Mode == ProgressMode.RealSmtc && snapshot?.CanSeek == true;
 
+    private bool CanCalibrateLocalTimeline =>
+        PlaybackClockTracker.CanCalibrateLocalTimeline(clockTracker.Mode, snapshot?.CanSeek == true, netEaseBridgeCanSeek);
+
+    private bool CanInteractWithTimeline => CanControlPlayerPosition || CanCalibrateLocalTimeline;
+
     private bool CanControlPlayerPosition =>
         PlaybackClockTracker.CanControlPlayerSeek(clockTracker.Mode, snapshot?.CanSeek == true, netEaseBridgeCanSeek);
 
     private async Task CommitProgressSeekAsync(double targetSeconds)
     {
         var seekMedia = CanSeekMedia;
-        if (snapshot is not { } target || IsPlainLyricsMode || !CanControlPlayerPosition ||
-            (!seekMedia && netEaseBridgeSeekInFlight) || !double.IsFinite(targetSeconds)) return;
+        if (snapshot is not { } target || IsPlainLyricsMode || !CanInteractWithTimeline ||
+            (!seekMedia && netEaseBridgeCanSeek && netEaseBridgeSeekInFlight) || !double.IsFinite(targetSeconds)) return;
 
         var duration = EffectiveDurationSeconds();
         if (duration <= 0) return;
@@ -2641,6 +2661,20 @@ public partial class MainWindow : Window
         diagnosticsRecorder.RecordEvent("seek_or_calibrate",
             $"mode={clockTracker.Mode} target={clamped:0.###}s canSeek={target.CanSeek} uiaCanSeek={netEaseBridgeCanSeek}",
             now);
+
+        if (!seekMedia && !netEaseBridgeCanSeek && CanCalibrateLocalTimeline)
+        {
+            netEaseStartupLeadPending = false;
+            seekVerification.Cancel();
+            optimisticSeekHoldUntil = DateTimeOffset.MinValue;
+            clockTracker.CalibrateTo(clamped, now);
+            ApplyProgressSlider(clamped, duration);
+            DockTimeText.Text = $"{FormatMmSs(clamped)} / {FormatMmSs(duration)}";
+            InteractionSoundEngine.Play(InteractionSoundCue.Step);
+            ApplyLyricsAtPosition(clamped);
+            ApplySeekVerificationResult(new SeekVerificationResult(SeekOutcome.LocalCalibrationOnly, clamped, clamped), now);
+            return;
+        }
 
         if (!seekMedia)
         {

@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## Windows NetEase sync — 2026-12-24
+
+Local follow-up to preview.54 on feat/batch1-foundation, no build assigned. Artwork loads after notification. NetEase estimated playback starts with a one-time 1.6 s lead. Estimated clocks without seek support allow lyric-only calibration. Windows adapter only, shared matching unchanged. Release cross-build and 96 clock tests passed. Portable tests passed 326/330 with four known failures. Native Windows suite and live NetEase/Soda timing checks pending on Windows.
+
 ## Windows lyrics routing and NetEase web database — 2026-12-24
 
 Local candidate complete on `feat/batch1-foundation` from Windows `0.9.4-preview.53`. The shared Windows HTTP client uses direct/proxy fallback, and the NetEase source tries a read-only SQLite exact-ID lookup before the audio cache. The lookup reuses the current recording identity checks and uses the verified metadata for the existing exact lyrics path. macOS binds its exact ID through its own playback adapter, so the PC database lookup is Windows-specific. No new build number is assigned.

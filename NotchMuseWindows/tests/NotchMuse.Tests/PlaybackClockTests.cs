@@ -11,6 +11,29 @@ public sealed class PlaybackClockTests
     private static readonly TrackIdentity Identity = new(Song.Title, Song.Artist, "QQMusic.exe");
 
     [Fact]
+    public void EstimatedStartupLeadOnlyAppliesToNetEase()
+    {
+        Assert.Equal(1.6, PlaybackClockTracker.EstimatedStartupLeadSeconds("netease"));
+        foreach (var platform in new[] { "soda", "spotify", "qq", null })
+            Assert.Equal(0, PlaybackClockTracker.EstimatedStartupLeadSeconds(platform));
+    }
+
+    [Fact]
+    public void LocalCalibrationIsAllowedOnlyInEstimatedLocalModeWithoutPlayerSeek()
+    {
+        foreach (var mode in Enum.GetValues<ProgressMode>())
+        foreach (var smtc in new[] { false, true })
+        foreach (var bridge in new[] { false, true })
+            Assert.Equal(mode == ProgressMode.EstimatedLocal && !smtc && !bridge,
+                PlaybackClockTracker.CanCalibrateLocalTimeline(mode, smtc, bridge));
+
+        var clock = new PlaybackClockTracker();
+        clock.UpdateFromSmtc(Identity, true, 0, 0, 0, default, null, 180, Now, "Playing");
+        clock.CalibrateTo(42, Now);
+        Assert.Equal(45, clock.CurrentPosition(Now.AddSeconds(3), 180));
+    }
+
+    [Fact]
     public void UiTimelineBacksOffAfterThreeEmptyProbesAndRetriesOncePerMinute()
     {
         var backoff = new UiaEmptyProbeBackoff();

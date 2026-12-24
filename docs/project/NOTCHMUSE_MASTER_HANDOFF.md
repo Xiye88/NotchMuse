@@ -1,5 +1,9 @@
 # NotchMuse — Master Project Handoff
 
+## Windows NetEase sync — 2026-12-24
+
+Local follow-up to preview.54 on feat/batch1-foundation, no build assigned. Artwork loads after notification. NetEase estimated playback starts with a one-time 1.6 s lead. Estimated clocks without seek support allow lyric-only calibration. Windows adapter only, shared matching unchanged. Release cross-build and 96 clock tests passed. Portable tests passed 326/330 with four known failures. Native Windows suite and live NetEase/Soda timing checks pending on Windows.
+
 ## Windows NetEase playback and correction sharing — 2026-12-20
 
 The local candidate adds Windows NetEase metadata recovery and exact-ID lyrics, plus default-on sharing of eligible corrections on both platforms. Submissions remain pending until review. Local Swift and Python checks passed. Native CI and real Windows playback verification are pending. [Handoff](PROJECT_HANDOFF.md#windows-netease-playback-and-correction-sharing--2026-12-20)

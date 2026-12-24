@@ -33,6 +33,7 @@ public sealed class SmtcService : IDisposable
     private GlobalSystemMediaTransportControlsSession? active;
     private readonly HashSet<GlobalSystemMediaTransportControlsSession> observed = [];
     private readonly Dictionary<string, byte[]?> artworkCache = new(StringComparer.Ordinal);
+    private readonly object artworkLock = new();
     private readonly Queue<string> artworkOrder = new();
     private long generation;
     private bool disposed;
@@ -130,7 +131,10 @@ public sealed class SmtcService : IDisposable
             if (string.IsNullOrWhiteSpace(track.Title)) continue;
 
             var cacheKey = $"{session.SourceAppUserModelId}|{track.Title}|{track.Artist}|{track.Album}";
-            var artwork = await ReadArtworkCachedAsync(cacheKey, props.Thumbnail);
+            byte[]? artwork;
+            bool cached;
+            lock (artworkLock)
+                cached = artworkCache.TryGetValue(cacheKey, out artwork);
             if (request != Interlocked.Read(ref generation) || disposed) return;
 
             active = session;
@@ -152,7 +156,10 @@ public sealed class SmtcService : IDisposable
                 RawArtist: props.Artist,
                 RawAlbum: props.AlbumTitle,
                 CanSeek: canSeek);
+            var initial = Current;
             Changed?.Invoke(Current);
+            if (!cached && props.Thumbnail is { } thumbnail)
+                _ = LoadArtworkAsync(cacheKey, thumbnail, initial);
             return;
         }
 
@@ -161,40 +168,45 @@ public sealed class SmtcService : IDisposable
         Changed?.Invoke(null);
     }
 
-    private async Task<byte[]?> ReadArtworkCachedAsync(string key, IRandomAccessStreamReference? thumbnail)
+    private async Task LoadArtworkAsync(string key, IRandomAccessStreamReference thumbnail, PlaybackSnapshot initial)
     {
-        if (artworkCache.TryGetValue(key, out var hit)) return hit;
-
         byte[]? bytes = null;
-        if (thumbnail is not null)
+        try
         {
-            try
+            using var stream = await thumbnail.OpenReadAsync();
+            if (stream is not null && stream.Size > 0 && stream.Size <= MaxArtworkBytes)
             {
-                using var stream = await thumbnail.OpenReadAsync();
-                if (stream is not null && stream.Size > 0 && stream.Size <= MaxArtworkBytes)
-                {
-                    var size = (uint)stream.Size;
-                    using var reader = new DataReader(stream.GetInputStreamAt(0));
-                    await reader.LoadAsync(size);
-                    var buffer = new byte[size];
-                    reader.ReadBytes(buffer);
-                    bytes = buffer;
-                }
+                var size = (uint)stream.Size;
+                using var reader = new DataReader(stream.GetInputStreamAt(0));
+                await reader.LoadAsync(size);
+                var buffer = new byte[size];
+                reader.ReadBytes(buffer);
+                bytes = buffer;
             }
-            catch (Exception e) when (e is COMException or InvalidOperationException or IOException)
-            {
-                bytes = null;
-            }
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException or IOException)
+        {
+            bytes = null;
         }
 
-        if (artworkCache.Count >= MaxArtworkCacheEntries && artworkOrder.Count > 0)
+        lock (artworkLock)
         {
-            var oldest = artworkOrder.Dequeue();
-            artworkCache.Remove(oldest);
+            if (disposed) return;
+            if (!artworkCache.ContainsKey(key))
+            {
+                if (artworkCache.Count >= MaxArtworkCacheEntries)
+                    artworkCache.Remove(artworkOrder.Dequeue());
+                artworkOrder.Enqueue(key);
+            }
+            artworkCache[key] = bytes;
         }
-        artworkCache[key] = bytes;
-        artworkOrder.Enqueue(key);
-        return bytes;
+
+        if (!disposed && Current is { } live &&
+            live.AppId == initial.AppId && live.Track == initial.Track && live.ArtworkBytes is null && bytes is not null)
+        {
+            Current = live with { ArtworkBytes = bytes };
+            Changed?.Invoke(Current);
+        }
     }
 
     public async Task<bool> SeekAsync(double seconds)
@@ -300,8 +312,11 @@ public sealed class SmtcService : IDisposable
         }
         foreach (var session in observed) Unsubscribe(session);
         observed.Clear();
-        artworkCache.Clear();
-        artworkOrder.Clear();
+        lock (artworkLock)
+        {
+            artworkCache.Clear();
+            artworkOrder.Clear();
+        }
         active = null;
         manager = null;
     }

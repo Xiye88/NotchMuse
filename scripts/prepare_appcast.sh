@@ -12,7 +12,7 @@ BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Contents/Info
 NOTES="${3:-$ROOT/docs/releases/v$VERSION/RELEASE_NOTES.en.md}"
 OUTPUT="${4:-$ROOT/dist.noindex/appcast-staging/$VERSION-$BUILD/appcast.xml}"
 STAGING="$(dirname "$OUTPUT")"
-DOWNLOAD_PREFIX="https://github.com/Xiye88/NotchMuse/releases/download/v$VERSION/"
+DOWNLOAD_PREFIX="https://dl.notchmuse.com/v$VERSION/"
 NOTES_PREFIX="https://notchmuse.com/releases/v$VERSION/"
 
 [[ -f "$DMG" && -f "$NOTES" && -x "$SPARKLE" ]]

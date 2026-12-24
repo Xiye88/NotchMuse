@@ -15,7 +15,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
             <sparkle:releaseNotesLink>https://notchmuse.com/releases/v0.9.4/NotchMuse.html</sparkle:releaseNotesLink>
             <sparkle:releaseNotesLink xml:lang="zh">https://notchmuse.com/releases/v0.9.4/NotchMuse.zh.html</sparkle:releaseNotesLink>
-            <enclosure url="https://github.com/Xiye88/NotchMuse/releases/download/v0.9.4/NotchMuse.dmg" length="7584034" type="application/octet-stream" sparkle:edSignature="5nUPgK7M9ghHiCESqsHh7RaoIvqI9L0mdMQvqB2NXNb6eaNFfjVmJo9vlW6xBvLsz5YutxV8vMY9MccP7eB2DQ=="/>
+            <enclosure url="https://dl.notchmuse.com/v0.9.4/NotchMuse.dmg" length="7584034" type="application/octet-stream" sparkle:edSignature="5nUPgK7M9ghHiCESqsHh7RaoIvqI9L0mdMQvqB2NXNb6eaNFfjVmJo9vlW6xBvLsz5YutxV8vMY9MccP7eB2DQ=="/>
         </item>
         <item>
             <title>0.9.3</title>
@@ -68,6 +68,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: hMC31T8bhBEDzXbZZWt9TVIldf0Pe+8ubE609oXKPbP4R1alJEA/AHn9G/mpuFU45Ogel9gqVdp3MNAbOs7fDg==
-length: 5866
+edSignature: H2Ij+nzpPo7TnmCbuFXKuUXM1VyPda4FyIq7+JpQ2uQZP5X1fiHAPUv58wc5uMBFCZ3ThHaKZTRkhION2wNeCQ==
+length: 5837
 -->

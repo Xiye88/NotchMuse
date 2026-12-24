@@ -1,5 +1,18 @@
 # NotchMuse Task Board
 
+## v0.9.5 Backlog (from v0.9.4 First-Principles & Adversarial Audit — 2026-12-24)
+
+1. **双端反馈隐私勾选文案对齐**：将 Windows（`FeedbackWindow.xaml.cs`）与 macOS（`zh-Hans Localizable.strings`）中文勾选框文案更新为明确说明包含当前播放歌曲/歌手及歌词源信息，与英文版及隐私承诺完全一致。
+2. **Windows Inno Setup 覆盖升级自动关闭旧进程**：在 `NotchMuseWindows/installer/NotchMuse.iss` 补充自动关闭运行中 `NotchMuse.exe`（`CloseApplications` / 进程检测），消除覆盖安装时的文件占用报错。
+3. **Windows `ResilientHttpHandler` 直连优先补全 `notchmuse.com`**：将 `notchmuse.com` 加入 `DirectPreferredDomains`，避免系统代理异常时反馈提交与更新检测白等 3.5 秒。
+4. **低频边界打磨**：
+   - 双端反馈窗口针对服务端 `429` 限流单独给出「提交太频繁，请稍后再试」提示；
+   - 按用户反馈评估网易云超大 `webdb.dat` 查询优化及自定义缓存目录读取。
+
+## v0.9.4 Shipped (2026-12-24 · `1f7fc4b` · macOS Build 114 / Windows 0.9.4)
+
+- 已全量发布 GitHub Release `v0.9.4`、HK VPS `dl.notchmuse.com/latest/`、`announcements.json`、`appcast.xml`（Sparkle DMG 下载已切至 `dl.notchmuse.com/v0.9.4/NotchMuse.dmg`）及飞书 App/网页来源区分标签。
+
 ## 0.9.4-preview.57 · feat/batch1-foundation · b11bbe1
 
 Local, no new build. Device pass except Windows feedback 403. In progress: request headers, Windows direct updates and Mac feedback. Pending cross-platform checks and native UI verification.

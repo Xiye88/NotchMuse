@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0A0B">
+  <title>专辑封面拼图工具——在线制作 3×3、4×4 和 5×5 拼图 | NotchMuse</title>
+  <meta name="description" content="在浏览器中制作 3×3、4×4 或 5×5 专辑封面拼图。按专辑名或艺人名搜索封面，也可以一次拖入多张图片，拖动调整顺序，自选间距、背景、专辑和艺人信息及水印，最后导出高清 PNG 图片。">
+  <link rel="canonical" href="https://notchmuse.com/zh/album-collage-maker/">
+  <link rel="alternate" hreflang="en" href="https://notchmuse.com/album-collage-maker/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/album-collage-maker/">
+  <link rel="alternate" hreflang="x-default" href="https://notchmuse.com/album-collage-maker/">
+  <meta property="og:title" content="专辑封面拼图工具——在线制作 3×3、4×4 和 5×5 拼图 | NotchMuse">
+  <meta property="og:description" content="搜索专辑封面或一次拖入多张图片，拖动调整顺序，选择是否显示专辑名、艺人名和水印，导出高清 PNG 拼图。">
+  <meta property="og:url" content="https://notchmuse.com/zh/album-collage-maker/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NotchMuse">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="专辑封面拼图工具——在线制作 3×3、4×4 和 5×5 拼图 | NotchMuse">
+  <meta name="twitter:description" content="搜索专辑封面或一次拖入多张图片，拖动调整顺序，选择是否显示专辑名、艺人名和水印，导出高清 PNG 拼图。">
+  <meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Manrope:wght@400;500;600;700&amp;family=Outfit:wght@600;700;800&amp;display=swap">
+  <link rel="stylesheet" href="/style.css?v=19">
+  <link rel="stylesheet" href="/guides.css?v=7">
+  <link rel="stylesheet" href="/bencho-ux.css?v=2">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/feedback-widget.css">
+  <style>
+    #ac-search-form{display:flex;align-items:end;flex-wrap:wrap;gap:12px}#ac-search-form .tool-field{flex:1 1 16rem;min-width:0}#ac-search-input{width:100%;min-width:0}#ac-dropzone,.ac-options,.ac-layout{margin-block:20px}.ac-options{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.ac-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}.ac-layout>*{min-width:0}.ac-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ac-board>*{min-width:0;aspect-ratio:1;overflow:hidden}.ac-board img,.ac-search-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}.ac-search-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(130px,100%),1fr));gap:12px}.ac-search-grid>*{min-width:0;overflow-wrap:anywhere}#ac-canvas{display:block;width:100%;height:auto;background:#0A0A0B;border-radius:12px}.ac-share-hint{margin-top:16px}@media(max-width:760px){.ac-layout{grid-template-columns:minmax(0,1fr)}}
+  </style>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"专辑封面拼图工具","url":"https://notchmuse.com/zh/album-collage-maker/","inLanguage":"zh-Hans","applicationCategory":"MultimediaApplication","operatingSystem":"支持现代浏览器的操作系统","browserRequirements":"制作拼图需要启用 JavaScript","description":"搜索专辑封面或一次拖入多张图片，拖动调整顺序，选择是否显示专辑名、艺人名和水印，导出高清 PNG 拼图。","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","inLanguage":"zh-Hans","itemListElement":[{"@type":"ListItem","position":1,"name":"NotchMuse","item":"https://notchmuse.com/zh/"},{"@type":"ListItem","position":2,"name":"专辑封面拼图工具","item":"https://notchmuse.com/zh/album-collage-maker/"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh-Hans","mainEntity":[{"@type":"Question","name":"每种布局能放多少张封面？","acceptedAnswer":{"@type":"Answer","text":"3×3 可以放 9 张，4×4 可以放 16 张，5×5 可以放 25 张。"}},{"@type":"Question","name":"可以一次添加多张图片吗？","acceptedAnswer":{"@type":"Answer","text":"可以。在文件选择窗口中选中多张图片，或将它们一起拖到上传区。"}},{"@type":"Question","name":"怎样让封面之间不留空隙？","acceptedAnswer":{"@type":"Answer","text":"将间距设为 0 像素，相邻的封面就会紧贴在一起。如果只想保留封面图案，还可以取消勾选专辑名和艺人名以及水印选项。"}},{"@type":"Question","name":"怎样把拼图发到聊天窗口？","acceptedAnswer":{"@type":"Answer","text":"点击“复制 PNG 图片”，再到支持粘贴图片的聊天窗口中粘贴。如果浏览器限制了剪贴板访问，可以先下载拼图，再作为图片发送。"}}]}</script>
+  <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+  <script src="/posthog-init.js" defer></script>
+  <meta name="google-adsense-account" content="ca-pub-6664956398636868">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.4" data-tool-pillar="music_creation" data-tool-name="album_collage_maker">
+  <a class="skip-link" href="#tool-workspace">跳转到工具</a>
+  <header class="site-header wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="主导航"><a class="nav-desktop-only" href="/zh/compatible-players/">播放器</a><a class="nav-desktop-only" href="/zh/windows/">Windows 版</a><a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a><a class="language-toggle" id="language-toggle" href="https://notchmuse.com/album-collage-maker/" hreflang="en">英文版</a></nav></header>
+  <main class="wrap">
+    <header class="tool-header"><nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">专辑封面拼图工具</span></nav><h1>专辑封面拼图工具</h1><p class="lead">把喜欢的专辑封面拼成一张 3×3、4×4 或 5×5 的方图。搜索封面或从本地添加图片，拖动调整位置，再把拼图保存为高清 PNG 图片。</p></header>
+    <div id="tool-workspace">
+      <noscript><p class="tool-nojs">请启用 JavaScript 后再制作拼图。你也可以先阅读下方的使用方法和常见问题。</p></noscript>
+      <section class="tool-panel" aria-label="专辑封面拼图工作区">
+        <form id="ac-search-form"><label class="tool-field" for="ac-search-input">专辑名或艺人名<input type="search" id="ac-search-input" placeholder="输入专辑名或艺人名" required></label><button type="submit" id="ac-search-btn" class="button button-small">搜索封面</button></form>
+        <p id="ac-search-status" class="tool-status" role="status"></p>
+        <div id="ac-search-results" class="ac-search-grid"></div>
+        <div id="ac-dropzone" class="tool-dropzone" tabindex="0"><p><strong>将一张或多张封面拖到这里</strong>，也可以从设备中选择图片。</p><input type="file" id="ac-file" accept="image/*" multiple hidden><label for="ac-file" class="tool-btn button button-small">上传专辑封面</label><button type="button" class="button button-small button-quiet" id="ac-sample">用示例填满网格</button><button type="button" class="button button-small button-quiet" id="ac-clear">清空网格</button></div>
+        <div class="tool-tabs" role="tablist" data-tool-tabs aria-label="网格大小"><button type="button" id="ac-grid-3" role="tab" aria-selected="true">3×3</button><button type="button" id="ac-grid-4" role="tab" aria-selected="false">4×4</button><button type="button" id="ac-grid-5" role="tab" aria-selected="false">5×5</button></div>
+        <div class="ac-options tool-grid"><label><input type="checkbox" id="ac-show-titles" checked> 显示专辑名和艺人名</label><label><input type="checkbox" id="ac-show-watermark" checked> 显示淡色水印</label><label class="tool-field">封面间距<select id="ac-gap"><option value="0">0 像素</option><option value="8">8 像素</option><option value="16">16 像素</option></select></label><label class="tool-field">背景颜色<select id="ac-bg"><option value="#0A0A0B">曜石黑</option><option value="#16161A">炭灰色</option><option value="#F5F4F0">暖白色</option></select></label></div>
+        <div class="ac-layout">
+          <div><h2>排列封面</h2><p class="tool-meta">将封面拖到其他格子里即可调整顺序。</p><div id="ac-board" class="ac-board" aria-label="专辑封面网格"></div></div>
+          <div class="ac-canvas-wrap"><h2>拼图预览</h2><canvas id="ac-canvas" width="1200" height="1200" aria-label="专辑封面拼图预览">这里将显示拼图预览。</canvas><p id="ac-status" class="tool-status" role="status"></p><div class="tool-actions"><button type="button" class="button button-small" id="ac-download-png">下载高清 PNG 图片</button><button type="button" class="button button-small button-quiet" id="ac-copy-png">复制 PNG 图片</button></div><div id="ac-share-hint" class="ac-share-hint" hidden>拼图做好了！选一首喜欢的歌，再用<a href="/zh/lyrics-card-generator/">歌词卡片生成器 →</a> 做一张歌词卡片，和拼图一起分享。</div><div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div></div>
+        </div>
+      </section>
+      <aside class="tool-banner" aria-label="NotchMuse 桌面端" data-download-placement="album-collage-maker-banner"><p><strong>在 Mac 和 Windows 上用 NotchMuse 边听专辑，边看同步歌词。</strong><br><span class="tool-meta">歌词原文、译文和罗马音或注音随音乐同步滚动。</span></p><div class="tool-actions"><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="album-collage-maker-banner" data-platform="mac">下载 Mac 版安装包</a><a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="album-collage-maker-banner" data-platform="windows">下载 Windows 版压缩包</a></div></aside>
+    </div>
+    <div class="guide-layout">
+      <article class="guide-content">
+        <section class="guide-section" id="how-to-use"><h2>如何制作专辑封面拼图</h2><ol><li>选择网格大小。想做九宫格，可以先挑出九张专辑，再选一张最喜欢的放在正中间。</li><li>输入专辑名或艺人名，从搜索结果中选择封面。也可以把本地保存的多张图片一起拖到上传区。</li><li>拖动封面调整顺序。对照预览设置间距和背景颜色，选择是否显示专辑名、艺人名和水印。</li><li>点击“下载高清 PNG 图片”保存拼图，或点击“复制 PNG 图片”后粘贴到其他应用中。</li></ol></section>
+        <section class="guide-section" id="related"><h2>相关工具</h2><p>从拼图里挑一张专辑，用<a href="/zh/lyrics-downloader/">歌词下载器</a>查找喜欢的歌，再用<a href="/zh/lyrics-card-generator/">歌词卡片生成器</a>把其中一句做成卡片。你还可以用 <a href="/zh/lrc-tools/">LRC 工具</a>编辑同步歌词，用 <a href="/zh/lrc-to-ass/">LRC 转 ASS 工具</a>制作字幕，或用<a href="/zh/romanized-lyrics/">歌词罗马音转换器</a>查看读音。</p></section>
+        <section class="guide-section faq" id="faq"><h2>常见问题</h2><details><summary>每种布局能放多少张封面？</summary><p>3×3 可以放 9 张，4×4 可以放 16 张，5×5 可以放 25 张。</p></details><details><summary>可以一次添加多张图片吗？</summary><p>可以。在文件选择窗口中选中多张图片，或将它们一起拖到上传区。</p></details><details><summary>怎样让封面之间不留空隙？</summary><p>将间距设为 0 像素，相邻的封面就会紧贴在一起。如果只想保留封面图案，还可以取消勾选专辑名和艺人名以及水印选项。</p></details><details><summary>怎样把拼图发到聊天窗口？</summary><p>点击“复制 PNG 图片”，再到支持粘贴图片的聊天窗口中粘贴。如果浏览器限制了剪贴板访问，可以先下载拼图，再作为图片发送。</p></details></section>
+      </article>
+      <aside class="guide-toc" aria-label="本页内容"><a href="#tool-workspace">工作区</a><a href="#how-to-use">使用方法</a><a href="#related">相关工具</a><a href="#faq">常见问题</a></aside>
+    </div>
+  </main>
+  <footer class="site-footer wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="页脚导航"><a href="/zh/compatible-players/">播放器</a><a href="/zh/lrc-tools/">LRC 工具</a><a href="/about/">关于</a><a href="/privacy/">隐私</a><a href="/terms/">条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>分析设置</button></nav><p>© NotchMuse</p><p class="footer-disclaimer">NotchMuse 是独立的软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐或网易云音乐没有关联，也未得到这些品牌的认可或赞助。所有商标均归其各自所有者所有。</p></footer>
+  <aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden><div><strong id="consent-title">允许网站分析吗？</strong><p>分析功能会统计工具操作和下载点击。歌词、搜索内容和图片不会被收集。<a href="/privacy/">查看隐私详情</a></p></div><div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝分析</button><button type="button" class="button button-small" data-consent-accept>允许分析</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div></aside>
+  <script src="/tools/tools-common.js" defer></script>
+  <script src="/album-collage-maker/album-collage-maker.js" defer></script>
+  <script src="/tools/feedback-widget.js" defer></script>
+  <script src="/bencho-ux.js?v=2" defer></script>
+  <script src="/analytics.js?v=3" defer></script>
+</body>
+</html>

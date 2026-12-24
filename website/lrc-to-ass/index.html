@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A0A0B">
+<title>LRC to ASS &amp; ASS to LRC Converter — Free Online Tool | NotchMuse</title>
+<meta name="description" content="Convert LRC to ASS subtitles or extract LRC lyrics from ASS locally in your browser. Choose style presets, see a live preview, and test timing in LRC Player.">
+<link rel="canonical" href="https://notchmuse.com/lrc-to-ass/">
+<link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-to-ass/">
+<link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-to-ass/">
+<link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-to-ass/">
+<meta property="og:title" content="LRC to ASS &amp; ASS to LRC Converter — Free Online Tool | NotchMuse">
+<meta property="og:description" content="Convert LRC to ASS subtitles or extract LRC lyrics from ASS locally in your browser. Choose style presets, see a live preview, and test timing in LRC Player.">
+<meta property="og:url" content="https://notchmuse.com/lrc-to-ass/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NotchMuse">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LRC to ASS &amp; ASS to LRC Converter — Free Online Tool | NotchMuse">
+<meta name="twitter:description" content="Convert LRC to ASS subtitles or extract LRC lyrics from ASS locally in your browser. Choose style presets, see a live preview, and test timing in LRC Player.">
+<meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Manrope:wght@400;500;600;700&amp;family=Outfit:wght@600;700;800&amp;display=swap">
+<link rel="stylesheet" href="/style.css?v=19">
+<link rel="stylesheet" href="/guides.css?v=7">
+<link rel="stylesheet" href="/bencho-ux.css?v=2">
+<link rel="stylesheet" href="/tools/tools-common.css?v=3">
+<link rel="stylesheet" href="/tools/feedback-widget.css">
+<style>#ass-style-options[hidden],#ass-to-lrc-options[hidden]{display:none}#ass-input,#ass-output{width:100%;box-sizing:border-box}.ass-preview-stage{display:grid;place-items:center;min-height:12rem;overflow:hidden;background:#0A0A0B;border-radius:12px;overflow-wrap:anywhere}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"LRC to ASS & ASS to LRC Converter","url":"https://notchmuse.com/lrc-to-ass/","inLanguage":"en","applicationCategory":"MultimediaApplication","operatingSystem":"Any modern browser","browserRequirements":"Requires JavaScript for interactive features","description":"Convert LRC to ASS subtitles or extract LRC lyrics from ASS locally in your browser. Choose style presets, see a live preview, and test timing in LRC Player.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"NotchMuse","item":"https://notchmuse.com/"},{"@type":"ListItem","position":2,"name":"LRC to ASS & ASS to LRC Converter","item":"https://notchmuse.com/lrc-to-ass/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"en","mainEntity":[{"@type":"Question","name":"Do I need to upload my lyrics?","acceptedAnswer":{"@type":"Answer","text":"No. Your browser converts the file locally on your device."}},{"@type":"Question","name":"How do I set the end time of the last subtitle?","acceptedAnswer":{"@type":"Answer","text":"Set the final line duration in seconds. For example, a line that starts at 02:10 and lasts four seconds ends at 02:14."}},{"@type":"Question","name":"Which ASS details can LRC preserve?","acceptedAnswer":{"@type":"Answer","text":"Standard LRC stores line start times and text. It has no dedicated fields for ASS styles, screen positions, or end times."}},{"@type":"Question","name":"How do I fix lyrics that appear too early?","acceptedAnswer":{"@type":"Answer","text":"Use a positive offset to delay every line. If the lyrics appear half a second early, enter 0.5 seconds and check the timing in LRC Player."}}]}</script>
+<script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+<script src="/posthog-init.js" defer></script>
+<meta name="google-adsense-account" content="ca-pub-6664956398636868">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.4" data-tool-pillar="lyrics_lab" data-tool-name="lrc_to_ass">
+<a class="skip-link" href="#tool-workspace">Skip to tool</a>
+<header class="site-header wrap">
+<a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+<nav aria-label="Main navigation"><a class="nav-desktop-only" href="/compatible-players/">Players</a><a class="nav-desktop-only" href="/guides/">Guides</a><a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">Get Mac app</a><a class="language-toggle" id="language-toggle" href="/zh/lrc-to-ass/" lang="zh-Hans">简体中文</a></nav>
+</header>
+<main class="wrap">
+<header class="tool-header"><nav class="guide-breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">LRC to ASS &amp; ASS to LRC Converter</span></nav><h1>LRC to ASS &amp; ASS to LRC Converter</h1><p class="lead">Turn synced lyrics into styled video subtitles or extract timed lyrics from ASS subtitles. Preview the result in your browser.</p></header>
+<div id="tool-workspace">
+<noscript><p class="tool-nojs">Enable JavaScript to convert files and preview subtitles.</p></noscript>
+<section class="tool-panel" aria-label="Lyrics and subtitle converter">
+<div class="tool-tabs" role="tablist" data-tool-tabs><button type="button" id="ass-mode-lrc2ass" role="tab" aria-selected="true">LRC → ASS</button><button type="button" id="ass-mode-ass2lrc" role="tab" aria-selected="false">ASS → LRC</button></div>
+<div id="ass-dropzone" class="tool-dropzone" tabindex="0"><p><strong>Drop an LRC, ASS, SSA, or TXT file here</strong> or paste its contents below.</p><input type="file" id="ass-file" accept=".lrc,.ass,.ssa,.txt,text/plain" hidden><label for="ass-file" class="tool-btn button button-small">Choose LRC or ASS file</label><button type="button" class="button button-small button-quiet" id="ass-sample">Load sample</button><button type="button" class="button button-small button-quiet" id="ass-clear">Clear</button></div>
+<label class="tool-field">Source text<textarea id="ass-input" rows="11" spellcheck="false" placeholder="Paste timed lyrics or subtitle text here"></textarea></label>
+<div class="tool-grid" id="ass-style-options">
+<label class="tool-field">Style preset<select id="ass-preset"><option value="bottom_center">Bottom center</option><option value="karaoke_gold">Karaoke gold</option><option value="cinema_minimal">Minimal cinema</option><option value="top_caption">Top caption</option></select></label>
+<label class="tool-field">Font family<input id="ass-font" type="text" value="PingFang SC, Arial"></label>
+<label class="tool-field">Font size<input id="ass-fontsize" type="number" min="1" value="46"></label>
+<label class="tool-field">Video resolution<select id="ass-res"><option value="1920x1080">1920 × 1080</option><option value="1280x720">1280 × 720</option><option value="1080x1920">1080 × 1920</option></select></label>
+<label class="tool-field">Final line duration (seconds)<input id="ass-last-dur" type="number" min="0.1" step="0.1" value="4"></label>
+<label class="tool-field">Time offset (seconds)<input id="ass-offset" type="number" value="0" step="0.1"></label>
+</div>
+<div class="tool-grid" id="ass-to-lrc-options" hidden>
+<label class="tool-field">Timestamp precision<select id="ass-precision"><option value="2">2 decimal places (0.01 s)</option><option value="3">3 decimal places (0.001 s)</option></select></label>
+<label class="tool-field"><span>Subtitle formatting</span><span><input id="ass-strip-tags" type="checkbox" checked> Remove ASS formatting tags</span></label>
+<label class="tool-field">Time offset (seconds)<input id="ass-lrc-offset" type="number" value="0" step="0.1"></label>
+</div>
+<h2 class="tool-meta">Live preview</h2><div class="ass-preview-stage" id="ass-preview"></div>
+<p class="tool-status" id="ass-status" role="status">Choose a file, paste text, or load a sample to begin.</p>
+<label class="tool-field">Converted text<textarea id="ass-output" rows="11" readonly spellcheck="false" aria-describedby="ass-status"></textarea></label>
+<div class="tool-actions" aria-label="Conversion results"><button type="button" class="button button-small" id="ass-copy">Copy output</button><button type="button" class="button button-small button-quiet" id="ass-download">Download file</button><a class="button button-small button-quiet" id="ass-open-player" href="/lrc-player/">Test in LRC Player</a></div>
+<div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+</section>
+<aside class="tool-banner" aria-label="NotchMuse desktop app" data-download-placement="lrc-to-ass-banner"><p><strong>Follow synced lyrics on Mac and Windows with NotchMuse.</strong><br><span class="tool-meta">Read the original lyrics, translation, and pronunciation together as you listen.</span></p><div class="tool-actions"><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-to-ass-banner" data-platform="mac">Download Mac .dmg</a><a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="lrc-to-ass-banner" data-platform="windows">Download Windows .zip</a></div></aside>
+</div>
+<div class="guide-layout"><article class="guide-content">
+<section class="guide-section" id="how-to-use"><h2>How to convert between LRC and ASS</h2><ol><li>Choose the tab that shows your source format on the left. Drop in a file or paste its contents.</li><li>For LRC → ASS, match the resolution to your video, choose a style, and set how long the last line stays on screen.</li><li>For ASS → LRC, choose the number of decimal places for timestamps. Keep tag removal checked for plain lyrics.</li><li>Review the preview and converted text. Copy or download the result, or test the lyrics in LRC Player.</li></ol></section>
+<section class="guide-section" id="related"><h2>Related tools</h2><p>For other subtitle formats, use <a href="/lrc-to-srt/">LRC to SRT</a> or <a href="/lrc-to-vtt/">LRC to VTT</a>. Check timestamps with <a href="/lrc-validator/">LRC Validator</a>, listen in <a href="/lrc-player/">LRC Player</a>, or browse all <a href="/lrc-tools/">LRC Tools</a>.</p></section>
+<section class="guide-section faq" id="faq"><h2>Frequently asked questions</h2>
+<details><summary>Do I need to upload my lyrics?</summary><p>No. Your browser converts the file locally on your device.</p></details>
+<details><summary>How do I set the end time of the last subtitle?</summary><p>Set the final line duration in seconds. For example, a line that starts at 02:10 and lasts four seconds ends at 02:14.</p></details>
+<details><summary>Which ASS details can LRC preserve?</summary><p>Standard LRC stores line start times and text. It has no dedicated fields for ASS styles, screen positions, or end times.</p></details>
+<details><summary>How do I fix lyrics that appear too early?</summary><p>Use a positive offset to delay every line. If the lyrics appear half a second early, enter 0.5 seconds and check the timing in LRC Player.</p></details>
+</section></article><aside class="guide-toc" aria-label="On this page"><a href="#tool-workspace">Workspace</a><a href="#how-to-use">How to use</a><a href="#related">Related tools</a><a href="#faq">FAQ</a></aside></div>
+</main>
+<footer class="site-footer wrap"><a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="Footer navigation"><a href="/guides/">Guides</a><a href="/compatible-players/">Players</a><a href="/lrc-tools/">LRC Tools</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button></nav><p>© NotchMuse</p><p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
+<aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden><div><strong id="consent-title">Allow website analytics?</strong><p>Analytics measure tool actions and download clicks. Lyrics, searches, and images are excluded. <a href="/privacy/">Privacy details</a></p></div><div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>Reject analytics</button><button type="button" class="button button-small" data-consent-accept>Allow analytics</button><button type="button" class="language-toggle" data-consent-close hidden>Close</button></div></aside>
+<script src="/tools/tools-common.js" defer></script>
+<script src="/lrc-to-ass/lrc-to-ass.js" defer></script>
+<script src="/tools/feedback-widget.js" defer></script>
+<script src="/bencho-ux.js?v=2" defer></script>
+<script src="/analytics.js?v=3" defer></script>
+</body>
+</html>

@@ -13,7 +13,8 @@
     'lrc_tools', 'lrc_to_srt', 'srt_to_lrc', 'lyrics_to_pdf',
     'lrc_generator', 'lyrics_to_lrc', 'lrc_editor', 'lrc_player',
     'lrc_to_vtt', 'vtt_to_lrc', 'lrc_validator',
-    'romanized_lyrics', 'korean_lyrics_romanization'
+    'romanized_lyrics', 'korean_lyrics_romanization',
+    'lrc_to_ass', 'album_collage_maker'
   ];
   const pillars = ['lyrics_lab', 'music_discovery', 'music_creation'];
   const destinations = [...tools];
@@ -22,7 +23,7 @@
     'tool_nudge_view', 'tool_handoff', 'tool_app_download_click', 'tool_feedback_open', 'tool_feedback_submit'
   ]);
   const enums = {
-    format: ['lrc', 'txt', 'srt', 'vtt', 'png', 'pdf'],
+    format: ['lrc', 'txt', 'srt', 'vtt', 'ass', 'png', 'pdf'],
     template: ['vinyl-dark', 'warm-alabaster', 'misty-sage', 'midnight-glass', 'editorial-cream', 'sunset-vinyl'],
     aspect_ratio: ['1:1', '4:5', '9:16', '16:9'],
     target_tool: destinations,
@@ -32,6 +33,7 @@
       'lrc-generator-banner', 'lyrics-to-lrc-banner', 'lrc-editor-banner', 'lrc-player-banner',
       'lrc-to-vtt-banner', 'vtt-to-lrc-banner', 'lrc-validator-banner',
       'romanized-lyrics-banner', 'korean-lyrics-romanization-banner',
+      'lrc-to-ass-banner', 'album-collage-maker-banner',
       'floating', 'results_inline', 'post-export-nudge'
     ],
     platform: ['mac', 'windows'],
@@ -41,7 +43,8 @@
       'convert_lrc_to_srt', 'convert_srt_to_lrc', 'shift_lrc', 'strip_timestamps', 'generate_pdf',
       'generate_lrc', 'tap_sync', 'estimate_lrc', 'edit_lrc', 'sort_lrc', 'clean_lrc', 'play_lrc', 'seek_lrc',
       'convert_lrc_to_vtt', 'convert_vtt_to_lrc', 'validate_lrc', 'autofix_lrc',
-      'romanize_lyrics', 'romanize_korean'
+      'romanize_lyrics', 'romanize_korean',
+      'convert_lrc_to_ass', 'convert_ass_to_lrc', 'generate_collage'
     ],
     feedback_type: ['feature_request', 'missing_lyrics', 'wrong_lyrics_match', 'download_format', 'download_failed', 'view_only', 'positive'],
     error_code: [
@@ -49,7 +52,7 @@
       'image_too_large', 'invalid_input', 'input_too_large', 'budget_exceeded', 'daily_limit_reached',
       'llm_not_configured', 'llm_unavailable', 'invalid_llm_response', 'network', 'clipboard', 'no_results', 'export_failed', 'storage',
       'invalid_feedback', 'forbidden_origin', 'feedback_unavailable', 'invalid_lrc', 'invalid_srt', 'empty_input', 'pdf_failed',
-      'no_audio', 'audio_load_failed', 'no_timed_lines', 'invalid_interval', 'invalid_timestamp', 'lrc_audio_mismatch', 'invalid_vtt'
+      'no_audio', 'audio_load_failed', 'no_timed_lines', 'invalid_interval', 'invalid_timestamp', 'lrc_audio_mismatch', 'invalid_vtt', 'invalid_ass'
     ]
   };
   const counts = { result_count: 20, line_count: 2000 };

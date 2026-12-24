@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A0A0B">
+<title>LRC 转 ASS 字幕、ASS 转 LRC 歌词——免费在线转换器 | NotchMuse</title>
+<meta name="description" content="在浏览器本地将 LRC 歌词转换为 ASS 字幕，或从 ASS 字幕中提取带时间戳的 LRC 歌词。可选择字幕预设样式、调整字体和时间偏移，实时预览效果，还能在 LRC 播放器中检查歌词是否同步。">
+<link rel="canonical" href="https://notchmuse.com/zh/lrc-to-ass/">
+<link rel="alternate" hreflang="en" href="https://notchmuse.com/lrc-to-ass/">
+<link rel="alternate" hreflang="zh-Hans" href="https://notchmuse.com/zh/lrc-to-ass/">
+<link rel="alternate" hreflang="x-default" href="https://notchmuse.com/lrc-to-ass/">
+<meta property="og:title" content="LRC 转 ASS 字幕、ASS 转 LRC 歌词——免费在线转换器 | NotchMuse">
+<meta property="og:description" content="在浏览器本地将 LRC 歌词转换为 ASS 字幕，或从 ASS 字幕中提取带时间戳的 LRC 歌词。可选择字幕预设样式、调整字体和时间偏移，实时预览效果，还能在 LRC 播放器中检查歌词是否同步。">
+<meta property="og:url" content="https://notchmuse.com/zh/lrc-to-ass/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NotchMuse">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LRC 转 ASS 字幕、ASS 转 LRC 歌词——免费在线转换器 | NotchMuse">
+<meta name="twitter:description" content="在浏览器本地将 LRC 歌词转换为 ASS 字幕，或从 ASS 字幕中提取带时间戳的 LRC 歌词。可选择字幕预设样式、调整字体和时间偏移，实时预览效果，还能在 LRC 播放器中检查歌词是否同步。">
+<meta name="twitter:image" content="https://notchmuse.com/assets/real-notch-mode.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Manrope:wght@400;500;600;700&amp;family=Outfit:wght@600;700;800&amp;display=swap">
+<link rel="stylesheet" href="/style.css?v=19">
+<link rel="stylesheet" href="/guides.css?v=7">
+<link rel="stylesheet" href="/bencho-ux.css?v=2">
+<link rel="stylesheet" href="/tools/tools-common.css?v=3">
+<link rel="stylesheet" href="/tools/feedback-widget.css">
+<style>#ass-style-options[hidden],#ass-to-lrc-options[hidden]{display:none}#ass-input,#ass-output{width:100%;box-sizing:border-box}.ass-preview-stage{display:grid;place-items:center;min-height:12rem;overflow:hidden;background:#0A0A0B;border-radius:12px;overflow-wrap:anywhere}</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"LRC 歌词与 ASS 字幕双向转换器","url":"https://notchmuse.com/zh/lrc-to-ass/","inLanguage":"zh-Hans","applicationCategory":"MultimediaApplication","operatingSystem":"任何现代浏览器","browserRequirements":"使用转换功能需要启用 JavaScript","description":"在浏览器本地将 LRC 歌词转换为 ASS 字幕，或从 ASS 字幕中提取带时间戳的 LRC 歌词。可选择字幕预设样式、调整字体和时间偏移，实时预览效果，还能在 LRC 播放器中检查歌词是否同步。","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","inLanguage":"zh-Hans","itemListElement":[{"@type":"ListItem","position":1,"name":"NotchMuse","item":"https://notchmuse.com/zh/"},{"@type":"ListItem","position":2,"name":"LRC 歌词与 ASS 字幕双向转换器","item":"https://notchmuse.com/zh/lrc-to-ass/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh-Hans","mainEntity":[{"@type":"Question","name":"需要上传歌词吗？","acceptedAnswer":{"@type":"Answer","text":"不需要。浏览器会直接在你的设备上完成转换。"}},{"@type":"Question","name":"怎么设置最后一句字幕的结束时间？","acceptedAnswer":{"@type":"Answer","text":"在“末句显示时长”中填写秒数。例如，最后一句从 02:10 开始，显示 4 秒，就会在 02:14 结束。"}},{"@type":"Question","name":"转成 LRC 后能保留哪些字幕信息？","acceptedAnswer":{"@type":"Answer","text":"标准 LRC 可以保存每行的开始时间和文字，没有专门的字段来记录 ASS 字幕样式、画面位置或结束时间。"}},{"@type":"Question","name":"歌词总是提前出现，怎么调整？","acceptedAnswer":{"@type":"Answer","text":"将时间偏移量设为正数，整首歌词就会延后显示。例如，歌词提前了半秒，可以输入 0.5，再用 LRC 播放器检查是否同步。"}}]}</script>
+<script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
+<script src="/posthog-init.js" defer></script>
+<meta name="google-adsense-account" content="ca-pub-6664956398636868">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+</head>
+<body class="guide-page tool-page" data-private-tool data-download-version="0.9.4" data-tool-pillar="lyrics_lab" data-tool-name="lrc_to_ass">
+<a class="skip-link" href="#tool-workspace">跳转到工具</a>
+<header class="site-header wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="主导航"><a class="nav-desktop-only" href="/zh/compatible-players/">播放器</a><a class="nav-desktop-only" href="/zh/windows/">Windows 版</a><a class="nav-desktop-only" href="/zh/lrc-tools/">LRC 工具</a><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav" data-platform="mac">下载 Mac 版</a><a class="language-toggle" id="language-toggle" href="/lrc-to-ass/" hreflang="en">英文版</a></nav></header>
+<main class="wrap">
+<header class="tool-header"><nav class="guide-breadcrumb" aria-label="面包屑导航"><a href="/zh/">首页</a><span aria-hidden="true">/</span><span aria-current="page">LRC 歌词与 ASS 字幕双向转换器</span></nav><h1>LRC 歌词与 ASS 字幕双向转换器</h1><p class="lead">把带时间戳的歌词做成视频字幕，或从 ASS 字幕中提取同步歌词。转换和实时预览都在浏览器本地完成。</p></header>
+<div id="tool-workspace">
+<noscript><p class="tool-nojs">请启用 JavaScript 后再转换文件或预览字幕。</p></noscript>
+<section class="tool-panel" aria-label="歌词与字幕转换工作区">
+<div class="tool-tabs" role="tablist" data-tool-tabs><button type="button" id="ass-mode-lrc2ass" role="tab" aria-selected="true">LRC → ASS</button><button type="button" id="ass-mode-ass2lrc" role="tab" aria-selected="false">ASS → LRC</button></div>
+<div id="ass-dropzone" class="tool-dropzone" tabindex="0"><p><strong>将 LRC、ASS、SSA 或 TXT 文件拖到这里</strong>，也可以在下方粘贴文件内容。</p><input type="file" id="ass-file" accept=".lrc,.ass,.ssa,.txt,text/plain" hidden><label for="ass-file" class="tool-btn button button-small">选择 LRC 或 ASS 文件</label><button type="button" class="button button-small button-quiet" id="ass-sample">加载示例</button><button type="button" class="button button-small button-quiet" id="ass-clear">清空</button></div>
+<label class="tool-field">原始内容<textarea id="ass-input" rows="11" spellcheck="false" placeholder="在此粘贴带时间戳的歌词或字幕内容"></textarea></label>
+<div class="tool-grid" id="ass-style-options">
+<label class="tool-field">字幕预设样式<select id="ass-preset"><option value="bottom_center">底部居中</option><option value="karaoke_gold">金色卡拉 OK 字幕</option><option value="cinema_minimal">极简电影字幕</option><option value="top_caption">顶部字幕</option></select></label>
+<label class="tool-field">字体<input id="ass-font" type="text" value="PingFang SC, Arial"></label>
+<label class="tool-field">字号<input id="ass-fontsize" type="number" min="1" value="46"></label>
+<label class="tool-field">视频分辨率<select id="ass-res"><option value="1920x1080">1920 × 1080</option><option value="1280x720">1280 × 720</option><option value="1080x1920">1080 × 1920</option></select></label>
+<label class="tool-field">末句显示时长（秒）<input id="ass-last-dur" type="number" min="0.1" step="0.1" value="4"></label>
+<label class="tool-field">时间偏移量（秒）<input id="ass-offset" type="number" value="0" step="0.1"></label>
+</div>
+<div class="tool-grid" id="ass-to-lrc-options" hidden>
+<label class="tool-field">时间戳精度<select id="ass-precision"><option value="2">保留两位小数（0.01 秒）</option><option value="3">保留三位小数（0.001 秒）</option></select></label>
+<label class="tool-field"><span>字幕格式</span><span><input id="ass-strip-tags" type="checkbox" checked> 去除 ASS 样式标签</span></label>
+<label class="tool-field">时间偏移量（秒）<input id="ass-lrc-offset" type="number" value="0" step="0.1"></label>
+</div>
+<h2 class="tool-meta">实时预览</h2><div class="ass-preview-stage" id="ass-preview"></div>
+<p class="tool-status" id="ass-status" role="status">选择文件、粘贴内容或加载示例即可开始转换。</p>
+<label class="tool-field">转换结果<textarea id="ass-output" rows="11" readonly spellcheck="false" aria-describedby="ass-status"></textarea></label>
+<div class="tool-actions" aria-label="转换结果操作"><button type="button" class="button button-small" id="ass-copy">复制结果</button><button type="button" class="button button-small button-quiet" id="ass-download">下载文件</button><a class="button button-small button-quiet" id="ass-open-player" href="/zh/lrc-player/">用 LRC 播放器检查同步效果</a></div>
+<div class="tool-feedback-inline" data-feedback-inline data-feedback-placement="results_inline" hidden></div>
+</section>
+<aside class="tool-banner" aria-label="NotchMuse 桌面端" data-download-placement="lrc-to-ass-banner"><p><strong>用 NotchMuse 在 Mac 和 Windows 上查看同步歌词。</strong><br><span class="tool-meta">边听歌边看原文、译文和注音，三行歌词同步滚动。</span></p><div class="tool-actions"><a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="lrc-to-ass-banner" data-platform="mac">下载 Mac 版（.dmg）</a><a class="button button-small button-quiet" href="https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip" data-download-placement="lrc-to-ass-banner" data-platform="windows">下载 Windows 版（.zip）</a></div></aside>
+</div>
+<div class="guide-layout"><article class="guide-content">
+<section class="guide-section" id="how-to-use"><h2>如何在 LRC 歌词和 ASS 字幕之间转换</h2><ol><li>根据原文件格式选择转换方向，再拖入文件或粘贴内容。</li><li>将 LRC 转为 ASS 时，选择与视频一致的分辨率，挑选字幕样式，并设置最后一句的显示时长。</li><li>将 ASS 转为 LRC 时，选择时间戳的小数位数。如果只需要歌词文字和时间戳，请勾选“去除 ASS 样式标签”。</li><li>查看预览和转换结果，确认后复制或下载文件。也可以用 LRC 播放器检查歌词是否与音乐同步。</li></ol></section>
+<section class="guide-section" id="related"><h2>相关工具</h2><p>需要其他字幕格式时，可以使用 <a href="/zh/lrc-to-srt/">LRC 转 SRT</a> 或 <a href="/zh/lrc-to-vtt/">LRC 转 VTT</a>。你还可以用 <a href="/zh/lrc-validator/">LRC 校验工具</a>检查时间戳，用 <a href="/zh/lrc-player/">LRC 播放器</a>试听，或浏览<a href="/zh/lrc-tools/">全部 LRC 工具</a>。</p></section>
+<section class="guide-section faq" id="faq"><h2>常见问题</h2>
+<details><summary>需要上传歌词吗？</summary><p>不需要。浏览器会直接在你的设备上完成转换。</p></details>
+<details><summary>怎么设置最后一句字幕的结束时间？</summary><p>在“末句显示时长”中填写秒数。例如，最后一句从 02:10 开始，显示 4 秒，就会在 02:14 结束。</p></details>
+<details><summary>转成 LRC 后能保留哪些字幕信息？</summary><p>标准 LRC 可以保存每行的开始时间和文字，没有专门的字段来记录 ASS 字幕样式、画面位置或结束时间。</p></details>
+<details><summary>歌词总是提前出现，怎么调整？</summary><p>将时间偏移量设为正数，整首歌词就会延后显示。例如，歌词提前了半秒，可以输入 0.5，再用 LRC 播放器检查是否同步。</p></details>
+</section></article><aside class="guide-toc" aria-label="本页内容"><a href="#tool-workspace">工作区</a><a href="#how-to-use">使用方法</a><a href="#related">相关工具</a><a href="#faq">常见问题</a></aside></div>
+</main>
+<footer class="site-footer wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="页脚导航"><a href="/zh/compatible-players/">播放器</a><a href="/zh/lrc-tools/">LRC 工具</a><a href="/about/">关于</a><a href="/privacy/">隐私</a><a href="/terms/">条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>分析设置</button></nav><p>© NotchMuse</p><p class="footer-disclaimer">NotchMuse 是独立的软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐或网易云音乐没有关联，也未得到这些品牌的认可或赞助。所有商标均归其各自所有者所有。</p></footer>
+<aside class="analytics-consent tool-consent wrap" data-analytics-consent role="region" aria-labelledby="consent-title" hidden><div><strong id="consent-title">允许网站分析吗？</strong><p>分析功能会统计工具操作和下载点击。歌词、搜索内容和图片不会被收集。<a href="/privacy/">查看隐私详情</a></p></div><div class="consent-actions"><button type="button" class="language-toggle" data-consent-reject>拒绝分析</button><button type="button" class="button button-small" data-consent-accept>允许分析</button><button type="button" class="language-toggle" data-consent-close hidden>关闭</button></div></aside>
+<script src="/tools/tools-common.js" defer></script>
+<script src="/lrc-to-ass/lrc-to-ass.js" defer></script>
+<script src="/tools/feedback-widget.js" defer></script>
+<script src="/bencho-ux.js?v=2" defer></script>
+<script src="/analytics.js?v=3" defer></script>
+</body>
+</html>

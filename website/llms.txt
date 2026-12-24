@@ -51,6 +51,8 @@
 - [LRC Validator & Auto-Fixer](https://notchmuse.com/lrc-validator/): Browser-local LRC linter and 1-click auto-fixer for invalid timestamps, out-of-order lines, missing brackets, extra blank lines, and BOM/encoding issues.
 - [Romanized Lyrics Converter](https://notchmuse.com/romanized-lyrics/): Browser-local Japanese romaji, Korean romanization, and Chinese pinyin converter with bilingual dual-line output and LRC timestamp preservation.
 - [Korean Lyrics Romanization](https://notchmuse.com/korean-lyrics-romanization/): Browser-local Hangul lyrics romanizer with Korean phonological rules, romanized-only or dual-line view, LRC export, and Lyrics Card Generator handoff.
+- [LRC to ASS & ASS to LRC Converter](https://notchmuse.com/lrc-to-ass/): Bidirectional browser-local converter between `.lrc` synced lyrics and `.ass` Advanced SubStation Alpha subtitles with style presets and LRC Player handoff.
+- [Album Collage Maker](https://notchmuse.com/album-collage-maker/): Create 3x3, 4x4, or 5x5 album cover grids in your browser with cover search, drag-and-drop upload and reordering, optional titles/watermark, and HD PNG export.
 - [Best MacBook Notch Apps](https://notchmuse.com/best-macbook-notch-apps/): Objective use-case comparison of NotchMuse, Boring Notch, NotchNook, and Alcove.
 - [Menu Bar Lyrics for Mac](https://notchmuse.com/menu-bar-lyrics/): Setup, placement, width, and permissions for Status Bar Mode.
 - [Spotify Lyrics on Mac](https://notchmuse.com/spotify-lyrics-mac/): Live synced Spotify lyrics in the menu bar, notch, or floating overlay.
@@ -111,6 +113,8 @@
 - [LRC 歌词校验与自动修复](https://notchmuse.com/zh/lrc-validator/): 浏览器本地检测非法时间戳、时间轴倒序、缺失右括号、多余空行与 BOM/编码问题，并支持一键修复。
 - [歌词罗马音与拼音转换器](https://notchmuse.com/zh/romanized-lyrics/): 浏览器本地将日语、韩语、中文歌词转为「原文 + 罗马音/拼音」双行对照，保留 LRC 时间轴导出。
 - [韩语歌词罗马音转换](https://notchmuse.com/zh/korean-lyrics-romanization/): 针对韩语发音规则优化的 Hangul 罗马音工具，支持仅罗马音与双行视图切换、LRC 导出及一键制作歌词卡。
+- [LRC 与 ASS 双向转换器](https://notchmuse.com/zh/lrc-to-ass/): 浏览器本地实现 LRC 歌词与 ASS 特效字幕双向互转，内置底部居中/字号/字体预设并支持直达 LRC 播放器试播。
+- [专辑封面拼图生成器](https://notchmuse.com/zh/album-collage-maker/): 支持搜索专辑封面与本地多图上传，自由切换 3×3 / 4×4 / 5×5 网格、拖拽排序、文字叠加与水印开关并导出高清 PNG。
 - [MacBook 刘海软件推荐与对比](https://notchmuse.com/zh/best-macbook-notch-apps/): 客观对比 NotchMuse、Boring Notch、NotchNook 与 Alcove。
 - [Mac 菜单栏歌词](https://notchmuse.com/zh/menu-bar-lyrics/): 菜单栏模式设置、显示宽度与权限说明。
 - [Spotify Mac 桌面歌词](https://notchmuse.com/zh/spotify-lyrics-mac/): 在 Mac 桌面、刘海旁与菜单栏实时显示 Spotify 同步歌词。

@@ -54,6 +54,7 @@ TOOL_ASSET_PATHS = ("/tools/", "/lrc-tools/", "/lrc-to-srt/", "/srt-to-lrc/", "/
                     "/lrc-generator/", "/lyrics-to-lrc/", "/lrc-editor/", "/lrc-player/",
                     "/lrc-to-vtt/", "/vtt-to-lrc/", "/lrc-validator/",
                     "/romanized-lyrics/", "/korean-lyrics-romanization/",
+                    "/lrc-to-ass/", "/album-collage-maker/",
                     "/lyrics-downloader/", "/lyrics-card-generator/",
                     "/lyrics-translator/", "/song-finder-by-lyrics/")
 TOOL_ASSET_PREFIXES = TOOL_ASSET_PATHS + tuple("/zh" + path for path in TOOL_ASSET_PATHS)

@@ -30,20 +30,20 @@
 
 ---
 
-## 3. Latest Release & Download Channels (v0.9.2)
+## 3. Latest Release & Download Channels (v0.9.3)
 
-- **Latest GitHub Release**: `v0.9.2` (`NotchMuse v0.9.2 (macOS Build 112 · Windows 0.9.2)`), published `2026-12-12T09:31:17Z`
-- **Release Page**: https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.2
+- **Latest GitHub Release**: `v0.9.3` (`NotchMuse v0.9.3 (macOS Build 113 · Windows 0.9.3)`), published `2026-12-20T14:43:00Z`
+- **Release Page**: https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.3
 - **Machine-Readable Metadata**: https://notchmuse.com/release.json
 - **macOS (Apple silicon, macOS 14+)**:
   - Direct Mirror: https://dl.notchmuse.com/latest/NotchMuse.dmg
-  - GitHub Release: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.2/NotchMuse.dmg
+  - GitHub Release: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/NotchMuse.dmg
   - Note: Intel (x86_64) Macs are not supported. Direct downloads are not yet Apple-notarized; on first launch, open **System Settings → Privacy & Security → Open Anyway** if macOS prompts.
 - **Windows (Windows 11 / 10, 64-bit x64)**:
   - Installer (.exe) Mirror: https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe
-  - Installer (.exe) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.2/NotchMuse-Windows-Setup.exe
+  - Installer (.exe) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/NotchMuse-Windows-Setup.exe
   - Portable (.zip) Mirror: https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip
-  - Portable (.zip) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.2/NotchMuse-Windows-win-x64-portable.zip
+  - Portable (.zip) GitHub: https://github.com/Xiye88/NotchMuse/releases/download/v0.9.3/NotchMuse-Windows-win-x64-portable.zip
 
 ---
 

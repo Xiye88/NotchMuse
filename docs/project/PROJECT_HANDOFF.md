@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## 0.9.4 · feat/batch1-foundation · a08b5ea · 2026-12-26
+
+Local changes, no new build. Windows browser SMTC selection and labels, installer shutdown, notchmuse.com direct routing and bilingual feedback consent/429 handling implemented. Release cross-build clean, 145 portable checks and Swift vectors passed. Mac self-tests passed except skipped display focus. Two additional traditional Chinese vectors fail on macOS at HEAD too. Next: Windows ISCC, tray upgrade, live playback and feedback UI checks.
+
 ## 0.9.4-preview.57 · feat/batch1-foundation · b11bbe1
 
 Local, no new build. Device pass except Windows feedback 403. In progress: request headers, Windows direct updates and Mac feedback. Pending cross-platform checks and native UI verification.

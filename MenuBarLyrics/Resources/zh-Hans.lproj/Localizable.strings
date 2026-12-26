@@ -285,7 +285,8 @@
 "Praise" = "好评鼓励";
 "Feedback description" = "反馈描述";
 "Contact (optional, email or QQ)" = "联系方式（选填，邮箱或 QQ）";
-"Include version and player info (helps us troubleshoot)" = "附带当前版本与播放器信息（不含隐私，帮助更快排查）";
+"Include version and player info (helps us troubleshoot)" = "附带版本、播放器及当前歌曲/歌词源信息（帮助更快排查）";
+"Too many submissions. Please wait a few minutes and try again." = "提交过于频繁，请稍后再试。";
 "Copy QQ group 1137981671" = "复制 QQ 群 1137981671";
 "Cancel" = "取消";
 "Submit Feedback" = "提交反馈";

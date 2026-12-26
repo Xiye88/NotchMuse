@@ -21,6 +21,9 @@ SetupIconFile=..\assets\NotchMuse.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 WizardStyle=modern
 DisableProgramGroupPage=yes
+CloseApplications=force
+CloseApplicationsFilter=*.exe
+RestartApplications=no
 
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式 (Create a desktop shortcut)"; GroupDescription: "附加任务 (Additional icons):"
@@ -34,3 +37,16 @@ Name: "{autodesktop}\NotchMuse"; Filename: "{app}\{#MyAppExeName}"; IconFilename
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "立即启动 NotchMuse (Launch NotchMuse)"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  ResultCode: Integer;
+begin
+  Result := '';
+  if not Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM NotchMuse.exe', '',
+    SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Log('Could not start taskkill. Using Restart Manager.')
+  else if (ResultCode <> 0) and (ResultCode <> 128) then
+    Log('taskkill returned ' + IntToStr(ResultCode) + '. Using Restart Manager.');
+end;

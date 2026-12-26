@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http;
+using NotchMuse.Core;
 using NotchMuse.Sources;
 using Xunit;
 
@@ -8,6 +9,9 @@ namespace NotchMuse.Tests;
 public sealed class ResilientHttpHandlerTests
 {
     [Theory]
+    [InlineData("notchmuse.com", true, false)]
+    [InlineData("dl.notchmuse.com", true, true)]
+    [InlineData("evilnotchmuse.com", false, false)]
     [InlineData("music.163.com", true, false)]
     [InlineData("u.y.qq.com", true, true)]
     [InlineData("lrclib.net", false, false)]
@@ -15,6 +19,7 @@ public sealed class ResilientHttpHandlerTests
     public async Task ResilientHttpHandlerPrefersDirectForDomesticHostsAndFallsBackOnFailure(
         string host, bool domestic, bool timesOut)
     {
+        Assert.Equal(domestic, ResilientHttpHandler.IsDirectPreferredHost(host));
         var uri = new Uri($"https://{host}/fixture");
         var calls = new List<(bool Direct, HttpRequestMessage Request)>();
         var failPrimary = false;
@@ -65,6 +70,16 @@ public sealed class ResilientHttpHandlerTests
             primary => { Assert.Equal(domestic, primary.Direct); Assert.NotSame(post, primary.Request); },
             fallback => { Assert.NotEqual(domestic, fallback.Direct); Assert.NotSame(post, fallback.Request); });
         Assert.NotSame(calls[0].Request, calls[1].Request);
+    }
+
+    [Fact]
+    public async Task RateLimitedFeedbackIsReturnedWithoutResubmission()
+    {
+        using var client = new HttpClient(new ResilientHttpHandler(
+            new Handler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.TooManyRequests))),
+            new Handler((_, _) => throw new InvalidOperationException("Unexpected proxy retry")), _ => true));
+        using var response = await client.PostAsync(FeedbackSubmission.Endpoint, new StringContent("test"));
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
     }
 
     [Fact]

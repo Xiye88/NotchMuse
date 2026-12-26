@@ -115,6 +115,30 @@
   ],
   "browser": [
     {
+      "name": "browser-song-without-site",
+      "title": "Blinding Lights",
+      "artist": "The Weeknd",
+      "album": "After Hours",
+      "duration": 200,
+      "blocked": false
+    },
+    {
+      "name": "browser-meeting-artist",
+      "title": "Review",
+      "artist": "Microsoft Teams",
+      "album": "",
+      "duration": 200,
+      "blocked": true
+    },
+    {
+      "name": "browser-long-video",
+      "title": "Interview",
+      "artist": "Channel",
+      "album": "",
+      "duration": 901,
+      "blocked": true
+    },
+    {
       "name": "netflix-soundtrack",
       "title": "Running Up That Hill [Music from The Netflix Series]",
       "artist": "Kate Bush",

@@ -32,8 +32,8 @@ public partial class FeedbackWindow : Window
         Praise.Content = english ? "Praise" : "好评鼓励";
         DescriptionLabel.Content = english ? "Description" : "问题描述";
         ContactLabel.Content = english ? "Email or QQ (optional)" : "联系方式（邮箱或 QQ，选填）";
-        Consent.Text = english ? "Include version, system, player, song, artist and lyrics source for troubleshooting."
-            : "附带当前版本与播放器信息（不含隐私，帮助更快排查）";
+        Consent.Text = english ? "Include version, player, current song & lyrics source (helps us troubleshoot)"
+            : "附带版本、播放器及当前歌曲/歌词源信息（帮助更快排查）";
         IncludeInfo.ToolTip = info;
         CopyGroup.Content = english ? "Copy QQ group 1137981671" : "复制 QQ 群 1137981671";
         CancelButton.Content = english ? "Cancel" : "取消";
@@ -69,10 +69,17 @@ public partial class FeedbackWindow : Window
         Submit.IsEnabled = CopyGroup.IsEnabled = Types.IsEnabled = IncludeInfo.IsEnabled = false;
         Description.IsReadOnly = Contact.IsReadOnly = true;
         StatusLine.Text = english ? "Sending…" : "提交中…";
+        var succeeded = false;
         try
         {
             using var response = await client.SendAsync(request, token);
+            if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+            {
+                StatusLine.Text = english ? "Too many submissions. Please wait a few minutes and try again." : "提交过于频繁，请稍后再试。";
+                return;
+            }
             response.EnsureSuccessStatusCode();
+            succeeded = true;
             StatusLine.Text = english ? "Feedback received. Thank you!" : "已收到反馈，非常感谢！";
             await Task.Delay(1200, token);
             Close();
@@ -81,8 +88,14 @@ public partial class FeedbackWindow : Window
         {
             if (token.IsCancellationRequested) return;
             StatusLine.Text = english ? "Please retry or join QQ group 1137981671." : "提交失败，请重试或加入 QQ 群 1137981671。";
-            Submit.IsEnabled = CopyGroup.IsEnabled = Types.IsEnabled = IncludeInfo.IsEnabled = true;
-            Description.IsReadOnly = Contact.IsReadOnly = false;
+        }
+        finally
+        {
+            if (!succeeded && !token.IsCancellationRequested)
+            {
+                Submit.IsEnabled = CopyGroup.IsEnabled = Types.IsEnabled = IncludeInfo.IsEnabled = true;
+                Description.IsReadOnly = Contact.IsReadOnly = false;
+            }
         }
     }
 }

@@ -1,13 +1,17 @@
 # NotchMuse Task Board
 
-## v0.9.5 Backlog (from v0.9.4 First-Principles & Adversarial Audit — 2026-12-24)
+## 0.9.4 · feat/batch1-foundation · a08b5ea · 2026-12-26
 
-1. **双端反馈隐私勾选文案对齐**：将 Windows（`FeedbackWindow.xaml.cs`）与 macOS（`zh-Hans Localizable.strings`）中文勾选框文案更新为明确说明包含当前播放歌曲/歌手及歌词源信息，与英文版及隐私承诺完全一致。
-2. **Windows Inno Setup 覆盖升级自动关闭旧进程**：在 `NotchMuseWindows/installer/NotchMuse.iss` 补充自动关闭运行中 `NotchMuse.exe`（`CloseApplications` / 进程检测），消除覆盖安装时的文件占用报错。
-3. **Windows `ResilientHttpHandler` 直连优先补全 `notchmuse.com`**：将 `notchmuse.com` 加入 `DirectPreferredDomains`，避免系统代理异常时反馈提交与更新检测白等 3.5 秒。
+Local changes, no new build. Windows browser SMTC selection and labels, installer shutdown, notchmuse.com direct routing and bilingual feedback consent/429 handling implemented. Release cross-build clean, 145 portable checks and Swift vectors passed. Mac self-tests passed except skipped display focus. Two additional traditional Chinese vectors fail on macOS at HEAD too. Next: Windows ISCC, tray upgrade, live playback and feedback UI checks.
+
+## v0.9.5 Candidate work (from v0.9.4 First-Principles & Adversarial Audit — 2026-12-24)
+
+1. [x] **双端反馈隐私勾选文案对齐**：将 Windows（`FeedbackWindow.xaml.cs`）与 macOS（`zh-Hans Localizable.strings`）中文勾选框文案更新为明确说明包含当前播放歌曲及歌词源信息，与英文版及隐私承诺完全一致。
+2. [x] **Windows Inno Setup 覆盖升级自动关闭旧进程**：在 `NotchMuseWindows/installer/NotchMuse.iss` 补充自动关闭运行中 `NotchMuse.exe`（`CloseApplications` / 进程检测），消除覆盖安装时的文件占用报错。
+3. [x] **Windows `ResilientHttpHandler` 直连优先补全 `notchmuse.com`**：将 `notchmuse.com` 加入 `DirectPreferredDomains`，避免系统代理异常时反馈提交与更新检测白等 3.5 秒。
 4. **低频边界打磨**：
-   - 双端反馈窗口针对服务端 `429` 限流单独给出「提交太频繁，请稍后再试」提示；
-   - 按用户反馈评估网易云超大 `webdb.dat` 查询优化及自定义缓存目录读取。
+   - [x] 双端反馈窗口针对服务端 `429` 限流单独给出「提交太频繁，请稍后再试」提示；
+   - [ ] 按用户反馈评估网易云超大 `webdb.dat` 查询优化及自定义缓存目录读取。
 
 ## v0.9.4 Shipped (2026-12-24 · `1f7fc4b` · macOS Build 114 / Windows 0.9.4)
 

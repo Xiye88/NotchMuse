@@ -149,7 +149,15 @@ final class FeedbackWindowController: NSWindowController, NSTextViewDelegate, NS
             do {
                 let (_, response) = try await URLSession.shared.data(for: request)
                 try Task.checkCancellation()
-                guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else {
+                guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+                if response.statusCode == 429 {
+                    guard let self else { return }
+                    status.stringValue = text("Too many submissions. Please wait a few minutes and try again.")
+                    submit.isEnabled = true
+                    submission = nil
+                    return
+                }
+                guard (200..<300).contains(response.statusCode) else {
                     throw URLError(.badServerResponse)
                 }
                 self?.status.stringValue = self?.text("Thanks! We received your feedback.") ?? ""

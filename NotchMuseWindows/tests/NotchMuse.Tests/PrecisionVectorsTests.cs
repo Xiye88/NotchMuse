@@ -45,7 +45,7 @@ public sealed class PrecisionVectorsTests
         }
         foreach (var row in fixture.RootElement.GetProperty("browser").EnumerateArray())
             Assert.Equal(row.GetProperty("blocked").GetBoolean(),
-                MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(Text(row, "title"), row.GetProperty("duration").GetDouble()));
+                MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(Text(row, "title"), row.GetProperty("duration").GetDouble(), Text(row, "artist")));
     }
 
     [Fact]

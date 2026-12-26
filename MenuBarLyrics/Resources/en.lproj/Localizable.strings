@@ -284,7 +284,8 @@
 "Praise" = "Praise";
 "Feedback description" = "Feedback description";
 "Contact (optional, email or QQ)" = "Contact (optional, email or QQ)";
-"Include version and player info (helps us troubleshoot)" = "Include version and player info (helps us troubleshoot)";
+"Include version and player info (helps us troubleshoot)" = "Include version, player, current song & lyrics source (helps us troubleshoot)";
+"Too many submissions. Please wait a few minutes and try again." = "Too many submissions. Please wait a few minutes and try again.";
 "Copy QQ group 1137981671" = "Copy QQ group 1137981671";
 "Cancel" = "Cancel";
 "Submit Feedback" = "Submit Feedback";

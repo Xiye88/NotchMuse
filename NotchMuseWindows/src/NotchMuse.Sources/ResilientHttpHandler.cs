@@ -6,7 +6,7 @@ namespace NotchMuse.Sources;
 public sealed class ResilientHttpHandler : HttpMessageHandler
 {
     private static readonly string[] DirectPreferredDomains =
-        ["163.com", "qq.com", "kugou.com", "qishui.com", "douyin.com"];
+        ["163.com", "qq.com", "kugou.com", "qishui.com", "douyin.com", "notchmuse.com"];
 
     private readonly HttpMessageInvoker directInvoker;
     private readonly HttpMessageInvoker proxyInvoker;

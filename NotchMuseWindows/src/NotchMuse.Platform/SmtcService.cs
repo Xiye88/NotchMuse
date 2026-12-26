@@ -108,13 +108,15 @@ public sealed class SmtcService : IDisposable
             if (PlayerCatalog.IsBlacklisted(session.SourceAppUserModelId)) continue;
             var props = await session.TryGetMediaPropertiesAsync();
             if (request != Interlocked.Read(ref generation) || disposed) return;
-            if (!PlayerCatalog.Allows(session.SourceAppUserModelId, props.Title, Selection)) continue;
-
             var timeline = session.GetTimelineProperties();
-            var playback = session.GetPlaybackInfo();
-            var capturedAt = DateTimeOffset.UtcNow;
             var rawStart = timeline.StartTime.TotalSeconds;
             var rawEnd = timeline.EndTime.TotalSeconds;
+            var duration = rawEnd - rawStart;
+            if (!PlayerCatalog.Allows(session.SourceAppUserModelId, props.Title, Selection,
+                    props.Artist, props.AlbumTitle, duration)) continue;
+
+            var playback = session.GetPlaybackInfo();
+            var capturedAt = DateTimeOffset.UtcNow;
             var rawPosition = timeline.Position.TotalSeconds;
             var lastUpdated = timeline.LastUpdatedTime.ToUniversalTime();
             var playbackStatus = playback.PlaybackStatus;
@@ -126,8 +128,9 @@ public sealed class SmtcService : IDisposable
                 props.Title,
                 props.Artist,
                 props.AlbumTitle,
-                rawEnd - rawStart,
-                Platform: profile?.Id ?? "unknown"), Selection == "all");
+                duration,
+                Platform: profile?.Id ?? (PlayerCatalog.IsBrowser(session.SourceAppUserModelId)
+                    ? MediaMetadataSanitizer.WebPlatform(props.Title) : null) ?? "unknown"), Selection == "all");
             if (string.IsNullOrWhiteSpace(track.Title)) continue;
 
             var cacheKey = $"{session.SourceAppUserModelId}|{track.Title}|{track.Artist}|{track.Album}";

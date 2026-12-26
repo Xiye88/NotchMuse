@@ -1746,8 +1746,8 @@ public partial class MainWindow : Window
         var profile = PlayerCatalog.Identify(snap.AppId);
         if (profile is not null) return profile.Label;
         if (!string.IsNullOrWhiteSpace(snap.Track.Platform) && snap.Track.Platform != "unknown")
-            return snap.Track.Platform;
-        return "System Media";
+            return PlayerCatalog.Players.FirstOrDefault(p => p.Id == snap.Track.Platform)?.Label ?? snap.Track.Platform;
+        return PlayerCatalog.BrowserLabel(snap.AppId) ?? "System Media";
     }
 
     private void ApplyProgressSlider(double positionSeconds, double durationSeconds)

@@ -150,6 +150,60 @@ public sealed class EngineTests
     public void VideoPlayersAreManualOnly(string id) => Assert.False(PlayerCatalog.Allows(id, "Song", "auto"));
     [Theory] [InlineData("Zoom.exe")] [InlineData("wemeetapp.exe")] [InlineData("Discord.exe")] [InlineData("MicrosoftTeams.exe")] [InlineData("obs64.exe")]
     public void CallsCannotTriggerEvenInAllMode(string id) => Assert.False(PlayerCatalog.Allows(id, "Song", "all"));
+    [Theory]
+    [InlineData("chrome.exe", "Chrome")]
+    [InlineData("MSEdge.exe", "Edge")]
+    [InlineData("firefox.exe", "Firefox")]
+    [InlineData("brave.exe", "Brave")]
+    [InlineData("TheBrowserCompany.Arc", "Arc")]
+    [InlineData("opera.exe", "Opera")]
+    [InlineData("vivaldi.exe", "Vivaldi")]
+    [InlineData("chromium.exe", "Chromium")]
+    [InlineData("qqbrowser.exe", "QQ Browser")]
+    [InlineData("360chrome.exe", "360 Browser")]
+    [InlineData("360se.exe", "360 Browser")]
+    public void BrowserAcceptsMediaSessionSong(string id, string label)
+    {
+        Assert.Equal(label, PlayerCatalog.BrowserLabel(id));
+        Assert.True(PlayerCatalog.Allows(id, "Blinding Lights", "auto", "The Weeknd", "After Hours", 200));
+        Assert.True(PlayerCatalog.Allows(id, "晴天", "auto", "周杰伦"));
+        Assert.False(PlayerCatalog.Allows(id, "Song", "auto", "  "));
+    }
+
+    [Theory]
+    [InlineData("Song - Bilibili")]
+    [InlineData("Review - Zoom Meeting")]
+    [InlineData("Google Meet")]
+    [InlineData("Microsoft Teams")]
+    [InlineData("Show | Netflix")]
+    [InlineData("Live - Twitch")]
+    [InlineData("Movie - Prime Video")]
+    [InlineData("Disney+")]
+    [InlineData("Hulu")]
+    [InlineData("Clip - TikTok")]
+    [InlineData("短视频 - 抖音")]
+    public void AutoSkipsVideoAndMeetingPagesEvenWithArtist(string title) =>
+        Assert.False(PlayerCatalog.Allows("chrome.exe", title, "auto", "Artist"));
+
+    [Fact]
+    public void BrowserSelectionRespectsVideoAndMusicEvidence()
+    {
+        Assert.Null(PlayerCatalog.BrowserLabel("spotify.exe"));
+        Assert.False(PlayerCatalog.Allows("chrome.exe", "Song - Spotify", "all", "Artist", "", 901));
+        Assert.True(PlayerCatalog.Allows("chrome.exe", "Netflix and Chill", "auto", "Artist", "", 900));
+        Assert.False(PlayerCatalog.Allows("chrome.exe", "Song", "all", "Twitch"));
+        Assert.False(PlayerCatalog.Allows("chrome.exe", "Video - YouTube", "auto", "Channel"));
+        Assert.True(PlayerCatalog.Allows("chrome.exe", "Song - YouTube", "auto", "Artist - Topic"));
+        Assert.True(PlayerCatalog.Allows("chrome.exe", "Song - YouTube", "auto", "ArtistVEVO"));
+        Assert.True(PlayerCatalog.Allows("chrome.exe", "Song - YouTube", "auto", "Artist", "Album"));
+        Assert.False(PlayerCatalog.Allows("chrome.exe", "Video - YouTube", "youtube"));
+        Assert.False(PlayerCatalog.Allows("chrome.exe", "Song - Bilibili", "youtube", "Artist"));
+        Assert.True(PlayerCatalog.Allows("chrome.exe", "Song - Bilibili", "bilibili", "Artist"));
+        Assert.True(PlayerCatalog.Allows("chrome.exe", "Artist - Song", "youtube"));
+        Assert.True(PlayerCatalog.Allows("chrome.exe", "Song", "youtube", "Artist"));
+        Assert.True(PlayerCatalog.Allows("chrome.exe", "Song", "youtube", "", "YouTube Music"));
+    }
+
     [Fact] public void BrowserRequiresMusicIdentity() { Assert.False(PlayerCatalog.Allows("chrome.exe", "Video - YouTube", "auto")); Assert.True(PlayerCatalog.Allows("chrome.exe", "Song - YouTube Music", "auto")); }
     [Fact] public void CatalogContains36Profiles() => Assert.True(PlayerCatalog.Players.Length >= 36);
     [Fact] public void UnknownSourceDurationIsRejected() => Assert.Equal("source_duration_unknown", LyricsSelection.Rejection(Candidate() with { Duration = 0 }, Song));

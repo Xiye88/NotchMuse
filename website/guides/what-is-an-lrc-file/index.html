@@ -89,6 +89,22 @@
           "@type": "Answer",
           "text": "If every line is early or late by about the same amount, check the offset tag and compare the first sung line with the audio. If the difference changes as the song plays, check that the LRC matches your recording and compare timestamps near the beginning, middle, and end."
         }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I use the same LRC file with MP3 and FLAC copies of a track?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, if the vocals start at the same times in both copies. Check the first verse and the last chorus. Extra silence at the beginning of one copy can shift every line."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I clear a lyric during an instrumental break?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Try a timestamp on a line by itself when the singing stops. Some players clear the display at that point. Others skip empty lines and keep the previous lyric visible until the next one starts."
+        }
       }
     ]
   }
@@ -105,7 +121,7 @@
     <nav aria-label="Main navigation">
       <a class="nav-desktop-only" href="/compatible-players/">Players</a>
       <a href="/guides/">Guides</a>
-      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a href="/windows/">Windows</a>
       <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
     </nav>
@@ -131,8 +147,8 @@
     </section>
     <div class="guide-layout wrap">
       <article id="guide-content" class="guide-content" tabindex="-1">
-        <p class="guide-direct-answer">An <code>.lrc</code> file is a plain-text synced lyrics file that pairs lyric lines with <code>[mm:ss.xx]</code> timestamps and should be saved as UTF-8.</p>
-        <div class="guide-meta-bar">
+        <p class="guide-direct-answer">An <code>.lrc</code> file is a plain-text file that pairs lyrics with timestamps. A compatible player compares each timestamp with the current playback position to decide which line to highlight. You can correct a word or move a line earlier by editing the LRC file without changing the audio.</p>
+        <div class="guide-meta-bar"><span><strong>Maintainer</strong>Carlos (<a href="/about/">NotchMuse</a>)</span><span><strong>Last reviewed</strong><time datetime="2026-12-26">2026-12-26</time></span>
           <span><strong>Updated</strong><time datetime="2026-12-16">December 16, 2026</time></span>
           <span><strong>File extension</strong><code>.lrc</code></span>
           <span><strong>Tool</strong><a href="/lrc-tools/">NotchMuse LRC Tools</a></span>
@@ -140,24 +156,34 @@
 
         <section class="guide-section" id="lrc-syntax">
           <h2>LRC file syntax and examples</h2>
-          <p>In basic LRC, each timestamp marks the start of a lyric line relative to the beginning of the recording. Optional metadata tags usually appear at the top of the file. This example uses original lyrics.</p>
+          <p>Standard LRC uses a square-bracket timestamp at the beginning of each lyric line. The clock starts at zero when the recording begins, including any silence or instrumental introduction. Here is a complete file for an original example song. Save it as <code>Paper Lanterns.lrc</code> to inspect the timing. The artist, album, and transcriber names are placeholders.</p>
           <pre><code>[ti:Paper Lanterns]
 [ar:Example Artist]
 [al:Evening Sketches]
 [by:Example Transcriber]
 [offset:0]
 [00:12.34]Paper lanterns drift across the bay
-[00:24.00][01:12.00]Follow the light across the water
-[00:43.50]The far shore fades into the blue</code></pre>
+[00:19.80]We count them from the ferry stair
+[00:27.25]A dozen little moons afloat
+[00:34.60]And one caught in the rushes there
+[00:42.10][01:58.30]Row me home by lantern light
+[00:49.50][02:05.70]Leave the oars beside the door
+[00:56.90][02:13.10]When the tide comes in tonight
+[01:04.20][02:20.40]We shall hear it cross the floor
+[01:28.54]Morning finds a paper moon
+[01:36.00]Folded like a letter now
+[01:43.45]I set it on the windowsill
+[01:50.80]You smooth the creases with your brow
+[02:28.00]</code></pre>
           <ul>
-            <li><strong>Metadata.</strong> <code>[ti:]</code> gives the track title, <code>[ar:]</code> the artist, <code>[al:]</code> the album, and <code>[by:]</code> the LRC creator or transcriber. <code>[offset:]</code> specifies a global timing adjustment in milliseconds in players that honor it. A value of <code>0</code> specifies no shift.</li>
-            <li><strong>Line timing.</strong> <code>[00:12.34]</code> starts a line 12.34 seconds into the track. The two digits after the decimal point represent hundredths of a second.</li>
-            <li><strong>Repeated lines.</strong> <code>[00:24.00][01:12.00]</code> schedules the same chorus line at 24 seconds and again at 1 minute, 12 seconds. If your player only reads the first timestamp, write the lyric on two separate lines, one per timestamp.</li>
+            <li><strong>Metadata.</strong> <code>[ti:]</code> gives the track title, <code>[ar:]</code> the artist, <code>[al:]</code> the album, and <code>[by:]</code> the person who prepared the lyrics file. Players that support <code>[offset:]</code> apply a global timing adjustment in milliseconds. Zero leaves the written times in effect.</li>
+            <li><strong>Line timing.</strong> Read <code>[mm:ss.xx]</code> as minutes, seconds, and hundredths of a second. At <code>[00:12.34]</code>, the first line starts 12 seconds and 340 milliseconds into the recording. At 18 seconds, a player following these line starts would still highlight the opening line.</li>
+            <li><strong>Repeated lines.</strong> <code>[00:42.10][01:58.30]</code> schedules the same words twice. To follow the second chorus, read the second timestamp on each of the four chorus lines. If your player skips that chorus, duplicate each line, give each copy one timestamp, and put the copies in playback order after the second verse.</li>
           </ul>
           <h3>Enhanced LRC adds word timing</h3>
-          <p>Some enhanced LRC variants combine a square-bracket line timestamp with angle-bracket timestamps before individual words. Each inline timestamp is measured from the start of the track.</p>
-          <pre><code>[00:12.34]&lt;00:12.34&gt;Paper &lt;00:12.70&gt;lanterns &lt;00:13.14&gt;drift</code></pre>
-          <p>In this example, the line and “Paper” start at 12.34 seconds, “lanterns” starts at 12.70 seconds, and “drift” starts at 13.14 seconds. Check the target player’s support for enhanced LRC before relying on word highlighting.</p>
+          <p>Standard LRC gives the player one start time for a whole line at each occurrence. Enhanced LRC can also place <code>&lt;mm:ss.xx&gt;</code> tags before individual words. In this variant, each word uses the same track clock as the line. Here is the opening line with word timing added.</p>
+          <pre><code>[00:12.34]&lt;00:12.34&gt;Paper &lt;00:12.70&gt;lanterns &lt;00:13.14&gt;drift &lt;00:13.62&gt;across &lt;00:14.20&gt;the &lt;00:14.45&gt;bay</code></pre>
+          <p>“Lanterns” starts at 12.70 seconds, 360 milliseconds after “Paper.” If you move the line, shift its word tags too. A player may skip unknown metadata tags, strip unsupported inline tags, or display the angle brackets as lyric text. Test one enhanced line before timing an entire song. For a player that shows the tags, save a Standard LRC copy with just the square-bracket times and words.</p>
         </section>
 
         <section class="guide-section" id="format-comparison">
@@ -194,31 +220,30 @@
               </tbody>
             </table>
           </div>
-          <p>When converting LRC to SRT, review the generated end times, especially the final cue, which has no following lyric timestamp to use. When converting SRT to basic LRC, cue start times carry over and explicit end times are dropped.</p>
+          <p>Consider the instrumental break in “Paper Lanterns.” The first chorus ends with a line starting at 1:04.20, and the next verse starts at 1:28.54. Using the next start as the subtitle end would leave that line onscreen for 24.34 seconds. After converting with <a href="/lrc-to-srt/">LRC to SRT</a>, listen for the last sung syllable and set the cue end accordingly. Check the final cue separately because there may be no later timestamp to guide the conversion.</p>
         </section>
 
         <section class="guide-section" id="troubleshooting">
           <h2>Common LRC errors and how to fix them</h2>
           <ul>
-            <li><strong>Garbled characters.</strong> Open the original file with its source encoding so the lyrics display correctly, then save a copy as UTF-8. Resaving text that already contains replacement characters will preserve those characters, so return to the original file if you can.</li>
-            <li><strong>Centiseconds confused with milliseconds.</strong> In <code>[00:12.34]</code>, the fraction is 34 centiseconds, or 340 milliseconds. An equivalent SRT start time is <code>00:00:12,340</code>. Some LRC readers accept three fractional digits, but two-digit fractions are a safer choice for basic LRC compatibility.</li>
-            <li><strong>Missing leading zeros.</strong> Write <code>[01:02.05]</code> for 1 minute and 2.05 seconds. Padding the minute, second, and fraction fields to two digits helps readers that expect <code>[mm:ss.xx]</code>. The fraction <code>.05</code> means 50 milliseconds, while <code>.50</code> means 500 milliseconds.</li>
-            <li><strong>Offset behavior differs by player.</strong> Some players ignore <code>[offset:]</code>, and implementations can interpret its sign differently. Test a known lyric in your target player. For portable timing, apply the required shift directly to the line timestamps and remove the offset tag or set it to zero. Shift inline word timestamps by the same amount if the file uses them.</li>
+            <li><strong>Chinese or Japanese lyrics appear garbled.</strong> If the timestamps look right but the words are unreadable, keep the original bytes intact. In your editor, choose “Reopen with Encoding” and try GBK for an older Simplified Chinese file or Shift-JIS for a Japanese file. Check several lines against words you recognize. Once they read correctly, save a new UTF-8 copy. If you already saved over the text with replacement characters such as <code>�</code>, recover the original from a backup before converting.</li>
+            <li><strong>An older player ignores the offset.</strong> Suppose a line tagged <code>[00:12.34]</code> appears there even with an offset set, but the singer comes in at 12.84 seconds. The display needs a 500-millisecond delay. Set <code>[offset:0]</code> and add half a second to every timestamp, including repeated and inline times. The first tag becomes <code>[00:12.84]</code>. Check a minute boundary too. Adding the same delay to <code>[00:59.80]</code> gives <code>[01:00.30]</code>.</li>
+            <li><strong>A line disappears after a subtitle edit.</strong> A reader expecting a decimal point may skip <code>[00:12,50]</code> or display it literally. Change it to <code>[00:12.50]</code> for 12½ seconds. If the source was SRT, convert <code>00:00:12,500</code> to the same LRC value. Restrict any bulk replacement to timestamp fields so commas in the lyrics survive. Run the corrected file through the <a href="/lrc-validator/">LRC validator</a> and replay the passage.</li>
           </ul>
-          <p>If the gap grows or changes during playback, compare lines near the beginning, middle, and end. A live version, radio edit, or recording with a different intro can require line-by-line retiming.</p>
+          <p>To distinguish a timing error from a different recording, write down the gap at three vocal entrances. A steady half-second gap suggests a single shift. A sudden jump after the first chorus suggests a cut or an extra passage. If the gap grows steadily, compare the track durations and listen for a difference in playback speed before editing individual lines.</p>
         </section>
 
         <section class="guide-section" id="next-steps">
           <h2>Find, create, edit, or convert synced lyrics</h2>
           <ul class="guide-checklist">
-            <li><strong>Find existing synced lyrics.</strong> Search with the <a href="/lyrics-downloader/">lyrics downloader</a> and check that the result matches your recording.</li>
-            <li><strong>Time lyrics from scratch with audio.</strong> Use the <a href="/lrc-generator/">LRC generator</a> to mark each line as the recording plays.</li>
-            <li><strong>Start with plain text.</strong> Use <a href="/lyrics-to-lrc/">Lyrics to LRC</a> to create a draft, then check and adjust its timestamps against the audio.</li>
-            <li><strong>Edit an existing LRC file.</strong> Use the <a href="/lrc-editor/">LRC editor</a> to correct lyric text or adjust the timeline.</li>
-            <li><strong>Convert between lyrics and subtitles.</strong> Use <a href="/lrc-to-srt/">LRC to SRT</a> for video subtitles or <a href="/srt-to-lrc/">SRT to LRC</a> to turn subtitle cue starts into lyric timestamps.</li>
-            <li><strong>Browse the full collection.</strong> Find all these workflows in <a href="/lrc-tools/">NotchMuse LRC Tools</a>.</li>
-            <li><strong>Work from the words you have.</strong> Use the <a href="/lyrics-translator/">lyrics translator</a> to translate lyrics or the <a href="/song-finder-by-lyrics/">song finder by lyrics</a> to identify a track from a remembered line.</li>
-            <li><strong>See lyrics sync on your desktop.</strong> Download the <a href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="guide">NotchMuse App for macOS</a> or visit <a href="/windows/">NotchMuse for Windows</a>.</li>
+            <li><strong>1. Identify the recording.</strong> Play the <code>.mp3</code> or <code>.flac</code> and note the first vocal entrance. If you use the <a href="/lyrics-downloader/">lyrics downloader</a>, compare the opening words, intro length, and verse order with your copy.</li>
+            <li><strong>2. Inspect the file.</strong> Make a backup, then open the LRC in a plain-text editor. Look for an offset, multiple timestamps on chorus lines, and any word tags. Turn on the display of hidden characters to spot accidental line breaks.</li>
+            <li><strong>3. Prepare missing lines.</strong> For an untimed draft, put each phrase on its own line in <a href="/lyrics-to-lrc/">Lyrics to LRC</a>. With audio available, use the <a href="/lrc-generator/">LRC generator</a> to mark the first audible syllable of each phrase.</li>
+            <li><strong>4. Edit and replay.</strong> In the <a href="/lrc-editor/">LRC editor</a>, start playback a few seconds before the line you want to adjust. If only one entrance is late, move that timestamp earlier and listen through the following line to check the transition.</li>
+            <li><strong>5. Save as plain text.</strong> Choose UTF-8 without a byte order mark (BOM). Some readers treat the BOM as an extra character before the first bracket. Use consistent LF or CRLF line endings. If the player merges lines, try the other convention and reload the file.</li>
+            <li><strong>6. Match the filenames exactly.</strong> Put <code>01 - Paper Lanterns.lrc</code> beside <code>01 - Paper Lanterns.mp3</code> or <code>01 - Paper Lanterns.flac</code>. Copy the base name, including capitalization, spaces, punctuation, and track number. Show file extensions to catch a hidden <code>.txt</code> suffix.</li>
+            <li><strong>7. Test playback.</strong> Reopen the track in a player that supports external lyrics. If automatic matching fails, load both files manually in the <a href="/lrc-player/">LRC player</a>. The <a href="/guides/how-to-open-and-play-an-lrc-file/">guide to opening and playing LRC files</a> covers playback options.</li>
+            <li><strong>8. Check the finished copy.</strong> Seek to the second chorus and listen through the final line. For desktop display, download the <a href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="guide">NotchMuse App for macOS</a> or visit <a href="/windows/">NotchMuse for Windows</a>. Keep the editable source alongside any exports you make with <a href="/lrc-tools/">NotchMuse LRC Tools</a>.</li>
           </ul>
         </section>
 
@@ -240,7 +265,16 @@
             <summary>Why are my LRC lyrics out of sync with the song?</summary>
             <p>If every line is early or late by about the same amount, check the offset tag and compare the first sung line with the audio. If the difference changes as the song plays, check that the LRC matches your recording and compare timestamps near the beginning, middle, and end.</p>
           </details>
+          <details>
+            <summary>Can I use the same LRC file with MP3 and FLAC copies of a track?</summary>
+            <p>Yes, if the vocals start at the same times in both copies. Check the first verse and the last chorus. Extra silence at the beginning of one copy can shift every line.</p>
+          </details>
+          <details>
+            <summary>How do I clear a lyric during an instrumental break?</summary>
+            <p>Try a timestamp on a line by itself when the singing stops. Some players clear the display at that point. Others skip empty lines and keep the previous lyric visible until the next one starts.</p>
+          </details>
         </section>
+              <p class="fine" style="margin-top:28px">Maintained by <a href="/about/">NotchMuse (Carlos)</a> · Last reviewed: <time datetime="2026-12-26">2026-12-26</time> · Spot an error? Email <a href="mailto:support@notchmuse.com">support@notchmuse.com</a>.</p>
       </article>
       <aside class="guide-toc" aria-label="On this page">
         <p class="eyebrow">ON THIS PAGE</p>
@@ -275,20 +309,17 @@
       </div>
     </section>
     <section class="closing">
-      <div class="wrap">
-        <h2>Create, edit, or convert an LRC file.</h2>
-        <a class="button" href="/lrc-tools/">Open LRC Tools <span aria-hidden="true">↗</span></a>
-        <p class="fine">NotchMuse v0.9.4 · macOS 14+ · Apple silicon</p>
-      </div>
+      <h2>Create, edit, or convert an LRC file.</h2>
+      <a class="button" href="/lrc-tools/">Open LRC Tools <span aria-hidden="true">↗</span></a>
+      <p class="fine">NotchMuse v0.9.4 · macOS 14+ · Apple silicon</p>
     </section>
   </main>
   <footer class="site-footer wrap">
-    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Footer navigation">
       <a href="/">Home</a>
       <a href="/guides/">Guides</a>
       <a href="/compatible-players/">Compatible Players</a>
-      <a href="/lrc-tools/">LRC Tools</a>
       <a href="https://github.com/Xiye88/NotchMuse">GitHub</a><a href="/brandpack/">Brand Pack</a>
       <a href="/privacy/">Privacy</a>
       <a href="/about/">About</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
@@ -301,7 +332,7 @@
       <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/privacy/">Privacy details</a></p>
     </div>
     <div class="consent-actions">
-      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
+      <button type="button" class="button button-small" data-consent-reject>Reject analytics</button>
       <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
       <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
     </div>

@@ -23,7 +23,7 @@
   <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap">
   <link rel="stylesheet" href="/style.css?v=18">
   <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
@@ -63,7 +63,7 @@
         "name": "Can I open an LRC file in a text editor?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. An LRC file is plain text, so you can open it with TextEdit, Notepad, VS Code, or another plain-text editor. Save any edited copy as UTF-8 to reduce the chance of garbled characters."
+          "text": "Yes. Open it as plain text in TextEdit, Notepad, or VS Code. Save your edits as UTF-8 and keep the .lrc extension."
         }
       },
       {
@@ -71,7 +71,7 @@
         "name": "How do I play an LRC file with audio and see synchronized lyrics?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "An LRC file must be paired with the corresponding audio file. In the NotchMuse LRC Player, import the local audio and the matching .lrc file, then start playback to follow highlighted lines. You can click a lyric line to seek and use the offset control for small timing adjustments."
+          "text": "Choose the recording and its matching .lrc file in the NotchMuse LRC Player. Press play to follow the highlighted lines, or click a line to jump to its start time."
         }
       },
       {
@@ -79,7 +79,7 @@
         "name": "Why do my LRC lyrics not scroll or display correctly?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Check that the file is saved as UTF-8, that line timestamps use a supported format such as [mm:ss.xx], and that the lyrics contain time tags. If every line is early or late, apply an offset correction. If the timing changes through the song, check that the LRC matches the exact recording."
+          "text": "Check for a timestamp at the beginning of each lyric line. If the text looks garbled, check the encoding. If the same file scrolls in a browser, check your music player's lyrics settings."
         }
       },
       {
@@ -87,7 +87,23 @@
         "name": "Does an LRC file contain the song audio?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. An LRC file contains lyric text, timestamps, and optional metadata. It does not contain the song. Synchronized playback requires a separate audio file or audio stream that matches the LRC timestamps."
+          "text": "No. It contains lyric text, timestamps, and optional metadata. You need the matching recording to hear the song."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do the audio and LRC filenames have to match?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Matching base names help local players find sidecar files automatically. When you select both files manually in the browser player, you can use different filenames."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I use the same LRC file for an MP3 and a FLAC?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, if both recordings have the same timing. Compare the first and last vocal entries in each copy. Extra silence at the beginning can shift every line."
         }
       }
     ]
@@ -134,9 +150,9 @@
 
     <div class="guide-layout wrap">
       <article id="guide-content" class="guide-content" tabindex="-1">
-        <p class="guide-direct-answer">An <code>.lrc</code> file is a UTF-8 plain-text lyrics file. You can read or edit it in a text editor, but synchronized playback requires a separate audio file that matches its timestamps.</p>
+        <p class="guide-direct-answer">Open an <code>.lrc</code> file in a plain-text editor to read the lyrics. To hear the song and follow each line, open the matching recording in a player that can read LRC timestamps. If you already have both files, you can test them together in your browser.</p>
 
-        <div class="guide-meta-bar">
+        <div class="guide-meta-bar"><span><strong>Maintainer</strong>Carlos (<a href="/about/">NotchMuse</a>)</span><span><strong>Last reviewed</strong><time datetime="2026-12-26">2026-12-26</time></span>
           <span><strong>Updated</strong><time datetime="2026-12-18">December 18, 2026</time></span>
           <span><strong>File extension</strong><code>.lrc</code></span>
           <span><strong>Player</strong><a href="/lrc-player/">NotchMuse LRC Player</a></span>
@@ -144,90 +160,118 @@
 
         <section class="guide-section" id="choose-how-to-open">
           <h2>Choose how you want to use the LRC file</h2>
-          <p>There are two common ways to open an LRC file.</p>
-          <ul>
-            <li><strong>Only view or modify the contents.</strong> Use any plain-text editor such as TextEdit, Notepad, or VS Code. This lets you read lyric text, inspect timestamps, correct spelling, and save the file as UTF-8.</li>
-            <li><strong>Play lyrics with synchronized highlighting.</strong> Use an LRC-compatible player with the corresponding audio file. The LRC file supplies lyric text and timing. It does not contain the music.</li>
-          </ul>
-          <p>If you need to understand the format first, read <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a> for examples of line timestamps, metadata, and enhanced word timing.</p>
+          <p>Start with the source of your audio. A local recording gives you control over which lyric file goes with it. For streaming, the desktop app needs to recognize the current track and follow its playback position.</p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">What you want to do</th>
+                <th scope="col">What to open</th>
+                <th scope="col">How the lyrics appear</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Read or edit raw text</th>
+                <td>Open the LRC alone in TextEdit, Notepad, or VS Code.</td>
+                <td>All lines and time tags stay visible while you edit.</td>
+              </tr>
+              <tr>
+                <th scope="row">Test a local MP3 or FLAC</th>
+                <td>Select both files in the <a href="/lrc-player/">browser player</a>.</td>
+                <td>Follow the highlighted line or click a line to seek.</td>
+              </tr>
+              <tr>
+                <th scope="row">Play a local music library</th>
+                <td>Open the audio in foobar2000, MusicBee, or AIMP. Check lyric support in VLC or Musicolet for your device.</td>
+                <td>The player or a lyrics component looks for a separate file, often called a sidecar.</td>
+              </tr>
+              <tr>
+                <th scope="row">Follow a live streaming session</th>
+                <td>Start a supported streaming player and open NotchMuse on macOS or Windows.</td>
+                <td>NotchMuse follows the current track when synchronized lyrics are available.</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>For a quick introduction to the tags you see in a text editor, read <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a></p>
         </section>
 
         <section class="guide-section" id="text-editor">
           <h2>Open an LRC file in a text editor</h2>
-          <p>An LRC file is readable plain text, so you do not need a special application to inspect it. Use the editor that is already available on your computer.</p>
+          <p>Make a copy before editing. Keep the original available in case you need to recover a timestamp or reopen the file with a different character encoding.</p>
           <ol>
-            <li>Locate the file ending in <code>.lrc</code>.</li>
-            <li>Open it with TextEdit on macOS, Notepad on Windows, VS Code, or another plain-text editor.</li>
-            <li>Look for timestamped lines such as <code>[00:12.34]First lyric line</code>. The timestamp marks when that line starts.</li>
-            <li>Edit the lyric text or timestamps as needed.</li>
-            <li>Save the file as UTF-8. Preserve the <code>.lrc</code> extension instead of saving it as <code>.txt</code>.</li>
+            <li>Right-click the copy and choose <strong>Open With</strong>. Select TextEdit on macOS, Notepad on Windows, or VS Code on either platform.</li>
+            <li>In TextEdit, choose <strong>Format → Make Plain Text</strong> if that command is available. If the menu offers Make Rich Text, the document is already plain text.</li>
+            <li>Find the first line beginning with a time in square brackets. Read the digits before the colon as minutes and the next two as seconds.</li>
+            <li>Correct the words after the closing bracket. Keep each timestamp and its lyric together on one line.</li>
+            <li>Save as UTF-8 with the <code>.lrc</code> extension. Close and reopen the saved copy to check the characters and line breaks.</li>
           </ol>
-          <p>On macOS, TextEdit can work in rich-text mode depending on its document settings. Use plain text when editing an LRC file so formatting characters are not inserted into the file. VS Code and other code editors display the encoding and file extension more explicitly.</p>
-          <pre><code>[ti:Example Song]
+          <p>To try a working sidecar, copy this example into a plain-text file named <code>01 - Track Name.lrc</code>. Pair it with any recording longer than twenty seconds to check when the highlight moves.</p>
+          <pre><code>[ti:Track Name]
 [ar:Example Artist]
-[00:12.34]First lyric line
-[00:18.90]Second lyric line</code></pre>
-          <p>Editing the file lets you change its contents, but a text editor does not play the song or advance the lines. For that, load the LRC with matching audio in an LRC-compatible player.</p>
+[al:Platform Sketches]
+[00:03.00]A paper cup rolls down the platform
+[00:07.50]My ticket curls against my thumb
+[00:12.25]The station clock skips half a minute
+[00:17.00]I count the windows one by one</code></pre>
+          <p>The first three tags identify the title, artist, and album. The first lyric starts three seconds into playback. At <code>[00:07.50]</code>, seven and a half seconds have elapsed. The next timestamp tells the player when to advance, so each line needs only a start time.</p>
         </section>
 
         <section class="guide-section" id="browser-player">
           <h2>Play an LRC file in a browser with local audio</h2>
-          <p>You can use the NotchMuse <a href="/lrc-player/">LRC Player</a> to test a local LRC file with a local audio file in your browser. Keep both files available on your computer before starting.</p>
+          <p>Keep the audio and lyrics side by side in a folder so you can find them easily. The browser processes both files locally, with zero uploads of your audio or lyrics.</p>
           <ol>
-            <li>Open the <a href="/lrc-player/">NotchMuse LRC Player</a>.</li>
-            <li>Import or choose the local audio file for the recording you want to play.</li>
-            <li>Import or choose the matching <code>.lrc</code> file.</li>
-            <li>Start playback. The player follows the LRC timestamps and highlights the active lyric line.</li>
-            <li>Click any lyric line to jump the audio to that line's timestamp.</li>
-            <li>If the file is consistently early or late, use the player's offset control to make a small timing adjustment.</li>
+            <li>Open the <a href="/lrc-player/">NotchMuse LRC Player</a>. Start with the playback offset at zero so you can hear the original timing.</li>
+            <li>Choose the local MP3 or FLAC using the audio control. Check that playback starts and the duration looks right.</li>
+            <li>Choose the corresponding <code>.lrc</code> using the lyrics control. Look for the opening words of the first verse.</li>
+            <li>Press play from the beginning. Watch for the first highlight when the playback clock reaches the first timestamp.</li>
+            <li>Click a lyric line near the middle to seek directly to it. Listen for the first syllable, then repeat near the end.</li>
+            <li>If all three highlights arrive equally late, move the lyrics earlier with the offset control. Replay the same passages to check the adjustment.</li>
           </ol>
-          <p>The audio and LRC must describe the same recording. A studio version, Live version, radio edit, remaster, or file with a different introduction can have different timing even when the lyrics are identical. The LRC file supplies synchronization data, while the audio remains a separate file.</p>
-          <p>For a new file, the <a href="/lrc-generator/">LRC Generator</a> can help create timestamps while you work from the audio. Use the <a href="/lrc-editor/">LRC Editor</a> when you need to revise an existing timeline.</p>
+          <p>For example, if the singer starts at 12.00 seconds and the line appears at 12.50, move the lyrics earlier by 500 milliseconds. If the gap disappears by the final verse, check the individual timestamps before shifting the entire file.</p>
+          <p>To keep a correction, open the file in the <a href="/lrc-editor/">LRC Editor</a>, save a revised copy, and test it again with the player offset reset to zero.</p>
         </section>
 
         <section class="guide-section" id="music-players">
           <h2>Load an LRC file in a local music player</h2>
-          <p>Many music players that support synchronized lyrics look for an LRC file beside the audio file. A common convention is to give both files the same base name.</p>
-          <pre><code>Example Song.mp3
-Example Song.lrc</code></pre>
-          <p>To try this convention, place the LRC file in the same folder as the audio and rename it so the filename before the extension matches the audio filename. Then open or rescan the audio in your music player and check whether it displays the lyrics.</p>
-          <p>Support differs between players. Some read only basic line timestamps, some support enhanced word timing, and some do not load external LRC files at all. Players can also differ in how they handle metadata, the <code>[offset:]</code> tag, file encoding, and filename matching. Check the documentation for the particular player or use its existing lyric-file workflow instead of assuming that every LRC feature is supported.</p>
-          <p>The <a href="/compatible-players/">compatible players guide</a> provides more information about player support. When you need a controlled local test, use the browser-based <a href="/lrc-player/">NotchMuse LRC Player</a>.</p>
+          <p>For automatic pairing, use the audio filename on disk. The title shown in your library may come from an embedded tag that omits the track number.</p>
+          <pre><code>01 - Track Name.mp3
+01 - Track Name.lrc</code></pre>
+          <ol>
+            <li>Open the track’s folder in Finder or File Explorer. Place the LRC beside the audio.</li>
+            <li>Copy the entire audio filename before the final dot, including spaces and punctuation. Use it as the base name of the LRC.</li>
+            <li>Open the MP3 in your player and show the lyrics panel. For FLAC, pair <code>01 - Track Name.flac</code> with the same sidecar.</li>
+            <li>Reload the track or rescan the folder. If the panel shows different words, check whether it prefers embedded lyrics or an online result.</li>
+          </ol>
+          <p>These are general workflows. We haven’t tested individual third-party releases. In foobar2000, check the local search paths in a lyrics component such as OpenLyrics. In MusicBee or AIMP, check the lyrics panel and its file lookup settings. Musicolet users on Android should also check access to the folder containing both files. In VLC, verify that your installation supports external LRC lyrics before relying on automatic discovery.</p>
+          <p>For streaming, check the <a href="/compatible-players/">compatible players guide</a>, start a track, and open NotchMuse. If the desktop display shows the previous title, pause other active players and resume the stream you want to follow.</p>
         </section>
 
         <section class="guide-section" id="troubleshooting">
           <h2>Troubleshoot an LRC file that does not work</h2>
 
           <h3>The file will not open or the lyrics are garbled</h3>
-          <p>Open the file in a text editor that lets you choose or inspect the encoding. If characters are displayed incorrectly, return to the original file when possible and save a copy as UTF-8. Saving a file after replacement characters have already appeared can preserve the damaged characters.</p>
+          <p>If accented letters or Chinese characters look wrong, reopen the original in VS Code. Click the encoding in the status bar and choose <strong>Reopen with Encoding</strong>. Try GBK for a known GBK source or the original Windows code page for an ANSI file. Once the words read correctly, choose <strong>Save with Encoding → UTF-8</strong>.</p>
 
           <h3>The lyrics do not scroll or highlight</h3>
-          <p>Check that the file contains time tags and that the tags use a supported format such as <code>[00:12.34]</code>. A file containing only untimed lyric text can be read as text, but a player has no timestamps to follow. Also check for malformed brackets, missing leading zeros, or timestamps placed after text instead of before it.</p>
+          <p>Run the file through the <a href="/lrc-validator/">LRC Validator</a>. Check any flagged lines for missing brackets or misplaced decimals. A line beginning <code>[00:12.34]</code> gives the player a start time. Plain words alone give it no cue to advance.</p>
 
           <h3>Every line is early or late</h3>
-          <p>A consistent shift usually means the LRC needs an offset correction. Adjust the timing in the <a href="/lrc-editor/">LRC Editor</a> or use the tools in <a href="/lrc-tools/">LRC Tools</a>. A player offset control can also help when you are testing the file. Compare the first sung line with the audio before deciding how much to shift.</p>
+          <p>Check for an existing <code>[offset:]</code> tag before applying a second correction. Players vary in how they interpret this tag. Test a copy with the adjustment built into the timestamps and the tag removed.</p>
 
           <h3>The timing changes as the song plays</h3>
-          <p>If the beginning is close but later lines drift, verify that the LRC matches the exact audio recording. An original version and a Live or Radio Edit version can have different intros, pauses, or line lengths. A global offset cannot correct a recording mismatch that changes throughout the song.</p>
+          <p>A sudden jump after the chorus can indicate a shortened instrumental break. Compare the recordings around that point. For a steadily widening gap, follow the drift checks in <a href="/guides/how-to-fix-lrc-timing/">How to Fix LRC Timing</a>.</p>
 
           <h3>The LRC file name is not recognized</h3>
-          <p>When using a local music player, place the LRC beside the audio and check that both files use the same base name. Confirm that the file really ends in <code>.lrc</code> and was not saved as <code>.lrc.txt</code>. Player-specific support and naming rules can still differ.</p>
+          <p>If double-clicking opens the wrong app, use <strong>Open With</strong>. Show filename extensions in File Explorer or Finder settings. Rename <code>Track.lrc.txt</code> to <code>Track.lrc</code>. If automatic lookup still fails, remove any space before the dot in <code>Track .lrc</code> and try lowercase <code>.lrc</code> for case-sensitive matching.</p>
         </section>
 
         <section class="guide-section" id="related-workflows">
           <h2>More ways to work with LRC files</h2>
           <ul class="guide-checklist">
-            <li><strong>Test synchronized playback.</strong> Open the <a href="/lrc-player/">LRC Player</a> and import local audio with its matching LRC file.</li>
-            <li><strong>Use the complete toolkit.</strong> Browse <a href="/lrc-tools/">LRC Tools</a> for editing, generation, timing, and conversion workflows.</li>
-            <li><strong>Create a timed file.</strong> Use the <a href="/lrc-generator/">LRC Generator</a> to build synchronized lyrics from plain lyrics and audio.</li>
-            <li><strong>Correct an existing file.</strong> Use the <a href="/lrc-editor/">LRC Editor</a> to adjust text, timestamps, or overall offset.</li>
-            <li><strong>Find an existing lyric file.</strong> Try the <a href="/lyrics-downloader/">lyrics downloader</a>, then check that the result matches your audio version.</li>
-            <li><strong>Translate lyric text.</strong> Use the <a href="/lyrics-translator/">lyrics translator</a> when you need another language before timing or editing the file.</li>
-            <li><strong>Identify a song from remembered words.</strong> Use the <a href="/song-finder-by-lyrics/">song finder by lyrics</a> to look for a track from a lyric fragment.</li>
-            <li><strong>Create synchronized lyrics from scratch.</strong> Follow <a href="/guides/how-to-create-synced-lyrics-for-a-song/">How to Create Synced Lyrics for a Song</a>.</li>
-            <li><strong>Repair timing problems.</strong> Read <a href="/guides/how-to-fix-lrc-timing/">How to Fix LRC Timing</a> for offset and drift checks.</li>
-            <li><strong>Convert to subtitles.</strong> Follow <a href="/guides/how-to-convert-lrc-to-srt/">How to Convert LRC to SRT</a> when you need a subtitle format.</li>
-            <li><strong>Use the desktop app.</strong> Download the <a href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="guide">NotchMuse App for macOS</a> to display synced lyrics on your desktop.</li>
+            <li><strong>Start with untimed words.</strong> Use the <a href="/lrc-generator/">LRC Generator</a> to mark each line as the singer begins it.</li>
+            <li><strong>Prepare a video.</strong> Follow <a href="/guides/how-to-convert-lrc-to-srt/">How to Convert LRC to SRT</a> to add subtitle end times.</li>
+            <li><strong>Check a revised copy.</strong> Browse <a href="/lrc-tools/">LRC Tools</a> for validation and playback tools.</li>
+            <li><strong>Follow streaming lyrics.</strong> Download <a href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="guide">NotchMuse for macOS</a> or visit the <a href="/windows/">Windows page</a>.</li>
           </ul>
         </section>
 
@@ -235,21 +279,30 @@ Example Song.lrc</code></pre>
           <h2>FAQ</h2>
           <details>
             <summary>Can I open an LRC file in a text editor?</summary>
-            <p>Yes. An LRC file is plain text, so you can open it with TextEdit, Notepad, VS Code, or another plain-text editor. Save any edited copy as UTF-8 to reduce the chance of garbled characters.</p>
+            <p>Yes. Open it as plain text in TextEdit, Notepad, or VS Code. Save your edits as UTF-8 and keep the <code>.lrc</code> extension.</p>
           </details>
           <details>
             <summary>How do I play an LRC file with audio and see synchronized lyrics?</summary>
-            <p>An LRC file must be paired with the corresponding audio file. In the <a href="/lrc-player/">NotchMuse LRC Player</a>, import the local audio and the matching <code>.lrc</code> file, then start playback to follow highlighted lines. You can click a lyric line to seek and use the offset control for small timing adjustments.</p>
+            <p>Choose the recording and its matching <code>.lrc</code> file in the <a href="/lrc-player/">NotchMuse LRC Player</a>. Press play to follow the highlighted lines, or click a line to jump to its start time.</p>
           </details>
           <details>
             <summary>Why do my LRC lyrics not scroll or display correctly?</summary>
-            <p>Check that the file is saved as UTF-8, that line timestamps use a supported format such as <code>[mm:ss.xx]</code>, and that the lyrics contain time tags. If every line is early or late, apply an offset correction. If the timing changes through the song, check that the LRC matches the exact recording.</p>
+            <p>Check for a timestamp at the beginning of each lyric line. If the text looks garbled, check the encoding. If the same file scrolls in a browser, check your music player's lyrics settings.</p>
           </details>
           <details>
             <summary>Does an LRC file contain the song audio?</summary>
-            <p>No. An LRC file contains lyric text, timestamps, and optional metadata. It does not contain the song. Synchronized playback requires a separate audio file or audio stream that matches the LRC timestamps.</p>
+            <p>No. It contains lyric text, timestamps, and optional metadata. You need the matching recording to hear the song.</p>
+          </details>
+          <details>
+            <summary>Do the audio and LRC filenames have to match?</summary>
+            <p>Matching base names help local players find sidecar files automatically. When you select both files manually in the browser player, you can use different filenames.</p>
+          </details>
+          <details>
+            <summary>Can I use the same LRC file for an MP3 and a FLAC?</summary>
+            <p>Yes, if both recordings have the same timing. Compare the first and last vocal entries in each copy. Extra silence at the beginning can shift every line.</p>
           </details>
         </section>
+              <p class="fine" style="margin-top:28px">Maintained by <a href="/about/">NotchMuse (Carlos)</a> · Last reviewed: <time datetime="2026-12-26">2026-12-26</time> · Spot an error? Email <a href="mailto:support@notchmuse.com">support@notchmuse.com</a>.</p>
       </article>
 
       <aside class="guide-toc" aria-label="On this page">
@@ -286,7 +339,7 @@ Example Song.lrc</code></pre>
         </a>
         <a class="guide-card" href="/lyrics-downloader/">
           <h3>Find lyric files <span aria-hidden="true">↗</span></h3>
-          <p>Look for lyrics and verify that the result belongs to the correct song version.</p>
+          <p>Look for lyric files and verify that the result belongs to the correct song version.</p>
         </a>
         <a class="guide-card" href="/lyrics-translator/">
           <h3>Translate lyrics <span aria-hidden="true">↗</span></h3>
@@ -320,24 +373,20 @@ Example Song.lrc</code></pre>
     </section>
 
     <section class="closing">
-      <div class="wrap">
-        <h2>Open and play your synced lyrics.</h2>
-        <a class="button" href="/lrc-player/">Open LRC Player <span aria-hidden="true">↗</span></a>
-        <p class="fine">NotchMuse v0.9.4 · macOS 14+ · Apple silicon</p>
-      </div>
+      <h2>Open and play your synced lyrics.</h2>
+      <a class="button" href="/lrc-player/">Open LRC Player <span aria-hidden="true">↗</span></a>
+      <p class="fine">NotchMuse v0.9.4 · macOS 14+ · Apple silicon</p>
     </section>
   </main>
 
   <footer class="site-footer wrap">
-    <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
+    <a class="brand" href="/" aria-label="NotchMuse home"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Footer navigation">
-      <a href="/">Home</a>
+      <a href="/compatible-players/">Players</a>
       <a href="/guides/">Guides</a>
-      <a href="/compatible-players/">Compatible Players</a>
+      <a href="/windows/">Windows</a>
       <a href="/lrc-tools/">LRC Tools</a>
-      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a><a href="/brandpack/">Brand Pack</a>
-      <a href="/privacy/">Privacy</a>
-      <a href="/about/">About</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a><a href="/brandpack/">Brand Pack</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
     </nav>
     <p>© NotchMuse · A small app for a more musical day.</p>
     <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p>

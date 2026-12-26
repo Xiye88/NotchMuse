@@ -22,7 +22,7 @@
   <link rel="apple-touch-icon" href="/assets/notchmuse-icon.png?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Manrope:wght@400;500;600;700;family=Outfit:wght@600;700;800&display=swap">
   <link rel="stylesheet" href="/style.css?v=18">
   <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
@@ -58,18 +58,26 @@
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "Which offset should I use if lyrics appear too early?",
+        "name": "Which shift should I use if lyrics appear too early?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Use a positive offset. If a line appears 0.75 seconds too early, add 0.75 seconds to delay it."
+          "text": "Add time to the timestamps. If every line appears 0.75 seconds early, enter +0.75 seconds in the shifter. A line at [00:08.50] will move to [00:09.25]."
         }
       },
       {
         "@type": "Question",
-        "name": "What happens if a negative offset moves a line before the song starts?",
+        "name": "Why does [offset:+500] make lyrics appear earlier?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "LRC Tools automatically clamps the timestamp to [00:00.00]. Several lines can end up with that same timestamp."
+          "text": "Under the LRC offset convention, the player subtracts the tag value from each timestamp. A positive 500 millisecond tag advances the display by half a second. Some players ignore the tag."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What happens if a shift moves a line before the song starts?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "LRC Tools clamps the timestamp to [00:00.00]. If several lines land there, replay the opening and give any lines that should appear separately their own start times."
         }
       },
       {
@@ -85,7 +93,15 @@
         "name": "Can a constant offset fix lyrics that gradually drift?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. A constant offset moves every timestamp by the same amount. If the timing gap changes during playback, use an LRC file for the recording you are playing or retime the affected lines."
+          "text": "No. A constant shift preserves the spacing between lines unless they hit zero. For steady drift, rescale the intervals between two measured cues. For a variable tempo, retime shorter sections."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I keep a translation in sync with the original line?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Give both lines the same timestamp and move them together. If the languages are in separate files, apply the same correction to both and compare the timestamps after export."
         }
       }
     ]
@@ -104,7 +120,7 @@
       <a class="nav-desktop-only" href="/compatible-players/">Players</a>
       <a href="/guides/">Guides</a>
       <a class="nav-desktop-only" href="/windows/">Windows</a>
-      <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
+      <a href="/lrc-tools/">LRC Tools</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
     </nav>
   </header>
@@ -128,35 +144,40 @@
     </section>
     <div class="guide-layout wrap">
       <article id="guide-content" class="guide-content" tabindex="-1">
-        <p class="guide-direct-answer">Use a <strong>positive offset</strong> to delay lyrics that appear too early. Use a <strong>negative offset</strong> to move lyrics earlier when they appear too late.</p>
-        <div class="guide-meta-bar">
+        <p class="guide-direct-answer">To fix lyrics that appear early, <strong>add time to the timestamps</strong>. If they appear late, <strong>subtract time</strong>. Check a verse, a chorus, and the final vocal entry before shifting the whole file. If the gap changes, the pattern tells you which lines need work. The <code>[offset:]</code> metadata tag uses the opposite sign convention from a direct timestamp edit.</p>
+        <div class="guide-meta-bar"><span><strong>Maintainer</strong>Carlos (<a href="/about/">NotchMuse</a>)</span><span><strong>Last reviewed</strong><time datetime="2026-12-26">2026-12-26</time></span>
           <span>Checked: Dec 8, 2026</span>
           <span>Browser-local LRC Tools · macOS 26.5.2</span>
           <span>NotchMuse v0.9.1</span>
         </div>
         <section class="guide-section" id="offset-math">
           <h2>Choose a positive or negative offset</h2>
-          <p>Subtract the line’s current timestamp from the time you hear it begin. If a line at <code>[00:08.50]</code> should start at 9.25 seconds, the offset is <code>9.25 − 8.50 = +0.75</code> seconds. If it should start at 7.75 seconds, the offset is <code>7.75 − 8.50 = -0.75</code> seconds.</p>
-          <p>These original sample lines show what each offset does when applied to the same file.</p>
+          <p>Calculate the shift in seconds by subtracting the written timestamp from the time you hear the first syllable. For a line marked <code>[00:08.50]</code> that begins at 9.75 seconds, the calculation is <code>9.75 − 8.50 = +1.25</code>. If the same voice begins at 7.25 seconds, the correction is <code>−1.25</code>. In <code>[mm:ss.xx]</code>, the last two digits count hundredths of a second. See <a href="/guides/what-is-an-lrc-file/">how an LRC file stores timing</a> for a breakdown of the fields.</p>
+          <p>The metadata form <code>[offset:±ms]</code> specifies milliseconds. Under this convention, a player subtracts the signed value from each line time. So <code>[offset:+500]</code> makes a line marked <code>[00:10.00]</code> appear earlier, at 9.50 seconds. With <code>[offset:-500]</code> it appears later, at 10.50 seconds. Many players ignore the tag. For a portable file, bake the correction into each timestamp and remove the tag. The middle column shows a constant delay of 1.25 seconds applied to three original placeholder lines.</p>
           <div class="guide-table-scroll">
             <table>
               <thead>
                 <tr>
                   <th scope="col">Original LRC line</th>
-                  <th scope="col">With +0.75 seconds</th>
-                  <th scope="col">With -0.75 seconds</th>
+                  <th scope="col">After adding 1.25 seconds</th>
+                  <th scope="col">After subtracting 1.25 seconds instead</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td><code>[00:08.50] Neon rain along the station glass</code></td>
-                  <td><code>[00:09.25]</code></td>
-                  <td><code>[00:07.75]</code></td>
+                  <td><code>[00:00.40] The blue gate clicks twice</code></td>
+                  <td><code>[00:01.65] The blue gate clicks twice</code></td>
+                  <td><code>[00:00.00] The blue gate clicks twice</code></td>
                 </tr>
                 <tr>
-                  <td><code>[00:13.20] Quiet footsteps pass the midnight train</code></td>
-                  <td><code>[00:13.95]</code></td>
-                  <td><code>[00:12.45]</code></td>
+                  <td><code>[00:08.50] I chalk a square beside the drain</code></td>
+                  <td><code>[00:09.75] I chalk a square beside the drain</code></td>
+                  <td><code>[00:07.25] I chalk a square beside the drain</code></td>
+                </tr>
+                <tr>
+                  <td><code>[00:59.80] A beetle crosses the finish line</code></td>
+                  <td><code>[01:01.05] A beetle crosses the finish line</code></td>
+                  <td><code>[00:58.55] A beetle crosses the finish line</code></td>
                 </tr>
               </tbody>
             </table>
@@ -164,33 +185,41 @@
         </section>
         <section class="guide-section" id="zero-clamping">
           <h2>What happens at the start of the track</h2>
-          <p>LRC Tools automatically clamps any shifted timestamp below zero to <code>[00:00.00]</code>. Shifting <code>[00:00.40]</code> by <code>-0.75</code> seconds would put it 0.35 seconds before the audio starts, so the exported timestamp is <code>[00:00.00]</code>.</p>
-          <p>If several lines are clamped to zero, preview the opening to check how those lines appear at the start of playback.</p>
+          <p><strong>Case 1. The player skips the opening line.</strong> Subtracting 1.25 seconds from 0.40 seconds puts the first cue 0.85 seconds before playback begins. A parser expecting unsigned minutes and seconds may reject a hand-written negative timestamp. LRC Tools clamps the result to <code>[00:00.00]</code>, as shown in the right column. Both corrected columns start from the original file.</p>
+          <p>If the next cue originally started at 1.10 seconds, it also lands at zero. A player that displays only one line at a time may hide the first cue immediately. Listen from the beginning and assign the second line its actual vocal entry. If you need to undo the shift, reopen your backup. Once two times collapse to zero, adding 1.25 seconds back gives both lines the same time.</p>
         </section>
         <section class="guide-section" id="preview-export">
           <h2>Audition and export the fixed LRC file</h2>
           <ol class="guide-checklist">
-            <li>Open <a href="/lrc-tools/">LRC Tools</a> and load the <code>.lrc</code> file you want to fix.</li>
-            <li>Apply your signed offset and open the matching local audio file for preview.</li>
-            <li>Play the audio and check the shifted lyrics near the start, middle, and end. Listen for where each line begins and adjust the offset if the lines are still consistently early or late.</li>
-            <li>Export the corrected <code>.lrc</code> file once the timing matches.</li>
+            <li><strong>Measure against your audio in the <a href="/lrc-player/">LRC Player</a>.</strong> Open the local recording and its lyrics. Set playback to normal speed and start a few seconds before a distinct vocal entry. Listen for the first consonant or vowel, skipping any breath or instrumental pickup. Pause near the onset, read the playback position, and compare it with the line’s written time. Replay the passage to check your estimate. Record the signed difference at three widely spaced points. If a repeated chorus sounds identical, use the preceding verse to identify the right occurrence.</li>
+            <li><strong>Apply the common correction in the <a href="/lrc-tools/">LRC Shifter</a>.</strong> Keep the original file and work on a copy. Check for an existing offset tag before measuring from raw timestamps. Remove it from the working copy and preview again so you can measure the full correction from the written times. If all three cues need a delay of 1.25 seconds, apply <code>+1.25</code> seconds once. Check that the cue at 59.80 seconds crosses the minute boundary to <code>[01:01.05]</code>.</li>
+            <li><strong>Repair individual cues in the <a href="/lrc-editor/">LRC Editor</a>.</strong> Find the last correct line before the problem and the first correct one after it. Play through both boundaries. If only one entry is late, replace its timestamp with the measured onset. For an extra chorus, insert the missing lines and time each repeat separately. Check whether the following verse also needs to move.</li>
+            <li><strong>Check the export in the <a href="/lrc-validator/">LRC Validator</a>.</strong> Review malformed tags and check that timestamps run in ascending order, allowing equal times for intentional pairs. Inspect every warning near a minute boundary or a repeated section. A line can be correctly formatted and still belong to the wrong chorus. Save the corrected file under a distinct name, reopen it with the audio, and listen through each edit.</li>
+            <li><strong>Tune the current track in NotchMuse when streaming.</strong> While the track plays, use the per-track lyrics offset control to move the display earlier or later. Try a small adjustment, such as 100 milliseconds, and listen through several line changes before adjusting again. Check the final verse. If the gap keeps growing, look for lyrics timed to that streaming release. See <a href="/guides/spotify-lyrics-not-syncing/">Spotify lyrics not syncing</a> if the problem occurs only during Spotify playback.</li>
           </ol>
-          <p>Loading, shifting, previewing, and exporting happen in your browser. The tool sends neither the lyrics nor the audio to a server.</p>
+          <p>You can also use <a href="/lrc-tools/">LRC Tools</a> to shift, preview, and export in one place. Your browser processes the local audio and lyrics on your device.</p>
         </section>
         <section class="guide-section" id="constant-offset-limits">
           <h2>When a constant offset can fix timing</h2>
-          <p>Timestamp shifting fixes a <strong>constant offset</strong> only. It is not automatic audio alignment and cannot fix gradual drift caused by a different recording or tempo.</p>
-          <p>If a line is half a second late at the start and three seconds late near the end, a single shift cannot align both. Try an LRC file timed to the same recording or retime the affected lines. For playback troubleshooting, see <a href="/guides/spotify-lyrics-not-syncing/">Spotify lyrics not syncing</a>.</p>
+          <p><strong>Constant offset.</strong> Suppose the album intro runs 1.8 seconds longer than the radio edit. Lyrics timed to the edit appear 1.8 seconds early on the album throughout the track, provided the performances match after the intro. Add <code>+1.80</code> seconds to every cue. Check the last chorus for another cut before accepting the result.</p>
+          <p><strong>Progressive drift.</strong> A line at 0:20 matches, a line at 1:40 appears 1.5 seconds early, and a line at 3:00 appears three seconds early. The 160 seconds between the first and last written cues take 163 seconds in your audio. For steady drift, subtract 20 seconds from each original time, multiply the result by <code>163/160</code>, then add 20 seconds back. The middle cue moves to 1:41.50. Verify another verse before applying that ratio throughout. A vinyl rip can run at a slightly different speed. Misinterpreting 44.1 kHz audio as 48 kHz also changes speed and pitch, typically by a much larger amount. A live performance may change tempo several times, requiring fresh measurements for each section.</p>
+          <p><strong>Localized section desync.</strong> If the timing suddenly jumps after an extended bridge or extra chorus repeat, measure the gap immediately before and after the change. An extra eight seconds of music means the following cues need an eight-second delay until another edit changes the gap. If the very next line already matches, inspect the isolated cue for a malformed timestamp or mistyped minute.</p>
+          <p><strong>Case 2. Only one desktop player follows the offset.</strong> If one player displays a cue at 9.50 seconds and another at 10.00, look for <code>[offset:+500]</code>. Write <code>[00:09.50]</code> into the file, apply the same subtraction to the other cues, and remove the tag. Reload the export in both players to check for a second adjustment.</p>
+          <p><strong>Case 3. Bilingual lines drift apart.</strong> After editing only the original language, compare each changed cue with its translation. If one reads <code>[01:12.25]</code> and the other still reads <code>[01:11.00]</code>, copy the corrected time to its partner. Keep each pair adjacent when sorting and check how your player displays simultaneous lines.</p>
         </section>
         <section class="guide-section faq" id="faq">
           <h2>FAQ</h2>
           <details>
-            <summary>Which offset should I use if lyrics appear too early?</summary>
-            <p>Use a positive offset. If a line appears 0.75 seconds too early, add 0.75 seconds to delay it.</p>
+            <summary>Which shift should I use if lyrics appear too early?</summary>
+            <p>Add time to the timestamps. If every line appears 0.75 seconds early, enter +0.75 seconds in the shifter. A line at [00:08.50] will move to [00:09.25].</p>
           </details>
           <details>
-            <summary>What happens if a negative offset moves a line before the song starts?</summary>
-            <p>LRC Tools automatically clamps the timestamp to [00:00.00]. Several lines can end up with that same timestamp.</p>
+            <summary>Why does [offset:+500] make lyrics appear earlier?</summary>
+            <p>Under the LRC offset convention, the player subtracts the tag value from each timestamp. A positive 500 millisecond tag advances the display by half a second. Some players ignore the tag.</p>
+          </details>
+          <details>
+            <summary>What happens if a shift moves a line before the song starts?</summary>
+            <p>LRC Tools clamps the timestamp to [00:00.00]. If several lines land there, replay the opening and give any lines that should appear separately their own start times.</p>
           </details>
           <details>
             <summary>Does LRC Tools upload my lyrics or audio?</summary>
@@ -198,9 +227,14 @@
           </details>
           <details>
             <summary>Can a constant offset fix lyrics that gradually drift?</summary>
-            <p>No. A constant offset moves every timestamp by the same amount. If the timing gap changes during playback, use an LRC file for the recording you are playing or retime the affected lines.</p>
+            <p>No. A constant shift preserves the spacing between lines unless they hit zero. For steady drift, rescale the intervals between two measured cues. For a variable tempo, retime shorter sections.</p>
+          </details>
+          <details>
+            <summary>How do I keep a translation in sync with the original line?</summary>
+            <p>Give both lines the same timestamp and move them together. If the languages are in separate files, apply the same correction to both and compare the timestamps after export.</p>
           </details>
         </section>
+              <p class="fine" style="margin-top:28px">Maintained by <a href="/about/">NotchMuse (Carlos)</a> · Last reviewed: <time datetime="2026-12-26">2026-12-26</time> · Spot an error? Email <a href="mailto:support@notchmuse.com">support@notchmuse.com</a>.</p>
       </article>
       <aside class="guide-toc" aria-label="On this page">
         <p class="eyebrow">ON THIS PAGE</p>
@@ -245,7 +279,7 @@
     <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Footer navigation">
       <a href="/">Home</a>
-      <a href="/guides/">Guides</a>
+      <a href="/about/">About</a>
       <a href="/compatible-players/">Compatible Players</a>
       <a href="/lrc-tools/">LRC Tools</a>
       <a href="https://github.com/Xiye88/NotchMuse">GitHub</a><a href="/brandpack/">Brand Pack</a>
@@ -260,8 +294,8 @@
       <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/privacy/">Privacy details</a></p>
     </div>
     <div class="consent-actions">
-      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
       <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
       <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
     </div>
   </aside>

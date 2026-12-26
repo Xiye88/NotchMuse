@@ -6,7 +6,7 @@
 
 **NotchMuse** is a free, lightweight native desktop lyrics app for **macOS 14+ (Apple silicon)** and **Windows 11/10 (64-bit)**. It displays live synced lyrics across **39+ music players** without requiring an account or uploading your audio.
 
-## Download Latest (v0.9.2)
+## Download Latest (v0.9.4)
 
 - **macOS (Apple silicon, macOS 14+)**: https://dl.notchmuse.com/latest/NotchMuse.dmg
 - **Windows Installer (.exe, x64)**: https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe

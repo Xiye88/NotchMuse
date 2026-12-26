@@ -6,11 +6,11 @@
 
 **NotchMuse Windows 版**通过 Windows 系统媒体传输控制（SMTC）自动同步当前播放歌曲，在 **Windows 11 / 10（64 位）** 上提供任务栏歌词、顶部岛与点击穿透桌面悬浮歌词，免费免登录。
 
-## 下载 Windows 版本（v0.9.2）
+## 下载 Windows 版本（v0.9.4）
 
 - **安装版（.exe）**：https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe
 - **便携版（.zip）**：https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip
-- **GitHub Releases**：https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.2
+- **GitHub Releases**：https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.4
 
 ## 核心特性
 

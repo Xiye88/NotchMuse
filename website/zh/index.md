@@ -6,7 +6,7 @@
 
 **NotchMuse** 是一款免费、轻量的原生桌面歌词应用，支持 **macOS 14+（Apple 芯片）** 与 **Windows 11/10（64 位）**，兼容 **39+ 款音乐播放器**，无需注册登录，绝不上传音频。
 
-## 下载最新版本（v0.9.2）
+## 下载最新版本（v0.9.4）
 
 - **macOS（Apple 芯片，macOS 14+）**：https://dl.notchmuse.com/latest/NotchMuse.dmg
 - **Windows 安装版（.exe，x64）**：https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe

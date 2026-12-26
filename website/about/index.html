@@ -77,7 +77,8 @@
         <h1 id="about-title">About NotchMuse</h1>
         <p class="lead">An independent desktop lyrics application for macOS and Windows, paired with browser-local LRC tools and verified troubleshooting guides.</p>
         <div class="guide-meta-bar">
-          <span><strong>Last updated:</strong> <time datetime="2026-12-17">2026-12-17</time></span>
+          <span><strong>Maintainer:</strong> Carlos (<a href="https://github.com/Xiye88">Xiye88</a>)</span>
+          <span><strong>Last reviewed:</strong> <time datetime="2026-12-26">2026-12-26</time></span>
           <span><strong>Current release:</strong> v0.9.4 (macOS &amp; Windows)</span>
         </div>
       </div>
@@ -86,25 +87,42 @@
     <div class="guide-layout wrap">
       <aside class="guide-toc" aria-label="On this page">
         <p class="eyebrow">ON THIS PAGE</p>
+        <a href="#who-builds-notchmuse">Who Builds NotchMuse</a>
         <a href="#what-we-build">What NotchMuse Is</a>
-        <a href="#principles">Privacy &amp; Verification</a>
+        <a href="#how-we-write-guides">How Guides Are Written &amp; Verified</a>
+        <a href="#principles">Privacy Principles</a>
         <a href="#trademarks">Trademark Disclaimer</a>
-        <a href="#contact">Contact &amp; Official Links</a>
+        <a href="#contact">Corrections &amp; Contact</a>
       </aside>
 
       <article class="guide-content" id="guide-content" tabindex="-1" aria-labelledby="about-title">
+        <section class="guide-section" id="who-builds-notchmuse">
+          <h2>Who Builds NotchMuse</h2>
+          <p>NotchMuse is developed and maintained by independent developer <strong>Carlos</strong> (GitHub: <a href="https://github.com/Xiye88/NotchMuse">Xiye88/NotchMuse</a>). Both the native desktop app and the static documentation/tool site at notchmuse.com are open-source under the MIT License so anyone can inspect how playback metadata, lyric parsing, and privacy controls work.</p>
+          <p>There is no outside editorial agency behind this site: every setup walkthrough, troubleshooting article, and browser tool is written and maintained directly alongside the desktop application releases.</p>
+        </section>
+
         <section class="guide-section" id="what-we-build">
           <h2>What NotchMuse Is</h2>
-          <p>NotchMuse is an independent software project built to keep synced lyrics visible while you work without forcing you to switch back to your music player. The native desktop app supports macOS 14+ (Apple silicon) and Windows 11/10 across 39+ music players, offering Notch Mode, Status Bar / Taskbar Mode, a click-through Floating Overlay, and an Immersive Lyrics View.</p>
-          <p>Alongside the desktop app, NotchMuse maintains a suite of browser-local LRC utilities—including <a href="/lrc-tools/">LRC Tools</a>, <a href="/lrc-generator/">LRC Generator</a>, <a href="/lyrics-to-lrc/">Lyrics to LRC</a>, <a href="/lrc-editor/">LRC Editor</a>, <a href="/lrc-to-srt/">LRC to SRT</a>, <a href="/srt-to-lrc/">SRT to LRC</a>, and <a href="/lyrics-to-pdf/">Lyrics to PDF</a>—as well as hands-on <a href="/guides/">desktop lyrics guides</a>.</p>
+          <p>NotchMuse is built to keep synced lyrics visible while you work without forcing you to switch back to your music player. The native desktop app supports macOS 14+ (Apple silicon) and Windows 11/10 across 39+ music players, offering Notch Mode, Status Bar / Taskbar Mode, a click-through Floating Overlay, and Vinyl Studio Immersive Lyrics.</p>
+          <p>Alongside the desktop app, NotchMuse maintains a suite of browser-local lyric and subtitle utilities—including <a href="/lrc-tools/">LRC Tools</a>, <a href="/lrc-player/">LRC Player</a>, <a href="/lrc-editor/">LRC Editor</a>, <a href="/lrc-validator/">LRC Validator</a>, <a href="/lrc-to-srt/">LRC to SRT</a>, <a href="/lrc-to-vtt/">LRC to VTT</a>, <a href="/lrc-to-ass/">LRC to ASS</a>, and <a href="/romanized-lyrics/">Romanized Lyrics</a>—paired with hands-on <a href="/guides/">desktop lyrics guides</a>.</p>
+        </section>
+
+        <section class="guide-section" id="how-we-write-guides">
+          <h2>How Guides Are Written &amp; Verified</h2>
+          <ul>
+            <li><strong>Real-machine testing:</strong> Setup and troubleshooting steps are verified on actual macOS and Windows machines before publishing. Each guide records the tested OS version, music player build, and NotchMuse version so readers know what was checked directly.</li>
+            <li><strong>Honest boundaries &amp; original captures:</strong> Screenshots and recordings come from real desktop sessions. Where a third-party app, older OS version, or external monitor scenario has not been directly re-tested, the guide states that boundary explicitly instead of guessing.</li>
+            <li><strong>Review cadence:</strong> Guides and tool documentation are reviewed when major NotchMuse releases ship or when Spotify, Apple Music, or YouTube Music change desktop lyrics behavior. Every guide displays its maintainer byline and <em>Last reviewed</em> date.</li>
+          </ul>
+          <p>Browse the complete documentation index in the <a href="/guides/">NotchMuse Guides directory</a>.</p>
         </section>
 
         <section class="guide-section" id="principles">
-          <h2>Privacy &amp; Verification Principles</h2>
+          <h2>Privacy Principles</h2>
           <ul>
             <li><strong>No account required:</strong> Both the desktop application and web tools work without registration or login.</li>
-            <li><strong>Local-first processing:</strong> Browser-based LRC conversion, timing, editing, and PDF formatting run locally in your browser without uploading your audio or lyric files. The desktop app never reads or uploads audio; it only sends track metadata (title and artist) when looking up matching lyrics.</li>
-            <li><strong>Hands-on testing:</strong> Setup and troubleshooting guides record the exact operating system, player version, and NotchMuse build used during testing, clearly separating native player behavior from third-party overlay capabilities.</li>
+            <li><strong>Local-first processing:</strong> Browser-based LRC conversion, validation, timing, romanization, collage export, and PDF formatting run locally in your browser without uploading your audio or lyric files. The desktop app never records or uploads audio; it only reads track metadata (title, artist, album, duration) to match synced lyrics.</li>
           </ul>
           <p>For full details on cookies, analytics, advertising, and consent controls, see our <a href="/privacy/">Privacy Policy</a> and <a href="/terms/">Terms of Use</a>.</p>
         </section>
@@ -116,10 +134,12 @@
         </section>
 
         <section class="guide-section" id="contact">
-          <h2>Contact &amp; Official Resources</h2>
+          <h2>Corrections &amp; Contact</h2>
+          <p>Spot an outdated step, a player version change, a lyric timing bug, or a copyright request? Send a correction directly by email or open an issue on GitHub.</p>
           <ul>
-            <li><strong>Support &amp; copyright inquiries:</strong> <a href="mailto:support@notchmuse.com">support@notchmuse.com</a></li>
-            <li><strong>Source &amp; releases:</strong> <a href="https://github.com/Xiye88/NotchMuse">github.com/Xiye88/NotchMuse</a></li>
+            <li><strong>Corrections, support &amp; copyright inquiries:</strong> <a href="mailto:support@notchmuse.com">support@notchmuse.com</a></li>
+            <li><strong>Source code, releases &amp; issue tracker:</strong> <a href="https://github.com/Xiye88/NotchMuse">github.com/Xiye88/NotchMuse</a></li>
+            <li><strong>Documentation &amp; guides:</strong> <a href="/guides/">NotchMuse Guides</a></li>
             <li><strong>Press &amp; directory kit:</strong> <a href="/brandpack/">NotchMuse Brand Pack</a></li>
             <li><strong>Legal &amp; compliance:</strong> <a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Use</a></li>
           </ul>

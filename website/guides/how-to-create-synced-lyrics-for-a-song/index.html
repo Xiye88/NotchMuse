@@ -47,7 +47,7 @@
     "url": "https://notchmuse.com/guides/how-to-create-synced-lyrics-for-a-song/",
     "mainEntityOfPage": "https://notchmuse.com/guides/how-to-create-synced-lyrics-for-a-song/",
     "inLanguage": "en",
-    "author": { "@type": "Organization", "name": "NotchMuse", "url": "https://notchmuse.com/" },
+    "author": { "@type": "Organization", "name": "NotchMuse" },
     "image": "https://notchmuse.com/assets/media/appearance-poster.webp",
     "datePublished": "2026-12-18",
     "dateModified": "2026-12-18"
@@ -63,7 +63,7 @@
         "name": "What do I need before creating synced lyrics for a song?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "You need the exact local audio file you plan to play (such as MP3, WAV, or M4A) and the clean plain-text lyrics with repeated choruses written out line by line."
+          "text": "For tap-syncing, use the exact audio file you plan to play and a plain-text copy of the lyrics. Write out every repeated phrase in performance order. If you already have subtitles for that recording, you can start with their cue times."
         }
       },
       {
@@ -71,7 +71,7 @@
         "name": "What is the difference between LRC Generator and Lyrics to LRC?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "LRC Generator plays your local audio so you can tap-sync every line to the real vocal entrance. Lyrics to LRC creates an estimated draft from plain text using a start time and fixed interval when you do not have audio yet; estimated timestamps do not match real song timing until refined against audio."
+          "text": "LRC Generator lets you mark each line while listening to local audio. Lyrics to LRC assigns times at a fixed interval. Use that draft to organize the text, then check each entrance against the recording."
         }
       },
       {
@@ -79,7 +79,7 @@
         "name": "How do I verify my finished LRC file?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Load both your local audio and the exported .lrc file into LRC Player, play through the intro, first chorus, and ending, and click lines to check jump accuracy. If a few lines are early or late, adjust them in LRC Editor."
+          "text": "Check timestamp order in LRC Validator. Load the exported file and matching audio into LRC Player, then listen through a verse, a chorus, an instrumental break, and the ending. Replay each corrected transition from the preceding line."
         }
       },
       {
@@ -87,7 +87,23 @@
         "name": "Can I convert my synced LRC file into video subtitles?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. Once your LRC timestamps are verified, open the file in LRC to SRT to generate numbered subtitle cues with start and end times for video editors."
+          "text": "Yes. Use LRC to SRT to generate numbered cues with start and end times. Review the last cue and any long pauses in your video editor because basic LRC supplies only line start times."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I clear the lyrics during an instrumental break?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Insert a timestamp with no text at the moment the last sung phrase ends. Keep the next vocal entrance on its own line. Test the gap in your intended player because some players skip empty lines."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why do the lyrics start in sync and gradually fall behind?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Compare the recording with the version used for timing. A speed difference can make the gap grow steadily. An extra verse or a cut can cause a sudden jump. Check where the mismatch begins before changing timestamps."
         }
       }
     ]
@@ -105,7 +121,7 @@
     <nav aria-label="Main navigation">
       <a class="nav-desktop-only" href="/compatible-players/">Players</a>
       <a href="/guides/">Guides</a>
-      <a class="nav-desktop-only" href="/windows/">Windows</a>
+      <a href="/windows/">Windows</a>
       <a class="nav-desktop-only" href="/lrc-tools/">LRC Tools</a>
       <a class="button button-small" href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="nav">Download</a>
     </nav>
@@ -134,7 +150,7 @@
       <article class="guide-content" id="guide-content">
         <section class="guide-section" id="choose-workflow">
           <h2>1. Pick the right starting workflow</h2>
-          <p>Creating synced lyrics works best when you match the tool to what you already have. Do not treat an estimated text draft the same as a song-synced file:</p>
+          <p>Each timestamp in a basic LRC file tells the player when to display a line. If you already have subtitles for the same recording, their start times can save you a full pass through the song. With plain lyrics alone, you still need to find where each phrase begins.</p>
           <div class="guide-table-scroll">
             <table>
               <thead>
@@ -148,73 +164,86 @@
                 <tr>
                   <td>Local audio file + plain lyrics</td>
                   <td><a href="/lrc-generator/">LRC Generator</a></td>
-                  <td>Real playback-synced <code>.lrc</code> timestamps marked as you listen.</td>
+                  <td>Tap as each phrase begins. Your timestamps follow the performance, including pickups, held notes, and changes of tempo.</td>
                 </tr>
                 <tr>
-                  <td>Plain lyrics only (no audio yet)</td>
+                  <td>Plain lyrics only</td>
                   <td><a href="/lyrics-to-lrc/">Lyrics to LRC</a></td>
-                  <td>Estimated draft using a start time and fixed line interval. <strong>Not real song sync</strong>—verify against audio later.</td>
+                  <td>Choose a start time and a fixed interval between lines. The resulting <code>.lrc</code> draft needs a listening pass once you have the audio.</td>
                 </tr>
                 <tr>
-                  <td>An existing <code>.lrc</code> file that is slightly off</td>
-                  <td><a href="/lrc-editor/">LRC Editor</a></td>
-                  <td>Fix typos, nudge individual lines, or shift the global offset without re-timing the whole song.</td>
+                  <td>Timed subtitles for the song</td>
+                  <td><a href="/srt-to-lrc/">SRT to LRC</a> or <a href="/vtt-to-lrc/">VTT to LRC</a></td>
+                  <td>Reuse subtitle cue starts. Check for captions that appear before the singing or combine several phrases under one timestamp.</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p>Before timing a track from scratch, you can also check whether a public timing record already exists via <a href="/lyrics-downloader/">Lyrics Downloader</a> or locate the song title with <a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a>.</p>
+          <p>For example, a draft starting at 12 seconds with a four-second interval puts the next two lines at 16 and 20 seconds. If the singer holds the first phrase until 18 seconds, correct both later entrances by ear. With subtitles, compare the first sung word against the audio to catch any opening dialogue or extra footage included in the video.</p>
         </section>
 
         <section class="guide-section" id="prepare-lyrics">
           <h2>2. Prepare clean lyric text and the exact audio file</h2>
-          <p>Small preparation mistakes cause most sync headaches later. Check these four details before you press play:</p>
+          <p>Listen once with the text open. Follow the singer through every repeat and mark places where the words differ from your copy. A missing line can put every subsequent tap beside the wrong phrase.</p>
           <ul>
-            <li><strong>Match the exact recording:</strong> An album version, radio edit, live recording, and music video often have different intro lengths. Always time against the exact audio file you intend to play.</li>
-            <li><strong>Write out repeated choruses:</strong> Expand labels like <code>[Chorus x2]</code> into full sung lines so every repetition gets its own timestamp.</li>
-            <li><strong>Keep one singable phrase per line:</strong> Split very long sentences into natural breath-sized lines so players highlight cleanly on desktop and mobile screens.</li>
-            <li><strong>Remove section headers if you do not want them highlighted:</strong> Strip tags like <code>[Verse 1]</code> or <code>[Bridge]</code> unless you want them shown during playback.</li>
+            <li><strong>Match the recording.</strong> Check the opening sound, first vocal entrance, and ending. Two releases can have similar durations even when one trims the intro and adds a longer fade.</li>
+            <li><strong>Write out repeated choruses.</strong> Replace <code>[Chorus x2]</code> with both repetitions. Give the second pass its own lines so you can time a changed ending or an extra response independently.</li>
+            <li><strong>Keep one vocal phrase per line.</strong> Split a long sentence where the singer takes a breath or begins a new thought. Read each half on a narrow screen. If the second half wraps awkwardly, move a few words across the break and listen again.</li>
+            <li><strong>Remove section headers.</strong> Delete labels such as <code>[Verse 1]</code> and <code>[Bridge]</code> that would clutter the overlay. Leave a blank line in your working text to flag an instrumental break. In the finished file, give that blank line a timestamp such as <code>[01:12.00]</code>.</li>
           </ul>
-          <p>New to LRC formatting rules? See <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a> for timestamp syntax and <code>[ti:]</code> / <code>[ar:]</code> metadata tags.</p>
+          <p>In <code>[01:12.35]</code>, the digits after the decimal represent hundredths of a second. The line starts 72.35 seconds into the recording. For more on timestamp precision and optional metadata, see <a href="/guides/what-is-an-lrc-file/">What Is an LRC File?</a></p>
         </section>
 
         <section class="guide-section" id="tap-sync">
           <h2>3. Tap-sync each line against your audio</h2>
           <ol>
-            <li>Open <a href="/lrc-generator/">LRC Generator</a> (everything stays local in your browser—your audio and lyrics are never uploaded).</li>
-            <li>Load your local audio file (MP3, WAV, M4A, or another format your browser can decode) and paste or import your prepared lyric lines.</li>
-            <li>Fill in optional metadata tags such as song title (<code>[ti:]</code>), artist (<code>[ar:]</code>), and album (<code>[al:]</code>).</li>
-            <li>Start playback and press the timestamp button (or shortcut) right as the vocalist starts each line.</li>
-            <li>If you tap late on a line, undo the last timestamp or select that line, seek back a few seconds, and mark it again.</li>
-            <li>Download the finished UTF-8 <code>.lrc</code> file once every line has a timestamp.</li>
+            <li>Open <a href="/lrc-generator/">LRC Generator</a> and load the local MP3, WAV, M4A, or another audio file your browser can decode. Paste the prepared text and check that the first line matches the first words you hear.</li>
+            <li>Add the title, artist, and album if known. These optional tags identify the recording. Keep any version information, such as “acoustic take,” with the title so you can distinguish similar exports.</li>
+            <li>Play the first verse once to learn the entrances. Listen for the first consonant or vowel of each phrase. A short word sung just before the downbeat belongs at that earlier time.</li>
+            <li>Restart playback and tap the timestamp control for each line. If you tend to react after hearing the word, try tapping slightly early, about 100–200 ms before the expected entrance. Replay four lines and adjust your lead until the highlight feels aligned.</li>
+            <li>After a missed tap, pause and check which phrase comes next. Seek back far enough to hear the preceding phrase, then mark the missed entrance again. In <a href="/lrc-editor/">LRC Editor</a>, add an empty timestamp where the voice drops out for a long break.</li>
+            <li>Save the complete file as UTF-8 with the <code>.lrc</code> extension. In this original example, the last word before the instrumental starts at 01:07.80 and the phrase ends at 01:12.00. The next vocal begins exactly 20 seconds later.</li>
           </ol>
-<pre><code>[ti:Harbor Lights]
-[ar:NotchMuse Original Sample]
-[00:02.00]Harbor winds are lighting ships afar
-[00:06.00]Pier lights keep watch beside the sleeping shore
-[00:10.00]Tides write every star into the night
-[00:14.00]We follow gentle light toward tomorrow</code></pre>
+<pre><code>[ti:The Ferry Ledger]
+[ar:Original Guide Sample]
+[al:Practice Recordings]
+[00:06.40]I count the bikes along the rail
+[00:11.15]Two yellow frames and one for sale
+[00:16.70]The ticket clerk folds up her map
+[00:21.05]And tucks it in her knitted cap
+[00:27.30]Count us in by pairs of shoes
+[00:31.85]Leave a space for muddy boots
+[00:38.20]A paper cup rolls down the deck
+[00:43.60]The dog beside me cranes his neck
+[00:49.10]A silver bell announces tea
+[00:54.25]The clerk pours half a cup for me
+[01:02.45]Count us in by pairs of shoes
+[01:07.80]Leave a space for muddy boots
+[01:12.00]
+[01:32.00]The ramp comes down on painted stones
+[01:37.65]We wheel our little fleet back home
+[01:43.20]</code></pre>
         </section>
 
         <section class="guide-section" id="verify-and-refine">
           <h2>4. Play back, verify, and fix small timing errors</h2>
-          <p>Even careful tap-syncing can leave a slight reaction delay (typically 150–300 ms) or one line that entered early:</p>
+          <p>Run the export through <a href="/lrc-validator/">LRC Validator</a> to check timestamp syntax and order. For this single-vocal arrangement, aim for strictly increasing timestamps. Then load the audio and lyrics into <a href="/lrc-player/">LRC Player</a>. Listen continuously across several transitions. Jumping straight to a line can hide an early entrance because you miss the sound immediately before it.</p>
           <ol>
-            <li>Open <a href="/lrc-player/">LRC Player</a> and load both your audio file and the new <code>.lrc</code> file.</li>
-            <li>Listen to the opening verse, the first chorus, and the final bridge. Click individual lyric lines to confirm seek accuracy.</li>
-            <li>If every line feels consistently 200 ms late, test a <code>-200 ms</code> offset directly in LRC Player and export the adjusted file—or open <a href="/lrc-editor/">LRC Editor</a> to nudge individual lines.</li>
-            <li>For persistent drift or multi-recording mismatches, follow <a href="/guides/how-to-fix-lrc-timing/">How to Fix Lyrics Timing in an LRC File</a>.</li>
+            <li><strong>Every line appears 0.3 seconds late.</strong> Check the first verse, middle chorus, and ending. If all three lag by the same amount after a tap-sync pass, reaction time may explain the delay. Apply a global shift of <code>-300 ms</code> in <a href="/lrc-tools/">LRC Shifter</a>. A line at <code>[00:12.60]</code> should move to <code>[00:12.30]</code>. Reset any temporary player offset before testing the new file.</li>
+            <li><strong>Two lines share a timestamp or appear in reverse order.</strong> After a manual edit, you might see <code>[00:43.60]</code> followed by <code>[00:43.20]</code>. Locate the pair in <a href="/lrc-validator/">LRC Validator</a>, then listen from 40 seconds onward. If the second phrase actually begins at 49.10 seconds, correct its timestamp in the editor. Sorting alone would put the words in the wrong order.</li>
+            <li><strong>The chorus stays on screen for a 20-second instrumental.</strong> A player may keep displaying the current line until another begins. Insert <code>[01:12.00]</code> with nothing after the closing bracket, as in the sample. Keep the returning vocal at <code>[01:32.00]</code>. Play through the gap to check whether your player honors the empty line.</li>
+            <li><strong>Check the repaired export.</strong> Reopen the saved file and listen through the final phrase. If the delay grows over time or changes abruptly after a cut, compare the recordings using <a href="/guides/how-to-fix-lrc-timing/">How to Fix Lyrics Timing in an LRC File</a>.</li>
           </ol>
-          <p>For a complete walkthrough of opening and testing LRC files across text editors, browsers, and music players, read <a href="/guides/how-to-open-and-play-an-lrc-file/">How to Open and Play an LRC File</a>.</p>
+          <p>For players that discover lyrics by filename, place <code>Ferry Ledger.lrc</code> beside <code>Ferry Ledger.mp3</code>. Check that your text editor did not append a hidden <code>.txt</code> extension. See <a href="/guides/how-to-open-and-play-an-lrc-file/">How to Open and Play an LRC File</a> for playback options.</p>
         </section>
 
         <section class="guide-section" id="next-steps">
           <h2>5. Convert, translate, or display live on desktop</h2>
           <ul>
-            <li><strong>Need video subtitles?</strong> Convert your verified LRC into numbered cues with start and end times in <a href="/lrc-to-srt/">LRC to SRT</a> (see <a href="/guides/how-to-convert-lrc-to-srt/">How to Convert an LRC File to SRT</a>).</li>
-            <li><strong>Need bilingual study lyrics?</strong> Translate your timed lyrics while keeping line structure in <a href="/lyrics-translator/">Lyrics Translator</a>.</li>
-            <li><strong>Need all LRC utilities in one place?</strong> Visit the <a href="/lrc-tools/">LRC Tools hub</a> for converters, shifters, PDF lyric sheets, and editors.</li>
-            <li><strong>Want automatic live lyrics while you listen?</strong> <a href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="guide-inline">Download NotchMuse for Mac</a> to follow synced lyrics in the MacBook notch, menu bar, or floating overlay across 39+ players.</li>
+            <li><strong>For video subtitles,</strong> generate numbered cues in <a href="/lrc-to-srt/">LRC to SRT</a>. Check where each cue disappears, especially before instrumental passages. The <a href="/guides/how-to-convert-lrc-to-srt/">LRC to SRT guide</a> explains how cue boundaries work.</li>
+            <li><strong>For bilingual lyrics,</strong> keep each translation paired with its original phrase in <a href="/lyrics-translator/">Lyrics Translator</a>. Check line wrapping at your usual display size.</li>
+            <li><strong>For another export format,</strong> find converters and printable lyric sheets in the <a href="/lrc-tools/">LRC Tools hub</a>.</li>
+            <li><strong>For desktop playback,</strong> <a href="https://dl.notchmuse.com/latest/NotchMuse.dmg" data-download-placement="guide-inline">download NotchMuse for Mac</a> and check how the longest line fits in the MacBook notch, menu bar, or floating overlay.</li>
           </ul>
         </section>
 
@@ -222,21 +251,30 @@
           <h2>Frequently asked questions</h2>
           <details>
             <summary>What do I need before creating synced lyrics for a song?</summary>
-            <p>You need the exact local audio file you plan to play (such as MP3, WAV, or M4A) and the clean plain-text lyrics with repeated choruses written out line by line.</p>
+            <p>For tap-syncing, use the exact audio file you plan to play and a plain-text copy of the lyrics. Write out every repeated phrase in performance order. If you already have subtitles for that recording, you can start with their cue times.</p>
           </details>
           <details>
             <summary>What is the difference between LRC Generator and Lyrics to LRC?</summary>
-            <p>LRC Generator plays your local audio so you can tap-sync every line to the real vocal entrance. Lyrics to LRC creates an estimated draft from plain text using a start time and fixed interval when you do not have audio yet; estimated timestamps do not match real song timing until refined against audio.</p>
+            <p>LRC Generator lets you mark each line while listening to local audio. Lyrics to LRC assigns times at a fixed interval. Use that draft to organize the text, then check each entrance against the recording.</p>
           </details>
           <details>
             <summary>How do I verify my finished LRC file?</summary>
-            <p>Load both your local audio and the exported <code>.lrc</code> file into <a href="/lrc-player/">LRC Player</a>, play through the intro, first chorus, and ending, and click lines to check jump accuracy. If a few lines are early or late, adjust them in <a href="/lrc-editor/">LRC Editor</a>.</p>
+            <p>Check timestamp order in <a href="/lrc-validator/">LRC Validator</a>. Load the exported file and matching audio into <a href="/lrc-player/">LRC Player</a>, then listen through a verse, a chorus, an instrumental break, and the ending. Replay each corrected transition from the preceding line.</p>
           </details>
           <details>
             <summary>Can I convert my synced LRC file into video subtitles?</summary>
-            <p>Yes. Once your LRC timestamps are verified, open the file in <a href="/lrc-to-srt/">LRC to SRT</a> to generate numbered subtitle cues with start and end times for video editors.</p>
+            <p>Yes. Use <a href="/lrc-to-srt/">LRC to SRT</a> to generate numbered cues with start and end times. Review the last cue and any long pauses in your video editor because basic LRC supplies only line start times.</p>
+          </details>
+          <details>
+            <summary>How do I clear the lyrics during an instrumental break?</summary>
+            <p>Insert a timestamp with no text at the moment the last sung phrase ends. Keep the next vocal entrance on its own line. Test the gap in your intended player because some players skip empty lines.</p>
+          </details>
+          <details>
+            <summary>Why do the lyrics start in sync and gradually fall behind?</summary>
+            <p>Compare the recording with the version used for timing. A speed difference can make the gap grow steadily. An extra verse or a cut can cause a sudden jump. Check where the mismatch begins before changing timestamps.</p>
           </details>
         </section>
+              <p class="fine" style="margin-top:28px">Maintained by <a href="/about/">NotchMuse (Carlos)</a> · Last reviewed: <time datetime="2026-12-26">2026-12-26</time> · Spot an error? Email <a href="mailto:support@notchmuse.com">support@notchmuse.com</a>.</p>
       </article>
       <aside class="guide-toc" aria-label="On this page">
         <p class="eyebrow">ON THIS PAGE</p>
@@ -286,9 +324,10 @@
       <a href="/guides/">Guides</a>
       <a href="/compatible-players/">Compatible Players</a>
       <a href="/lrc-tools/">LRC Tools</a>
-      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a><a href="/brandpack/">Brand Pack</a>
+      <a href="https://github.com/Xiye88/NotchMuse">GitHub</a>
+      <a href="/brandpack/">Brand Pack</a>
       <a href="/privacy/">Privacy</a>
-      <a href="/about/">About</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
+      <a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
     </nav>
     <p>© NotchMuse · A small app for a more musical day.</p>
   <p class="footer-disclaimer">NotchMuse is an independent software project and is not affiliated with, endorsed by, or sponsored by Apple, Spotify, YouTube Music, QQ Music, or NetEase Cloud Music. All trademarks belong to their respective owners.</p></footer>
@@ -298,8 +337,8 @@
       <p>With your consent, Google Analytics measures visits and download-button clicks. Your choice does not affect the app or downloads. <a href="/privacy/">Privacy details</a></p>
     </div>
     <div class="consent-actions">
-      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
       <button type="button" class="button button-small" data-consent-accept>Allow analytics</button>
+      <button type="button" class="language-toggle" data-consent-reject>Reject analytics</button>
       <button type="button" class="language-toggle" data-consent-close hidden>Close</button>
     </div>
   </aside>

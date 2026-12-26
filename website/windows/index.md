@@ -6,11 +6,11 @@
 
 **NotchMuse for Windows** brings real-time synced desktop lyrics to **Windows 11 and Windows 10 (64-bit x64)** via Windows System Media Transport Controls (SMTC). No account or login is required.
 
-## Download Windows Build (v0.9.2)
+## Download Windows Build (v0.9.4)
 
 - **Windows Installer (.exe)**: https://dl.notchmuse.com/latest/NotchMuse-Windows-Setup.exe
 - **Windows Portable (.zip)**: https://dl.notchmuse.com/latest/NotchMuse-Windows-win-x64-portable.zip
-- **GitHub Releases**: https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.2
+- **GitHub Releases**: https://github.com/Xiye88/NotchMuse/releases/tag/v0.9.4
 
 ## Key Capabilities on Windows
 

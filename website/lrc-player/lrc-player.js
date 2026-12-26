@@ -18,10 +18,6 @@
   const clearButton = $('lrc-player-clear');
   const input = $('lrc-player-input');
 
-  const offsetMinus1000 = $('lrc-offset-minus-1000');
-  const offsetMinus200 = $('lrc-offset-minus-200');
-  const offsetPlus200 = $('lrc-offset-plus-200');
-  const offsetPlus1000 = $('lrc-offset-plus-1000');
   const offsetReset = $('lrc-offset-reset');
   const offsetValue = $('lrc-offset-value');
 
@@ -281,7 +277,7 @@
   function renderPlayback(timeMs = audio.currentTime * 1000) {
     if (!lines.length) return;
 
-    const currentTime = Math.max(0, Number(timeMs) || 0);
+    const currentTime = Math.max(0, Math.round(Number(timeMs) || 0));
     let activeIndex = -1;
 
     for (let index = 0; index < lines.length; index += 1) {
@@ -543,10 +539,37 @@
     updateLyrics('', messages.clear);
   });
 
-  offsetMinus1000?.addEventListener('click', () => setOffset(offsetMs - 1000));
-  offsetMinus200?.addEventListener('click', () => setOffset(offsetMs - 200));
-  offsetPlus200?.addEventListener('click', () => setOffset(offsetMs + 200));
-  offsetPlus1000?.addEventListener('click', () => setOffset(offsetMs + 1000));
+  const offsetButtons = new Map();
+  for (const step of [200, 1000, 5000, 10000]) {
+    offsetButtons.set($(`lrc-offset-minus-${step}`), -step);
+    offsetButtons.set($(`lrc-offset-plus-${step}`), step);
+  }
+  document.querySelectorAll('[data-offset-delta]').forEach(button => {
+    const delta = Number(button.dataset.offsetDelta);
+    if (button.dataset.offsetDelta.trim() && Number.isSafeInteger(delta)) offsetButtons.set(button, delta);
+  });
+  offsetButtons.forEach((delta, button) => {
+    button?.addEventListener('click', () => setOffset(offsetMs + delta));
+  });
+  for (const [direction, sign] of [['minus', -1], ['plus', 1]]) {
+    $(`lrc-offset-custom-${direction}`)?.addEventListener('click', () => {
+      const step = Math.round(Number($('lrc-offset-custom-sec')?.value) * 1000);
+      if (Number.isSafeInteger(step) && step > 0) setOffset(offsetMs + sign * step);
+    });
+  }
+  $('lrc-offset-sync-now')?.addEventListener('click', () => {
+    const seconds = audio.currentTime;
+    if (!lines.length || !hasAudio() || !Number.isFinite(seconds) || seconds < 0) {
+      const message = isZh ? '请先加载音频和带时间戳的歌词。' : 'Please load audio and timed lyrics first.';
+      if (window.NotchMuseTools?.showToast) window.NotchMuseTools?.showToast(message);
+      else tools.toast?.(message);
+      return;
+    }
+    setOffset(Math.round(seconds * 1000 - lines[0].timeMs));
+    const message = (isZh ? '首句已对齐当前播放时间，偏移 ' : 'First line synced to playback. Offset ') + messages.offset(offsetMs);
+    if (window.NotchMuseTools?.showToast) window.NotchMuseTools?.showToast(message);
+    else tools.toast?.(message);
+  });
   offsetReset?.addEventListener('click', () => setOffset(0));
 
   stage.addEventListener('click', handleStageClick);

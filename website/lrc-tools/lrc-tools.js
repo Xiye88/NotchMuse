@@ -251,17 +251,26 @@
     if (extMatch) window.NotchMuseTools?.track?.('tool_export', { format: extMatch[1].toLowerCase() });
   }
 
+  function showToast(text) {
+    if (window.NotchMuseTools?.showToast) window.NotchMuseTools?.showToast(text);
+    else ux?.toast(text);
+  }
+
   async function copyText(text, event) {
-    if (!text.trim()) return emptyAction(event);
+    if (!text.trim()) {
+      ux?.shake(event.currentTarget);
+      ux?.play('bump', event);
+      return showToast(msg.emptyAction);
+    }
     ux?.prepareSound(event);
     try {
       await navigator.clipboard.writeText(text);
-      ux?.play('landed', event);
-      ux?.toast(msg.copied);
-      window.NotchMuseTools?.track?.('tool_copy');
     } catch {
-      ux?.toast(msg.copyFail);
+      return showToast(msg.copyFail);
     }
+    ux?.play('landed', event);
+    showToast(msg.copied);
+    window.NotchMuseTools?.track?.('tool_copy');
   }
 
   function bindDropzone(zoneId, fileInputId, onText) {
@@ -401,6 +410,25 @@
   var shiftUnit = document.getElementById('shift-unit');
   var shiftStat = document.getElementById('shift-stats');
   var shiftBaseName = 'shifted-lyrics';
+  var firstLine = null;
+  var firstLineLabel = document.getElementById('shift-first-line');
+  var cumulative = document.getElementById('shift-cumulative');
+
+  function parseTimeToMs(str) {
+    var value = String(str || '').trim();
+    var match = value.match(/^(\d{1,3}):([0-5]\d)(?:\.(\d{1,3}))?$/);
+    if (match) return parseTagMs(match[1], match[2], match[3]);
+    if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)) return null;
+    var ms = Math.round(Number(value) * 1000);
+    return Number.isSafeInteger(ms) ? ms : null;
+  }
+
+  function setShiftMs(ms) {
+    if (!shiftAmount || !Number.isSafeInteger(ms)) return;
+    if (shiftUnit) shiftUnit.value = 'ms';
+    shiftAmount.value = String(ms);
+    updateShift();
+  }
 
   function getShiftDeltaMs() {
     var val = parseFloat(shiftAmount ? shiftAmount.value : '0') || 0;
@@ -412,6 +440,12 @@
     if (!shiftIn || !shiftOut) return;
     if (shiftAmount && shiftUnit) shiftAmount.step = shiftUnit.value === 's' ? '0.1' : '50';
     var delta = getShiftDeltaMs();
+    firstLine = parseLrcEntries(shiftIn.value)[0];
+    if (firstLineLabel) firstLineLabel.textContent = firstLine
+      ? formatLrcTime(firstLine.timeMs).slice(1, -1) + ' · ' + firstLine.text
+      : '—';
+    if (cumulative) cumulative.textContent = (isZh ? '已累计偏移：' : 'Total offset: ')
+      + (delta > 0 ? '+' : '') + (delta / 1000).toFixed(2) + 's';
     var res = shiftLrc(shiftIn.value, delta);
     shiftOut.value = res.lrc;
     if (shiftStat) {
@@ -428,14 +462,27 @@
     if (shiftUnit) shiftUnit.addEventListener('change', updateShift);
     updateShift();
 
-    Array.prototype.slice.call(document.querySelectorAll('[data-shift-preset]')).forEach(function (btn) {
+    document.querySelectorAll('[data-shift-preset], [data-shift]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var ms = parseInt(btn.getAttribute('data-shift-preset'), 10) || 0;
-        var next = getShiftDeltaMs() + ms;
-        if (shiftUnit) shiftUnit.value = 'ms';
-        if (shiftAmount) shiftAmount.value = String(next);
-        updateShift();
+        var ms = Number(btn.getAttribute('data-shift-preset') || btn.getAttribute('data-shift'));
+        setShiftMs(getShiftDeltaMs() + ms);
       });
+    });
+
+    [-1, 1].forEach(function (sign) {
+      var id = sign < 0 ? 'shift-custom-minus' : 'shift-custom-plus';
+      document.getElementById(id)?.addEventListener('click', function () {
+        var step = Math.round(Number(document.getElementById('shift-custom-sec')?.value) * 1000);
+        if (step > 0) setShiftMs(getShiftDeltaMs() + sign * step);
+      });
+    });
+
+    document.getElementById('shift-anchor-apply')?.addEventListener('click', function () {
+      if (!firstLine) return showToast(msg.shiftEmpty);
+      var targetMs = parseTimeToMs(document.getElementById('shift-anchor-target')?.value);
+      if (targetMs === null) return showToast(isZh ? '请输入有效时间，例如 00:43.50 或 43.5。' : 'Enter a time such as 00:43.50 or 43.5.');
+      setShiftMs(Math.round(targetMs - firstLine.timeMs));
+      showToast(isZh ? '已按首句对齐全曲。' : 'Lyrics aligned to the first line.');
     });
 
     bindDropzone('shift-dropzone', 'shift-file', function (text, name) {

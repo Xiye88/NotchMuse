@@ -166,10 +166,27 @@
       node.setAttribute('aria-pressed', String(key === selectedType));
     });
     ui.message.placeholder = types[selectedType][1][languageIndex];
+    updateSongRow();
+  }
+
+  function updateSongRow() {
+    const { query = '', track = '' } = window.__nmFeedbackContext || {};
+    const song = (track.trim() || query.trim()).slice(0, 120);
+    const relevant = selectedType === 'wrong_lyrics_match' || selectedType === 'missing_lyrics';
+    ui.songRow.hidden = !relevant || !song;
+    ui.songLabel.textContent = (languageIndex ? '附带当前歌曲：' : 'Include current song: ') + song;
+    ui.songTag = `[Song: ${song}]`;
+    updateCounter();
+  }
+
+  function feedbackMessage() {
+    const body = ui.message.value.trim();
+    if (ui.songRow.hidden || !ui.includeSong.checked) return body;
+    return [ui.songTag, body].filter(Boolean).join('\n');
   }
 
   function updateCounter() {
-    ui.counter.textContent = `${ui.message.value.length} / ${messageLimit}`;
+    ui.counter.textContent = `${feedbackMessage().length} / ${messageLimit}`;
   }
 
   function updateSubmitting() {
@@ -255,7 +272,15 @@
     counter.id = counterId;
     const privacy = element('p', 'nm-feedback-privacy', text('privacy'));
     privacy.id = privacyId;
-    field.append(label, message, counter, privacy);
+    const songRow = element('label', 'nm-feedback-song');
+    songRow.style.cssText = 'font-size:12px;background:transparent;overflow-wrap:anywhere';
+    const includeSong = element('input');
+    includeSong.type = 'checkbox';
+    includeSong.defaultChecked = true;
+    includeSong.addEventListener('change', updateCounter);
+    const songLabel = element('span');
+    songRow.append(includeSong, document.createTextNode(' '), songLabel);
+    field.append(label, songRow, message, counter, privacy);
 
     const emailField = element('div', 'nm-feedback-email-field');
     const emailLabel = element('label', 'nm-feedback-label', text('email'));
@@ -308,8 +333,9 @@
     success.append(successMessage, successActions);
 
     sheet.append(header, form, success);
-    ui = { fab, sheet, title, form, message, email, counter, honeypot, error, submit, success, successMessage };
+    ui = { fab, sheet, title, form, message, email, counter, honeypot, error, submit, success, successMessage, songRow, includeSong, songLabel };
     resetForm(defaultType);
+    window.addEventListener('nm-feedback-context', updateSongRow);
 
     fab.addEventListener('click', event => {
       if (!sheet.hidden && currentTrigger === fab) {
@@ -445,7 +471,7 @@
     event.preventDefault();
     if (submitting || ui.sheet.hidden || ui.form.hidden) return;
 
-    const message = ui.message.value.trim();
+    const message = feedbackMessage();
     if (message.length > messageLimit) {
       ui.error.textContent = text('tooLarge');
       play('bump', event);

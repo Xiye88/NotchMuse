@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="/style.css?v=18">
   <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
-  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -166,8 +166,12 @@
             <ul class="lyric-lines" id="lyric-lines" aria-label="选择要放入卡片的歌词" hidden></ul>
             <pre id="lyrics-raw" class="tool-raw" tabindex="0" hidden></pre>
             <p class="tool-status" id="track-status" role="status"></p>
+            <div class="tool-actions" aria-label="切换更多歌词版本">
+              <button type="button" class="tool-chip" id="lyrics-more-versions" hidden>词不对？换一版 / 查看更多版本</button>
+            </div>
             <div class="tool-actions" aria-label="复制或下载歌词">
               <button type="button" class="button button-small" id="lyrics-copy" disabled>复制</button>
+              <button type="button" class="button button-small button-quiet" id="lyrics-copy-plain" disabled>复制纯文本</button>
               <button type="button" class="button button-small button-quiet" data-export="lrc" disabled>下载 .lrc</button>
               <button type="button" class="button button-small button-quiet" data-export="txt" disabled>下载 .txt</button>
               <button type="button" class="button button-small button-quiet" data-export="srt" disabled>下载 .srt</button>
@@ -175,7 +179,7 @@
             <div class="tool-actions" aria-label="在其他工具中继续">
               <a class="button button-small button-quiet" id="make-card" href="/zh/lyrics-card-generator/">制作歌词卡片 →</a>
               <a class="button button-small button-quiet" id="translate-lyrics" href="/zh/lyrics-translator/">翻译歌词 →</a>
-              <a class="button button-small button-quiet" id="edit-lrc" href="/zh/lrc-editor/">在 LRC 编辑器中修正 →</a>
+              <a class="button button-small button-quiet" id="edit-lrc" href="/zh/lrc-editor/">时间轴不对？带入编辑器调整 →</a>
               <a class="button button-small button-quiet" id="play-lrc" href="/zh/lrc-player/">在 LRC 播放器中试听 →</a>
             </div>
           </div>
@@ -261,8 +265,9 @@
   </aside>
   <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=2" defer></script>
-  <script src="/tools/tools-common.js?v=4" defer></script>
-  <script src="/tools/feedback-widget.js?v=2" defer></script>
-  <script src="/lyrics-downloader/lyrics-downloader.js?v=5" defer></script>
+  <script src="/tools/tools-common.js?v=5" defer></script>
+  <script src="/tools/feedback-widget.js?v=3" defer></script>
+  <script src="/tools/zh-script-dict.js?v=1" defer></script>
+  <script src="/lyrics-downloader/lyrics-downloader.js?v=6" defer></script>
 </body>
 </html>

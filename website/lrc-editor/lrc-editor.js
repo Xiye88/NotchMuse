@@ -81,6 +81,26 @@
   let lastResult = '';
   let successReported = false;
   let userHasEdited = false;
+  let cumulativeShiftMs = 0;
+  const shiftOrigins = new WeakMap();
+
+  function notify(text) {
+    if (window.NotchMuseTools?.showToast) window.NotchMuseTools?.showToast(text);
+    else tools.toast?.(text);
+  }
+
+  function firstTimedRow() {
+    return rows.find(row => parseTime(row.time) !== null && row.text.trim());
+  }
+
+  function updateShiftInfo() {
+    const first = firstTimedRow();
+    const label = $('lrced-first-line');
+    const badge = $('lrced-cumulative');
+    if (label) label.textContent = first ? `${first.time} · ${first.text}` : '—';
+    if (badge) badge.textContent = (isZh ? '已累计偏移：' : 'Total offset: ')
+      + (cumulativeShiftMs > 0 ? '+' : '') + (cumulativeShiftMs / 1000).toFixed(2) + 's';
+  }
 
   function setStatus(text, state = 'idle') {
     stats.dataset.state = state;
@@ -145,7 +165,8 @@
   function readRowsFromDom() {
     return [...rowsContainer.querySelectorAll('.lrced-row')].map(row => ({
       time: row.querySelector('.lrced-time-input')?.value.trim() || '',
-      text: row.querySelector('.lrced-text-input')?.value || ''
+      text: row.querySelector('.lrced-text-input')?.value || '',
+      origin: shiftOrigins.get(row)
     }));
   }
 
@@ -156,6 +177,7 @@
       const item = document.createElement('div');
       item.className = 'lrced-row';
       item.dataset.index = String(index);
+      if (row.origin !== undefined) shiftOrigins.set(item, row.origin);
 
       const number = document.createElement('span');
       number.className = 'lrced-row-number';
@@ -229,6 +251,7 @@
 
   function updateOutput({ userAction = false } = {}) {
     rows = readRowsFromDom();
+    updateShiftInfo();
     output.value = '';
     lastResult = '';
 
@@ -276,10 +299,13 @@
   function loadLrc(text, userAction = true) {
     const parsed = parseLrc(text);
     const hasTimestamp = parsed.rows.length > 0;
+    cumulativeShiftMs = 0;
+    lastResult = '';
 
     if (!hasTimestamp) {
       rows = [];
       renderRows();
+      updateShiftInfo();
       output.value = '';
       setButtons(false);
       setStatus(messages.invalid, 'error');
@@ -303,21 +329,26 @@
     updateOutput({ userAction });
   }
 
-  function applyShift() {
-    const shift = Number($('lrced-shift-ms')?.value || 0);
-    if (!Number.isFinite(shift)) return;
+  function applyShift(shift) {
+    if (!Number.isSafeInteger(shift) || !Number.isSafeInteger(cumulativeShiftMs + shift)) return false;
+    rows = readRowsFromDom();
+    if (!validateRows()) {
+      setStatus(rows.length ? messages.invalidTimestamp : messages.emptyRow, 'error');
+      return false;
+    }
 
-    rows = readRowsFromDom().map(row => {
-      const timeMs = parseTime(row.time);
-      return {
-        time: formatTime(Math.max(0, timeMs + shift)),
-        text: row.text
-      };
-    });
-
+    const total = cumulativeShiftMs + shift;
+    for (const row of rows) {
+      // Retain the unclamped time so reset can recover lines shifted before zero.
+      const origin = row.origin ?? (parseTime(row.time) - cumulativeShiftMs);
+      row.origin = origin;
+      const ms = Math.max(0, origin + total);
+      row.time = formatTime(ms) + (ms % 10 || '');
+    }
+    cumulativeShiftMs = total;
     renderRows();
     userHasEdited = true;
-    updateOutput({ userAction: true });
+    return updateOutput({ userAction: true });
   }
 
   function sortRows() {
@@ -400,6 +431,7 @@
       event.target.matches('.lrced-time-input') ||
       event.target.matches('.lrced-text-input')
     ) {
+      if (event.target.matches('.lrced-time-input')) shiftOrigins.delete(event.target.closest('.lrced-row'));
       userHasEdited = true;
       updateOutput({ userAction: true });
     }
@@ -413,6 +445,7 @@
     const nudge = event.target.closest('.lrced-nudge-btn');
 
     if (nudge) {
+      shiftOrigins.delete(rowElement);
       const current = parseTime(rowElement.querySelector('.lrced-time-input').value) ?? 0;
       rowElement.querySelector('.lrced-time-input').value = formatTime(
         Math.max(0, current + Number(nudge.dataset.delta))
@@ -437,7 +470,31 @@
     loadLrc(rawInput.value, true);
   });
 
-  $('lrced-apply-shift')?.addEventListener('click', applyShift);
+  $('lrced-apply-shift')?.addEventListener('click', () => applyShift(Math.round(Number($('lrced-shift-ms')?.value))));
+  document.querySelectorAll('[data-lrced-quick-shift]').forEach(button => {
+    button.addEventListener('click', () => applyShift(Number(button.dataset.lrcedQuickShift)));
+  });
+  for (const [direction, sign] of [['minus', -1], ['plus', 1]]) {
+    $(`lrced-custom-${direction}`)?.addEventListener('click', () => {
+      const step = Math.round(Number($('lrced-custom-sec')?.value) * 1000);
+      if (step > 0) applyShift(sign * step);
+    });
+  }
+  $('lrced-shift-reset')?.addEventListener('click', () => {
+    if (cumulativeShiftMs) applyShift(-cumulativeShiftMs);
+  });
+  $('lrced-anchor-apply')?.addEventListener('click', () => {
+    const first = firstTimedRow();
+    if (!first) return notify(messages.invalid);
+    const value = $('lrced-anchor-target')?.value.trim() || '';
+    const targetMs = /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)
+      ? Math.round(Number(value) * 1000) : parseTime(value);
+    if (!Number.isSafeInteger(targetMs)) return notify(isZh ? '请输入有效时间，例如 00:43.50 或 43.5。' : 'Enter a time such as 00:43.50 or 43.5.');
+    const firstMs = parseTime(first.time);
+    const baseline = first.origin !== undefined ? first.origin : (firstMs - cumulativeShiftMs);
+    const desiredTotal = targetMs - baseline;
+    if (applyShift(desiredTotal - cumulativeShiftMs)) notify(isZh ? '已按首句对齐全曲。' : 'Lyrics aligned to the first line.');
+  });
   $('lrced-sort-btn')?.addEventListener('click', sortRows);
   $('lrced-clean-btn')?.addEventListener('click', cleanRows);
   $('lrced-add-row-btn')?.addEventListener('click', () => addRow());
@@ -457,6 +514,9 @@
 
   $('lrced-clear')?.addEventListener('click', () => {
     rows = [];
+    cumulativeShiftMs = 0;
+    lastResult = '';
+    updateShiftInfo();
     rawInput.value = '';
     output.value = '';
     renderRows();
@@ -488,9 +548,27 @@
     readFile(event.dataTransfer?.files?.[0]);
   });
 
-  const incoming = tools.handoff?.consume('lrc_editor');
+  let lookup;
+  try {
+    const key = 'notchmuse_lrc_handoff';
+    const stored = sessionStorage.getItem(key);
+    if (stored !== null) {
+      sessionStorage.removeItem(key);
+      lookup = JSON.parse(stored);
+    }
+  } catch {
+    // Storage may be unavailable or contain malformed JSON.
+  }
+  const fromLookup = typeof lookup?.text === 'string' && lookup.text.trim();
+  const incoming = fromLookup ? null : tools.handoff?.consume('lrc_editor');
 
-  if (incoming?.syncedLyrics) {
+  if (fromLookup) {
+    rawInput.value = lookup.text;
+    if (titleInput) titleInput.value = lookup.title || '';
+    if (artistInput) artistInput.value = lookup.artist || '';
+    loadLrc(lookup.text, false);
+    if (rows.length) notify(isZh ? '已载入来自歌词查找页的歌词' : 'Loaded lyrics from Lyrics Lookup');
+  } else if (incoming?.syncedLyrics) {
     if (titleInput) titleInput.value = incoming.title || '';
     if (artistInput) artistInput.value = incoming.artist || '';
     if (albumInput) albumInput.value = incoming.album || '';

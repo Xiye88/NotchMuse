@@ -365,7 +365,20 @@ def _optional_search(search, *args, **kwargs):
         return []
 
 
-def lyrics_search(q, track, artist):
+def _has_cjk(text):
+    return any("\u4e00" <= ch <= "\u9fff" for ch in (text or ""))
+
+
+def lyrics_search_payload(q, track, artist, country="", more=False):
+    return {
+        "ok": True,
+        "source": "LRCLIB + iTunes",
+        "results": lyrics_search(q, track, artist, country=country, more=more),
+        "hasMoreSources": (not more),
+    }
+
+
+def lyrics_search(q, track, artist, country="", more=False):
     wanted = normalized(artist)
     includes_artist = wanted and f" {wanted} " in f" {normalized(q)} "
     best_query = " ".join(
@@ -391,6 +404,19 @@ def lyrics_search(q, track, artist):
             artwork = covers.result()
         except (OSError, HTTPException, ValueError, KeyError, TypeError):
             artwork = []
+
+    if more or (country == "CN" and _has_cjk(best_query) and not wants_instrumental):
+        if not best_query:
+            best_query = " ".join(part for part in (track, artist) if part)
+        cn_rows = _optional_search(search_cn_lyrics, best_query)
+        by_id = {}
+        for row in cn_rows + rows:
+            by_id.setdefault(row["id"], row)
+        rows = list(by_id.values())
+        if wanted:
+            rows.sort(key=lambda row: wanted not in normalized(row.get("artistName", "")))
+        limit = 30 if more else 20
+        return [lyric_result(row, artwork) for row in rows[:limit]]
 
     if not is_cjk:
         query_norm = normalized(track or q)
@@ -1092,11 +1118,16 @@ class SiteHandler(SimpleHTTPRequestHandler):
             if path == TOOLS_PREFIX + "lyrics-search":
                 if not (q or track):
                     return self._tool_error(400, "invalid_query")
-                key = ("lyrics-search", q.casefold(), track.casefold(), artist.casefold())
-                results = cached(
-                    key, 600, lambda: lyrics_search(q, track, artist), empty_ttl=30
+                country = (params.get("country", [""])[0] or self.headers.get("CF-IPCountry") or "").strip().upper()[:8]
+                more = (params.get("more", ["0"])[0] or "").strip().lower() in ("1", "true", "yes")
+                region = "CN" if country == "CN" else "INTL"
+                key = ("lyrics-search", q.casefold(), track.casefold(), artist.casefold(), region, more)
+                payload = cached(
+                    key, 600,
+                    lambda: lyrics_search_payload(q, track, artist, country=region, more=more),
+                    empty_ttl=30,
                 )
-                return self._send_json(200, {"ok": True, "source": "LRCLIB + iTunes", "results": results})
+                return self._send_json(200, payload)
             if path == TOOLS_PREFIX + "lyrics-get":
                 track_id = params.get("id", [""])[0]
                 if not re.fullmatch(r"[0-9]{1,16}", track_id) or int(track_id) == 0:

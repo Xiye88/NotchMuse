@@ -453,6 +453,28 @@
     downloadBlob(filename, new Blob([text], { type: 'text/plain;charset=utf-8' }));
   }
 
+  let toastTimer;
+  let floatingToast;
+
+  function showToast(message) {
+    if (!floatingToast) {
+      floatingToast = document.createElement('div');
+      floatingToast.className = 'nm-toast';
+      floatingToast.setAttribute('role', 'status');
+      floatingToast.setAttribute('aria-live', 'polite');
+      floatingToast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:1000;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 16px;border-radius:12px;background:#1b1b1f;color:#fff;text-align:center;pointer-events:none';
+      document.body.append(floatingToast);
+    }
+    clearTimeout(toastTimer);
+    floatingToast.textContent = message;
+    floatingToast.hidden = false;
+    floatingToast.classList.add('is-visible');
+    toastTimer = setTimeout(() => {
+      floatingToast.classList.remove('is-visible');
+      floatingToast.hidden = true;
+    }, 2400);
+  }
+
   function toast(text) {
     let stack = document.querySelector('.tool-toasts');
     if (!stack) {
@@ -575,7 +597,9 @@
 
   window.NotchMuseTools = {
     track, handoff, parseLrc, lrcToSrt, stripLrcTimestamps, formatDuration,
-    downloadTextFile, downloadBlob, fileStem, toast, playSound, artworkProxy, request, post, errorMessage, setStatus, selectTab
+    downloadTextFile, downloadBlob, fileStem, toast, showToast, playSound, artworkProxy, request, post, errorMessage, setStatus, selectTab,
+    formatDuration, lrcToSrt, stripLrcTimestamps,
+    lrcToSrt: lrcToSrt, artworkProxy: artworkProxy, selectTab: selectTab
   };
 
   if (toolPillar) {

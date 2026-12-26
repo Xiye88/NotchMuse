@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="/style.css?v=18">
   <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=1">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -158,12 +159,30 @@
               <option value="s">Seconds (s)</option>
             </select>
           </label>
+          <button type="button" class="lrc-pill-btn" data-shift-preset="-10000">-10s</button>
+          <button type="button" class="lrc-pill-btn" data-shift-preset="-5000">-5s</button>
           <button type="button" class="lrc-pill-btn" data-shift-preset="-1000">-1000 ms</button>
           <button type="button" class="lrc-pill-btn" data-shift-preset="-500">-500 ms</button>
           <button type="button" class="lrc-pill-btn" data-shift-preset="-200">-200 ms</button>
           <button type="button" class="lrc-pill-btn" data-shift-preset="200">+200 ms</button>
           <button type="button" class="lrc-pill-btn" data-shift-preset="500">+500 ms</button>
           <button type="button" class="lrc-pill-btn" data-shift-preset="1000">+1000 ms</button>
+          <button type="button" class="lrc-pill-btn" data-shift-preset="5000">+5s</button>
+          <button type="button" class="lrc-pill-btn" data-shift-preset="10000">+10s</button>
+        </div>
+        <div class="nm-custom-step-row">
+          <label for="shift-custom-sec">Custom step (seconds)</label>
+          <input id="shift-custom-sec" class="lrc-num-input" type="number" min="0.01" step="0.01" value="2">
+          <button type="button" class="lrc-pill-btn" id="shift-custom-minus">Shift earlier</button>
+          <button type="button" class="lrc-pill-btn" id="shift-custom-plus">Shift later</button>
+          <span class="tool-badge" id="shift-cumulative" role="status">Total offset: 0.00s</span>
+        </div>
+        <div class="nm-anchor-box">
+          <strong>One-click align by first line</strong>
+          <p>First line: <span id="shift-first-line">—</span></p>
+          <label for="shift-anchor-target">Actual start time of the first line</label>
+          <input id="shift-anchor-target" type="text" placeholder="e.g. 00:43.0" spellcheck="false">
+          <button type="button" class="button button-small" id="shift-anchor-apply">Align whole song</button>
         </div>
 
         <div class="lrc-grid">
@@ -322,8 +341,8 @@
   </aside>
   <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=1" defer></script>
-  <script src="/tools/tools-common.js?v=4" defer></script>
-  <script src="/tools/feedback-widget.js?v=2" defer></script>
-  <script src="/lrc-tools/lrc-tools.js?v=4" defer></script>
+  <script src="/tools/tools-common.js?v=5" defer></script>
+  <script src="/tools/feedback-widget.js?v=3" defer></script>
+  <script src="/lrc-tools/lrc-tools.js?v=5" defer></script>
 </body>
 </html>

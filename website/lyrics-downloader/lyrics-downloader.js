@@ -42,6 +42,11 @@
   const rawToggle = $('lyrics-raw-toggle');
   const selection = $('lyrics-selection');
   const copy = $('lyrics-copy');
+  const copyPlain = $('lyrics-copy-plain');
+  const openEditor = $('lyrics-open-editor');
+  const moreVersions = $('lyrics-more-versions');
+  const moreLabel = moreVersions?.textContent;
+  if (moreVersions) moreVersions.hidden = true;
   const tabs = [...document.querySelectorAll('[data-format]')];
   const exportButtons = [...document.querySelectorAll('[data-export]')];
   const scriptToggle = $('zh-script-toggle');
@@ -55,6 +60,33 @@
   let format = 'lrc';
   let showRaw = false;
   let controller;
+  let lastParams;
+  let lastQuery = '';
+  let currentTracks = [];
+  let fetchedMore = false;
+
+  function updateFeedbackContext() {
+    window.__nmFeedbackContext = {
+      query: lastQuery || '',
+      track: activeTrack ? [activeTrack.trackName, activeTrack.artistName].filter(Boolean).join(' — ') : ''
+    };
+    window.dispatchEvent(new Event('nm-feedback-context'));
+  }
+
+  function beginQuery(params) {
+    lastParams = { ...params };
+    lastQuery = [params.q || params.track, params.artist].filter(Boolean).join(' — ');
+    activeTrack = undefined;
+    currentTracks = [];
+    fetchedMore = false;
+    if (moreVersions) {
+      moreVersions.hidden = true;
+      moreVersions.disabled = false;
+      moreVersions.textContent = moreLabel;
+    }
+    updateFeedbackContext();
+  }
+
   const selected = new Set();
   const thumbnailObserver = new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -73,6 +105,9 @@
 
   function convertZhScript(text, mode) {
     if (mode === 'orig' || !text) return text;
+    if (typeof window.NotchMuseZhScript?.convert === 'function') {
+      return window.NotchMuseZhScript.convert(text, mode);
+    }
     const table = mode === 's2t' ? s2t : t2s;
     return [...text].map(char => table.get(char) || char).join('');
   }
@@ -141,6 +176,8 @@
     rawToggle.setAttribute('aria-pressed', String(showRaw));
     rawToggle.disabled = !value;
     copy.disabled = !value;
+    if (copyPlain) copyPlain.disabled = !lyrics.txt && !lyrics.lrc;
+    if (openEditor) openEditor.disabled = !lyrics.lrc && !lyrics.txt;
     for (const button of exportButtons) button.disabled = !lyrics[button.dataset.export];
 
     list.hidden = showRaw || !lyricLines.length;
@@ -200,6 +237,7 @@
 
   function choose(track, button) {
     activeTrack = track;
+    updateFeedbackContext();
     for (const row of results.querySelectorAll('.track-choice')) row.setAttribute('aria-pressed', String(row === button));
     selected.clear();
     showRaw = false;
@@ -219,7 +257,9 @@
     setFormat(lyrics.lrc ? 'lrc' : 'txt');
   }
 
-  function showResults(tracks) {
+  function showResults(tracks, hasMoreSources, preferred) {
+    currentTracks = tracks;
+    if (moreVersions) moreVersions.hidden = fetchedMore || hasMoreSources === false;
     const rows = tracks.map(track => {
       const item = node('li');
       const button = node('button', 'track-choice');
@@ -241,11 +281,64 @@
     results.replaceChildren(...rows);
     results.hidden = !tracks.length;
     if (!tracks.length) return;
+    const preferredIndex = tracks.indexOf(preferred);
+    if (preferredIndex >= 0) {
+      const button = rows[preferredIndex].firstElementChild;
+      if (preferred === activeTrack) button.setAttribute('aria-pressed', 'true');
+      else choose(preferred, button);
+      return;
+    }
     const firstSynced = tracks.findIndex(track => track.hasSynced && !track.instrumental);
     const firstPlayable = tracks.findIndex(track => (track.hasPlain || track.hasSynced) && !track.instrumental);
     const best = firstSynced >= 0 ? firstSynced : firstPlayable >= 0 ? firstPlayable : 0;
     choose(tracks[best], rows[best].firstElementChild);
   }
+
+  function versionKey(track) {
+    const id = track.id ?? track.lrclibId;
+    const identity = id ?? [track.trackName, track.artistName, track.albumName, track.duration, track.syncedLyrics, track.plainLyrics];
+    return JSON.stringify([track.source || 'lrclib', String(id ?? ''), id == null ? identity : null]);
+  }
+
+  moreVersions?.addEventListener('click', async event => {
+    event.preventDefault();
+    if (!lastParams || fetchedMore || moreVersions.disabled || moreVersions.hidden) return;
+    const current = controller;
+    moreVersions.disabled = true;
+    moreVersions.textContent = zh ? '正在查找更多版本…' : 'Checking more versions…';
+    try {
+      const payload = await tools.request('lyrics-search', { ...lastParams, more: 1 }, { signal: current.signal });
+      if (current !== controller) return;
+      const versions = new Map(currentTracks.map(track => [versionKey(track), track]));
+      const added = [];
+      for (const track of payload.results) {
+        const key = versionKey(track);
+        if (versions.has(key)) continue;
+        versions.set(key, track);
+        added.push(track);
+      }
+      fetchedMore = true;
+      if (added.length === 0) {
+        moreVersions.hidden = true;
+        tools.showToast(zh ? '当前已是全部可用版本' : 'Already showing all available versions');
+        return;
+      }
+      const tracks = [...versions.values()];
+      const next = added[0];
+      thumbnailObserver.disconnect();
+      showResults(tracks, payload.hasMoreSources, next);
+      status.textContent = tracks.length ? messages.found(tracks.length) : messages.empty;
+      window.NotchMuseFeedback?.showInline?.({ searchState: tracks.length ? 'has_results' : 'no_results' });
+      tools.showToast(zh ? '已加载更多版本，可在左侧切换' : 'Loaded more versions — pick from the list');
+    } catch (error) {
+      if (current === controller) tools.toast(error.message === 'rate_limited' ? messages.limited : messages.error);
+    } finally {
+      if (current === controller) {
+        moreVersions.disabled = false;
+        moreVersions.textContent = moreLabel;
+      }
+    }
+  });
 
   async function search(params, event) {
     tools.playSound('step', event);
@@ -258,14 +351,14 @@
     form.querySelector('button[type="submit"]')?.setAttribute('aria-busy', 'true');
     thumbnailObserver.disconnect();
     results.replaceChildren();
-    activeTrack = undefined;
+    beginQuery(params);
     trackPanel.hidden = true;
     $('lyrics-empty').hidden = false;
     window.NotchMuseFeedback?.hideInline?.();
     try {
       const data = await tools.request('lyrics-search', params, { signal: current.signal });
       if (current !== controller) return;
-      showResults(data.results);
+      showResults(data.results, data.hasMoreSources);
       status.textContent = data.results.length ? messages.found(data.results.length) : messages.empty;
       if (data.results.length > 0) {
         tools.track('tool_success', { action: 'search', result_count: data.results.length, has_results: true, has_synced: data.results.some(track => Boolean(track.hasSynced)) });
@@ -332,18 +425,44 @@
     drawLyrics();
   });
 
-  copy.addEventListener('click', async event => {
-    const currentFormat = format;
+  async function copyLyrics(event, plain) {
+    event.preventDefault();
+    if (!activeTrack) return;
+    const currentFormat = plain ? 'txt' : format;
+    const value = plain
+      ? tools.stripLrcTimestamps((lyrics.txt || lyrics.lrc || '').replace(/\[[a-z]+:[^\]\r\n]*\]/gi, ''))
+      : lyrics[currentFormat];
+    if (!value) return tools.toast(messages.unavailable);
     try {
-      await navigator.clipboard.writeText(lyrics[currentFormat]);
+      await navigator.clipboard.writeText(value);
       tools.playSound('landed', event);
-      tools.toast(messages.copied);
+      tools.showToast(plain ? (zh ? '已复制纯文本歌词' : 'Plain lyrics copied') : (zh ? '已复制歌词' : 'Lyrics copied'));
       tools.track('tool_copy', { format: currentFormat });
     } catch {
       tools.toast(messages.copyError);
       tools.track('tool_error', { action: 'copy', error_code: 'clipboard' });
     }
-  });
+  }
+
+  copy.addEventListener('click', event => copyLyrics(event, false));
+  copyPlain?.addEventListener('click', event => copyLyrics(event, true));
+
+  function openLrcEditor(event) {
+    event.preventDefault();
+    const text = lyrics.lrc || lyrics.txt;
+    if (!activeTrack || !text) return;
+    try {
+      sessionStorage.setItem('notchmuse_lrc_handoff', JSON.stringify({
+        text, title: activeTrack.trackName || '', artist: activeTrack.artistName || ''
+      }));
+    } catch {
+      return tools.toast(messages.handoffError);
+    }
+    window.location.assign(zh ? '/zh/lrc-editor/' : '/lrc-editor/');
+  }
+
+  openEditor?.addEventListener('click', openLrcEditor);
+  $('edit-lrc')?.addEventListener('click', openLrcEditor);
 
   for (const button of exportButtons) {
     button.addEventListener('click', event => {
@@ -356,7 +475,7 @@
     });
   }
 
-  for (const [id, targetTool] of [['make-card', 'lyrics_card_generator'], ['translate-lyrics', 'lyrics_translator'], ['edit-lrc', 'lrc_editor'], ['play-lrc', 'lrc_player']]) {
+  for (const [id, targetTool] of [['make-card', 'lyrics_card_generator'], ['translate-lyrics', 'lyrics_translator'], ['play-lrc', 'lrc_player']]) {
     const link = $(id);
     if (!link) continue;
     link.addEventListener('click', event => {
@@ -392,6 +511,7 @@
     const params = { track: incoming.title, artist: incoming.artist || '' };
     if (!incoming.lrclibId) search(params);
     else {
+      beginQuery(params);
       const current = controller = new AbortController();
       status.textContent = messages.searching;
       loading.hidden = false;

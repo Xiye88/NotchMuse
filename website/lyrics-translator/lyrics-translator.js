@@ -55,6 +55,7 @@
   let controller;
   let result;
   let cooldownTimer;
+  let isTranslating = false;
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -168,6 +169,7 @@
   function invalidate() {
     controller?.abort();
     controller = null;
+    isTranslating = false;
     clearCooldown();
     result = null;
     selected.clear();
@@ -193,6 +195,7 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (isTranslating || cooldownTimer !== undefined) return;
     const { chars, lines } = countInput();
     if (!lines || lines > 120 || chars > 4500) {
       status.textContent = messages.invalid;
@@ -201,10 +204,21 @@
     }
     invalidate();
     const current = controller = new AbortController();
-    tools.track('tool_start', { action: 'translate', line_count: lines });
-    status.textContent = messages.working;
+    isTranslating = true;
     setBusy(true);
+    const startedAt = performance.now();
+    function updateProgress() {
+      if (controller !== current) return;
+      const sec = Math.floor((performance.now() - startedAt) / 1000);
+      status.textContent = zh
+        ? `正在翻译中，首次翻译约需 15–30 秒，请稍候…（已等待 ${sec} 秒）`
+        : `Translating… First-time translation takes ~15–30 seconds (${sec}s elapsed)`;
+    }
+    const progressTimer = setInterval(updateProgress, 1000);
+    current.signal.addEventListener('abort', () => clearInterval(progressTimer), { once: true });
     try {
+      updateProgress();
+      tools.track('tool_start', { action: 'translate', line_count: lines });
       const translated = await tools.post('lyrics-translate', {
         lyrics: input.value, title: title.value, artist: artist.value, duration: source.duration,
         targetLang: target.value, includeNotes: notes.checked
@@ -220,7 +234,12 @@
       tools.track('tool_error', { action: 'translate', error_code: error.message });
       if (error.message === 'rate_limited') startCooldown();
     } finally {
-      if (controller === current) setBusy(false);
+      clearInterval(progressTimer);
+      if (controller === current) {
+        controller = null;
+        isTranslating = false;
+        setBusy(false);
+      }
     }
   });
 
@@ -272,12 +291,17 @@
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(exports().txt);
-      tools.toast(messages.copied);
-      tools.track('tool_copy', { format: 'txt', bilingual: true });
     } catch {
       tools.toast(messages.clipboard);
       tools.track('tool_error', { action: 'copy', error_code: 'clipboard' });
+      return;
     }
+    if (window.NotchMuseTools?.showToast) {
+      window.NotchMuseTools?.showToast(messages.copied);
+    } else {
+      tools.toast(messages.copied);
+    }
+    tools.track('tool_copy', { format: 'txt', bilingual: true });
   });
   for (const [format, button] of [['lrc', saveLrc], ['txt', saveTxt]]) {
     button.addEventListener('click', event => {

@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="/style.css?v=18">
   <link rel="stylesheet" href="/guides.css?v=7">
   <link rel="stylesheet" href="/bencho-ux.css?v=2">
-  <link rel="stylesheet" href="/tools/tools-common.css?v=3">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=4">
   <link rel="stylesheet" href="/tools/feedback-widget.css?v=2">
   <script type="application/ld+json">
 {
@@ -183,6 +183,31 @@
           <button type="button" class="tool-chip" id="lrced-add-row-btn">Add line</button>
         </div>
         <p class="tool-meta" id="lrced-shift-help">Use a positive number to move all lines later or a negative number to move them earlier. To adjust one line, type a time such as <code>00:12.34</code> or use its nudge buttons.</p>
+        <div class="tool-actions" role="group" aria-label="Quick shift all timestamps">
+          <button type="button" class="tool-chip" data-lrced-quick-shift="-10000">-10s</button>
+          <button type="button" class="tool-chip" data-lrced-quick-shift="-5000">-5s</button>
+          <button type="button" class="tool-chip" data-lrced-quick-shift="-1000">-1s</button>
+          <button type="button" class="tool-chip" data-lrced-quick-shift="-500">-0.5s</button>
+          <button type="button" class="tool-chip" data-lrced-quick-shift="500">+0.5s</button>
+          <button type="button" class="tool-chip" data-lrced-quick-shift="1000">+1s</button>
+          <button type="button" class="tool-chip" data-lrced-quick-shift="5000">+5s</button>
+          <button type="button" class="tool-chip" data-lrced-quick-shift="10000">+10s</button>
+          <span class="tool-badge" id="lrced-cumulative" role="status">Total offset: 0.00s</span>
+          <button type="button" class="tool-chip" id="lrced-shift-reset">Reset offset</button>
+        </div>
+        <div class="nm-custom-step-row">
+          <label for="lrced-custom-sec">Custom step (seconds)</label>
+          <input id="lrced-custom-sec" type="number" min="0.01" step="0.01" value="2">
+          <button type="button" class="tool-chip" id="lrced-custom-minus">Shift earlier</button>
+          <button type="button" class="tool-chip" id="lrced-custom-plus">Shift later</button>
+        </div>
+        <div class="nm-anchor-box">
+          <strong>One-click align by first line</strong>
+          <p>First line: <span id="lrced-first-line">—</span></p>
+          <label for="lrced-anchor-target">Actual start time of the first line</label>
+          <input id="lrced-anchor-target" type="text" placeholder="e.g. 00:43.0" spellcheck="false">
+          <button type="button" class="button button-small" id="lrced-anchor-apply">Align whole song</button>
+        </div>
         <div class="lrced-rows" id="lrced-rows"></div>
       </section>
 
@@ -303,8 +328,8 @@
 
   <script src="/analytics.js?v=3" defer></script>
   <script src="/bencho-ux.js?v=2" defer></script>
-  <script src="/tools/tools-common.js?v=4" defer></script>
-  <script src="/lrc-editor/lrc-editor.js?v=1" defer></script>
-  <script src="/tools/feedback-widget.js?v=2" defer></script>
+  <script src="/tools/tools-common.js?v=5" defer></script>
+  <script src="/lrc-editor/lrc-editor.js?v=2" defer></script>
+  <script src="/tools/feedback-widget.js?v=3" defer></script>
 </body>
 </html>

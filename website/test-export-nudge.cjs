@@ -114,7 +114,22 @@ async function main() {
     await page.waitForTimeout(500);
     assert.equal(await page.locator('.nm-export-nudge').count(), 0, 'Nudge stays dismissed in session');
 
-    console.log('PASS: Post-export App nudge A/B test (control vs treatment, GA4/PostHog tagging, dismiss persistence)');
+    // 3. Full rollout: a visit without an override replaces a stored control bucket.
+    await page.evaluate(() => {
+      sessionStorage.removeItem('nm_nudge_dismissed');
+      localStorage.setItem('nm_ab_post_export_nudge', 'control');
+    });
+    await page.goto(server.baseUrl + '/zh/lrc-to-srt/', { waitUntil: 'load' });
+    await page.click('#lrc-sample');
+    await Promise.all([page.waitForEvent('download'), page.click('#lrc-download')]);
+    await page.waitForSelector('.nm-export-nudge', { state: 'visible', timeout: 3000 });
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('nm_ab_post_export_nudge')),
+      'treatment',
+      'Full rollout replaces the stored control bucket'
+    );
+
+    console.log('PASS: Post-export App nudge (URL overrides, GA4/PostHog tagging, session dismissal, full rollout)');
   } finally {
     await browser.close();
     server.stop();

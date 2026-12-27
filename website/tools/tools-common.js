@@ -69,15 +69,9 @@
     if (urlVariant === 'control' || urlVariant === 'treatment') return urlVariant;
 
     try {
-      const storedVariant = localStorage.getItem(nudgeVariantKey);
-      if (storedVariant === 'control' || storedVariant === 'treatment') return storedVariant;
-
-      const generatedVariant = Math.random() < 0.5 ? 'control' : 'treatment';
-      localStorage.setItem(nudgeVariantKey, generatedVariant);
-      return generatedVariant;
-    } catch {
-      return Math.random() < 0.5 ? 'control' : 'treatment';
-    }
+      localStorage.setItem(nudgeVariantKey, 'treatment');
+    } catch {}
+    return 'treatment';
   }
 
   nudgeVariant = readNudgeVariant();

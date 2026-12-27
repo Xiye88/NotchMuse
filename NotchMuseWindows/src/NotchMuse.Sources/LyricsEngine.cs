@@ -17,9 +17,9 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources, ManualLyr
 
     public static LyricsEngine Create(HttpClient client, bool preview = false, SodaLocalQueueIndex? sodaQueue = null,
         ManualLyricsStore? manualStore = null, PublicLyricsMappingStore? publicMappings = null,
-        NetEaseLocalQueueIndex? netEaseQueue = null) =>
+        NetEaseLocalQueueIndex? netEaseQueue = null, KuGouLocalLyricCache? kuGouCache = null) =>
         new([new LrclibSource(client), new NetEaseSource(client, netEaseQueue), new QqSource(client),
-            new KugouSource(client), new LrcMuxSource(client), new SodaSource(client, sodaQueue),
+            new KugouSource(client, kuGouCache), new LrcMuxSource(client), new SodaSource(client, sodaQueue),
             new AmllLyricsSource(client, AmllLyricsSource.GetCachePath(preview))], manualStore, publicMappings);
 
     internal static bool IsProviderFailure(Exception error, CancellationToken ct) =>
@@ -102,6 +102,15 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources, ManualLyr
         if (LyricsSelection.IsExplicitInstrumental(track.Title, track.Album))
             return new(LyricsSelection.Select([], track), []);
 
+        if (track.Platform == "kugou" &&
+            sources.OfType<KugouSource>().FirstOrDefault() is { } kugou &&
+            await kugou.FindLocalAsync(track, ct).ConfigureAwait(false) is { } local)
+        {
+            var localDecision = LyricsSelection.Select([local], track);
+            if (localDecision.Winner is not null)
+                return new(localDecision, [new("Kugou", local, "candidate", null, 0)]);
+        }
+
         if (!automaticOnly && publicMappings is { } mappings && track.HasKnownDuration && track.Platform != "unknown")
         {
             await mappings.RefreshAsync(ct).ConfigureAwait(false);
@@ -139,7 +148,8 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources, ManualLyr
             if (completedResult.Candidate is { LiveIdentityVerified: true, Evidence: LyricsEvidence.TimedLyrics,
                     Document.Lines.Count: > 0, Document.HasTimingAnomaly: false } liveHit &&
                 liveHit.Platform == track.Platform &&
-                liveHit is ({ Provider: "Soda", Platform: "soda" } or { Provider: "NetEase", Platform: "netease" }) &&
+                liveHit is ({ Provider: "Soda", Platform: "soda" } or { Provider: "NetEase", Platform: "netease" } or
+                    { Provider: "Kugou", Platform: "kugou" }) &&
                 LyricsSelection.Rejection(liveHit, track) is null)
                 break;
 
@@ -213,7 +223,8 @@ public sealed class LyricsEngine(IReadOnlyList<ILyricsSource> sources, ManualLyr
         timeout.CancelAfter(budget);
         try
         {
-            var candidate = await source.FetchAsync(track, timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false);
+            var candidate = await (source is KugouSource online && track.Platform == "kugou"
+                ? online.FetchOnlineAsync(track, timeout.Token) : source.FetchAsync(track, timeout.Token)).WaitAsync(timeout.Token).ConfigureAwait(false);
             return new(source.Name, candidate, candidate is null ? "no_candidate" : "candidate",
                 ElapsedMs: clock.Elapsed.TotalMilliseconds);
         }

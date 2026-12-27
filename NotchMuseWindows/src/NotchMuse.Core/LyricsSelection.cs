@@ -333,6 +333,8 @@ public static class LyricsSelection
     private static int Tier(LyricsCandidate c, Track t)
     {
         if (c.Provider == "LRCMux") return 4;
+        if (t.Platform == "kugou" && c is { Provider: "Kugou", Platform: "kugou", LiveIdentityVerified: true,
+            Evidence: LyricsEvidence.TimedLyrics, Document.HasTimingAnomaly: false }) return 1;
         if (c.Platform == t.Platform && !string.IsNullOrEmpty(c.Id) && !string.IsNullOrEmpty(t.NativeId) &&
             c.Id.Replace("spotify:track:", "", StringComparison.Ordinal) == t.NativeId.Replace("spotify:track:", "", StringComparison.Ordinal) &&
             (t.Platform != "netease" || c.LiveIdentityVerified || c.Provider == "AMLL")) return 1;
@@ -467,7 +469,7 @@ public static class LyricsSelection
         }
 
         var trusted = valid.Where(c => Tier(c, track) <= 2 ||
-            (c.LiveIdentityVerified && c.Platform == track.Platform && c.Provider is "NetEase" or "Soda")).ToArray();
+            (c.LiveIdentityVerified && c.Platform == track.Platform && (c.Provider is "NetEase" or "Soda" || c is { Provider: "Kugou", Platform: "kugou" }))).ToArray();
         if (trusted.Length > 0)
         {
             var tier = trusted.Min(c => Tier(c, track));

@@ -57,6 +57,15 @@ public partial class MainWindow : Window
     private static readonly HttpClient CorrectionClient = LyricsCorrectionSync.CreateClient();
     private readonly LyricsCorrectionSync corrections = new(CorrectionClient, UpdateService.CurrentVersion);
     private readonly ManualLyricsStore manualLyrics = new(isTestBuild: AppSettings.IsTestBuild);
+    private readonly KuGouLocalLyricCache kuGouCache = new();
+    private readonly KuGouPlaybackBridge kuGouBridge = new();
+    private PlaybackSnapshot? kuGouSnapshot;
+    private bool usingKuGou;
+    private bool kuGouCacheRetried;
+    private DateTimeOffset nextKuGouCheck;
+    private DateTime? kuGouStamp;
+    private DateTimeOffset kuGouStarted;
+    private bool checkingKuGou;
     private readonly SodaLocalQueueIndex sodaQueue = new();
     private (DateTime? Queue, DateTime? Entries) sodaLookupStamp;
     private DateTimeOffset nextSodaCacheCheck;
@@ -211,7 +220,7 @@ public partial class MainWindow : Window
         auditMode = isAuditMode;
         engine = LyricsEngine.Create(client, preview: AppSettings.IsTestBuild, sodaQueue: sodaQueue,
             manualStore: manualLyrics, publicMappings: isAuditMode ? null :
-                new PublicLyricsMappingStore(CorrectionClient, isTestBuild: AppSettings.IsTestBuild), netEaseQueue: netEaseQueue);
+                new PublicLyricsMappingStore(CorrectionClient, isTestBuild: AppSettings.IsTestBuild), netEaseQueue: netEaseQueue, kuGouCache: kuGouCache);
         analyticsTestMode = Environment.GetCommandLineArgs().Skip(1)
             .Any(arg => arg.StartsWith("--", StringComparison.Ordinal))
             || AppDomain.CurrentDomain.GetAssemblies().Any(assembly => assembly.GetName().Name == "testhost")
@@ -399,6 +408,8 @@ public partial class MainWindow : Window
             if (!analyticsHeartbeatTimer.IsEnabled && analytics.IsEnabled)
                 analyticsHeartbeatTimer.Start();
             RecordAppLaunch();
+            kuGouBridge.Changed += OnKuGouChanged;
+            kuGouBridge.Select(settings.PlayerSelection);
             media.Changed += OnMediaChanged;
             media.Error += OnMediaError;
             frameTimer.Start();
@@ -1252,7 +1263,26 @@ public partial class MainWindow : Window
     // MEDIA PLAYBACK, LYRICS SYNC & TRUE TEXT-CLIP SWEEP ENGINE
     // =========================================================================
     private void OnMediaError(string error) => Dispatcher.InvokeAsync(() => DockSourceTag.Text = error);
-    private void OnMediaChanged(PlaybackSnapshot? value) => Dispatcher.InvokeAsync(() => UpdateTrack(value));
+    private void OnMediaChanged(PlaybackSnapshot? value) => Dispatcher.InvokeAsync(() => SelectPlayback(false));
+
+    private void OnKuGouChanged(PlaybackSnapshot? value) => Dispatcher.InvokeAsync(() =>
+    {
+        kuGouSnapshot = value;
+        SelectPlayback(true);
+    });
+
+    private void SelectPlayback(bool bridgeEvent)
+    {
+        if (closed) return;
+        var system = media.Current;
+        if (settings.PlayerSelection == "kugou" && system?.Track.Platform != "kugou") system = null;
+        var useBridge = kuGouSnapshot != null && (settings.PlayerSelection == "kugou" ||
+            (settings.PlayerSelection is "auto" or "all" && (system == null ||
+                (!system.Playing && kuGouSnapshot.Playing))));
+        if (useBridge == usingKuGou && bridgeEvent != useBridge) return;
+        usingKuGou = useBridge;
+        UpdateTrack(useBridge ? kuGouSnapshot : system);
+    }
 
     private static TrackIdentity? TrackKey(PlaybackSnapshot? value) =>
         value is null ? null : new TrackIdentity(value.Track.Title, value.Track.Artist, value.AppId);
@@ -1317,6 +1347,10 @@ public partial class MainWindow : Window
         if (trackChanged)
         {
             netEaseStartupLeadPending = value is { Track.Platform: "netease" };
+            kuGouCacheRetried = false;
+            kuGouStarted = DateTimeOffset.UtcNow;
+            kuGouStamp = null;
+            nextKuGouCheck = DateTimeOffset.MinValue;
             sodaCacheRetried = false;
             nextSodaCacheCheck = DateTimeOffset.MinValue;
             netEaseCacheRetried = false;
@@ -1890,6 +1924,14 @@ public partial class MainWindow : Window
             lastLiveLyricPollAt = now;
             liveLyricPollInFlight = true;
             _ = PollLiveLyricFallbackSafeAsync(targetSnap);
+        }
+
+        if (usingKuGou && !checkingKuGou && !kuGouCacheRetried && now >= nextKuGouCheck &&
+            snapshot is { Playing: true } kg && activeCandidate is not { LiveIdentityVerified: true, Provider: "Kugou" } &&
+            activeDecision?.Reason is not ("instrumental_recording" or "manual_override"))
+        {
+            nextKuGouCheck = now.AddSeconds((now - kuGouStarted).TotalSeconds < 10 ? 1 : 5);
+            _ = CheckKuGouCacheAsync(kg);
         }
 
         if (!auditMode && !sodaCacheRetried && lookupCts is null && activeCandidate is null &&
@@ -2580,21 +2622,24 @@ public partial class MainWindow : Window
             }
             return;
         }
-        await media.ToggleAsync();
+        if (usingKuGou) kuGouBridge.SendMediaCommand(MediaCommand.Toggle);
+        else await media.ToggleAsync();
     }
 
     private async void OnPreviousClick(object sender, RoutedEventArgs e)
     {
         InteractionMotion.Rebound(PrevTrackButton, 0.94);
         InteractionSoundEngine.Play(InteractionSoundCue.Latch);
-        if (snapshot is not null) await media.PreviousAsync();
+        if (usingKuGou) kuGouBridge.SendMediaCommand(MediaCommand.Previous);
+        else if (snapshot is not null) await media.PreviousAsync();
     }
 
     private async void OnNextClick(object sender, RoutedEventArgs e)
     {
         InteractionMotion.Rebound(NextTrackButton, 0.94);
         InteractionSoundEngine.Play(InteractionSoundCue.Latch);
-        if (snapshot is not null) await media.NextAsync();
+        if (usingKuGou) kuGouBridge.SendMediaCommand(MediaCommand.Next);
+        else if (snapshot is not null) await media.NextAsync();
     }
 
     private void OnProgressMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -2669,9 +2714,29 @@ public partial class MainWindow : Window
             OnAnimationTick();
     }
 
-    private bool CanSeekMedia => clockTracker.Mode == ProgressMode.RealSmtc && snapshot?.CanSeek == true;
+    private async Task CheckKuGouCacheAsync(PlaybackSnapshot target)
+    {
+        checkingKuGou = true;
+        try
+        {
+            var stamp = await Task.Run(() => kuGouCache.LatestModificationUtc);
+            if (closed || !usingKuGou || TrackKey(target) != TrackKey(snapshot)) return;
+            if (stamp != null && stamp != kuGouStamp &&
+                await Task.Run(() => kuGouCache.Find(target.Track)) is not null &&
+                !closed && usingKuGou && snapshot is { } current && TrackKey(target) == TrackKey(current) &&
+                activeDecision?.Reason != "manual_override" && activeCandidate is not { LiveIdentityVerified: true, Provider: "Kugou" })
+            {
+                kuGouCacheRetried = true;
+                await ResolveLyricsAsync(current, force: true);
+            }
+            if (TrackKey(target) == TrackKey(snapshot)) kuGouStamp = stamp;
+        }
+        finally { checkingKuGou = false; }
+    }
 
-    private bool CanControlPlayerPosition =>
+    private bool CanSeekMedia => usingKuGou ? snapshot?.CanSeek == true : clockTracker.Mode == ProgressMode.RealSmtc && snapshot?.CanSeek == true;
+
+    private bool CanControlPlayerPosition => usingKuGou ? snapshot?.CanSeek == true :
         PlaybackClockTracker.CanControlPlayerSeek(clockTracker.Mode, snapshot?.CanSeek == true, netEaseBridgeCanSeek);
 
     private async Task CommitProgressSeekAsync(double targetSeconds)
@@ -2711,7 +2776,8 @@ public partial class MainWindow : Window
         optimisticSeekHoldUntil = now.AddMilliseconds(1100);
         var verifyGen = seekVerification.Begin(clamped, baselinePos, baselineUpd, now);
 
-        var ok = await media.SeekAsync(clamped);
+        var ok = usingKuGou ? await Task.Run(() => kuGouBridge.TrySeek(clamped, duration))
+            : await media.SeekAsync(clamped);
         if (closed || seekGeneration != request) return;
         if (seekVerification.Generation != verifyGen || !seekVerification.HasPending) return;
 
@@ -3054,7 +3120,12 @@ public partial class MainWindow : Window
         if (initializing || PlayerSourceCombo.SelectedItem is not ComboBoxItem { Tag: string selection }) return;
         settings.PlayerSelection = selection;
         settings.Save();
-        if (!auditMode) await media.SelectAsync(selection);
+        if (!auditMode)
+        {
+            kuGouBridge.Select(selection);
+            await media.SelectAsync(selection);
+            SelectPlayback(false);
+        }
     }
 
     private void OnDefaultLaunchPlayerChanged(object sender, SelectionChangedEventArgs e)
@@ -3490,6 +3561,8 @@ public partial class MainWindow : Window
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         tray?.Dispose();
+        kuGouBridge.Changed -= OnKuGouChanged;
+        kuGouBridge.Dispose();
         media.Changed -= OnMediaChanged;
         media.Error -= OnMediaError;
         media.Dispose();

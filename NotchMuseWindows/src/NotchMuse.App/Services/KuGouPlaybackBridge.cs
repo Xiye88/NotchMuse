@@ -1,0 +1,271 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Automation;
+using NotchMuse.Core;
+using NotchMuse.Platform;
+
+namespace NotchMuse.App.Services;
+
+internal enum MediaCommand { Toggle = 14, Next = 11, Previous = 12 }
+
+internal sealed class KuGouPlaybackBridge : IDisposable
+{
+    private readonly SemaphoreSlim gate = new(1);
+    private readonly System.Threading.Timer timer;
+    private volatile bool enabled;
+    private volatile bool disposed;
+    private nint window;
+    private int owner;
+    private AutomationElement? clock;
+    private RangeValuePattern? range;
+    private long nextSearch;
+    private long seekCooldown;
+    private long lastTitle;
+    private long lastMotion;
+    private double? lastReported;
+    private long lastChange;
+    private bool writable;
+    private PlaybackSnapshot? previous;
+    public event Action<PlaybackSnapshot?>? Changed;
+
+    public KuGouPlaybackBridge() => timer = new(Poll, null, Timeout.Infinite, Timeout.Infinite);
+
+    public void Select(string selection)
+    {
+        enabled = selection is "auto" or "all" or "kugou";
+        Schedule(0);
+    }
+
+    private void Poll(object? state)
+    {
+        if (!gate.Wait(0))
+        {
+            Schedule(500);
+            return;
+        }
+        var delay = 500;
+        try
+        {
+            var processes = new HashSet<int>();
+            if (enabled)
+            {
+                foreach (var process in Process.GetProcessesByName("KuGou"))
+                {
+                    using (process) processes.Add(process.Id);
+                }
+            }
+            if (processes.Count == 0) delay = 2500;
+            Publish(processes.Count > 0 ? Read(processes) : null);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or COMException)
+        {
+            Publish(null);
+        }
+        finally
+        {
+            gate.Release();
+            if (enabled) Schedule(delay);
+        }
+    }
+
+    private void Schedule(int delay)
+    {
+        if (disposed) return;
+        try { timer.Change(delay, Timeout.Infinite); }
+        catch (ObjectDisposedException) { }
+    }
+
+    private void Publish(PlaybackSnapshot? value)
+    {
+        if (!enabled) value = null;
+        if (value == null)
+        {
+            window = 0;
+            owner = 0;
+            ResetElements();
+            if (previous == null) return;
+        }
+        previous = value;
+        if (!disposed) Changed?.Invoke(value);
+    }
+
+    private PlaybackSnapshot? Read(HashSet<int> processes)
+    {
+        nint main = 0;
+        nint titled = 0;
+        (string Title, string Artist)? song = null;
+        var buffer = new StringBuilder(1024);
+        EnumWindows((handle, _) =>
+        {
+            GetWindowThreadProcessId(handle, out var pid);
+            if (!processes.Contains(pid)) return true;
+            if (GetWindowText(handle, buffer, buffer.Capacity) == 0) return true;
+            var name = buffer.ToString();
+            if (name.Trim() == "酷狗音乐") main = handle;
+            if (GetClassName(handle, buffer, buffer.Capacity) > 0 && buffer.ToString() == "kugou_ui" &&
+                KuGouTitleParser.TryParse(name) is { } parsed)
+            {
+                song = parsed;
+                titled = handle;
+            }
+            return true;
+        }, 0);
+
+        var tick = Environment.TickCount64;
+        if (main == 0) main = titled;
+        if (main == 0 && processes.Contains(owner)) main = window;
+        if (main == 0) return null;
+        GetWindowThreadProcessId(main, out var processId);
+        if (!processes.Contains(processId)) return null;
+        var windowChanged = window != main || owner != processId;
+        if (windowChanged)
+        {
+            ResetElements();
+            window = main;
+            owner = processId;
+            lastTitle = 0;
+        }
+        if (song != null) lastTitle = tick;
+        else if (previous == null || lastTitle == 0 || tick - lastTitle > 2000) return null;
+
+        var track = song is { } item
+            ? MediaMetadataSanitizer.Clean(new(item.Title, item.Artist, "", 0, Platform: "kugou"))
+            : previous!.Track;
+        if (string.IsNullOrWhiteSpace(track.Title) || string.IsNullOrWhiteSpace(track.Artist)) return null;
+        var same = !windowChanged && previous?.Track.Title == track.Title && previous.Track.Artist == track.Artist;
+        track = track with { Platform = "kugou" };
+        var time = ReadTime(tick);
+        if (!same)
+        {
+            lastMotion = 0;
+            lastReported = null;
+        }
+        if (time is { } sample && lastReported != sample.PositionSeconds)
+        {
+            if (lastReported is double old && sample.PositionSeconds > old) lastMotion = tick;
+            lastReported = sample.PositionSeconds;
+            lastChange = tick;
+        }
+        var playing = (lastMotion != 0 && tick - lastMotion < 1800) || KuGouAudio.IsActive(processes);
+        // Hidden windows can leave a valid but frozen UIA label.
+        if (playing && tick - lastChange >= 1800) time = null;
+        var now = DateTimeOffset.UtcNow;
+        var position = time?.PositionSeconds ?? 0;
+        var duration = time?.DurationSeconds ?? (same ? previous!.Track.Duration : 0);
+        if (time == null && same)
+            position = previous!.Position + (previous.Playing ? (now - previous.CapturedAt).TotalSeconds : 0);
+        if (duration > 0) position = Math.Min(duration, position);
+        return new("kugou.exe", track with { Duration = duration }, playing, position, now, 1,
+            RawEndTimeSeconds: duration, RawPositionSeconds: position,
+            LastUpdatedTimeUtc: time != null ? now : default, RawPlaybackStatus: playing ? "Playing" : "Paused",
+            RawPlaybackRate: 1, RawTitle: track.Title, RawArtist: track.Artist,
+            CanSeek: writable && tick >= seekCooldown && duration > 0);
+    }
+
+    private void ResetElements()
+    {
+        clock = null;
+        range = null;
+        writable = false;
+        nextSearch = 0;
+    }
+
+    private static bool AutomationFailure(Exception e) => e is ElementNotAvailableException or
+        InvalidOperationException or COMException or ArgumentException or UnauthorizedAccessException
+        or ElementNotEnabledException or TimeoutException;
+
+    private (double PositionSeconds, double DurationSeconds)? ReadTime(long tick)
+    {
+        try
+        {
+            if ((clock == null || range == null) && tick >= nextSearch)
+            {
+                nextSearch = tick + 5000;
+                var root = AutomationElement.FromHandle(window);
+                if (root == null) return null;
+                if (clock == null)
+                {
+                    var texts = root.FindAll(TreeScope.Descendants,
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text));
+                    foreach (AutomationElement text in texts)
+                    {
+                        if (KuGouTitleParser.TryParseTimeRatio(text.Current.Name) == null) continue;
+                        clock = text;
+                        break;
+                    }
+                }
+                var slider = root.FindFirst(TreeScope.Descendants, new AndCondition(
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Slider),
+                    new PropertyCondition(AutomationElement.NameProperty, "进度")));
+                if (slider != null && slider.TryGetCurrentPattern(RangeValuePattern.Pattern, out var pattern) &&
+                    pattern is RangeValuePattern writable && !writable.Current.IsReadOnly &&
+                    writable.Current.Maximum > writable.Current.Minimum && double.IsFinite(writable.Current.Value))
+                    range = writable;
+            }
+            if (clock == null) return null;
+            var result = KuGouTitleParser.TryParseTimeRatio(clock.Current.Name);
+            if (result == null)
+            {
+                clock = null;
+                writable = false;
+            }
+            if (range != null && result is { } ratio)
+            {
+                var current = range.Current;
+                writable = !current.IsReadOnly && PlayerTimelineBridgeMath.ConvertSecondsToRangeValue(
+                    ratio.PositionSeconds, current.Minimum, current.Maximum, ratio.DurationSeconds) != null;
+            }
+            return result;
+        }
+        catch (Exception e) when (AutomationFailure(e))
+        {
+            ResetElements();
+            nextSearch = tick + 2500;
+            return null;
+        }
+    }
+
+    public bool TrySeek(double targetSeconds, double durationSeconds)
+    {
+        if (!gate.Wait(200)) return false;
+        try
+        {
+            if (disposed || !enabled || !writable || range == null || Environment.TickCount64 < seekCooldown ||
+                range.Current.IsReadOnly || PlayerTimelineBridgeMath.ConvertSecondsToRangeValue(targetSeconds,
+                    range.Current.Minimum, range.Current.Maximum, durationSeconds) is not double value) return false;
+            range.SetValue(value);
+            return true;
+        }
+        catch (Exception e) when (AutomationFailure(e))
+        {
+            ResetElements();
+            nextSearch = seekCooldown = Environment.TickCount64 + 5000;
+            return false;
+        }
+        finally { gate.Release(); }
+    }
+
+    public bool SendMediaCommand(MediaCommand command)
+    {
+        var handle = window;
+        if (!enabled || disposed || handle == 0) return false;
+        GetWindowThreadProcessId(handle, out var pid);
+        return pid != 0 && pid == owner && PostMessage(handle, 0x0319, handle, (int)command << 16);
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        timer.Dispose();
+    }
+
+    private delegate bool Callback(nint handle, nint data);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(Callback callback, nint data);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint handle, out int pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(nint handle, StringBuilder buffer, int size);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(nint handle, StringBuilder buffer, int size);
+    [DllImport("user32.dll")] private static extern bool PostMessage(nint handle, uint message, nint wParam, nint lParam);
+}

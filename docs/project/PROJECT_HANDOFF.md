@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## 0.9.4 · feat/batch1-foundation · 75b0cee · 2026-12-27
+
+Windows KuGou adapter implemented locally. Playing SMTC sessions keep priority in automatic mode. The Windows-only bridge uses the marquee, UI Automation and WASAPI. Verified local KRC candidates reuse the existing recording checks. No macOS change or build number assigned. Release cross-build clean. Targeted portable checks 119/119. Full portable suite 384/388, same four Chinese conversion failures as HEAD (376/380). No implementation blocker. Next verify Windows playback, pause, minimization, seeking, delayed cache writes and SMTC switching on device.
+
 ## 0.9.4 · feat/batch1-foundation · a08b5ea · 2026-12-26
 
 Local changes, no new build. Windows browser SMTC selection and labels, installer shutdown, notchmuse.com direct routing and bilingual feedback consent/429 handling implemented. Release cross-build clean, 145 portable checks and Swift vectors passed. Mac self-tests passed except skipped display focus. Two additional traditional Chinese vectors fail on macOS at HEAD too. Next: Windows ISCC, tray upgrade, live playback and feedback UI checks.

@@ -6,12 +6,16 @@ using NotchMuse.Core;
 
 namespace NotchMuse.Sources;
 
-public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
+public sealed class KugouSource(HttpClient client, KuGouLocalLyricCache? localCache = null) : HttpLyricsSource(client)
 {
     public override string Name => "Kugou";
     public static string DecodeKrc(string encoded)
+        => DecodeKrcBytes(Convert.FromBase64String(encoded));
+
+    public static string DecodeKrcBytes(byte[] bytes)
     {
-        var bytes = Convert.FromBase64String(encoded);
+        if (bytes is [(byte)'[', ..]) return Encoding.UTF8.GetString(bytes);
+        bytes = (byte[])bytes.Clone();
         if (bytes.Length < 5 || Encoding.ASCII.GetString(bytes, 0, 4) != "krc1") throw new InvalidDataException("Invalid KRC header");
         byte[] key = [0x40, 0x47, 0x61, 0x77, 0x5e, 0x32, 0x74, 0x47, 0x51, 0x36, 0x31, 0x2d, 0xce, 0xd2, 0x6e, 0x69];
         for (var i = 4; i < bytes.Length; i++) bytes[i] ^= key[(i - 4) % key.Length];
@@ -25,7 +29,16 @@ public sealed class KugouSource(HttpClient client) : HttpLyricsSource(client)
         }
         return Encoding.UTF8.GetString(output.ToArray()).TrimStart('\uFEFF');
     }
-    public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken)
+
+    internal Task<LyricsCandidate?> FindLocalAsync(Track track, CancellationToken ct) =>
+        localCache is null || track.Platform != "kugou" ? Task.FromResult<LyricsCandidate?>(null) :
+            Task.Run(() => localCache.Find(track, ct), ct);
+
+    public override async Task<LyricsCandidate?> FetchAsync(Track track, CancellationToken cancellationToken) =>
+        await FindLocalAsync(track, cancellationToken).ConfigureAwait(false) ??
+        await FetchOnlineAsync(track, cancellationToken).ConfigureAwait(false);
+
+    internal async Task<LyricsCandidate?> FetchOnlineAsync(Track track, CancellationToken cancellationToken)
     {
         var songCandidates = (await SearchSongsAsync(track, cancellationToken))
             .Where(c => IsAccepted(track, c) && !string.IsNullOrWhiteSpace(c.Id));

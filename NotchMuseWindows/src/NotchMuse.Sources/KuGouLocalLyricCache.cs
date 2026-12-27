@@ -7,7 +7,7 @@ namespace NotchMuse.Sources;
 public sealed class KuGouLocalLyricCache
 {
     private const int MaxBytes = 2 * 1024 * 1024;
-    private static readonly Regex Suffix = new(@"-[a-fA-F0-9]{32}-[0-9]+-[0-9]{8}$");
+    private static readonly Regex Suffix = new(@"-(?<hash>[a-fA-F0-9]{32})-[0-9]+-[0-9]{8}$");
     private readonly Lazy<string[]> directories;
 
     public KuGouLocalLyricCache(string? iniPath = null, IEnumerable<string>? lyricDirectories = null)
@@ -21,11 +21,15 @@ public sealed class KuGouLocalLyricCache
 
     private static string[] ReadDirectories(string path)
     {
+        var fallback = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KuGou8", "Lyric");
+        string[] fallbackDirectories = Path.IsPathFullyQualified(fallback) ? [fallback] : [];
+
         try
         {
-            if (!path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)) return [];
+            if (!path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)) return fallbackDirectories;
             using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length > MaxBytes) return [];
+            if (stream.Length > MaxBytes) return fallbackDirectories;
             var bytes = new byte[stream.Length];
             stream.ReadExactly(bytes);
             string text;
@@ -38,11 +42,12 @@ public sealed class KuGouLocalLyricCache
             var found = text.TrimStart('\uFEFF').Split('\n').Select(line => line.Split('=', 2))
                 .Where(pair => pair.Length == 2 && pair[0].Trim().Equals("LyricPath", StringComparison.OrdinalIgnoreCase))
                 .Select(pair => pair[1].Trim().Trim('"')).Where(Path.IsPathFullyQualified).ToArray();
-            if (found.Length > 0) return found;
-            var fallback = Path.Combine(Path.GetDirectoryName(path) ?? "", "Lyric");
-            return Path.IsPathFullyQualified(fallback) ? [fallback] : [];
+            return found.Length > 0 ? found : fallbackDirectories;
         }
-        catch (Exception e) when (Unreadable(e)) { return []; }
+        catch (Exception e) when (Unreadable(e))
+        {
+            return fallbackDirectories;
+        }
     }
 
     private IEnumerable<FileInfo> Files()
@@ -63,14 +68,21 @@ public sealed class KuGouLocalLyricCache
     public LyricsCandidate? Find(Track track, CancellationToken ct = default)
     {
         if (track.Platform != "kugou" || LyricsSelection.IsExplicitInstrumental(track.Title, track.Album)) return null;
+        if (track.Artist.Contains('、'))
+            track = track with { Artist = track.Artist.Replace('、', ',') };
+
         var expected = TrackMatcher.NormalizedTitleFormatting(track.Title);
         foreach (var file in Files().OrderByDescending(f => f.LastWriteTimeUtc))
         {
             ct.ThrowIfCancellationRequested();
-            var name = Suffix.Replace(Path.GetFileNameWithoutExtension(file.Name), "");
+            var name = Path.GetFileNameWithoutExtension(file.Name);
+            var suffix = Suffix.Match(name);
+            var id = suffix.Success ? suffix.Groups["hash"].Value : null;
+            if (suffix.Success) name = name[..suffix.Index];
+
             var split = name.IndexOf(" - ", StringComparison.Ordinal);
             if (split <= 0) continue;
-            var artist = name[..split].Trim();
+            var artist = name[..split].Trim().Replace('、', ',');
             var title = name[(split + 3)..].Trim();
             if (title.Length == 0 || TrackMatcher.NormalizedTitleFormatting(title) != expected ||
                 !TrackMatcher.ArtistsMatchWithCollabFallback(track.Artist, artist)) continue;
@@ -88,7 +100,7 @@ public sealed class KuGouLocalLyricCache
                     System.Globalization.CultureInfo.InvariantCulture) / 1000d : doc.Lines[^1].End ?? 0;
                 if (duration <= 0 || (track.Duration > 0 && Math.Abs(track.Duration - duration) > 5) ||
                     TrackMatcher.IdentityRejection(track, title, artist, null, duration) != null) continue;
-                var candidate = new LyricsCandidate("Kugou", "kugou", null, title, artist, null, duration, doc,
+                var candidate = new LyricsCandidate("Kugou", "kugou", id, title, artist, null, duration, doc,
                     TrackMatcher.Score(track, title, artist, duration), LiveIdentityVerified: true,
                     Evidence: LyricsEvidence.TimedLyrics);
                 if (LyricsSelection.Rejection(candidate, track) == null) return candidate;

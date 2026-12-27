@@ -1,5 +1,9 @@
 # NotchMuse Current Handoff
 
+## Windows KuGou preview.63 follow-up · feat/batch1-foundation · aa42564 · 2026-12-27
+
+In progress on the Windows-only KuGou real-device fixes. The candidate window selection must ignore hidden `kugou_ui` helpers for UI Automation timing, playback must combine UIA motion, all active WASAPI render endpoints, and marquee scrolling, and the local KRC cache must recover fallback directories, collaborator punctuation, file hashes, and unknown-duration playback. No macOS change, build-number change, commit, push, or public release is planned. Verification is pending Windows Release cross-build, targeted KuGou tests, and `git diff --check`.
+
 ## 0.9.4 · feat/batch1-foundation · 75b0cee · 2026-12-27
 
 Windows KuGou adapter implemented locally. Playing SMTC sessions keep priority in automatic mode. The Windows-only bridge uses the marquee, UI Automation and WASAPI. Verified local KRC candidates reuse the existing recording checks. No macOS change or build number assigned. Release cross-build clean. Targeted portable checks 119/119. Full portable suite 384/388, same four Chinese conversion failures as HEAD (376/380). No implementation blocker. Next verify Windows playback, pause, minimization, seeking, delayed cache writes and SMTC switching on device.

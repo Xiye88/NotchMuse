@@ -23,6 +23,8 @@ internal sealed class KuGouPlaybackBridge : IDisposable
     private long seekCooldown;
     private long lastTitle;
     private long lastMotion;
+    private long lastScroll;
+    private string? lastRawTitle;
     private double? lastReported;
     private long lastChange;
     private bool writable;
@@ -92,28 +94,38 @@ internal sealed class KuGouPlaybackBridge : IDisposable
 
     private PlaybackSnapshot? Read(HashSet<int> processes)
     {
-        nint main = 0;
-        nint titled = 0;
-        (string Title, string Artist)? song = null;
+        var windows = new List<KuGouWindow>();
         var buffer = new StringBuilder(1024);
         EnumWindows((handle, _) =>
         {
             GetWindowThreadProcessId(handle, out var pid);
             if (!processes.Contains(pid)) return true;
-            if (GetWindowText(handle, buffer, buffer.Capacity) == 0) return true;
-            var name = buffer.ToString();
-            if (name.Trim() == "酷狗音乐") main = handle;
-            if (GetClassName(handle, buffer, buffer.Capacity) > 0 && buffer.ToString() == "kugou_ui" &&
-                KuGouTitleParser.TryParse(name) is { } parsed)
+            if (GetClassName(handle, buffer, buffer.Capacity) == 0 || buffer.ToString() != "kugou_ui") return true;
+            var name = GetWindowText(handle, buffer, buffer.Capacity) > 0 ? buffer.ToString() : "";
+            var visible = IsWindowVisible(handle);
+            var width = 0;
+            var height = 0;
+            if (GetWindowRect(handle, out var rect))
             {
-                song = parsed;
-                titled = handle;
+                width = Math.Max(0, rect.Right - rect.Left);
+                height = Math.Max(0, rect.Bottom - rect.Top);
             }
+            windows.Add(new(handle, name, visible, width, height, KuGouTitleParser.TryParse(name)));
             return true;
         }, 0);
 
         var tick = Environment.TickCount64;
-        if (main == 0) main = titled;
+        var titleWindow = windows.FirstOrDefault(candidate => candidate.Song is not null && candidate.Visible);
+        titleWindow ??= windows.FirstOrDefault(candidate => candidate.Song is not null);
+        var song = titleWindow?.Song;
+        var rawTitle = titleWindow?.RawTitle;
+        var candidates = windows
+            .OrderByDescending(candidate => candidate.Visible && candidate.Width >= 300 && candidate.Height >= 200)
+            .ThenByDescending(candidate => candidate.Area)
+            .ToArray();
+        var main = clock != null && window != 0 && candidates.Any(candidate => candidate.Handle == window)
+            ? window
+            : candidates.FirstOrDefault()?.Handle ?? 0;
         if (main == 0 && processes.Contains(owner)) main = window;
         if (main == 0) return null;
         GetWindowThreadProcessId(main, out var processId);
@@ -133,27 +145,41 @@ internal sealed class KuGouPlaybackBridge : IDisposable
             ? MediaMetadataSanitizer.Clean(new(item.Title, item.Artist, "", 0, Platform: "kugou"))
             : previous!.Track;
         if (string.IsNullOrWhiteSpace(track.Title) || string.IsNullOrWhiteSpace(track.Artist)) return null;
-        var same = !windowChanged && previous?.Track.Title == track.Title && previous.Track.Artist == track.Artist;
-        track = track with { Platform = "kugou" };
-        var time = ReadTime(tick);
-        if (!same)
+        var sameTrack = previous?.Track.Title == track.Title && previous.Track.Artist == track.Artist;
+        if (!sameTrack)
         {
             lastMotion = 0;
             lastReported = null;
+            lastScroll = 0;
+            lastRawTitle = null;
         }
+        if (song is not null && rawTitle is not null)
+        {
+            if (sameTrack && lastRawTitle is not null && !string.Equals(lastRawTitle, rawTitle, StringComparison.Ordinal))
+                lastScroll = tick;
+            var marquee = rawTitle.Trim();
+            if (lastScroll == 0 && marquee.Contains("酷狗音乐", StringComparison.Ordinal) &&
+                !marquee.StartsWith("酷狗音乐", StringComparison.Ordinal) &&
+                !marquee.EndsWith("酷狗音乐", StringComparison.Ordinal))
+                lastScroll = tick;
+            lastRawTitle = rawTitle;
+        }
+        track = track with { Platform = "kugou" };
+        var time = ReadTime(tick, candidates);
         if (time is { } sample && lastReported != sample.PositionSeconds)
         {
             if (lastReported is double old && sample.PositionSeconds > old) lastMotion = tick;
             lastReported = sample.PositionSeconds;
             lastChange = tick;
         }
-        var playing = (lastMotion != 0 && tick - lastMotion < 1800) || KuGouAudio.IsActive(processes);
+        var playing = (lastMotion != 0 && tick - lastMotion < 2000) ||
+            KuGouAudio.IsActive(processes) || (lastScroll != 0 && tick - lastScroll < 2500);
         // Hidden windows can leave a valid but frozen UIA label.
         if (playing && tick - lastChange >= 1800) time = null;
         var now = DateTimeOffset.UtcNow;
         var position = time?.PositionSeconds ?? 0;
-        var duration = time?.DurationSeconds ?? (same ? previous!.Track.Duration : 0);
-        if (time == null && same)
+        var duration = time?.DurationSeconds ?? (sameTrack ? previous!.Track.Duration : 0);
+        if (time == null && sameTrack)
             position = previous!.Position + (previous.Playing ? (now - previous.CapturedAt).TotalSeconds : 0);
         if (duration > 0) position = Math.Min(duration, position);
         return new("kugou.exe", track with { Duration = duration }, playing, position, now, 1,
@@ -175,33 +201,24 @@ internal sealed class KuGouPlaybackBridge : IDisposable
         InvalidOperationException or COMException or ArgumentException or UnauthorizedAccessException
         or ElementNotEnabledException or TimeoutException;
 
-    private (double PositionSeconds, double DurationSeconds)? ReadTime(long tick)
+    private (double PositionSeconds, double DurationSeconds)? ReadTime(long tick, IReadOnlyList<KuGouWindow> candidates)
     {
         try
         {
             if ((clock == null || range == null) && tick >= nextSearch)
             {
                 nextSearch = tick + 5000;
-                var root = AutomationElement.FromHandle(window);
-                if (root == null) return null;
-                if (clock == null)
+                var handles = clock == null
+                    ? candidates.Take(3).Select(candidate => candidate.Handle)
+                    : window == 0 ? [] : [window];
+                foreach (var handle in handles)
                 {
-                    var texts = root.FindAll(TreeScope.Descendants,
-                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text));
-                    foreach (AutomationElement text in texts)
-                    {
-                        if (KuGouTitleParser.TryParseTimeRatio(text.Current.Name) == null) continue;
-                        clock = text;
-                        break;
-                    }
+                    if (!TryReadElements(handle, out var candidateClock, out var candidateRange)) continue;
+                    window = handle;
+                    clock = candidateClock;
+                    range = candidateRange;
+                    break;
                 }
-                var slider = root.FindFirst(TreeScope.Descendants, new AndCondition(
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Slider),
-                    new PropertyCondition(AutomationElement.NameProperty, "进度")));
-                if (slider != null && slider.TryGetCurrentPattern(RangeValuePattern.Pattern, out var pattern) &&
-                    pattern is RangeValuePattern writable && !writable.Current.IsReadOnly &&
-                    writable.Current.Maximum > writable.Current.Minimum && double.IsFinite(writable.Current.Value))
-                    range = writable;
             }
             if (clock == null) return null;
             var result = KuGouTitleParser.TryParseTimeRatio(clock.Current.Name);
@@ -224,6 +241,30 @@ internal sealed class KuGouPlaybackBridge : IDisposable
             nextSearch = tick + 2500;
             return null;
         }
+    }
+
+    private static bool TryReadElements(nint handle, out AutomationElement? foundClock, out RangeValuePattern? foundRange)
+    {
+        foundClock = null;
+        foundRange = null;
+        var root = AutomationElement.FromHandle(handle);
+        if (root == null) return false;
+        var texts = root.FindAll(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text));
+        foreach (AutomationElement text in texts)
+        {
+            if (KuGouTitleParser.TryParseTimeRatio(text.Current.Name) == null) continue;
+            foundClock = text;
+            break;
+        }
+        if (foundClock == null) return false;
+        var slider = root.FindFirst(TreeScope.Descendants, new AndCondition(
+            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Slider),
+            new PropertyCondition(AutomationElement.NameProperty, "进度")));
+        if (slider != null && slider.TryGetCurrentPattern(RangeValuePattern.Pattern, out var pattern) &&
+            pattern is RangeValuePattern value)
+            foundRange = value;
+        return true;
     }
 
     public bool TrySeek(double targetSeconds, double durationSeconds)
@@ -261,7 +302,25 @@ internal sealed class KuGouPlaybackBridge : IDisposable
     }
 
     private delegate bool Callback(nint handle, nint data);
+
+    private sealed record KuGouWindow(nint Handle, string RawTitle, bool Visible, int Width, int Height,
+        (string Title, string Artist)? Song)
+    {
+        public long Area => (long)Width * Height;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
     [DllImport("user32.dll")] private static extern bool EnumWindows(Callback callback, nint data);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint handle);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(nint handle, out RECT rect);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint handle, out int pid);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(nint handle, StringBuilder buffer, int size);

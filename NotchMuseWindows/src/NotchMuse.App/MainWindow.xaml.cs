@@ -1927,7 +1927,7 @@ public partial class MainWindow : Window
         }
 
         if (usingKuGou && !checkingKuGou && !kuGouCacheRetried && now >= nextKuGouCheck &&
-            snapshot is { Playing: true } kg && activeCandidate is not { LiveIdentityVerified: true, Provider: "Kugou" } &&
+            snapshot is { } kg && activeCandidate is not { LiveIdentityVerified: true, Provider: "Kugou" } &&
             activeDecision?.Reason is not ("instrumental_recording" or "manual_override"))
         {
             nextKuGouCheck = now.AddSeconds((now - kuGouStarted).TotalSeconds < 10 ? 1 : 5);

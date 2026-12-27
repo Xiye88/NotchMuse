@@ -125,6 +125,28 @@ public sealed class KuGouAdapterTests
         finally { temp.Delete(true); }
     }
 
+    [Fact]
+    public void LocalCacheMatchesCollaboratingArtistsAndReadsHashAndTotal()
+    {
+        var temp = Directory.CreateTempSubdirectory("酷狗测试");
+        try
+        {
+            var cache = new KuGouLocalLyricCache(lyricDirectories: [temp.FullName]);
+            var track = new Track("Something Just Like This", "The Chainsmokers, Coldplay", "", 0, Platform: "kugou");
+            var file = Path.Combine(temp.FullName,
+                "The Chainsmokers、Coldplay - Something Just Like This-681810a732dfcd3c11363b1cd8235a73-388259468-00000000.krc");
+            var body = string.Join("\n", Enumerable.Range(0, 24).Select(i =>
+                $"[{i * 11000},3000]<0,1000,0>测试<1000,2000,0>第{i}行"));
+            File.WriteAllBytes(file, Encode("[total:264123]\n" + body));
+
+            var hit = Assert.IsType<LyricsCandidate>(cache.Find(track));
+
+            Assert.Equal("681810a732dfcd3c11363b1cd8235a73", hit.Id);
+            Assert.Equal(264.123d, hit.Duration);
+        }
+        finally { temp.Delete(true); }
+    }
+
     private sealed class NoNetwork : HttpMessageHandler
     {
         public int Requests;

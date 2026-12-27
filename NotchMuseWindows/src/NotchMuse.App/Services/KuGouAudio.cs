@@ -4,21 +4,81 @@ namespace NotchMuse.App.Services;
 
 internal static class KuGouAudio
 {
-    // Query only the default multimedia render endpoint, on the MTA polling worker.
+    // Query render endpoints on the MTA polling worker.
     public static bool IsActive(HashSet<int> processes)
     {
         IDevices? devices = null;
-        IDevice? device = null;
-        IManager? manager = null;
-        ISessions? sessions = null;
+        IDevice? defaultDevice = null;
         try
         {
             devices = (IDevices)new DeviceEnumerator();
-            devices.GetDefaultAudioEndpoint(0, 1, out device);
+            var active = CheckActiveEndpoints(devices, processes);
+            if (active.HasValue) return active.Value;
+
+            devices.GetDefaultAudioEndpoint(0, 1, out defaultDevice);
+            return HasActiveSession(defaultDevice, processes);
+        }
+        catch (Exception e) when (IsAudioQueryFailure(e))
+        {
+            return false;
+        }
+        finally
+        {
+            Release(defaultDevice);
+            Release(devices);
+        }
+    }
+
+    // A null result requests a fallback to the default multimedia endpoint.
+    private static bool? CheckActiveEndpoints(IDevices devices, HashSet<int> processes)
+    {
+        IDeviceCollection? collection = null;
+        try
+        {
+            devices.EnumAudioEndpoints(0, 1, out collection);
+            collection.GetCount(out var count);
+            if (count == 0) return null;
+
+            var enumerationFailed = false;
+            for (uint i = 0; i < count; i++)
+            {
+                IDevice? device = null;
+                try
+                {
+                    collection.Item(i, out device);
+                    if (HasActiveSession(device, processes)) return true;
+                }
+                catch (Exception e) when (IsAudioQueryFailure(e))
+                {
+                    enumerationFailed = true;
+                }
+                finally
+                {
+                    Release(device);
+                }
+            }
+            return enumerationFailed ? null : false;
+        }
+        catch (Exception e) when (IsAudioQueryFailure(e))
+        {
+            return null;
+        }
+        finally
+        {
+            Release(collection);
+        }
+    }
+
+    private static bool HasActiveSession(IDevice device, HashSet<int> processes)
+    {
+        object? managerObject = null;
+        ISessions? sessions = null;
+        try
+        {
             var iid = typeof(IManager).GUID;
-            device.Activate(ref iid, 23, 0, out var managerObj);
-            manager = managerObj as IManager;
-            if (manager == null) return false;
+            device.Activate(ref iid, 23, 0, out managerObject);
+            if (managerObject is not IManager manager) return false;
+
             manager.GetSessionEnumerator(out sessions);
             sessions.GetCount(out var count);
             for (var i = 0; i < count; i++)
@@ -33,19 +93,24 @@ internal static class KuGouAudio
                     session.GetProcessId(out var pid);
                     if (processes.Contains(pid)) return true;
                 }
-                finally { Release(control); }
+                catch (Exception e) when (IsAudioQueryFailure(e)) { }
+                finally
+                {
+                    Release(control);
+                }
             }
         }
-        catch (Exception e) when (e is COMException or InvalidCastException or InvalidOperationException) { }
+        catch (Exception e) when (IsAudioQueryFailure(e)) { }
         finally
         {
             Release(sessions);
-            Release(manager);
-            Release(device);
-            Release(devices);
+            Release(managerObject);
         }
         return false;
     }
+
+    private static bool IsAudioQueryFailure(Exception e) =>
+        e is COMException or InvalidCastException or InvalidOperationException;
 
     private static void Release(object? value)
     {
@@ -58,8 +123,15 @@ internal static class KuGouAudio
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IDevices
     {
-        void EnumAudioEndpoints();
+        void EnumAudioEndpoints(int flow, uint stateMask, out IDeviceCollection collection);
         void GetDefaultAudioEndpoint(int flow, int role, out IDevice device);
+    }
+
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IDeviceCollection
+    {
+        void GetCount(out uint count);
+        void Item(uint index, out IDevice device);
     }
 
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

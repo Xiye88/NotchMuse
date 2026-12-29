@@ -45,9 +45,13 @@ public sealed class SmtcService : IDisposable
 
     public async Task StartAsync()
     {
-        manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-        manager.SessionsChanged += SessionsChanged;
-        manager.CurrentSessionChanged += CurrentSessionChanged;
+        var currentManager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        if (currentManager is null)
+            return;
+
+        manager = currentManager;
+        currentManager.SessionsChanged += SessionsChanged;
+        currentManager.CurrentSessionChanged += CurrentSessionChanged;
         RefreshSessions();
         await RefreshAsync();
     }
@@ -60,93 +64,253 @@ public sealed class SmtcService : IDisposable
 
     private void RefreshSessions()
     {
-        if (manager is null) return;
-        var sessions = manager.GetSessions().ToHashSet();
+        var currentManager = manager;
+        if (currentManager is null || disposed)
+            return;
+
+        GlobalSystemMediaTransportControlsSession[] sessions;
+        try
+        {
+            sessions = currentManager.GetSessions()?
+                .Where(s => s is not null)
+                .Select(s => s!)
+                .ToArray() ?? [];
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            return;
+        }
+
         foreach (var old in observed.Where(s => !sessions.Contains(s)).ToArray())
         {
             Unsubscribe(old);
             observed.Remove(old);
         }
+
         foreach (var session in sessions.Where(s => !observed.Contains(s)))
         {
             observed.Add(session);
-            session.MediaPropertiesChanged += MediaChanged;
-            session.PlaybackInfoChanged += PlaybackChanged;
-            session.TimelinePropertiesChanged += TimelineChanged;
+            try
+            {
+                session.MediaPropertiesChanged += MediaChanged;
+                session.PlaybackInfoChanged += PlaybackChanged;
+                session.TimelinePropertiesChanged += TimelineChanged;
+            }
+            catch (Exception e) when (e is COMException or InvalidOperationException)
+            {
+                observed.Remove(session);
+                Unsubscribe(session);
+            }
         }
     }
 
-    private async void SessionsChanged(GlobalSystemMediaTransportControlsSessionManager sender, SessionsChangedEventArgs args)
+    private async void SessionsChanged(
+        GlobalSystemMediaTransportControlsSessionManager sender,
+        SessionsChangedEventArgs args)
     {
-        RefreshSessions();
+        try
+        {
+            RefreshSessions();
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            Error?.Invoke(e.Message);
+        }
+
         await SafeRefresh();
     }
 
-    private async void CurrentSessionChanged(GlobalSystemMediaTransportControlsSessionManager sender, CurrentSessionChangedEventArgs args) => await SafeRefresh();
-    private async void MediaChanged(GlobalSystemMediaTransportControlsSession sender, MediaPropertiesChangedEventArgs args) => await SafeRefresh();
-    private async void PlaybackChanged(GlobalSystemMediaTransportControlsSession sender, PlaybackInfoChangedEventArgs args) => await SafeRefresh();
-    private async void TimelineChanged(GlobalSystemMediaTransportControlsSession sender, TimelinePropertiesChangedEventArgs args) => await SafeRefresh();
+    private async void CurrentSessionChanged(
+        GlobalSystemMediaTransportControlsSessionManager sender,
+        CurrentSessionChangedEventArgs args) =>
+        await SafeRefresh();
+
+    private async void MediaChanged(
+        GlobalSystemMediaTransportControlsSession sender,
+        MediaPropertiesChangedEventArgs args) =>
+        await SafeRefresh();
+
+    private async void PlaybackChanged(
+        GlobalSystemMediaTransportControlsSession sender,
+        PlaybackInfoChangedEventArgs args) =>
+        await SafeRefresh();
+
+    private async void TimelineChanged(
+        GlobalSystemMediaTransportControlsSession sender,
+        TimelinePropertiesChangedEventArgs args) =>
+        await SafeRefresh();
 
     private async Task SafeRefresh()
     {
-        try { await RefreshAsync(); }
-        catch (Exception e) when (e is COMException or InvalidOperationException) { Error?.Invoke(e.Message); }
+        try
+        {
+            await RefreshAsync();
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            Error?.Invoke(e.Message);
+        }
+    }
+
+    private static bool IsPlaying(GlobalSystemMediaTransportControlsSession session)
+    {
+        try
+        {
+            return session.GetPlaybackInfo()?.PlaybackStatus ==
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     private async Task RefreshAsync()
     {
-        if (manager is null || disposed) return;
+        var currentManager = manager;
+        if (currentManager is null || disposed)
+            return;
+
         var request = Interlocked.Increment(ref generation);
-        var preferred = manager.GetCurrentSession();
-        var ordered = manager.GetSessions()
-            .OrderByDescending(s => s.GetPlaybackInfo().PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing)
+        GlobalSystemMediaTransportControlsSession? preferred;
+        GlobalSystemMediaTransportControlsSession[] sessions;
+
+        try
+        {
+            preferred = currentManager.GetCurrentSession();
+            sessions = currentManager.GetSessions()?
+                .Where(s => s is not null)
+                .Select(s => s!)
+                .ToArray() ?? [];
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            return;
+        }
+
+        var ordered = sessions
+            .OrderByDescending(IsPlaying)
             .ThenByDescending(s => s == preferred)
             .ToArray();
 
         foreach (var session in ordered)
         {
-            if (PlayerCatalog.IsBlacklisted(session.SourceAppUserModelId)) continue;
-            var props = await session.TryGetMediaPropertiesAsync();
-            if (request != Interlocked.Read(ref generation) || disposed) return;
-            var timeline = session.GetTimelineProperties();
-            var rawStart = timeline.StartTime.TotalSeconds;
-            var rawEnd = timeline.EndTime.TotalSeconds;
+            string appId;
+            try
+            {
+                appId = session.SourceAppUserModelId;
+            }
+            catch (Exception e) when (e is COMException or InvalidOperationException)
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(appId) ||
+                PlayerCatalog.IsBlacklisted(appId))
+            {
+                continue;
+            }
+
+            GlobalSystemMediaTransportControlsSessionMediaProperties? props = null;
+            GlobalSystemMediaTransportControlsSessionTimelineProperties? timeline = null;
+            GlobalSystemMediaTransportControlsSessionPlaybackInfo? playback = null;
+            IRandomAccessStreamReference? thumbnail = null;
+            var rawTitle = "";
+            var rawArtist = "";
+            var rawAlbum = "";
+            var rawStart = 0d;
+            var rawEnd = 0d;
+            var rawPosition = 0d;
+            var lastUpdated = default(DateTimeOffset);
+            var playbackStatus = GlobalSystemMediaTransportControlsSessionPlaybackStatus.Closed;
+            double? rawRate = null;
+            var canSeek = false;
+
+            try
+            {
+                props = await session.TryGetMediaPropertiesAsync();
+                if (request != Interlocked.Read(ref generation) || disposed)
+                    return;
+
+                if (props is null)
+                    continue;
+
+                rawTitle = props.Title ?? "";
+                rawArtist = props.Artist ?? "";
+                rawAlbum = props.AlbumTitle ?? "";
+
+                timeline = session.GetTimelineProperties();
+                if (timeline is null)
+                    continue;
+
+                rawStart = timeline.StartTime.TotalSeconds;
+                rawEnd = timeline.EndTime.TotalSeconds;
+                rawPosition = timeline.Position.TotalSeconds;
+                lastUpdated = timeline.LastUpdatedTime.ToUniversalTime();
+
+                playback = session.GetPlaybackInfo();
+                if (playback is null)
+                    continue;
+
+                playbackStatus = playback.PlaybackStatus;
+                rawRate = playback.PlaybackRate;
+                canSeek = playback.Controls?.IsPlaybackPositionEnabled ?? false;
+                thumbnail = props.Thumbnail;
+            }
+            catch (Exception e) when (e is COMException or InvalidOperationException)
+            {
+                continue;
+            }
+
+            if (props is null || timeline is null || playback is null)
+                continue;
+
             var duration = rawEnd - rawStart;
-            if (!PlayerCatalog.Allows(session.SourceAppUserModelId, props.Title, Selection,
-                    props.Artist, props.AlbumTitle, duration)) continue;
+            if (!PlayerCatalog.Allows(
+                    appId,
+                    rawTitle,
+                    Selection,
+                    rawArtist,
+                    rawAlbum,
+                    duration))
+            {
+                continue;
+            }
 
-            var playback = session.GetPlaybackInfo();
-            var capturedAt = DateTimeOffset.UtcNow;
-            var rawPosition = timeline.Position.TotalSeconds;
-            var lastUpdated = timeline.LastUpdatedTime.ToUniversalTime();
-            var playbackStatus = playback.PlaybackStatus;
-            var playing = playbackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
-            var rawRate = playback.PlaybackRate;
-            var canSeek = playback.Controls.IsPlaybackPositionEnabled;
-            var profile = PlayerCatalog.Identify(session.SourceAppUserModelId);
-            var track = MediaMetadataSanitizer.Clean(new(
-                props.Title,
-                props.Artist,
-                props.AlbumTitle,
-                duration,
-                Platform: profile?.Id ?? (PlayerCatalog.IsBrowser(session.SourceAppUserModelId)
-                    ? MediaMetadataSanitizer.WebPlatform(props.Title) : null) ?? "unknown"), Selection == "all");
-            if (string.IsNullOrWhiteSpace(track.Title)) continue;
+            var playing = playbackStatus ==
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var profile = PlayerCatalog.Identify(appId);
+            var track = MediaMetadataSanitizer.Clean(
+                new(
+                    rawTitle,
+                    rawArtist,
+                    rawAlbum,
+                    duration,
+                    Platform: profile?.Id ?? (PlayerCatalog.IsBrowser(appId)
+                        ? MediaMetadataSanitizer.WebPlatform(rawTitle)
+                        : null) ?? "unknown"),
+                Selection == "all");
 
-            var cacheKey = $"{session.SourceAppUserModelId}|{track.Title}|{track.Artist}|{track.Album}";
+            if (string.IsNullOrWhiteSpace(track.Title))
+                continue;
+
+            var cacheKey = $"{appId}|{track.Title}|{track.Artist}|{track.Album}";
             byte[]? artwork;
             bool cached;
+
             lock (artworkLock)
                 cached = artworkCache.TryGetValue(cacheKey, out artwork);
-            if (request != Interlocked.Read(ref generation) || disposed) return;
+
+            if (request != Interlocked.Read(ref generation) || disposed)
+                return;
 
             active = session;
             Current = new(
-                session.SourceAppUserModelId,
+                appId,
                 track,
                 playing,
                 Math.Max(0, rawPosition - rawStart),
-                capturedAt,
+                DateTimeOffset.UtcNow,
                 playing ? PlaybackClockTracker.NormalizeRate(rawRate) : rawRate ?? 1,
                 artwork,
                 RawStartTimeSeconds: rawStart,
@@ -155,14 +319,17 @@ public sealed class SmtcService : IDisposable
                 LastUpdatedTimeUtc: lastUpdated,
                 RawPlaybackStatus: playbackStatus.ToString(),
                 RawPlaybackRate: rawRate,
-                RawTitle: props.Title,
-                RawArtist: props.Artist,
-                RawAlbum: props.AlbumTitle,
+                RawTitle: rawTitle,
+                RawArtist: rawArtist,
+                RawAlbum: rawAlbum,
                 CanSeek: canSeek);
+
             var initial = Current;
             Changed?.Invoke(Current);
-            if (!cached && props.Thumbnail is { } thumbnail)
+
+            if (!cached && thumbnail is not null)
                 _ = LoadArtworkAsync(cacheKey, thumbnail, initial);
+
             return;
         }
 
@@ -171,9 +338,13 @@ public sealed class SmtcService : IDisposable
         Changed?.Invoke(null);
     }
 
-    private async Task LoadArtworkAsync(string key, IRandomAccessStreamReference thumbnail, PlaybackSnapshot initial)
+    private async Task LoadArtworkAsync(
+        string key,
+        IRandomAccessStreamReference thumbnail,
+        PlaybackSnapshot initial)
     {
         byte[]? bytes = null;
+
         try
         {
             using var stream = await thumbnail.OpenReadAsync();
@@ -194,18 +365,26 @@ public sealed class SmtcService : IDisposable
 
         lock (artworkLock)
         {
-            if (disposed) return;
+            if (disposed)
+                return;
+
             if (!artworkCache.ContainsKey(key))
             {
                 if (artworkCache.Count >= MaxArtworkCacheEntries)
                     artworkCache.Remove(artworkOrder.Dequeue());
+
                 artworkOrder.Enqueue(key);
             }
+
             artworkCache[key] = bytes;
         }
 
-        if (!disposed && Current is { } live &&
-            live.AppId == initial.AppId && live.Track == initial.Track && live.ArtworkBytes is null && bytes is not null)
+        if (!disposed &&
+            Current is { } live &&
+            live.AppId == initial.AppId &&
+            live.Track == initial.Track &&
+            live.ArtworkBytes is null &&
+            bytes is not null)
         {
             Current = live with { ArtworkBytes = bytes };
             Changed?.Invoke(Current);
@@ -215,18 +394,74 @@ public sealed class SmtcService : IDisposable
     public async Task<bool> SeekAsync(double seconds)
     {
         var session = active;
-        if (session is null || !double.IsFinite(seconds)) return false;
+        if (session is null || !double.IsFinite(seconds))
+            return false;
+
         try
         {
-            return session.GetPlaybackInfo().Controls.IsPlaybackPositionEnabled &&
-                await session.TryChangePlaybackPositionAsync(session.GetTimelineProperties().StartTime.Ticks + TimeSpan.FromSeconds(Math.Max(0, seconds)).Ticks);
+            if (session.GetPlaybackInfo()?.Controls?.IsPlaybackPositionEnabled != true ||
+                session.GetTimelineProperties() is not { } timeline)
+            {
+                return false;
+            }
+
+            return await session.TryChangePlaybackPositionAsync(
+                timeline.StartTime.Ticks +
+                TimeSpan.FromSeconds(Math.Max(0, seconds)).Ticks);
         }
-        catch (Exception e) when (e is COMException or InvalidOperationException) { return false; }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
-    public async Task<bool> ToggleAsync() => active is not null && await active.TryTogglePlayPauseAsync();
-    public async Task<bool> PreviousAsync() => active is not null && await active.TrySkipPreviousAsync();
-    public async Task<bool> NextAsync() => active is not null && await active.TrySkipNextAsync();
+    public async Task<bool> ToggleAsync()
+    {
+        var session = active;
+        if (session is null)
+            return false;
+
+        try
+        {
+            return await session.TryTogglePlayPauseAsync();
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    public async Task<bool> PreviousAsync()
+    {
+        var session = active;
+        if (session is null)
+            return false;
+
+        try
+        {
+            return await session.TrySkipPreviousAsync();
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    public async Task<bool> NextAsync()
+    {
+        var session = active;
+        if (session is null)
+            return false;
+
+        try
+        {
+            return await session.TrySkipNextAsync();
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
 
     public Task PollTimelineAsync()
     {
@@ -235,6 +470,7 @@ public sealed class SmtcService : IDisposable
             return Task.CompletedTask;
 
         PlaybackSnapshot next;
+
         try
         {
             if (session.SourceAppUserModelId != prev.AppId)
@@ -242,6 +478,10 @@ public sealed class SmtcService : IDisposable
 
             var timeline = session.GetTimelineProperties();
             var playback = session.GetPlaybackInfo();
+
+            if (timeline is null || playback is null)
+                return Task.CompletedTask;
+
             var start = timeline.StartTime.TotalSeconds;
             var end = timeline.EndTime.TotalSeconds;
             var pos = timeline.Position.TotalSeconds;
@@ -250,7 +490,7 @@ public sealed class SmtcService : IDisposable
             var playing = playback.PlaybackStatus ==
                 GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             var rawRate = playback.PlaybackRate;
-            var canSeek = playback.Controls.IsPlaybackPositionEnabled;
+            var canSeek = playback.Controls?.IsPlaybackPositionEnabled ?? false;
 
             var changed = Math.Abs(start - prev.RawStartTimeSeconds) > 0.001 ||
                 Math.Abs(end - prev.RawEndTimeSeconds) > 0.001 ||
@@ -289,37 +529,80 @@ public sealed class SmtcService : IDisposable
             return Task.CompletedTask;
         }
 
-        if (disposed || !ReferenceEquals(active, session) || !ReferenceEquals(Current, prev))
+        if (disposed ||
+            !ReferenceEquals(active, session) ||
+            !ReferenceEquals(Current, prev))
+        {
             return Task.CompletedTask;
+        }
 
         Current = next;
         Changed?.Invoke(next);
         return Task.CompletedTask;
     }
 
-    private void Unsubscribe(GlobalSystemMediaTransportControlsSession s)
+    private void Unsubscribe(GlobalSystemMediaTransportControlsSession session)
     {
-        s.MediaPropertiesChanged -= MediaChanged;
-        s.PlaybackInfoChanged -= PlaybackChanged;
-        s.TimelinePropertiesChanged -= TimelineChanged;
+        try
+        {
+            session.MediaPropertiesChanged -= MediaChanged;
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+        }
+
+        try
+        {
+            session.PlaybackInfoChanged -= PlaybackChanged;
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+        }
+
+        try
+        {
+            session.TimelinePropertiesChanged -= TimelineChanged;
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+        }
     }
 
     public void Dispose()
     {
         disposed = true;
         Interlocked.Increment(ref generation);
+
         if (manager is not null)
         {
-            manager.SessionsChanged -= SessionsChanged;
-            manager.CurrentSessionChanged -= CurrentSessionChanged;
+            try
+            {
+                manager.SessionsChanged -= SessionsChanged;
+            }
+            catch (Exception e) when (e is COMException or InvalidOperationException)
+            {
+            }
+
+            try
+            {
+                manager.CurrentSessionChanged -= CurrentSessionChanged;
+            }
+            catch (Exception e) when (e is COMException or InvalidOperationException)
+            {
+            }
         }
-        foreach (var session in observed) Unsubscribe(session);
+
+        foreach (var session in observed)
+            Unsubscribe(session);
+
         observed.Clear();
+
         lock (artworkLock)
         {
             artworkCache.Clear();
             artworkOrder.Clear();
         }
+
         active = null;
         manager = null;
     }

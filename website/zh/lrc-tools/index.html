@@ -276,11 +276,51 @@
           <p>如果整首歌的同步歌词固定偏早或偏晚，切换到上方 <strong>LRC 时间轴偏移</strong> 标签页，输入正负毫秒（ms）或秒（s）即可一键批量平移所有时间戳，同时保留歌曲元信息并自动将负时间戳归零。如需单独调整某几行，可前往 <a href="/zh/lrc-editor/">LRC 歌词编辑器</a>。</p>
         </section>
 
+        <section id="workbench-examples" class="guide-section">
+          <h2>三个具体的前后对比示例</h2>
+          <p><strong>示例一，LRC 转 SRT。</strong> 假设歌词文件里有 <code>[00:14.20]港口栈桥边的灯笼</code> 和 <code>[00:18.65]海风穿过港口的门</code>。工具把点号小数理解为百分之一秒，第一句的开始时间会转换成 <code>00:00:14,200</code>，下一句开始时结束，因此得到 <code>00:00:14,200 --&gt; 00:00:18,650</code>。最后一句后面没有下一条时间轴，工具会按照上方设置的最后一句停留时长补出结束时间，例如默认四秒。这样导出的 SRT 可以直接交给剪映或 Premiere，省去手动改成逗号毫秒格式的步骤。</p>
+          <p><strong>示例二，时间轴偏移与按首句一键对齐。</strong> 本地 Live 或 MV 音频的前奏比网上找到的 LRC 多出 14.5 秒，原文件首句是 <code>[00:28.45]</code>，实际应在 <code>[00:43.00]</code> 出现。把 <code>00:43.00</code> 填入首句目标时间，点击<strong>按首句一键对齐全曲</strong>，工具会计算差值并一次性平移整首歌，句与句之间原有的节奏关系不会被打乱。若选择整体前移，某些时间戳计算后早于零，工具会将它们保护性钳位到 <code>[00:00.00]</code>，避免播放器拒绝文件。</p>
+          <p><strong>示例三，SRT 转 LRC 与去时间轴。</strong> 一段带序号的双行 SRT 可以是 <code>7<br>00:01:02,350 --&gt; 00:01:06,100<br>水面上方亮起灯笼<br>安静的脚步走过栈桥</code>。在 SRT 转 LRC 模式中，开始时间会变成 <code>[01:02.35]水面上方亮起灯笼</code>，下一行文字仍保留在同一条字幕内容中，适合继续整理为歌词。在去时间轴模式中，序号、起止时间和控制信息都会被移除，只留下两行干净文字，便于阅读、做笔记或重新排版。</p>
+        </section>
+
+        <section id="workbench-boundaries" class="guide-section">
+          <h2>工具箱能力边界与限制</h2>
+          <p>本工具箱在浏览器本地完成 LRC、SRT 与纯文本之间的解析、转换和时间轴计算，文件不会上传服务器。常见歌曲长度、千行以内的歌词文件都适合进行秒级转换，导入后即可查看结果并下载。它不负责播放音频波形，不提供逐行修改歌词文字或点按打轴，也不会直接生成带特效的 ASS 卡拉 OK 字幕或 PDF 排版文件。遇到这些需求时，应改用对应的专项页面。</p>
+        </section>
+
+        <section id="common-errors" class="guide-section">
+          <h2>常见报错与排查方法</h2>
+          <ul>
+            <li><strong>导入剪映后时间轴报错：</strong>常见原因是把 SRT 的毫秒写成了点号，例如 <code>00:00:14.200</code>。SRT 必须使用逗号，正确写法是 <code>00:00:14,200</code>，直接用 LRC 转 SRT 标签页导出即可。</li>
+            <li><strong>老旧车机忽略 <code>[offset:+500]</code>：</strong>部分播放器不会读取 offset 元信息。把 500 毫秒输入时间轴偏移工具，让偏移量直接写进每一行的时间戳，再导出新的 LRC。</li>
+            <li><strong>重复副歌转换后行数变多：</strong><code>[00:40.00][01:55.00]回到水边</code>表示同一句在两个时刻出现。转 SRT 时会按两个时间点展开成两个独立字幕，这是为了让每次出现都拥有自己的序号和时段。</li>
+            <li><strong>中文变成乱码：</strong>纯中文歌词若按 ANSI 保存，导入后可能出现问号或替换字符。请在文本编辑器中选择 UTF-8 重新保存，再拖入工具处理。</li>
+          </ul>
+        </section>
+
+        <section id="tool-routing" class="guide-section">
+          <h2>工具箱与各专项页怎么选</h2>
+          <table>
+            <thead><tr><th>页面</th><th>适合处理的任务</th></tr></thead>
+            <tbody>
+              <tr><td><a href="/zh/lrc-tools/">/zh/lrc-tools/</a></td><td>快速完成 LRC、SRT、纯文本互转，并对整首歌词统一偏移。</td></tr>
+              <tr><td><a href="/zh/lrc-editor/">/zh/lrc-editor/</a></td><td>逐行修正错别字、插入歌词行、微调单行时间。</td></tr>
+              <tr><td><a href="/zh/lrc-player/">/zh/lrc-player/</a></td><td>边听本地 MP3 边观察高亮歌词，校准实际播放同步。</td></tr>
+              <tr><td><a href="/zh/lrc-validator/">/zh/lrc-validator/</a></td><td>批量体检时间倒序、缺括号、非法标签、BOM 与乱码问题。</td></tr>
+              <tr><td><a href="/zh/lrc-to-ass/">/zh/lrc-to-ass/</a></td><td>把同步歌词制作成带样式的卡拉 OK 字幕，处理颜色、字体和特效。</td></tr>
+              <tr><td><a href="/zh/lrc-generator/">/zh/lrc-generator/</a></td><td>从零导入音频并逐行打点，创建还没有时间轴的 LRC。</td></tr>
+            </tbody>
+          </table>
+        </section>
+
         <section id="faq" class="guide-section faq">
           <h2>常见问题</h2>
           <details><summary>我拖入的 .lrc 或 .srt 文件会上传到服务器吗？</summary><p>完全不会。文件读取、时间轴计算与导出下载全部基于浏览器原生 FileReader 与 Blob API 在本地完成。</p></details>
           <details><summary>时间轴往前移变成负数会怎么样？</summary><p>工具会自动将任何小于 <code>00:00.00</code> 的时间戳归零钳位至 <code>[00:00.00]</code>，并在状态栏提示被归零的条目数量。</p></details>
           <details><summary>同行包含多个时间戳（如副歌复用）能正常转 SRT 吗？</summary><p>可以。转换器会自动拆分如 <code>[00:32.00][01:48.50]歌词</code> 的复合时间标签，并按播放顺序生成连续编号的 SRT 字幕。</p></details>
+          <details><summary>最后一句字幕为什么需要单独设置停留时长？</summary><p>最后一句没有下一条时间戳可以作为结束点，所以工具会使用你在 LRC 转 SRT 标签页填写的停留秒数。按视频节奏调整这个数值，就能避免末句过早消失或停留太久。</p></details>
+          <details><summary>按首句对齐会不会改变歌词之间原来的节奏？</summary><p>不会。该功能根据首句目标时间计算一个整体偏移量，再将同一个差值应用到全曲。若只想修正一两句，请使用 <a href="/zh/lrc-editor/">LRC 歌词编辑器</a> 逐行处理。</p></details>
+          <details><summary>为什么 SRT 转回 LRC 后仍然保留双行文字？</summary><p>SRT 的一个字幕块可以包含多行内容，转换器会保留这些文字并把块的开始时间写成 LRC 标签。需要每句独立时间轴时，应先在编辑器中拆分文字，再为每行补上时间。</p></details>
         </section>
         <section class="guide-section" aria-labelledby="related-tools">
           <h2 id="related-tools">专项 LRC 与歌词工具</h2>

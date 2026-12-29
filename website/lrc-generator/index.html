@@ -105,6 +105,30 @@
         "@type": "Answer",
         "text": "Audio playback, lyric file reading, and LRC generation happen locally in your browser. The generator does not upload your audio, lyrics, or generated LRC."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I clear an old lyric during a long instrumental section?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Add an empty timestamped line at the point where the previous lyric should disappear, such as [01:18.40]. This is useful for guitar solos, spoken breaks, and other sections where no lyric should remain on screen."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why are all of my timestamps slightly late?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Human reaction time often places a tap about 0.15 to 0.25 seconds after the vocal begins. If the offset is consistent, shift the complete file earlier by about 200 milliseconds in LRC Editor or LRC Tools, then listen again."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How can I recover after missing a line in a fast section?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use Back 2 s, select the missed line, and tap it when the vocal returns. Undo the latest incorrect timestamp when needed, continue from that cue, and review the exported file in LRC Player."
+      }
     }
   ]
 }
@@ -284,12 +308,72 @@
           </ul>
         </section>
 
+        <section class="guide-section" id="tap-sync-examples">
+          <h2>Three before-and-after tap-sync examples</h2>
+          <p>Small preparation choices make a timed lyric file much easier to review. The examples below use original sample lines so you can focus on the workflow rather than copying a particular song.</p>
+          <h3>Example 1: turn a raw vocal script into a clean tap-ready LRC</h3>
+          <p>A rehearsal script may contain section labels, repeat notes, and directions that should never appear as lyric lines. Start with this raw text:</p>
+          <pre><code>[Verse 1]
+Neon rain is on the window
+I count the headlights passing by
+(Chorus x2)
+Hold the morning when it calls
+Let the quiet fill the sky
+[Instrumental guitar solo 20 seconds]</code></pre>
+          <p>Remove <code>[Verse 1]</code>, <code>(Chorus x2)</code>, and the bracketed performance note. Write the chorus twice when it is actually sung, then add an intentionally empty timestamp at the start of the long instrumental break:</p>
+          <pre><code>[00:07.20]Neon rain is on the window
+[00:11.64]I count the headlights passing by
+[00:15.42]Hold the morning when it calls
+[00:19.88]Let the quiet fill the sky
+[01:18.40]
+[01:38.52]Hold the morning when it calls
+[01:42.91]Let the quiet fill the sky</code></pre>
+          <p>The empty <code>[01:18.40]</code> line clears the previous chorus before the 20-second guitar solo. Without it, a player that keeps the last lyric visible can leave that chorus hanging across the entire instrumental passage.</p>
+          <h3>Example 2: compensate for human reaction lag</h3>
+          <p>Most people press the key after they hear the consonant, so the captured moment can be around 0.20 seconds late. Suppose the first pass produces:</p>
+          <pre><code>[00:15.42]Paper stars are turning blue
+[00:19.88]Footsteps fade along the avenue</code></pre>
+          <p>If the beat and vocal onset show that both rows should move earlier by 200 milliseconds, open the result in <a href="/lrc-editor/">LRC Editor</a> or <a href="/lrc-tools/">LRC Tools</a> and apply a global <code>-200 ms</code> shift. The corrected rows become:</p>
+          <pre><code>[00:15.22]Paper stars are turning blue
+[00:19.68]Footsteps fade along the avenue</code></pre>
+          <p>Use a global shift when every row has the same offset. Keep individual edits for lines where the singer deliberately enters ahead of or behind the beat.</p>
+          <h3>Example 3: repair a fast rap or chorus without restarting</h3>
+          <p>Fast passages are easy to lose when the next line arrives before you are ready. If you miss “Silver wires cross the night” at 00:52, use <strong>Back 2 s</strong>, listen for the entrance again, and timestamp the selected row. If the mistaken tap is still the latest action, choose <strong>Undo timestamp</strong> first. Continue from the missed cue instead of resetting the song to <code>00:00.00</code>.</p>
+          <p>After finishing the rap or repeated chorus, export the file and open it in <a href="/lrc-player/">LRC Player</a>. Listen through the repaired passage, then check the transition into the next section. This catches a missed row, a duplicate timestamp, or a chorus that was repeated in the text but not in the recording.</p>
+        </section>
+
+        <section class="guide-section" id="boundaries">
+          <h2>Boundaries and limitations</h2>
+          <p>This browser tap-sync generator uses 100% local HTML5 <code>&lt;audio&gt;</code> playback. Your selected audio is read in the browser, with zero audio upload to a cloud service. The output is a standard line-level <code>.lrc</code> file using timestamps such as <code>[mm:ss.xx]</code>.</p>
+          <p>The tool does not run cloud speech-to-text or Whisper auto-alignment. It also does not generate word-by-word Enhanced LRC karaoke tags such as <code>&lt;mm:ss.xx&gt;</code>. Timing precision depends on your listening, the recording, and the browser playback clock.</p>
+          <p>Browser codec support applies. MP3, WAV, M4A, OGG, and FLAC work in modern Chrome, Edge, and Safari in common configurations. Proprietary WMA and APE files may need conversion to a browser-friendly format first.</p>
+        </section>
+
+        <section class="guide-section" id="common-errors">
+          <h2>Common errors and fixes</h2>
+          <ul>
+            <li><strong>Spacebar scrolls the page instead of stamping.</strong> Make sure focus is not inside the lyrics textarea, an input, a select menu, or another interactive field. Click an empty area outside the fields and buttons, then try Space again.</li>
+            <li><strong>The audio file fails to decode in Safari or Firefox.</strong> Convert the source to MP3 or WAV and import the converted copy. A file extension alone does not guarantee that the internal codec is supported.</li>
+            <li><strong>Timestamps are out of order after jumping back.</strong> Review the rows after the correction and sort and validate the result in <a href="/lrc-validator/">LRC Validator</a> or <a href="/lrc-editor/">LRC Editor</a>. Check that the lyric order still matches the performance.</li>
+            <li><strong>The exported LRC is not picked up by a music player.</strong> Match the exact audio filename and save both files together, such as <code>Track.mp3</code> and <code>Track.lrc</code>. Save the text as UTF-8 so punctuation and non-Latin lyrics remain readable.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section" id="tool-workflow">
+          <h2>When to use each lyrics tool</h2>
+          <p>Choose the tool according to what you have at the start of the job. Use <strong>LRC Generator</strong> when you have the real audio and want accurate line timing by listening and tapping against playback. Use <a href="/lyrics-to-lrc/">Lyrics to LRC</a> when you have text but no audio and need quick, evenly spaced placeholder timestamps for a draft.</p>
+          <p>Use <a href="/lrc-editor/">LRC Editor</a> to edit an existing LRC row by row, correct lyric text, or shift timestamps after a consistent timing error. Use <a href="/lrc-player/">LRC Player</a> to test a finished file with audio, live highlighting, and offset checks. Before spending three minutes tapping a track, search <a href="/lyrics-downloader/">Lyrics Downloader</a> to see whether a usable synced LRC already exists.</p>
+        </section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details><summary>Can I generate synced LRC without an audio file?</summary><p>The generator needs audio to capture playback times. If you only have lyric text, use Lyrics to LRC to make a draft with estimated timestamps.</p></details>
           <details><summary>How do I fix a line I timestamped too late?</summary><p>Undo the last timestamp if you just added it. Otherwise, select the line, seek to where it starts, and timestamp it again to replace its time.</p></details>
           <details><summary>What happens to lines I leave untimed?</summary><p>The output includes only timestamped lyric lines and any title, artist, or album tags you filled in. Check the line count before downloading.</p></details>
           <details><summary>Are my audio and lyrics uploaded?</summary><p>Audio playback, lyric file reading, and LRC generation happen locally in your browser. The generator does not upload your audio, lyrics, or generated LRC.</p></details>
+          <details><summary>Can I clear an old lyric during a long instrumental section?</summary><p>Yes. Add an empty timestamped line at the point where the previous lyric should disappear, such as <code>[01:18.40]</code>. This is useful for guitar solos, spoken breaks, and other sections where no lyric should remain on screen.</p></details>
+          <details><summary>Why are all of my timestamps slightly late?</summary><p>Human reaction time often places a tap about 0.15 to 0.25 seconds after the vocal begins. If the offset is consistent, shift the complete file earlier by about 200 milliseconds in LRC Editor or LRC Tools, then listen again.</p></details>
+          <details><summary>How can I recover after missing a line in a fast section?</summary><p>Use Back 2 s, select the missed line, and tap it when the vocal returns. Undo the latest incorrect timestamp when needed, continue from that cue, and review the exported file in LRC Player.</p></details>
         </section>
       </article>
 

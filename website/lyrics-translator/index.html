@@ -104,6 +104,30 @@
         "@type": "Answer",
         "text": "Use the NotchMuse desktop app to display bilingual lyrics as a supported track plays. Start with NotchMuse Spotify Lyrics for Mac or browse the desktop guides. The browser tool translates lyrics you paste or open from a local file."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the first translation take 15 to 30 seconds?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The first uncached translation can take about 15 to 30 seconds while the request is processed. Keep the page open and wait without submitting the same request again. Cached tracks usually return much faster."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does my bilingual LRC show only one line?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Basic players may ignore stacked lines with identical timestamps. Try the merged single-line format, or use NotchMuse bilingual mode for separate original and translated lines."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does this tool create romanized pronunciation lyrics?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Lyrics Translator focuses on meaning translation and bilingual LRC output. Use Romanized Lyrics or Korean Lyrics Romanization when you need romaji, pinyin, or Hangul pronunciation guidance."
+      }
     }
   ]
 }
@@ -223,12 +247,58 @@
             </table>
           </div>
         </section>
+        <section class="guide-section" id="examples">
+          <h2>Three practical before-and-after examples</h2>
+          <p>These examples show how the translator treats timing, tone, and input cleanup. They use original sample lines so you can focus on the file structure rather than a particular released song.</p>
+          <h3>1. Japanese to English bilingual LRC</h3>
+          <p>Suppose the source contains one Japanese line at 22.10 seconds. A translated bilingual export can repeat the exact timestamp on the English line:</p>
+          <pre class="tool-raw">Before
+[00:22.10] 夜風が窓を揺らしてる
+
+After
+[00:22.10] 夜風が窓を揺らしてる
+[00:22.10] Night wind shakes the windowpane</pre>
+          <p>Both lines begin at the same moment. Desktop players that support stacked bilingual LRC lines can render the original and translation together, while the timestamp remains tied to the original vocal entrance. The alternate output option is useful when a player expects one tagged line per row.</p>
+          <h3>2. Korean meaning versus lyrical tone</h3>
+          <p>Idioms often need a choice between a close explanation and a smoother English lyric. Consider the original sample line <em>마음이 길을 잃은 밤</em>. A stiff literal rendering is “The heart is a night that lost the road.” It follows the visible words, but the image sounds unnatural in English. A natural lyrical rendering is “A night when my heart loses its way.” The second version keeps the feeling of confusion, fits ordinary English syntax, and remains concise enough to read beside the source. Use the paired view to compare both languages, then choose the wording that best serves your listening or study goal. Meaning translation preserves the line’s idea and context, so it does not attempt to force a rhyme scheme or reproduce the original melody’s exact syllable count.</p>
+          <h3>3. Cleaning a long pasted song</h3>
+          <p>A pasted file may contain section labels mixed with timed lines:</p>
+          <pre class="tool-raw">[Verse 1]
+[00:05.00] Lanterns fade along the river
+
+[00:09.40] Footsteps answer from the stone
+[Chorus]
+[00:14.80] Carry the quiet home</pre>
+          <p>Remove non-lyric headers such as <code>[Verse 1]</code> and <code>[Chorus]</code> before translating when they are not meant to appear as lyric rows. Keep the timed lines in their original order and remove accidental blank lines. This gives the translator one source row for each output row, which makes bilingual review and timestamp alignment easier across a long paste.</p>
+        </section>
+        <section class="guide-section" id="limits">
+          <h2>Boundaries and limitations</h2>
+          <p>Lyrics Translator performs line-by-line meaning translation. When you keep timestamps enabled, it preserves the original <code>.lrc</code> tags and places the translated text alongside the matching source line. The first uncached translation usually takes about 15–30 seconds. Tracks that have already been translated may return quickly from cache.</p>
+          <p>The result is a reading and listening aid. It is not a singable rewrite designed to preserve rhyme, meter, breath points, or exact syllable stress. It also does not generate pronunciation romanization. For romaji or pinyin, use <a href="/romanized-lyrics/">Romanized Lyrics</a>. For Hangul pronunciation in Revised Romanization, use <a href="/korean-lyrics-romanization/">Korean Lyrics Romanization</a>. Daily usage rate limits apply to prevent abuse and keep the service available.</p>
+        </section>
+        <section class="guide-section" id="troubleshooting">
+          <h2>Common errors and fixes</h2>
+          <ul>
+            <li><strong>The first translation takes 15–30 seconds.</strong> This can happen for an uncached track. Wait for the status to finish and avoid double-clicking the Translate lyrics button, because repeated submissions can create duplicate requests.</li>
+            <li><strong>A bilingual LRC shows only one line in a basic player.</strong> Some players do not display two rows with identical timestamps. Try the merged single-line format, or use NotchMuse bilingual mode when you need separate original and translated lines.</li>
+            <li><strong>The line count changes after pasting.</strong> Blank lines, section labels, and extra bracketed notes can become rows or be interpreted as metadata. Remove empty rows and non-lyric brackets, then check that each source line has one matching translation before exporting.</li>
+            <li><strong>A rate-limit or 429 message appears.</strong> Stop submitting requests and allow the cooldown to pass. Retrying repeatedly will not shorten the cooldown. You can prepare the text while waiting and submit it once the limit clears.</li>
+          </ul>
+        </section>
+        <section class="guide-section" id="tool-choice">
+          <h2>Choose the tool that matches your task</h2>
+          <p>Use <a href="/lyrics-translator/">Lyrics Translator</a> when you understand the source lyrics and want a meaning translation with a bilingual view or bilingual <code>.lrc</code>. Use <a href="/romanized-lyrics/">Romanized Lyrics</a> when your goal is pronunciation practice with pinyin or romaji. Use <a href="/korean-lyrics-romanization/">Korean Lyrics Romanization</a> for Hangul pronunciation based on Revised Romanization.</p>
+          <p>Start with <a href="/lyrics-downloader/">Lyrics Downloader</a> when you first need to find or fetch the original synced <code>.lrc</code>. After translation, use <a href="/lyrics-card-generator/">Lyrics Card Generator</a> when you want to turn selected translated quotes into shareable PNG cards. Each step handles a different part of the workflow, so choosing the tool by outcome avoids mixing translation, pronunciation, timing, and visual design tasks.</p>
+        </section>
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details><summary>What can I translate in the browser?</summary><p>Paste lyrics or open a local .lrc or .txt file and choose one of 12 target languages. You can copy both languages or export a bilingual file.</p></details>
           <details><summary>Will the LRC timestamps change?</summary><p>Keep timestamps preserves each original LRC tag verbatim. Lyrics without timing can be exported as .txt.</p></details>
           <details><summary>Can I make a bilingual lyrics card?</summary><p>Yes. Select up to six pairs in the bilingual view and choose Create Bilingual Card.</p></details>
           <details><summary>How do I see live bilingual lyrics while music plays?</summary><p>Use the NotchMuse desktop app to display bilingual lyrics as a supported track plays. Start with <a href="/spotify-lyrics-mac/">NotchMuse Spotify Lyrics for Mac</a> or browse the <a href="/guides/">desktop guides</a>. The browser tool translates lyrics you paste or open from a local file.</p></details>
+          <details><summary>Can the translator make a singable English version?</summary><p>It provides line-by-line meaning translation while retaining the source timing. It does not guarantee a new rhyme, meter, syllable count, or performance-ready rewrite. Review the paired lines and edit the wording if you need a version for singing.</p></details>
+          <details><summary>How should I translate a file with section labels?</summary><p>Remove labels such as [Verse 1] and [Chorus] when they are not part of the lyrics, clear accidental blank lines, and keep each timed lyric on its own row. This helps preserve one-to-one alignment between the source and translated lines.</p></details>
+          <details><summary>Where can I get pronunciation romanization?</summary><p>Lyrics Translator explains meaning and exports bilingual lyrics. Use <a href="/romanized-lyrics/">Romanized Lyrics</a> for pinyin or romaji, or <a href="/korean-lyrics-romanization/">Korean Lyrics Romanization</a> for Hangul pronunciation in Revised Romanization.</p></details>
         </section>
       </article>
     </div>

@@ -105,6 +105,30 @@
         "@type": "Answer",
         "text": "Follow the LRC timing guide to apply a positive or negative offset in LRC Tools."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does the same song have several timing versions?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Public lyric records can represent different albums, remasters, radio edits, or live recordings. Compare duration and release details, then try more versions until the record matches your local audio."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I use an LRC file with my own local music?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Put the exported LRC beside your own audio file with the same base filename, such as 01 - Harbor Lights.mp3 and 01 - Harbor Lights.lrc. Player support varies, so confirm the file format and encoding in your local player."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What should I do when an SRT caption ends at the wrong time?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Review the cue in your video editor and adjust the end boundary when a pause or cut differs from the source timing. You can also inspect the LRC in LRC Editor before exporting again."
+      }
     }
   ]
 }
@@ -225,12 +249,69 @@
           </div>
           <p>Need to verify sync against your own audio file? Open <a href="/lrc-player/">LRC Player</a>, adjust timestamps in <a href="/lrc-editor/">LRC Editor</a>, or read <a href="/guides/how-to-open-and-play-an-lrc-file/">How to Open and Play an LRC File</a> and <a href="/guides/how-to-create-synced-lyrics-for-a-song/">How to Create Synced Lyrics for a Song</a>.</p>
         </section>
+        <section class="guide-section" id="before-after-examples">
+          <h2>Three practical before-and-after examples</h2>
+          <p>The result is easier to use when the search phrase, export format, and local audio filename agree. These examples use original sample titles and lyric lines so you can see the workflow without copying commercial song lyrics.</p>
+          <h3>1. Clean a cluttered filename before searching</h3>
+          <p>A downloaded filename often contains a track number, release note, codec, or bracketed source label. Search noise can cause a public catalog to miss an otherwise ordinary match. Start with the meaningful title and put the performer in the artist filter.</p>
+          <pre class="tool-raw">Before query: 01 - Harbor Lights (2024 Remaster) [FLAC].mp3
+Song title:   Harbor Lights
+Artist filter: Rowan Vale
+After export: 01 - Harbor Lights.lrc</pre>
+          <p>Keep the track number in your local filename if it helps your library sort correctly, but use the clean title and artist for the lookup. After downloading the sidecar file, place <code>01 - Harbor Lights.lrc</code> beside the matching audio file. foobar2000 and MusicBee can read a same-name LRC pair, while Plexamp can use the local lyric file when the library item and metadata point to the same recording. Check the album and duration before trusting the match.</p>
+          <h3>2. Choose between a timed file and study text</h3>
+          <p>A synced LRC is useful when a player needs to highlight each line. A study session may need the same words without timing markers. The raw view makes that difference visible.</p>
+          <pre class="tool-raw">Synced .lrc
+[00:12.40] Morning ferries cross the silver bay
+[00:16.80] Paper maps unfold beside the window
+
+Copy plain text or .txt export
+Morning ferries cross the silver bay
+Paper maps unfold beside the window</pre>
+          <p>Use <strong>Copy plain text</strong> or download <code>.txt</code> for annotation, vocabulary notes, or vocal practice. Keep <code>.lrc</code> when the timing itself matters. Plain text removes the timestamp syntax and is easier to mark up, while the synced file preserves the information a compatible player needs.</p>
+          <h3>3. Turn an LRC into a subtitle track</h3>
+          <p>SRT uses numbered cues and explicit start and end times. When this page has a synced result, the SRT export changes each LRC start marker into a subtitle cue and supplies an end time based on the next line.</p>
+          <pre class="tool-raw">LRC input
+[00:12.40] Morning ferries cross the silver bay
+
+SRT export
+1
+00:00:12,400 --&gt; 00:00:16,800
+Morning ferries cross the silver bay</pre>
+          <p>Download <code>.srt</code> when you are preparing captions in CapCut or Premiere Pro. Review cue boundaries after import because a long pause, an overlapping line, or a different cut can require manual adjustment. For a file that needs more editing, continue in <a href="/lrc-editor/">LRC Editor</a> or use <a href="/lrc-player/">LRC Player</a> to compare the timing with your audio.</p>
+        </section>
+        <section class="guide-section" id="boundaries-and-fixes">
+          <h2>Boundaries, limitations, and common fixes</h2>
+          <p>This lookup and formatter searches publicly available records in LRCLIB and alternate catalogs, then formats a result in your browser. It cannot extract DRM-locked lyrics from Spotify or Apple Music streams. Instrumental tracks have no vocal lines to retrieve. A result can also be technically valid while matching the wrong recording. Exact timing depends on whether your local file is the album version, radio edit, live performance, remaster, or another cut.</p>
+          <ul>
+            <li><strong>No results.</strong> Remove query noise such as <code>(Official Video)</code>, <code>[Lyrics]</code>, <code>feat.</code>, or codec labels. Search the core title, then add the primary artist in the filter.</li>
+            <li><strong>The words or release are wrong.</strong> Compare duration and album details, then select <strong>Try more versions</strong>. A second timing record may match your local file more closely.</li>
+            <li><strong>The lyrics drift from the audio.</strong> Open the file in <a href="/lrc-editor/">LRC Editor</a> to shift the whole timeline or correct individual lines. Use <a href="/lrc-player/">LRC Player</a> to test the result against the actual recording.</li>
+            <li><strong>Older hardware shows garbled characters.</strong> Save the exported file as UTF-8 and keep the <code>.lrc</code> filename identical to the audio filename. If a car or MP3 player still fails, test a plain <code>.txt</code> export and check the device's supported encoding.</li>
+          </ul>
+          <h2>Choose the right NotchMuse page</h2>
+          <div class="guide-table-wrap">
+            <table>
+              <thead><tr><th scope="col">Your starting point</th><th scope="col">Use this page</th><th scope="col">Why</th></tr></thead>
+              <tbody>
+                <tr><td>You know the title or artist</td><td><a href="/lyrics-downloader/">Lyrics Downloader</a></td><td>Find a public synced record and export LRC, TXT, or SRT.</td></tr>
+                <tr><td>You remember only one lyric line</td><td><a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a></td><td>Search from a fragment before choosing a track.</td></tr>
+                <tr><td>No synced LRC exists</td><td><a href="/lrc-generator/">LRC Generator</a></td><td>Listen to your audio and tap-sync the lines yourself.</td></tr>
+                <tr><td>The text is right but timing is shifted</td><td><a href="/lrc-editor/">LRC Editor</a></td><td>Adjust offsets or individual timestamps.</td></tr>
+                <tr><td>You need bilingual timing</td><td><a href="/lyrics-translator/">Lyrics Translator</a></td><td>Create a translated, bilingual LRC workflow after finding the source.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details><summary>Where do the lyrics come from?</summary><p>The downloader searches LRCLIB by song title and artist. When Apple Music matches the track, the result can also show album and release information.</p></details>
           <details><summary>Can I download lyrics directly from a Spotify link?</summary><p>The downloader does not extract lyrics directly from Spotify links or DRM-protected streams. Search LRCLIB using the song title and artist. If Spotify’s own lyrics are the issue, see <a href="/guides/why-spotify-lyrics-are-wrong/">why Spotify lyrics can be wrong</a> or <a href="/guides/spotify-lyrics-not-showing/">what to check when Spotify lyrics are missing</a>. You can also <a href="/guides/">browse all guides</a>.</p></details>
           <details><summary>Why is the .lrc or .srt download disabled?</summary><p>Both .lrc and .srt need timestamps. If only plain lyrics are available, download .txt or try another version.</p></details>
           <details><summary>Can I fix lyrics that start too early or too late?</summary><p>Follow the <a href="/guides/how-to-fix-lrc-timing/">LRC timing guide</a> to apply a positive or negative offset in LRC Tools.</p></details>
+          <details><summary>Why does the same song have several timing versions?</summary><p>Public lyric records can represent different albums, remasters, radio edits, or live recordings. Compare the duration and release details, then use <strong>Try more versions</strong> until the selected record matches your local audio.</p></details>
+          <details><summary>Can I use an LRC file with my own local music?</summary><p>Yes. Put the exported LRC beside your own audio file with the same base filename, such as <code>01 - Harbor Lights.mp3</code> and <code>01 - Harbor Lights.lrc</code>. Player support varies, so confirm the file format and encoding in your local player.</p></details>
+          <details><summary>What should I do when an SRT caption ends at the wrong time?</summary><p>Review the cue in CapCut or Premiere Pro and adjust the end boundary when a pause or cut differs from the source timing. You can also inspect the LRC in <a href="/lrc-editor/">LRC Editor</a> before exporting again.</p></details>
         </section>
       </article>
       <aside class="guide-toc" aria-label="On this page">

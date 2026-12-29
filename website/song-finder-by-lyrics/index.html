@@ -96,6 +96,30 @@
         "@type": "Answer",
         "text": "Try adding distinctive words or a second line, or check the spelling. Unverified suggestions are omitted."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I find a song from a hummed melody?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. This is a text-based finder for remembered lyric phrases. It cannot listen to a microphone or identify hummed melodies and instrumentals like Shazam."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does a distinctive lyric phrase work better than a common one?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Rare words and adjacent phrases reduce the number of possible lyric matches. A short, highly specific fragment usually gives the search more useful evidence than a common emotional phrase."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What should I do after the song is identified?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Check the surrounding excerpt, then use Get full lyrics to continue with the Lyrics Downloader or Lyrics Translator."
+      }
     }
   ]
 }
@@ -182,11 +206,43 @@
             </table>
           </div>
         </section>
+        <section class="guide-section" id="query-examples">
+          <h2>Three searches that become easier with better wording</h2>
+          <p>The finder has more to work with when your query preserves the words that make the remembered line unusual. You do not need to reconstruct a whole verse. A short run of meaningful words is often enough.</p>
+          <h3>1. Replace a generic feeling with a distinctive phrase</h3>
+          <p>Suppose your first thought is <code>"I miss you tonight"</code>. That sentence appears in hundreds of songs and may produce a crowded list of unrelated pop tracks. Try a remembered image instead, such as <code>"lanterns along the harbor pier cold wind"</code>. Five to eight distinctive words, with filler removed, give the matcher a much smaller field. This is an original-style lyric fragment for demonstrating the search method. Keep adjacent words together when you can, because their order and combination carry more information than the emotion alone.</p>
+          <h3>2. Keep the certain sounds and add a language hint</h3>
+          <p>Imagine hearing a line as “silver river, carry me home,” while you are unsure whether the middle word was <em>river</em> or <em>ribbon</em>. Do not force both guesses into one long sentence. Search the words you trust, such as <code>silver carry me home</code>, then choose the likely language. If the fragment came from a Japanese, Korean, Spanish, or other non-English track, the language hint prevents a phonetic guess from being compared against an unnecessarily broad set of lyrics. Fuzzy matching can tolerate an approximate spelling, but it works better when the surrounding words are accurate.</p>
+          <h3>3. Move from the match to a complete, usable lyric file</h3>
+          <p>When a candidate looks right, read the displayed excerpt and compare the words before and after your memory. Confirming the context helps distinguish a cover, remix, or similarly titled track. Once the title and artist are correct, click <strong>Get full lyrics →</strong> on the result. That hands the identified track to <a href="/lyrics-downloader/">Lyrics Downloader</a> when you need an LRC, TXT, or SRT file. Choose <a href="/lyrics-translator/">Lyrics Translator</a> when you want a bilingual version of the song. The search step is for recovering the title, while those tools handle the next task with the identified track.</p>
+        </section>
+        <section class="guide-section" id="limitations">
+          <h2>Boundaries and limitations</h2>
+          <p>This page is a text-based song finder. It compares remembered lyric phrases with public lyric catalogs and may use optional AI-assisted fuzzy matching to suggest candidates when spelling, spacing, or a small part of the wording is uncertain. The result still needs to be checked against the displayed excerpt and the available catalog information.</p>
+          <p>It cannot listen to your microphone, recognize a hummed melody, or identify an instrumental track in the way Shazam-style audio recognition does. If you remember only the tune, a phone audio-identification app is a better starting point. Very new independent releases may not have reached the public catalogs yet. Unindexed live ad-libs, improvised stage words, short social-video edits, and unofficial lyric transcriptions may also be absent. A missing result does not prove that the song does not exist. It means the current text and catalog evidence were insufficient for a verified match.</p>
+        </section>
+        <section class="guide-section" id="troubleshooting">
+          <h2>Common search errors and practical fixes</h2>
+          <ul>
+            <li><strong>Too few words.</strong> A query containing only “love you baby” can return unrelated pop tracks. Add a second line or two less common nouns, places, objects, or verbs from the same passage.</li>
+            <li><strong>Copied social-video formatting.</strong> Punctuation, emojis, hashtags, and labels such as <code>[Chorus]</code> from TikTok comments can interfere with exact phrase matching. Remove the decorations and submit the lyric words themselves.</li>
+            <li><strong>Non-adjacent lines combined together.</strong> Joining one line from the verse with another from the chorus creates a sentence that never appears in the song. Search each remembered line separately, or use the continuous part you recall from one section.</li>
+            <li><strong>Wrong language hint.</strong> A correctly spelled fragment can still be filtered poorly if it is labeled as English when it is Japanese, Korean, Spanish, or another language. Switch the hint to the language actually sung, or return to Auto-detect when you are unsure.</li>
+          </ul>
+          <p>After each adjustment, change one thing at a time. That makes it easier to see whether the useful clue was a rare word, a language setting, or a continuous phrase.</p>
+        </section>
+        <section class="guide-section" id="tool-choice">
+          <h2>Choose the next tool based on what you know</h2>
+          <p>Use <a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a> when you remember words but do not know the song title or artist. Use <a href="/lyrics-downloader/">Lyrics Downloader</a> when the title and artist are already known and you want to retrieve synchronized lyrics or another export format. Use <a href="/lyrics-translator/">Lyrics Translator</a> when you already have the song and want to understand it in two languages. Use <a href="/lyrics-card-generator/">Lyrics Card Generator</a> when the song is identified and you want to turn a selected quote into a shareable PNG card. Starting with the tool that matches your current information avoids searching for a title you already know or translating a song that has not yet been identified.</p>
+        </section>
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details><summary>What does Verified Lyrics Match mean?</summary><p>The snippet was compared with lyrics from LRCLIB. The percentage reflects text similarity.</p></details>
 <details><summary>What does Catalog Verified mean?</summary><p>LRCLIB or iTunes confirms the title and artist. The submitted words have no sufficiently strong lyric match in the available sources.</p></details>
 <details><summary>What if no song can be verified?</summary><p>Try adding distinctive words or a second line, or check the spelling. Unverified suggestions are omitted.</p></details>
+<details><summary>Can I find a song from a hummed melody?</summary><p>No. This is a text-based finder for remembered lyric phrases. It cannot listen to a microphone or identify hummed melodies and instrumentals like Shazam.</p></details>
+<details><summary>Why does a distinctive lyric phrase work better than a common one?</summary><p>Rare words and adjacent phrases reduce the number of possible lyric matches. A short, highly specific fragment usually gives the search more useful evidence than a common emotional phrase.</p></details>
+<details><summary>What should I do after the song is identified?</summary><p>Check the surrounding excerpt, then use Get full lyrics to continue with the Lyrics Downloader or Lyrics Translator.</p></details>
         </section>
       </article>
     </div>

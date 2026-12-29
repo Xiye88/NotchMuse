@@ -279,11 +279,51 @@
           <p>When every lyric line appears consistently too early or too late, open the <strong>LRC Time Shifter</strong> tab above to shift the entire file forward or backward by milliseconds (ms) or seconds (s). Metadata tags are preserved and negative timestamps are automatically clamped to <code>[00:00.00]</code>. For single-line fixes, open <a href="/lrc-editor/">LRC Editor</a>.</p>
         </section>
 
+        <section id="workbench-examples" class="guide-section">
+          <h2>Three practical workbench examples</h2>
+          <p><strong>Example 1 — LRC to SRT.</strong> Suppose an original file contains <code>[00:14.20]Lanterns along the harbor pier</code> and <code>[00:18.65]Cold wind through the harbor gate</code>. The converter reads the dot decimals as centiseconds, uses the next cue as the first cue’s end, and produces <code>00:00:14,200 --&gt; 00:00:18,650</code> for the first subtitle. The second line receives the configured default duration, such as four seconds, because no later line supplies its end time. The result is numbered SRT text that video editors can import without manually rewriting the decimal separator.</p>
+          <p><strong>Example 2 — Timestamp Shifter and Anchor Sync.</strong> Imagine a local live recording has a 14.55-second intro while the downloaded LRC starts at <code>[00:28.45]</code>. Enter <code>00:43.00</code> as the actual first-line target and choose <strong>One-click align by first line</strong>. The workbench calculates the difference and applies the same shift to every timed line, keeping the relative rhythm intact. If you move a file earlier and a result would be negative, the affected timestamp is clamped to <code>[00:00.00]</code> instead of producing an invalid cue.</p>
+          <p><strong>Example 3 — SRT to LRC and Strip Timestamps.</strong> A two-line SRT cue might look like <code>7<br>00:01:02,350 --&gt; 00:01:06,100<br>Lanterns wake above the water<br>Quiet footsteps cross the pier</code>. In SRT-to-LRC mode, the first start time becomes <code>[01:02.35]Lanterns wake above the water</code> and the second line remains attached to the same cue text according to the converter’s plain-text handling. In strip mode, the cue number and time range disappear, leaving the readable lines without subtitle control data.</p>
+        </section>
+
+        <section id="workbench-boundaries" class="guide-section">
+          <h2>Workbench boundaries and limitations</h2>
+          <p>This all-in-one browser hub performs client-side text parsing and timestamp math for LRC, SRT, and plain text. It is suited to UTF-8 files around a typical song length, including files with many lines, and your file stays on your device during reading, conversion, and download. It does not play an audio waveform, edit lyric wording line by line, or provide tap-to-sync controls. It also does not create WebVTT or ASS karaoke styling. Use the dedicated pages below when the job depends on audio playback, detailed text editing, diagnostics, or subtitle effects.</p>
+        </section>
+
+        <section id="common-errors" class="guide-section">
+          <h2>Common errors and practical fixes</h2>
+          <ul>
+            <li><strong>Comma in an LRC tag:</strong> <code>[00:12,40]</code> can fail because LRC timestamps use a dot. Change it to <code>[00:12.40]</code> before converting.</li>
+            <li><strong>Players ignore <code>[offset:+500]</code>:</strong> Some older players do not apply the header. Use the shifter to bake the 500 ms adjustment into every line and export the updated timestamps.</li>
+            <li><strong>Repeated chorus timestamps:</strong> A line such as <code>[00:40.00][01:55.00]Return to the water</code> represents two appearances. During LRC-to-SRT conversion it expands into separate cues, so review the generated numbering and durations.</li>
+            <li><strong>Garbled symbols:</strong> ANSI-decoded files can turn curly punctuation or non-Latin text into replacement characters. Re-save the source as UTF-8, then import it again.</li>
+          </ul>
+        </section>
+
+        <section id="tool-routing" class="guide-section">
+          <h2>Choose the right LRC page</h2>
+          <table>
+            <thead><tr><th>Page</th><th>Best for</th></tr></thead>
+            <tbody>
+              <tr><td><a href="/lrc-tools/">/lrc-tools/</a></td><td>Quick multi-step conversion, whole-file shifting, and timestamp stripping in one workspace.</td></tr>
+              <tr><td><a href="/lrc-editor/">/lrc-editor/</a></td><td>Editing individual lyric lines, correcting wording, and nudging selected times.</td></tr>
+              <tr><td><a href="/lrc-player/">/lrc-player/</a></td><td>Previewing local audio with live lyrics and checking sync while listening.</td></tr>
+              <tr><td><a href="/lrc-validator/">/lrc-validator/</a></td><td>Diagnosing syntax, ordering, missing brackets, and encoding-related LRC problems.</td></tr>
+              <tr><td><a href="/lrc-to-vtt/">/lrc-to-vtt/</a> or <a href="/lrc-to-ass/">/lrc-to-ass/</a></td><td>Preparing WebVTT for web video or styled ASS subtitles for karaoke workflows.</td></tr>
+              <tr><td><a href="/lrc-generator/">/lrc-generator/</a></td><td>Creating timestamps from scratch by loading audio and marking lines.</td></tr>
+            </tbody>
+          </table>
+        </section>
+
         <section id="faq" class="guide-section faq">
           <h2>Frequently asked questions</h2>
           <details><summary>Are my LRC or SRT files uploaded to a server?</summary><p>No. File reading, timestamp math, and file export all happen locally inside your browser using the Web FileReader and Blob APIs.</p></details>
           <details><summary>What happens if a negative time shift goes below 00:00.00?</summary><p>Any shifted timestamp that would fall below zero is automatically clamped to <code>[00:00.00]</code>, and the status bar tells you exactly how many lines were clamped.</p></details>
           <details><summary>Does LRC to SRT support multiple timestamps on one line?</summary><p>Yes. Repeated chorus lines such as <code>[00:32.00][01:48.50]Line text</code> are expanded and sorted in timeline order before generating numbered SRT cues. If lyrics still do not line up in a player, see <a href="/guides/spotify-lyrics-not-syncing/">Spotify lyrics timing checks</a>.</p></details>
+          <details><summary>How should I choose the last SRT cue duration?</summary><p>Set it to the amount of screen time you want after the final LRC start time. Four seconds works for a typical lyric line, while a longer value can help when the video needs the last line to remain visible.</p></details>
+          <details><summary>Can the anchor tool repair one lyric line that is wrong?</summary><p>The anchor action applies one calculated offset to the whole file. Use <a href="/lrc-editor/">LRC Editor</a> when only one line needs a text or timestamp correction.</p></details>
+          <details><summary>Why does a converted SRT contain more cues than the source has lines?</summary><p>A single LRC line can contain several timestamps for repeated appearances. The converter expands each timestamp into its own chronological SRT cue so each appearance has a distinct subtitle number.</p></details>
         </section>
         <section class="guide-section" aria-labelledby="related-tools">
           <h2 id="related-tools">Dedicated LRC &amp; lyrics tools</h2>

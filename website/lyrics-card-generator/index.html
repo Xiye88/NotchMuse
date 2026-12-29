@@ -97,6 +97,30 @@
         "@type": "Answer",
         "text": "Yes. Each translation sits under its original line in the live preview and exported PNG."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "How many lyric lines should I place on one card?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Two to six carefully selected lines usually keep the type crisp. Short excerpts leave room for the title, cover art, and safe margins around the quote."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I make an animated lyric video here?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. This page exports a static high-resolution PNG locally. It does not create MP4 or GIF videos and does not embed audio."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does my cover art look soft after export?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use a local PNG or JPG that is at least 600×600 pixels. A larger source image gives the canvas more detail when the artwork fills the card."
+      }
     }
   ]
 }
@@ -257,11 +281,45 @@ Every chorus finds its steady pace</textarea></label>
             </table>
           </div>
         </section>
+        <section class="guide-section" id="layout-examples">
+          <h2>Three layout decisions that change the finished card</h2>
+          <p>A polished lyric card usually comes from editing the excerpt before styling it. The canvas can render a generous amount of text, but social feeds reward a clear focal point, comfortable margins, and a line length that can be understood at a glance. These examples show how a small change in selection and spacing affects the result.</p>
+          <h3>Example 1: one stanza, three useful formats</h3>
+          <p>Imagine an eight-line stanza copied from a timed lyric file. It includes <code>[01:12.40]</code> markers, uneven line lengths, and a repeated phrase that pushes the main idea below the fold. For an Instagram Story or TikTok canvas at 9:16, remove the timing marks and select three lines with a complete thought:</p>
+          <blockquote>Lanterns along the harbor pier<br>Cold wind through the harbor gate<br>Keep the porch light on till dawn</blockquote>
+          <p>On a 9:16 card, place this short quote in the middle third and leave extra space above and below it. The breathing room gives Instagram and TikTok interface overlays less chance of covering the words. A 4:5 Instagram Feed card can use the same excerpt with slightly wider margins and a larger title area. If you choose 1:1 instead, keep the three lines short and consider a smaller font so the quote does not crowd the cover, artist name, or signature.</p>
+          <h3>Example 2: a bilingual quote card</h3>
+          <p>Suppose you have two Japanese or Spanish lines and their English translation. You can bring the selected lines from <a href="/lyrics-translator/">Lyrics Translator</a> or paste them manually. Keep each original line directly above its translation, then add a deliberate line break where the scripts would otherwise form a dense block. A Japanese line may need more horizontal room than its English gloss, while a Spanish sentence can become wide because of longer words. Preview both scripts at the final ratio, not only in the input boxes, and adjust the excerpt until the original remains visually dominant and the translation stays readable on a phone.</p>
+          <h3>Example 3: cover art versus palette presets</h3>
+          <p>An uploaded album cover is often more expressive than a preset, but it can also compete with the type. A bright, noisy cover with pale highlights may make light lettering disappear. Try the high-contrast dark Vinyl Dark treatment first, reduce the visible image emphasis through the available layout choices, and check the smallest text in the preview. When the local cover is already restrained, Warm Alabaster can give the card a softer editorial surface. If neither choice creates enough separation, a palette preset without the uploaded cover can produce a clearer quote poster. The decision should follow the contrast of the image and the purpose of the card rather than the artwork’s original color alone.</p>
+        </section>
+        <section class="guide-section" id="boundaries">
+          <h2>Boundaries and limitations</h2>
+          <p>This browser card maker renders a static, high-resolution PNG locally in an HTML5 Canvas. Your chosen local image stays in the browser, and the image used for the card is not uploaded to a server. The result is a single-song quote poster that you can download or copy from the workspace. It does not render an animated MP4 or GIF lyric video, and it does not embed or synchronize audio.</p>
+          <p>For crisp typography, keep the practical selection near two to six lines. Six short lines can work well, while six long lines may need smaller type and more wrapping. A full song is better handled as a multi-page document through <a href="/lyrics-to-pdf/">Lyrics to PDF</a>. The card maker is designed for a focused excerpt that can remain legible when displayed at mobile size.</p>
+        </section>
+        <section class="guide-section" id="common-errors">
+          <h2>Common errors and quick fixes</h2>
+          <ul>
+            <li><strong>LRC timestamps appear on the card.</strong> Remove markers such as <code>[01:12.40]</code> before pasting, or use plain lyric lines instead of the timed text block.</li>
+            <li><strong>The cover art looks blurry.</strong> Upload a PNG or JPG that is at least 600×600 pixels. A small thumbnail may look acceptable in the picker and soften when enlarged on the card.</li>
+            <li><strong>Text wrapping feels awkward on a 1:1 square.</strong> Split long lines manually at a natural phrase boundary. Shorter lines give the square canvas a stronger rhythm than forcing one sentence into a narrow column.</li>
+            <li><strong>Safari on iPhone or iPad opens the download as a new tab.</strong> Long-press the image and choose Save to Photos. The browser may display the PNG before offering the save action.</li>
+          </ul>
+        </section>
+        <section class="guide-section" id="tool-choice">
+          <h2>Choose the right lyric tool</h2>
+          <p>Use <a href="/lyrics-card-generator/">Lyrics Card Generator</a> when one song and one memorable excerpt should become a single PNG quote poster. For a visual collection of album artwork, <a href="/album-collage-maker/">Album Collage Maker</a> builds 3×3, 4×4, and 5×5 multi-album grids. When the goal is a complete song in a printable format, <a href="/lyrics-to-pdf/">Lyrics to PDF</a> creates multi-page lyric sheets.</p>
+          <p><a href="/lyrics-downloader/">Lyrics Downloader</a> helps you find a song and select the lines to send here for styling. If the excerpt needs another language first, use <a href="/lyrics-translator/">Lyrics Translator</a> to create the bilingual lines, then return to this page to control hierarchy, spacing, cover art, and export size.</p>
+        </section>
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details><summary>Are local cover images uploaded?</summary><p>Local cover files and PNG rendering stay in this browser tab. Apple Music cover searches use the search text you submit.</p></details>
           <details><summary>Can I remove the NotchMuse signature?</summary><p>Yes. Uncheck “Show ♪ NotchMuse signature” before copying or downloading the card.</p></details>
           <details><summary>Can I export bilingual lyrics as one image?</summary><p>Yes. Each translation sits under its original line in the live preview and exported PNG.</p></details>
+          <details><summary>How many lyric lines should I place on one card?</summary><p>Two to six carefully selected lines usually keep the type crisp. Short excerpts leave room for the title, cover art, and safe margins around the quote.</p></details>
+          <details><summary>Can I make an animated lyric video here?</summary><p>No. This page exports a static high-resolution PNG locally. It does not create MP4 or GIF videos and does not embed audio.</p></details>
+          <details><summary>Why does my cover art look soft after export?</summary><p>Use a local PNG or JPG that is at least 600×600 pixels. A larger source image gives the canvas more detail when the artwork fills the card.</p></details>
         </section>
       </article>
       <aside class="guide-toc" aria-label="On this page">

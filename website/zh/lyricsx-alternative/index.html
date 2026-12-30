@@ -78,7 +78,22 @@
     <div class="guide-layout wrap">
       <article id="guide-content" class="guide-content" tabindex="-1">
         <section id="comparison" class="guide-section"><h2>NotchMuse 与 LyricsX 功能对比</h2><div class="guide-table-scroll"><table><caption>功能与系统要求概览</caption><thead><tr><th scope="col">项目</th><th scope="col">NotchMuse</th><th scope="col">LyricsX</th></tr></thead><tbody><tr><th scope="row">歌词显示</th><td>菜单栏，以及刘海附近或 Dock 上方的浮层。</td><td>桌面与菜单栏，可调整字体、颜色和位置。</td></tr><tr><th scope="row">Mac 要求</th><td>macOS 14+、Apple 芯片，不支持 Intel。</td><td>README 标明 macOS 10.11+；这不代表已经验证所有当前系统与芯片。</td></tr><tr><th scope="row">播放器选择</th><td>五个桌面播放器：Spotify、Apple Music、网易云、QQ 音乐与汽水音乐；自动检测或手动选择。</td><td>README 提供支持播放器列表链接，可按自己的播放器核对。</td></tr><tr><th scope="row">歌词文件</th><td>本次核对的公开文档尚未证实 LRC/LRCX 导入导出流程。</td><td>README 说明支持拖放导入导出歌词文件，并介绍 LRCX。</td></tr><tr><th scope="row">歌词交互</th><td>本指南尚未证实点击歌词跳转播放进度的流程。</td><td>README 说明双击歌词行可跳转，也可调整歌词偏移。</td></tr><tr><th scope="row">获取方式</th><td>直接下载 DMG；尚无 Developer ID 签名及 Apple 公证，首次打开可能需要确认。</td><td>项目列出 Homebrew、Mac App Store 与 Release 下载，当前可用性请以原始入口为准。</td></tr></tbody></table></div></section><section id="choose" class="guide-section"><h2>哪些情况可以考虑 NotchMuse</h2><p>如果你使用符合要求的 Apple 芯片 Mac，想要本页演示的菜单栏、刘海附近或 Dock 上方显示方式，可以考虑 NotchMuse。下载前可先看<a href="/zh/menu-bar-lyrics/">菜单栏指南</a>和<a href="/zh/macbook-notch-lyrics/">浮层位置说明</a>。</p><p>如果 LyricsX 已满足你的需求，是否切换完全由你决定。依赖歌词文件导入导出、LRCX 或点击歌词跳转时，不要假定所有功能可以直接替代，应先保留现有工作流并逐项核实。</p></section><section id="try" class="guide-section"><h2>先试用，再决定是否切换</h2><ol><li>确认系统和芯片要求，下载 NotchMuse 并按首次打开说明安装。</li><li>使用同一个音乐播放器，选择几首熟悉的歌曲，检查曲目读取、歌词匹配和想要的显示位置。</li><li>两款应用同时显示歌词时，可暂时关闭其中一个歌词显示，再判断可读性。</li><li>保留原有歌词文件和设置。本指南不提供自动导入 LyricsX 数据或迁移的工具。</li></ol><p>几首歌能匹配，不足以证明整体曲库覆盖更好。不同录音与歌词服务可能返回不同结果，请用自己实际常听的音乐比较。</p></section><section id="troubleshooting" class="guide-section"><h2>如果你是因为 LyricsX 出现问题而来</h2><p>先区分是播放器连接问题，还是歌词服务缺少匹配。可以按具体症状查看 LyricsX 文档与问题记录。本页不诊断你的安装环境，也不声称 LyricsX 已失效、停止维护或不兼容所有新 Mac。</p><p>替代工具可以提供不同的显示体验，但它自己的歌词服务缺少歌曲时，同样不能保证匹配。建议结合下方原始资料判断，而不是依赖未经核实的“最佳替代品”结论。</p></section>
-        <section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>这是一份实测评测吗？</summary><p>不是。本文比较公开文档并提供试用步骤，没有为此页面运行性能或稳定性对测。</p></details><details><summary>可以导入我的 LyricsX 歌词库吗？</summary><p>本指南没有确认迁移流程。请保留原文件，并在切换前核实所需导入导出能力。</p></details><details><summary>LyricsX 已经好用，还需要换吗？</summary><p>不用因为出现替代工具就切换。如果 NotchMuse 的具体显示位置适合你的习惯，可以先试用。</p></details></section>
+        <section id="lyricsx-migration-checklist" class="guide-section">
+  <p class="guide-eyebrow">Apple Silicon 迁移</p>
+  <h2>从 LyricsX 切换到 NotchMuse 的实用清单</h2>
+  <p>LyricsX 是运行多年的开源社区项目。它的公开仓库文档介绍了菜单栏歌词、播放器连接和本地辅助程序等使用方式。这里的描述依据公开文档整理，并非在本地逐一测试每个 LyricsX 版本和每个 macOS 26 构建版本。因此，删除旧配置前应先确认自己正在使用哪些功能。</p>
+  <p>Apple Silicon 用户寻找替代方案，通常是因为新版 macOS 涉及原生架构、权限提示、全屏 Spaces 以及播放器连接方式的变化。NotchMuse 面向 macOS 14 及以上版本，采用原生 SwiftUI 界面，并通过较新的 Now Playing 与 MediaRemote 桥接 39 个以上播放器。它支持菜单栏、Mac 刘海和 Top Floating Island 等显示位置，也提供 Windows 配套版本。</p>
+  <ol class="guide-list">
+    <li><strong>记录旧配置。</strong> 先保存 LyricsX 的偏好设置、自己添加的歌词文件和播放器专属选项，并确认是否有辅助程序或登录项会自动启动。公开仓库文档可以帮助你判断哪些设置仍然重要。</li>
+    <li><strong>退出并停用旧辅助程序。</strong> 关闭 LyricsX。确认不再需要后，再停用它的自动登录启动项，并检查是否还有第二个歌词浮层在后台运行。</li>
+    <li><strong>选择 NotchMuse 的显示方式。</strong> 想要低干扰体验可以先用菜单栏模式。希望歌词靠近摄像头显示时，可选择 Floating 模式。系统询问媒体访问权限时，按需要完成授权。</li>
+    <li><strong>逐首调整时序。</strong> 不同歌词来源可能存在前奏长度或剪辑差异。使用单曲偏移控制，先检查下一段副歌的同步效果，再保存适合这首歌的时间设置。</li>
+  </ol>
+  <p class="guide-note">第三方播放器的表现取决于它通过 macOS 媒体服务提供的信息。NotchMuse 对包括汽水音乐和 YouTube Music 在内的现代播放器桥接支持，依据当前 v0.9.4 架构。未测试的播放器版本可能会有不同表现。</p>
+  <p>如果你想比较不同方案，可以参考 <a href="/zh/lrc-tools/">Mac 歌词应用比较指南</a>。</p>
+</section>
+
+      <section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>这是一份实测评测吗？</summary><p>不是。本文比较公开文档并提供试用步骤，没有为此页面运行性能或稳定性对测。</p></details><details><summary>可以导入我的 LyricsX 歌词库吗？</summary><p>本指南没有确认迁移流程。请保留原文件，并在切换前核实所需导入导出能力。</p></details><details><summary>LyricsX 已经好用，还需要换吗？</summary><p>不用因为出现替代工具就切换。如果 NotchMuse 的具体显示位置适合你的习惯，可以先试用。</p></details></section>
         
         
       </article>

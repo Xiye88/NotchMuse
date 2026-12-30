@@ -78,7 +78,27 @@
     <div class="guide-layout wrap">
       <article id="guide-content" class="guide-content" tabindex="-1">
         <section id="now-playing" class="guide-section"><h2>原生对接 macOS 系统播控中心</h2><p>NotchMuse 通过 macOS 系统级 MediaRemote / Now Playing 接口读取汽水音乐 Mac 桌面客户端的当前播放信息，无需复杂注入或第三方脚本。</p><p>开启播放后即可自动跟随切歌与播放进度，在歌词源提供逐字时间轴时也能自然同步呈现。</p></section><section id="display-modes" class="guide-section"><h2>双模显示：黑边刘海伴侣与极简菜单栏</h2><p>在配备刘海屏的 MacBook 上，可使用<a href="/zh/macbook-notch-lyrics/">刘海模式</a>让歌词贴合屏幕顶部或停靠在 Dock 上方；日常办公希望更低调时，可切换为<a href="/zh/menu-bar-lyrics/">菜单栏模式</a>在顶部状态栏安静滚动。</p><p>两种模式均由原生 Swift 与 AppKit 构建，轻量运行，不打扰你的日常多任务工作流。</p></section><section id="setup" class="guide-section"><h2>快速设置与系统权限说明</h2><ol><li>打开汽水音乐 Mac 桌面客户端并开始播放任意歌曲。</li><li>启动 NotchMuse，从顶部菜单栏图标打开设置，保持“自动检测”开启或手动选择汽水音乐。</li><li>根据屏幕与习惯选择“刘海模式”或“菜单栏模式”，并微调宽度与配色预设。</li><li>如选用菜单栏左侧布局，按 macOS 提示在“系统设置 → 隐私与安全性 → 辅助功能”中授权。</li></ol></section><section id="troubleshooting" class="guide-section"><h2>常见未识别或网络缓冲排查</h2><p>若刚切歌时未显示歌词，请先打开 macOS 控制中心确认“播放中”已出现汽水音乐曲目信息。网络重连后暂停再继续播放，通常可立即恢复同步。</p><p>若曲名已更新但暂无歌词，可换一首主流歌曲验证，以区分曲库覆盖与播放识别问题。</p></section>
-        <section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>使用 NotchMuse 查看汽水音乐歌词需要登录账号吗？</summary><p>完全不需要。NotchMuse 无需登录任何账号，不收集个人隐私，通过系统级媒体接口与公共索引匹配歌词。</p></details><details><summary>为什么打开汽水音乐后状态栏没有立即显示歌词？</summary><p>请确认汽水音乐正在出声播放且 macOS 控制中心的“播放中”组件已出现歌曲信息。软件捕获系统音频通道后将自动开始匹配。</p></details><details><summary>外接显示器或没有刘海的 Mac 可以使用吗？</summary><p>可以。软件会自动识别屏幕环境，在无刘海设备（如 Mac mini、Mac Studio 或非刘海屏幕）上可切换为菜单栏常显或桌面悬浮模式。</p></details><details><summary>是否支持汽水音乐的纯音乐或即兴翻唱曲目？</summary><p>若歌曲具备公开时间轴歌词，NotchMuse 均可同步显示；部分无公开时间轴的小众原声或纯音乐仅显示歌曲名与艺术家信息。</p></details></section>
+        <section id="soda-music-lyrics-krc" class="guide-section">
+  <p class="guide-eyebrow">Mac 上的汽水音乐</p>
+  <h2>汽水音乐桌面歌词与 KRC 逐字同步</h2>
+  <p>汽水音乐桌面版本身提供歌词开关，也有自己的悬浮歌词条。它适合快速查看，但在 macOS Spaces、全屏应用和多桌面切换时，悬浮条可能和其他窗口重叠，或者留在与播放器不同的工作区。如果同时打开另一层歌词显示，也容易弄不清到底是哪一个控件在改变当前歌曲。</p>
+  <p>NotchMuse v0.9.4 通过系统媒体桥接读取汽水音乐的播放状态。macOS 侧使用 Now Playing 与 MediaRemote 信息，Windows 侧使用 SMTC。歌词渲染可以处理汽水音乐的逐音节 KRC，也可以处理 LRC 来源。资料带有逐字时间时，当前歌词能够按字推进。最终效果仍取决于当前汽水音乐版本实际公开的歌曲信息和歌词数据。</p>
+  <div class="guide-table-wrap">
+    <table>
+      <thead><tr><th>汽水音乐情况</th><th>建议检查内容</th></tr></thead>
+      <tbody>
+        <tr><td>原生歌词已经显示</td><td>如果它遮住 NotchMuse 浮岛，或跑到另一个 Space，可以先隐藏汽水音乐自带的悬浮条。</td></tr>
+        <tr><td>KRC 逐字时间很准确</td><td>保留逐字同步，并用第一段主歌对照人声，不要只看歌曲标题出现的瞬间。</td></tr>
+        <tr><td>短版抖音混剪提前或延后</td><td>使用手动重新匹配或单曲偏移，因为混剪可能改变前奏、段落和总时长。</td></tr>
+        <tr><td>现场版同步不稳定</td><td>先检查观众声音、口白和不同歌曲元数据，再决定是否调整全局偏移。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="guide-note">以上汽水音乐说明依据当前 v0.9.4 架构和公开平台行为整理。它不代表每个尚未测试的汽水音乐版本都会公开相同的 MediaRemote、SMTC、KRC 或队列信息。</p>
+  <p>可以先查看 <a href="/zh/compatible-players/">兼容播放器列表</a>，再选择适合自己的显示方式。</p>
+</section>
+
+      <section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>使用 NotchMuse 查看汽水音乐歌词需要登录账号吗？</summary><p>完全不需要。NotchMuse 无需登录任何账号，不收集个人隐私，通过系统级媒体接口与公共索引匹配歌词。</p></details><details><summary>为什么打开汽水音乐后状态栏没有立即显示歌词？</summary><p>请确认汽水音乐正在出声播放且 macOS 控制中心的“播放中”组件已出现歌曲信息。软件捕获系统音频通道后将自动开始匹配。</p></details><details><summary>外接显示器或没有刘海的 Mac 可以使用吗？</summary><p>可以。软件会自动识别屏幕环境，在无刘海设备（如 Mac mini、Mac Studio 或非刘海屏幕）上可切换为菜单栏常显或桌面悬浮模式。</p></details><details><summary>是否支持汽水音乐的纯音乐或即兴翻唱曲目？</summary><p>若歌曲具备公开时间轴歌词，NotchMuse 均可同步显示；部分无公开时间轴的小众原声或纯音乐仅显示歌曲名与艺术家信息。</p></details></section>
         
         
       </article>

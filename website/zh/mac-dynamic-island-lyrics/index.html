@@ -78,7 +78,27 @@
     <div class="guide-layout wrap">
       <article id="guide-content" class="guide-content" tabindex="-1">
         <section id="companion" class="guide-section"><h2>刘海屏上的灵动岛风格伴侣</h2><p>NotchMuse 在 MacBook 屏幕刘海两侧排布同步歌词，以克制、贴合原生 macOS 质感的方式呈现当前歌词，不打扰下方的创作与阅读空间。</p><p>想了解顶部刘海与 Dock 上方两种位置的对比？可查看 <a href="/zh/macbook-notch-lyrics/">MacBook 刘海歌词指南</a>。</p></section><section id="hardware" class="guide-section"><h2>适配配备刘海屏的 Apple 芯片 MacBook</h2><p>针对配备物理刘海屏且搭载 Apple 芯片的 MacBook Pro 与 MacBook Air 机型（macOS 14 及以上版本）打造，原生支持 Spotify、Apple Music、网易云音乐、QQ 音乐与汽水音乐。</p></section><section id="rhythms" class="guide-section"><h2>随音乐律动的简洁展示</h2><p>音乐播放时实时同步呈现歌词（源歌词支持逐字时间轴时自然过渡），暂停播放时安静收拢，保持桌面清爽专注。</p></section><section id="external-displays" class="guide-section"><h2>非刘海屏与外接显示器自适应</h2><p>连接外接显示器或使用无刘海 Mac 时，可随时切换为<a href="/zh/menu-bar-lyrics/">菜单栏模式</a>或<a href="/zh/floating-lyrics-mac/">桌面悬浮模式</a>，在不同屏幕组合下都能舒适看词。</p></section>
-        <section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>什么是 NotchMuse 的灵动岛风格歌词？</summary><p>NotchMuse 借鉴灵动岛的视觉灵感，在 MacBook 屏幕物理刘海的两侧区域平滑展示同步歌词，打造一体化的视觉体验。</p></details><details><summary>支持哪些 MacBook 机型使用刘海歌词模式？</summary><p>配备物理刘海屏且搭载 Apple 芯片的 MacBook Pro 与 MacBook Air 机型（运行 macOS 14 及以上版本）均可支持。</p></details><details><summary>外接显示器或非刘海机型如何显示？</summary><p>在外接大屏或非刘海设备上，可自由切换为状态栏模式或桌面悬浮模式。</p></details><details><summary>NotchMuse 与 Apple 官方有合作关系吗？</summary><p>没有。NotchMuse 为第三方独立开发的开源工具，Dynamic Island 与 MacBook 均为 Apple Inc. 的注册商标。</p></details></section>
+        <section id="mac-dynamic-island-lyrics-behavior" class="guide-section">
+  <p class="guide-eyebrow">播放器专属说明</p>
+  <h2>macOS 上的 Dynamic Island 风格歌词胶囊如何工作</h2>
+  <p>iPhone 的 Dynamic Island 依托 TrueDepth 摄像头区域，并由系统提供相关接口。macOS 没有公开的 Dynamic Island API，因此桌面歌词工具需要自行处理摄像头位置、窗口动画、鼠标交互和多显示器变化。NotchMuse v0.9.4 采用 Top Floating Island，把歌词浮层放在 Mac 摄像头周围，提供类似胶囊的体验，但它属于应用自己的窗口。</p>
+  <p>播放时，浮岛保持细窄形态，只显示必要的歌曲信息。鼠标移到上方后，浮岛会平滑展开，让你查看播放状态、使用控制按钮或调整歌词偏移。鼠标移开后，它会重新收缩到摄像头周围。这样既能在需要时快速操作，也不会像宽大的面板一样持续占用屏幕顶部。</p>
+  <div class="guide-table-wrap">
+    <table>
+      <thead><tr><th>使用场景</th><th>浮岛的处理方式</th></tr></thead>
+      <tbody>
+        <tr><td>歌曲切换</td><td>更新标题、歌手和歌词位置，同时保留紧凑的悬浮位置。</td></tr>
+        <tr><td>旋转黑胶封面</td><td>随着当前播放内容更新旋转封面，不需要打开额外的播放器窗口。</td></tr>
+        <tr><td>键盘输入</td><td>采用浮层交互方式，尽量不抢走你正在使用的编辑器或浏览器的键盘焦点。</td></tr>
+        <tr><td>鼠标悬停</td><td>只在需要播放控制或偏移调整时展开，操作结束后回到细窄胶囊。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="guide-note">它和全宽通知横幅的用途不同。通知横幅适合短暂提示，会覆盖较大的顶部区域。浮岛则是持续跟随歌曲的窄型播放界面，适合写作、浏览网页或使用全屏应用时查看歌词。</p>
+  <p>需要配置步骤时，可以查看 <a href="/zh/lrc-tools/">MacBook 刘海歌词设置指南</a>，也可以先确认 <a href="/zh/compatible-players/">兼容播放器</a>。</p>
+</section>
+
+      <section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>什么是 NotchMuse 的灵动岛风格歌词？</summary><p>NotchMuse 借鉴灵动岛的视觉灵感，在 MacBook 屏幕物理刘海的两侧区域平滑展示同步歌词，打造一体化的视觉体验。</p></details><details><summary>支持哪些 MacBook 机型使用刘海歌词模式？</summary><p>配备物理刘海屏且搭载 Apple 芯片的 MacBook Pro 与 MacBook Air 机型（运行 macOS 14 及以上版本）均可支持。</p></details><details><summary>外接显示器或非刘海机型如何显示？</summary><p>在外接大屏或非刘海设备上，可自由切换为状态栏模式或桌面悬浮模式。</p></details><details><summary>NotchMuse 与 Apple 官方有合作关系吗？</summary><p>没有。NotchMuse 为第三方独立开发的开源工具，Dynamic Island 与 MacBook 均为 Apple Inc. 的注册商标。</p></details></section>
         
         
       </article>

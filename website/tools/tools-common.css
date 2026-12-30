@@ -307,6 +307,15 @@
   padding: 7px; border: 1px solid var(--line); border-radius: 9px;
   background: var(--bg); color: var(--text); overflow-wrap: anywhere;
 }
+.lrced-row.is-shift-target { border-inline-start: 2px solid var(--accent, var(--orange)); background: rgba(255,107,44,0.06); }
+.lrced-select-box { flex: none; width: 16px; height: 16px; min-height: 16px; margin: 0 2px 0 0; accent-color: var(--orange); cursor: pointer; }
+.lrced-row-number { flex: none; min-width: 2ch; color: var(--muted); font-size: .76rem; text-align: end; }
+.lrced-time-controls, .lrced-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.lrced-time-controls button, .lrced-row-actions button { min-width: 0; max-width: 100%; padding: 5px 7px; overflow-wrap: anywhere; }
+.lrced-from-here-btn { border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; }
+.lrced-from-here-btn[aria-pressed=true] { border-color: var(--orange); background: rgba(255,107,44,.1); color: var(--text); }
+.lrced-scope-bar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; max-width: 100%; margin: 8px 0 0; padding: 5px 8px; border: 1px solid rgba(255,107,44,.28); border-radius: 999px; background: rgba(255,107,44,.06); color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+.lrced-scope-bar .tool-chip { padding: 3px 8px; }
 .lrced-row > * { min-width: 0; max-width: 100%; }
 .lrced-row :is(.lrced-time-input, .lrced-text-input) {
   box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 36px;
@@ -335,6 +344,14 @@
   .lrcgen-row-time { justify-self: start; white-space: normal; overflow-wrap: anywhere; }
   .lrcgen-row-text { grid-column: 1 / -1; }
   .lrced-row .lrced-text-input { flex-basis: 100%; }
+  .lrced-time-controls, .lrced-row-actions { flex: 1 1 100%; }
+  .lrced-row .lrced-time-input { flex-basis: min(8rem, 100%); }
+  .lrced-scope-bar { border-radius: 10px; }
+}
+@media (max-width: 390px) {
+  .lrced-row { gap: 5px; padding: 6px; }
+  .lrced-time-controls button, .lrced-row-actions button { flex: 1 1 auto; }
+  .lrced-scope-bar { display: flex; width: 100%; box-sizing: border-box; }
 }
 
 /* Batch 3: LRC Player */

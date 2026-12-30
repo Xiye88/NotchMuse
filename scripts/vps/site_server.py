@@ -306,6 +306,67 @@ def normalized(text):
     )
 
 
+_SPAM_META_RE = re.compile(
+    r"(正版数字专辑|访问|https?://|www\.|\.(?:com|cn|net|org|cc|xyz)\b|"
+    r"qq群|公众号|微信|免费下载|无损下载|音乐网|歌词网)",
+    re.IGNORECASE,
+)
+_FILE_EXT_RE = re.compile(r"\.(?:flac|mp3|wav|ape|m4a|aac|ogg|wma|alac|dsf)\b", re.IGNORECASE)
+
+
+def _dirty_score(row):
+    metadata = (row.get("trackName") or "", row.get("albumName") or "")
+    has_spam = any(_SPAM_META_RE.search(text) for text in metadata)
+    has_file_ext = any(_FILE_EXT_RE.search(text) for text in metadata)
+    return 2 * has_spam + has_file_ext
+
+
+def _clean_dedup_key(row):
+    title = _FILE_EXT_RE.sub("", row.get("trackName") or "")
+    return normalized(title), normalized(row.get("artistName"))
+
+
+def dedup_and_demote_rows(rows):
+    def positive_duration(row):
+        duration = row.get("duration")
+        return duration if type(duration) in (int, float) and duration > 0 else 0
+
+    def lyrics_prefix(row):
+        return (row.get("syncedLyrics") or row.get("plainLyrics") or "").strip()[:80]
+
+    def preference(row):
+        dirty = _dirty_score(row)
+        return bool(row.get("syncedLyrics")), -dirty, bool(row.get("albumName") and dirty == 0)
+
+    kept = []
+    positions_by_key = {}
+    for row in rows:
+        key = _clean_dedup_key(row)
+        if not all(key):
+            kept.append(row)
+            continue
+
+        positions = positions_by_key.setdefault(key, [])
+        duration = positive_duration(row)
+        prefix = lyrics_prefix(row)
+        for position in positions:
+            previous = kept[position]
+            previous_duration = positive_duration(previous)
+            close_duration = (
+                duration > 0 and previous_duration > 0
+                and abs(duration - previous_duration) <= 2.0
+            )
+            if close_duration or (prefix and prefix == lyrics_prefix(previous)):
+                if preference(row) > preference(previous):
+                    kept[position] = row
+                break
+        else:
+            positions.append(len(kept))
+            kept.append(row)
+
+    return sorted(kept, key=_dirty_score)
+
+
 def lyric_result(row, artwork=()):
     title, artist, album = (
         row.get(key) or "" for key in ("trackName", "artistName", "albumName")
@@ -416,7 +477,7 @@ def lyrics_search(q, track, artist, country="", more=False):
         if wanted:
             rows.sort(key=lambda row: wanted not in normalized(row.get("artistName", "")))
         limit = 30 if more else 20
-        return [lyric_result(row, artwork) for row in rows[:limit]]
+        return [lyric_result(row, artwork) for row in dedup_and_demote_rows(rows)[:limit]]
 
     if not is_cjk:
         query_norm = normalized(track or q)
@@ -457,7 +518,7 @@ def lyrics_search(q, track, artist, country="", more=False):
                 )
             elif not wants_instrumental:
                 rows = sorted(rows, key=is_instrumental)
-            return [lyric_result(row, artwork) for row in rows[:20]]
+            return [lyric_result(row, artwork) for row in dedup_and_demote_rows(rows)[:20]]
 
         if not wants_instrumental:
             rows = sorted(rows, key=is_instrumental)
@@ -467,7 +528,7 @@ def lyrics_search(q, track, artist, country="", more=False):
             and f" {wanted} " in f" {normalized(row.get('artistName'))} "
         ]
         if wanted_rows:
-            return [lyric_result(row, artwork) for row in wanted_rows[:20]]
+            return [lyric_result(row, artwork) for row in dedup_and_demote_rows(wanted_rows)[:20]]
 
     tw_results = _optional_search(music_search, best_query, country="tw")
     tw_track = tw_results[0]["trackName"] if tw_results else ""
@@ -553,7 +614,7 @@ def lyrics_search(q, track, artist, country="", more=False):
 
     # Python's stable sort preserves upstream order for ties.
     rows = sorted(by_id.values(), key=sort_key)
-    return [lyric_result(row, artwork) for row in rows[:20]]
+    return [lyric_result(row, artwork) for row in dedup_and_demote_rows(rows)[:20]]
 
 
 HOP_BY_HOP = {

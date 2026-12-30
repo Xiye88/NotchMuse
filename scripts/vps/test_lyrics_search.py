@@ -51,6 +51,7 @@ class LyricsSearchTests(unittest.TestCase):
         instrumental = lyric_row(
             3, TITLE, "Stefanie Sun", synced=True, instrumental=True
         )
+        instrumental["syncedLyrics"] = "[00:01.00]Instrumental version"
         cover = lyric_row(4, TITLE, "Other Artist", synced=True)
         traditional_exact = lyric_row(5, TITLE, "孫燕姿")
 
@@ -125,6 +126,52 @@ class LyricsSearchTests(unittest.TestCase):
         self.assertEqual([row["id"] for row in results], [2, 3])
         lyrics.assert_called_once_with(q="Yellow Coldplay")
         music.assert_called_once_with("Yellow Coldplay")
+
+    @patch.object(site_server, "search_cn_lyrics", return_value=[])
+    @patch.object(site_server, "music_search", return_value=[])
+    @patch.object(site_server, "lrclib_search")
+    def test_dedup_same_title_artist_duration_prefers_clean_synced(
+        self, lyrics, music, fallback
+    ):
+        lyrics.return_value = [
+            {
+                **lyric_row(1, f"{TITLE}.FLAC", "孫燕姿", synced=True),
+                "albumName": "正版数字专辑，访问 example.com",
+                "duration": 210,
+                "syncedLyrics": "[00:02.00]Test lyrics",
+            },
+            {
+                **lyric_row(2, TITLE, "孫燕姿", synced=True),
+                "albumName": "測試專輯",
+                "duration": 211.5,
+            },
+        ]
+
+        for options in ({}, {"country": "CN"}, {"more": True}):
+            with self.subTest(options=options):
+                results = site_server.lyrics_search(TITLE, "", "孫燕姿", **options)
+                self.assertEqual([row["id"] for row in results], [2])
+                self.assertEqual(results[0]["trackName"], TITLE)
+                self.assertEqual(results[0]["albumName"], "測試專輯")
+                self.assertTrue(results[0]["hasSynced"])
+
+    @patch.object(site_server, "music_search", return_value=[])
+    @patch.object(site_server, "lrclib_search")
+    def test_demotes_spam_album_and_file_ext_entries(self, lyrics, music):
+        lyrics.return_value = [
+            {
+                **lyric_row(1, "Yellow (Acoustic)", "Coldplay", synced=True),
+                "albumName": "正版数字专辑，访问 example.com",
+            },
+            lyric_row(4, "Yellow (Live)", "Coldplay"),
+            lyric_row(3, "Yellow (Demo).flac", "Coldplay", synced=True),
+            lyric_row(2, "Yellow", "Coldplay"),
+        ]
+
+        for artist in ("", "Coldplay"):
+            with self.subTest(artist=artist):
+                results = site_server.lyrics_search("Yellow", "", artist)
+                self.assertEqual([row["id"] for row in results], [4, 2, 3, 1])
 
     @patch.object(site_server, "search_cn_lyrics", return_value=[])
     @patch.object(site_server, "music_search", return_value=[])

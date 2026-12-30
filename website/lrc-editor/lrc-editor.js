@@ -82,7 +82,11 @@
   let successReported = false;
   let userHasEdited = false;
   let cumulativeShiftMs = 0;
+  let shiftStartIndex = 0;
+  let lastCheckedIndex = null;
+  const selectedIndices = new Set();
   const shiftOrigins = new WeakMap();
+  const rowAppliedShifts = new WeakMap();
 
   function notify(text) {
     if (window.NotchMuseTools?.showToast) window.NotchMuseTools?.showToast(text);
@@ -93,8 +97,29 @@
     return rows.find(row => parseTime(row.time) !== null && row.text.trim());
   }
 
+  function updateShiftScope() {
+    rowsContainer.querySelectorAll('.lrced-row').forEach((row, index) => {
+      row.classList.toggle('is-shift-target', shiftStartIndex > 0 && index >= shiftStartIndex);
+    });
+    const scope = $('lrced-shift-scope');
+    const reset = $('lrced-scope-reset');
+    if (scope) {
+      scope.textContent = shiftStartIndex > 0
+        ? (isZh ? `作用范围：从第 ${shiftStartIndex + 1} 行起（共 ${rows.length - shiftStartIndex} 行）` : `Scope: from row ${shiftStartIndex + 1} onward (${rows.length - shiftStartIndex} rows)`)
+        : (isZh ? '作用范围：全部行' : 'Scope: all rows');
+    }
+    if (reset) reset.hidden = shiftStartIndex === 0;
+  }
+
+  function updateBatchDeleteButton() {
+    const button = $('lrced-batch-delete');
+    if (!button) return;
+    button.textContent = isZh ? `删除所选 (${selectedIndices.size})` : `Delete selected (${selectedIndices.size})`;
+    button.hidden = selectedIndices.size === 0;
+  }
+
   function updateShiftInfo() {
-    const first = firstTimedRow();
+    const first = shiftStartIndex > 0 ? rows[shiftStartIndex] : firstTimedRow();
     const label = $('lrced-first-line');
     const badge = $('lrced-cumulative');
     if (label) label.textContent = first ? `${first.time} · ${first.text}` : '—';
@@ -166,7 +191,8 @@
     return [...rowsContainer.querySelectorAll('.lrced-row')].map(row => ({
       time: row.querySelector('.lrced-time-input')?.value.trim() || '',
       text: row.querySelector('.lrced-text-input')?.value || '',
-      origin: shiftOrigins.get(row)
+      origin: shiftOrigins.get(row),
+      appliedShiftMs: rowAppliedShifts.get(row) || 0
     }));
   }
 
@@ -177,7 +203,15 @@
       const item = document.createElement('div');
       item.className = 'lrced-row';
       item.dataset.index = String(index);
+      item.classList.toggle('is-shift-target', shiftStartIndex > 0 && index >= shiftStartIndex);
       if (row.origin !== undefined) shiftOrigins.set(item, row.origin);
+      rowAppliedShifts.set(item, row.appliedShiftMs || 0);
+
+      const select = document.createElement('input');
+      select.type = 'checkbox';
+      select.className = 'lrced-select-box';
+      select.checked = selectedIndices.has(index);
+      select.setAttribute('aria-label', isZh ? `选择第 ${index + 1} 行` : `Select line ${index + 1}`);
 
       const number = document.createElement('span');
       number.className = 'lrced-row-number';
@@ -223,13 +257,21 @@
       remove.className = 'lrced-delete-btn';
       remove.textContent = isZh ? '删除行' : 'Delete';
 
+      const fromHere = document.createElement('button');
+      fromHere.type = 'button';
+      fromHere.className = 'lrced-from-here-btn';
+      fromHere.textContent = isZh ? '从此行起' : 'From here';
+      fromHere.setAttribute('aria-pressed', String(shiftStartIndex === index));
+
       controls.append(
         ...controls.querySelectorAll('button')
       );
-      actions.append(insert, remove);
-      item.append(number, time, controls, text, actions);
+      actions.append(insert, fromHere, remove);
+      item.append(select, number, time, controls, text, actions);
       rowsContainer.append(item);
     });
+    updateShiftScope();
+    updateBatchDeleteButton();
   }
 
   function validateRows() {
@@ -300,6 +342,9 @@
     const parsed = parseLrc(text);
     const hasTimestamp = parsed.rows.length > 0;
     cumulativeShiftMs = 0;
+    shiftStartIndex = 0;
+    selectedIndices.clear();
+    lastCheckedIndex = null;
     lastResult = '';
 
     if (!hasTimestamp) {
@@ -337,15 +382,15 @@
       return false;
     }
 
-    const total = cumulativeShiftMs + shift;
-    for (const row of rows) {
-      // Retain the unclamped time so reset can recover lines shifted before zero.
-      const origin = row.origin ?? (parseTime(row.time) - cumulativeShiftMs);
-      row.origin = origin;
-      const ms = Math.max(0, origin + total);
-      row.time = formatTime(ms) + (ms % 10 || '');
+    for (let index = shiftStartIndex; index < rows.length; index += 1) {
+      const row = rows[index];
+      const current = parseTime(row.time);
+      if (current === null) continue;
+      if (row.origin === undefined) row.origin = current;
+      row.time = formatTime(Math.max(0, current + shift));
+      row.appliedShiftMs = (row.appliedShiftMs || 0) + shift;
     }
-    cumulativeShiftMs = total;
+    cumulativeShiftMs += shift;
     renderRows();
     userHasEdited = true;
     return updateOutput({ userAction: true });
@@ -354,6 +399,9 @@
   function sortRows() {
     rows = readRowsFromDom()
       .sort((a, b) => (parseTime(a.time) ?? 0) - (parseTime(b.time) ?? 0));
+    shiftStartIndex = 0;
+    selectedIndices.clear();
+    lastCheckedIndex = null;
 
     renderRows();
     userHasEdited = true;
@@ -362,20 +410,45 @@
 
   function cleanRows() {
     rows = readRowsFromDom().filter(row => row.text.trim());
+    shiftStartIndex = Math.min(shiftStartIndex, Math.max(rows.length - 1, 0));
+    selectedIndices.clear();
+    lastCheckedIndex = null;
     renderRows();
     userHasEdited = true;
     updateOutput({ userAction: true });
   }
 
+  function stripCredits() {
+    const creditPattern = /^\s*(?:作词|作曲|编曲|词曲|填词|谱曲|制作人|监制|混音|母带|录音|吉他|贝斯|鼓|弦乐|和声|出品|发行|策划|统筹|文案|封面|OP|SP|Lyricist|Lyrics\s*by|Composer|Composed\s*by|Arranger|Arranged\s*by|Producer|Produced\s*by|Mixed\s*by|Mastered\s*by|Vocal|Guitar|Bass|Drums)\s*[:：/／\-—]/i;
+    const shortCreditPattern = /^\s*词\s*[:：]|^\s*曲\s*[:：]/;
+    rows = readRowsFromDom();
+    const originalCount = rows.length;
+    rows = rows.filter(row => !creditPattern.test(row.text) && !shortCreditPattern.test(row.text));
+    const removed = originalCount - rows.length;
+    selectedIndices.clear();
+    lastCheckedIndex = null;
+    renderRows();
+    userHasEdited = true;
+    updateOutput({ userAction: true });
+    notify(removed ? (isZh ? `已移除 ${removed} 行词曲制作信息` : `Removed ${removed} credit lines`) : (isZh ? '未发现词曲制作信息行' : 'No credit lines found'));
+  }
+
   function addRow(index = rows.length - 1) {
     rows = readRowsFromDom();
+    const atIndex = index + 1;
     const previousTime = rows[index] ? parseTime(rows[index].time) : 0;
     const newRow = {
       time: formatTime((previousTime ?? 0) + 3000),
-      text: ''
+      text: '',
+      appliedShiftMs: 0
     };
 
-    rows.splice(index + 1, 0, newRow);
+    if (atIndex <= shiftStartIndex && shiftStartIndex > 0) shiftStartIndex += 1;
+    const nextSelected = [...selectedIndices].map(i => (i >= atIndex ? i + 1 : i));
+    selectedIndices.clear();
+    nextSelected.forEach(i => selectedIndices.add(i));
+    if (lastCheckedIndex !== null && lastCheckedIndex >= atIndex) lastCheckedIndex += 1;
+    rows.splice(atIndex, 0, newRow);
     renderRows();
     userHasEdited = true;
     updateOutput({ userAction: true });
@@ -388,6 +461,13 @@
   function removeRow(index) {
     rows = readRowsFromDom();
     rows.splice(index, 1);
+    if (index < shiftStartIndex) shiftStartIndex -= 1;
+    if (rows.length === 0 || shiftStartIndex >= rows.length) shiftStartIndex = 0;
+    const nextSelected = [...selectedIndices].filter(i => i !== index).map(i => (i > index ? i - 1 : i));
+    selectedIndices.clear();
+    nextSelected.forEach(i => selectedIndices.add(i));
+    if (lastCheckedIndex === index) lastCheckedIndex = null;
+    else if (lastCheckedIndex !== null && lastCheckedIndex > index) lastCheckedIndex -= 1;
     renderRows();
     userHasEdited = true;
     updateOutput({ userAction: true });
@@ -442,6 +522,34 @@
     if (!rowElement) return;
 
     const index = Number(rowElement.dataset.index);
+    const checkbox = event.target.closest('.lrced-select-box');
+    if (checkbox) {
+      const start = event.shiftKey && lastCheckedIndex !== null ? Math.min(lastCheckedIndex, index) : index;
+      const end = event.shiftKey && lastCheckedIndex !== null ? Math.max(lastCheckedIndex, index) : index;
+      if (event.shiftKey && lastCheckedIndex !== null) {
+        for (let current = start; current <= end; current += 1) {
+          if (checkbox.checked) selectedIndices.add(current);
+          else selectedIndices.delete(current);
+          rowsContainer.querySelector(`.lrced-row[data-index="${current}"] .lrced-select-box`).checked = checkbox.checked;
+        }
+      } else if (checkbox.checked) {
+        selectedIndices.add(index);
+      } else {
+        selectedIndices.delete(index);
+      }
+      lastCheckedIndex = index;
+      updateBatchDeleteButton();
+      return;
+    }
+
+    const fromHere = event.target.closest('.lrced-from-here-btn');
+    if (fromHere) {
+      shiftStartIndex = shiftStartIndex === index ? 0 : index;
+      updateShiftScope();
+      notify(shiftStartIndex ? (isZh ? `已选择从第 ${index + 1} 行起整体平移` : `Shifts now apply from row ${index + 1} onward`) : (isZh ? '已恢复全部行平移' : 'Shifts now apply to all rows'));
+      return;
+    }
+
     const nudge = event.target.closest('.lrced-nudge-btn');
 
     if (nudge) {
@@ -481,10 +589,30 @@
     });
   }
   $('lrced-shift-reset')?.addEventListener('click', () => {
-    if (cumulativeShiftMs) applyShift(-cumulativeShiftMs);
+    rows = readRowsFromDom();
+    for (const row of rows) {
+      if (row.appliedShiftMs || row.origin !== undefined) {
+        const current = parseTime(row.time);
+        const restored = row.origin !== undefined
+          ? row.origin
+          : (current === null ? current : current - row.appliedShiftMs);
+        if (restored !== null) row.time = formatTime(Math.max(0, restored));
+      }
+      row.appliedShiftMs = 0;
+      row.origin = undefined;
+    }
+    cumulativeShiftMs = 0;
+    renderRows();
+    userHasEdited = true;
+    updateOutput({ userAction: true });
+  });
+  $('lrced-scope-reset')?.addEventListener('click', () => {
+    shiftStartIndex = 0;
+    updateShiftScope();
+    notify(isZh ? '已恢复全部行平移' : 'Shifts now apply to all rows');
   });
   $('lrced-anchor-apply')?.addEventListener('click', () => {
-    const first = firstTimedRow();
+    const first = shiftStartIndex > 0 ? rows[shiftStartIndex] : firstTimedRow();
     if (!first) return notify(messages.invalid);
     const value = $('lrced-anchor-target')?.value.trim() || '';
     const targetMs = /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)
@@ -497,6 +625,19 @@
   });
   $('lrced-sort-btn')?.addEventListener('click', sortRows);
   $('lrced-clean-btn')?.addEventListener('click', cleanRows);
+  $('lrced-strip-credits')?.addEventListener('click', stripCredits);
+  $('lrced-batch-delete')?.addEventListener('click', () => {
+    const count = selectedIndices.size;
+    if (!count) return;
+    rows = readRowsFromDom().filter((row, index) => !selectedIndices.has(index));
+    selectedIndices.clear();
+    lastCheckedIndex = null;
+    shiftStartIndex = Math.min(shiftStartIndex, Math.max(rows.length - 1, 0));
+    renderRows();
+    userHasEdited = true;
+    updateOutput({ userAction: true });
+    notify(isZh ? `已删除 ${count} 行` : `Deleted ${count} rows`);
+  });
   $('lrced-add-row-btn')?.addEventListener('click', () => addRow());
 
   [titleInput, artistInput, albumInput, offsetInput]
@@ -515,6 +656,9 @@
   $('lrced-clear')?.addEventListener('click', () => {
     rows = [];
     cumulativeShiftMs = 0;
+    shiftStartIndex = 0;
+    selectedIndices.clear();
+    lastCheckedIndex = null;
     lastResult = '';
     updateShiftInfo();
     rawInput.value = '';

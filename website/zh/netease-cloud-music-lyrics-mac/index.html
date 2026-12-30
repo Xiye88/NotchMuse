@@ -78,7 +78,27 @@
     <div class="guide-layout wrap">
       <article id="guide-content" class="guide-content" tabindex="-1">
         <section id="why-companion" class="guide-section"><h2>告别遮挡：为什么你需要更克制的桌面歌词</h2><p>写代码、剪辑或处理文档时，传统的大字桌面歌词条很容易遮住界面按钮。NotchMuse 把歌词安排在更克制的视觉位置——顶部<a href="/zh/menu-bar-lyrics/">菜单栏</a>、MacBook 刘海两侧，或支持点击穿透的<a href="/zh/floating-lyrics-mac/">悬浮浮层</a>。</p></section><section id="native-design" class="guide-section"><h2>原生 Swift 打造：流畅自然与低资源占用</h2><p>NotchMuse 基于原生 Swift 与 AppKit 架构开发，专为 macOS 14+ 与 Apple 芯片打造，轻量运行、静默常驻，不打扰日常多任务工作流。</p><p>你可以在设置中调整色彩预设、透明度、显示宽度与动画速度，让歌词与你的桌面融为一体。</p></section><section id="setup" class="guide-section"><h2>极简上手：三步开启网易云歌词同步</h2><ol><li>在网易云音乐 Mac 客户端设置中关闭自带桌面歌词条（避免重叠）。</li><li>播放一首歌曲，确认 macOS 播控中心已识别当前曲目。</li><li>打开 NotchMuse 设置，使用“自动检测”或手动选择网易云音乐，并挑选喜欢的显示模式。</li></ol></section><section id="matching" class="guide-section"><h2>歌词同步与曲库匹配说明</h2><p>NotchMuse 通过公共歌词索引匹配时间轴，支持主流中外曲目的同步展示；当歌词源包含逐字时间戳时，也能平滑呈现逐字推进效果。</p></section>
-        <section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>是否需要关闭网易云音乐自带的桌面歌词功能？</summary><p>建议关闭官方自带的桌面歌词悬浮条，避免双重遮挡；关闭后仅由 NotchMuse 负责在状态栏或刘海位置静默展示。</p></details><details><summary>哪些歌曲可以正常显示同步歌词？</summary><p>凡具备公共时间轴歌词的歌曲均可自动同步；部分无时间轴的纯音乐、翻唱或播客内容将显示歌曲名与歌手。</p></details><details><summary>网易云音乐切歌时，歌词反应是否会有延迟？</summary><p>不会。NotchMuse 持续监听系统音频通道切换事件，曲目变更后自动刷新时间轴。</p></details><details><summary>软件需要网易云音乐授权或输手机号登录吗？</summary><p>完全不需要。NotchMuse 不干涉你的账户体系，纯粹作为系统层辅助浮层工具运作。</p></details></section>
+        <section id="netease-cloud-music-quirks" class="guide-section">
+  <p class="guide-eyebrow">网易云音乐桌面版</p>
+  <h2>桌面歌词的常见问题与双语显示</h2>
+  <p>网易云音乐桌面版提供原生歌词开关。Mac 用户经常遇到字体在顶部被裁切、歌词窗口压到菜单栏，或切换全屏 Space 后歌词消失等情况。播放器窗口和原生歌词层也可能被 macOS 分到不同桌面。这类问题通常和窗口位置、工作区状态有关，单独替换歌词文件未必能解决。</p>
+  <p>NotchMuse v0.9.4 通过 macOS 媒体标识 <code>com.netease.163music</code> 连接网易云音乐，并利用系统媒体桥接跟随播放和刷新歌词状态。Windows 侧使用 SMTC，并结合本地播放队列补充标题或歌手等基础媒体事件缺少的信息。只要歌词来源同时提供多语言内容，渲染器就能让英文、日文或韩文与中文歌词并列显示，方便对照阅读。</p>
+  <div class="guide-table-wrap">
+    <table>
+      <thead><tr><th>遇到的情况</th><th>处理方法</th></tr></thead>
+      <tbody>
+        <tr><td>原生歌词靠近顶部时被裁切</td><td>选择一种稳定的 NotchMuse 显示位置，并避免把原生歌词窗口叠在菜单栏上。</td></tr>
+        <tr><td>进入全屏 Space 后歌词消失</td><td>检查浮层的 Space 行为，再回到播放器一次，让当前媒体身份重新同步。</td></tr>
+        <tr><td>中文旁边出现英日或韩文</td><td>在歌词来源含有双语行时开启双行显示，并按字号调整两行之间的间距。</td></tr>
+        <tr><td>准备切换到另一播放器</td><td>退出处于空闲状态的网易云音乐后台窗口，避免旧媒体会话继续抢占下一首歌曲的更新。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="guide-note">以上网易云音乐说明依据公开桌面行为和当前 v0.9.4 架构整理。它不表示每个尚未测试的网易云音乐版本都会提供完全相同的媒体事件、队列信息或双语歌词元数据。</p>
+  <p>还想比较其他来源时，可以查看 <a href="/zh/compatible-players/">兼容播放器列表</a>。</p>
+</section>
+
+      <section id="questions" class="guide-section faq"><h2>常见问题</h2><details><summary>是否需要关闭网易云音乐自带的桌面歌词功能？</summary><p>建议关闭官方自带的桌面歌词悬浮条，避免双重遮挡；关闭后仅由 NotchMuse 负责在状态栏或刘海位置静默展示。</p></details><details><summary>哪些歌曲可以正常显示同步歌词？</summary><p>凡具备公共时间轴歌词的歌曲均可自动同步；部分无时间轴的纯音乐、翻唱或播客内容将显示歌曲名与歌手。</p></details><details><summary>网易云音乐切歌时，歌词反应是否会有延迟？</summary><p>不会。NotchMuse 持续监听系统音频通道切换事件，曲目变更后自动刷新时间轴。</p></details><details><summary>软件需要网易云音乐授权或输手机号登录吗？</summary><p>完全不需要。NotchMuse 不干涉你的账户体系，纯粹作为系统层辅助浮层工具运作。</p></details></section>
         
         
       </article>

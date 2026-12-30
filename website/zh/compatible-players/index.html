@@ -848,6 +848,8 @@
       </div>
     </section>
 
+    <section id="how-auto-detect-selects-a-player" class="guide-section wrap"><p class="guide-eyebrow">播放器兼容性</p><h2>同时开着几个播放器，歌词会跟谁走？</h2><p>从 QQ 音乐切到汽水音乐，耳机里已经换歌，歌词却还停在上一首？先看歌词面板显示的歌名。系统可能还保留着后台播放器的媒体会话，切到新播放器的窗口，也不一定会把系统媒体控制权交给它。NotchMuse v0.9.4 有三种读取播放信息的方式。</p><ol class="guide-list"><li><strong>在 macOS 上直接问播放器。</strong> Spotify 和 Apple Music 各有 AppleScript 桥接。NotchMuse 可以直接向应用查询曲名和播放状态，即使系统的媒体控制面板当前显示的是另一个应用。</li><li><strong>读取系统媒体会话。</strong> macOS 通过 MediaRemote 读取「正在播放」，Windows 则通过 SMTC 读取媒体会话。YouTube Music、QQ 音乐、汽水音乐、酷狗、TIDAL、foobar2000、Plexamp 和 Cider 等可走这条路径，具体取决于当前平台上的客户端或浏览器有没有上报可用的曲目信息。</li><li><strong>视频播放器手动选。</strong> IINA、VLC 和哔哩哔哩需要手动指定。自动检测会排除这些视频来源，避免误把播客、视频会议等占用的通用媒体会话当成正在听的歌。</li></ol><p class="guide-note">两边都开着时，先让想听的那一边继续播放，再退出占着会话的闲置播放器；如果经常来回切换，直接在设置里固定常用播放器，也能马上把歌词切回去。若两路声音来自同一个浏览器，可先关闭闲置标签页。歌名已经切过来但歌词仍空白时，就可以转去检查该曲的歌词来源。<a href="/zh/windows/">查看 Windows 版说明</a>。</p></section>
+
     <section class="closing">
       <div class="wrap">
         <p class="eyebrow">让音乐融入你的节奏</p>

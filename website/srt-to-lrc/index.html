@@ -106,6 +106,30 @@
         "@type": "Answer",
         "text": "SRT subtitles sometimes contain tags such as italic or bold markup. The converter removes HTML-style tags so the LRC output contains readable lyric text."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Do the subtitle index numbers determine LRC order?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The converter follows the order of the subtitle blocks. Renumbering the indices alone will not reorder the output. Move the blocks into time order before converting."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will round-tripping through LRC recover overlaps and gaps?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Keep the source SRT for that purpose. The converted LRC only stores starts, so a later subtitle export cannot reconstruct the original overlaps or gaps."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the converter merge a repeated line into one LRC row?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each usable SRT cue produces its own output at its own start. Repeated words in different cues stay at their respective times."
+      }
     }
   ]
 }
@@ -261,6 +285,41 @@
           <p>For timing adjustments after conversion, see the <a href="/guides/how-to-fix-lrc-timing/">guide to fixing LRC timing</a>.</p>
         </section>
 
+        <section class="guide-section" id="subtitle-extraction-example">
+          <h2>Extract lyric starts from overlapping subtitle blocks</h2>
+          <p>Take this original rehearsal excerpt. The first subtitle shows a main line and an echo, while the second cue arrives before the first cue closes. Convert it using two decimal places and the option to join subtitle lines with spaces. Leave the song and artist fields empty to see exactly which parts of the subtitle file become lyric rows.</p>
+          <h3>SRT input</h3>
+          <pre><code>1
+00:00:05,129 --&gt; 00:00:08,900
+Tap the window twice
+I hear the wood reply
+
+2
+00:00:08,650 --&gt; 00:00:11,200
+Follow the chalk-blue stream</code></pre>
+          <h3>Joined LRC output</h3>
+          <pre><code>[00:05.12]Tap the window twice I hear the wood reply
+[00:08.65]Follow the chalk-blue stream</code></pre>
+          <p>The first start is truncated from 129 milliseconds to 12 hundredths. With three decimal places it would be [00:05.129], while the second tag would read [00:08.650]. In split mode the main line and the echo each get their own [00:05.12] row. A subtitle viewer may show both first-cue lines together. A lyric player may show a single current row or pick one when starts are tied, so check the export in the player that will actually open it.</p>
+        </section>
+
+        <section class="guide-section" id="subtitle-format-boundaries">
+          <h2>Know which timing choices survive in LRC</h2>
+          <p>The current converter reads the start of each cue in source order. It leaves out cue numbers and the end timestamps. In the example, the 250 milliseconds shared by the two subtitles do not have a separate representation in basic LRC. A player generally moves on when it reaches the following start. The same problem applies to a long gap: the file has no universal instruction for clearing the earlier line at its original SRT end.</p>
+          <p>Two different starts can collapse to the same hundredth even if the subtitle file has perfectly distinct timecodes. For example, millisecond fields of ,121 and ,129 both become .12. Try three digits if the lyric player supports them. If it reads only two digits, group simultaneous words into a single readable line or decide which line should be timed at each distinct centisecond. Listening to that short passage is more reliable than spreading the tags mechanically. Keep the millisecond SRT as the timing reference while you adjust the LRC. It gives you an unambiguous record of which line originally started first if the two-digit export makes them look simultaneous.</p>
+          <p>Hours become total minutes in LRC. For example, a cue starting at 01:02:03,450 produces [62:03.45] at two digits. Check that the player supports such longer tags before converting a full concert. For a single track cut from that concert, rebase its cue starts to the beginning of the track and confirm the first entrance against the shorter audio file.</p>
+        </section>
+
+        <section class="guide-section" id="import-checks-and-tool-choice">
+          <h2>Diagnose a partial conversion before downloading</h2>
+          <ul>
+            <li><strong>A timecode or index becomes part of a lyric.</strong> Put a genuinely empty line between consecutive subtitle blocks. The parser takes the first timeline in a block and treats later lines as text. Remove any spaces that make an apparently blank separator a populated row.</li>
+            <li><strong>The output moves backward mid-song.</strong> Check whether two exported scenes were pasted in editing order with their original timecodes. Order the SRT blocks by start time before conversion, then compare the first and last tags with the recording.</li>
+            <li><strong>Accent marks look damaged after file import.</strong> Reopen the source using its actual character encoding, such as Windows-1252, and save a UTF-8 copy. A leading UTF-8 byte-order mark only identifies an encoding. It cannot repair text that was already saved with incorrect characters.</li>
+          </ul>
+          <p>Use the <a href="/lrc-editor/">LRC Editor</a> to adjust individual starts after conversion and the <a href="/lrc-validator/">LRC Validator</a> to inspect the resulting file for ordering and format issues. If the deliverable is still video captions with specific ends or intentional overlaps, edit the original SRT. Going through <a href="/lrc-to-srt/">LRC to SRT</a> will calculate fresh cue ends from the remaining starts and its duration settings.</p>
+        </section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details>
@@ -278,6 +337,18 @@
           <details>
             <summary>Why are HTML tags removed from my subtitle text?</summary>
             <p>SRT subtitles sometimes contain tags such as italic or bold markup. The converter removes HTML-style tags so the LRC output contains readable lyric text.</p>
+          </details>
+          <details>
+            <summary>Do the subtitle index numbers determine LRC order?</summary>
+            <p>The converter follows the order of the subtitle blocks. Renumbering the indices alone will not reorder the output. Move the blocks into time order before converting.</p>
+          </details>
+          <details>
+            <summary>Will round-tripping through LRC recover overlaps and gaps?</summary>
+            <p>Keep the source SRT for that purpose. The converted LRC only stores starts, so a later subtitle export cannot reconstruct the original overlaps or gaps.</p>
+          </details>
+          <details>
+            <summary>Does the converter merge a repeated line into one LRC row?</summary>
+            <p>Each usable SRT cue produces its own output at its own start. Repeated words in different cues stay at their respective times.</p>
           </details>
         </section>
       </article>

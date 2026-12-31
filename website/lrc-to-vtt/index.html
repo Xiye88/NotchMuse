@@ -88,7 +88,7 @@
         "name": "How are multiple timestamps on one LRC line converted?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Each timestamp on an LRC line is expanded into its own WebVTT cue with the same lyric text. The cue ends at the next timestamp in chronological order."
+          "text": "Each timestamp on a lyric line creates a cue with the same text. The next lyric timestamp sets its end unless the minimum cue duration extends it."
         }
       },
       {
@@ -96,7 +96,7 @@
         "name": "How is the duration of the final WebVTT cue set?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "The final cue has no following LRC timestamp, so the converter adds the configured last-cue duration. The default is 4 seconds and the value must be at least the configured minimum duration."
+          "text": "The converter adds the last-cue duration to the final lyric start time. The default is 4 seconds. The minimum duration setting is used for cues before the final one."
         }
       },
       {
@@ -105,6 +105,30 @@
         "acceptedAnswer": {
           "@type": "Answer",
           "text": "No. The LRC file is read and converted locally in your browser. Your lyrics and generated WebVTT output do not need to leave your device."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does the converter apply an LRC offset tag?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It uses the written timestamps and skips the offset metadata. If your recording needs that adjustment, first apply it to the timestamps in an LRC editor and convert the resulting copy."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I use the same file for a video excerpt?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Use a separate VTT with cue times relative to the beginning of the excerpt. For an excerpt that starts at 01:05:00.000 of the full recording, a cue at 01:05:02.340 starts at 00:00:02.340 in the clip."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do Enhanced LRC word times turn into WebVTT word highlights?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "The converter removes recognized inline word timestamps and exports line-level cues. If you need word-level timing in a browser player, author that timing separately and check what the player renders."
         }
       }
     ]
@@ -217,7 +241,7 @@
                 </tr>
                 <tr>
                   <td>Timestamp format</td>
-                  <td><code>[mm:ss.xx]</code> or <code>[hh:mm:ss.xx]</code></td>
+                  <td><code>[mm:ss.xx]</code> with total elapsed minutes</td>
                   <td><code>HH:MM:SS.mmm</code></td>
                   <td>LRC timestamps are converted to WebVTT timestamps with a decimal point and millisecond precision.</td>
                 </tr>
@@ -225,7 +249,7 @@
                   <td>Time range</td>
                   <td>Usually a start timestamp only</td>
                   <td>Start and end timestamps</td>
-                  <td>Each cue ends at the next timestamp, while the final cue uses the selected last-cue duration.</td>
+                  <td>Each cue ends at the next lyric timestamp or after the minimum duration, whichever is later. The final cue uses its own duration setting.</td>
                 </tr>
                 <tr>
                   <td>Multiple timestamps</td>
@@ -253,12 +277,48 @@
         <section class="guide-section" id="troubleshooting">
           <h2>Common errors and fixes</h2>
           <h3>No valid LRC timestamps found</h3>
-          <p>Check that lyric lines contain timestamps such as <code>[00:12.50]First line</code> or <code>[01:02:03.500]Long-form timestamp</code>. Metadata tags such as <code>[ti:]</code> and <code>[ar:]</code> are ignored as timing cues.</p>
+          <p>Check that lyric lines contain timestamps such as <code>[00:12.50]First line</code> or <code>[62:03.500]Lyric after one hour</code>. Metadata tags such as <code>[ti:]</code> and <code>[ar:]</code> are ignored as timing cues.</p>
           <h3>The final cue is too short</h3>
           <p>The final LRC line has no following timestamp to define its end. Increase Last cue duration when the final lyric should remain visible longer. The minimum cue duration also prevents closely spaced timestamps from producing unreadable cues.</p>
           <h3>Several lines have the same lyric text</h3>
           <p>An LRC line with multiple timestamps is expanded into one WebVTT cue per timestamp. This preserves repeated lyric timing for players and HTML5 media tracks that expect individual cue ranges.</p>
           <p>To inspect or repair the source timing, use <a href="/lrc-validator/">LRC Validator</a> or edit the file with <a href="/lrc-editor/">LRC Editor</a>.</p>
+        </section>
+
+        <section class="guide-section" id="webvtt-export-example">
+          <h2>Convert a late cue in a full-length recording</h2>
+          <p>These original lines come from a sample set that starts more than an hour into a concert recording. Use elapsed minutes in the LRC tags. This converter reads <code>[65:02.34]</code> as 65 minutes, 2 seconds and 340 milliseconds, then writes the hour as its own field. Set Minimum cue duration to 0.5 seconds and Last cue duration to 4 seconds to reproduce the output.</p>
+          <pre><code>[65:02.34]Chalk dust drifts across the floor
+[65:02.60]The skylight takes the color back
+[65:08.007]We leave a corner of the sky</code></pre>
+          <pre><code>WEBVTT
+
+01:05:02.340 --&gt; 01:05:02.840
+Chalk dust drifts across the floor
+
+01:05:02.600 --&gt; 01:05:08.007
+The skylight takes the color back
+
+01:05:08.007 --&gt; 01:05:12.007
+We leave a corner of the sky</code></pre>
+          <p>The first two entrances are only 260 milliseconds apart. The minimum extends the first cue by 240 milliseconds past the second cue's start, so both may be visible for that interval. If the two lines belong together, you can combine them into one cue with two text lines. If each should replace the last, edit the first cue's end to <code>01:05:02.600</code> and decide whether the shortened display time is readable.</p>
+          <p>Keep the file in UTF-8, with <code>WEBVTT</code> on the first line and a blank line before the cue blocks. Separate blocks with a blank line, and keep each cue's text immediately below its timing line. WebVTT uses a period and three digits for milliseconds even when the LRC tag only has two fractional digits. The cue separator <code>--&gt;</code> belongs on the timing line. If the source contains a literal arrow made from those three characters, replace it with <code>→</code> or encode the greater-than sign as <code>&amp;gt;</code> in the payload. The converter passes lyric text through after removing timing tags.</p>
+        </section>
+
+        <section class="guide-section" id="attach-webvtt-track">
+          <h2>Attach the VTT file to your video</h2>
+          <p>Save the export beside the video page as <code>skylight.en.vtt</code> and serve it as <code>text/vtt</code>. The language code and label help viewers pick the track from the video controls.</p>
+          <pre><code>&lt;video controls src="concert.mp4"&gt;
+  &lt;track kind="subtitles" src="skylight.en.vtt" srclang="en" label="English lyrics" default&gt;
+&lt;/video&gt;</code></pre>
+          <p>To keep lyrics away from a name graphic at the bottom of the frame, append cue settings after the end time, for example <code>line:15% position:50% align:center</code>. This places a horizontal cue near the top and centers its text. These settings are edits to the exported VTT. Preview them in the destination player, where a narrow frame may cause a long lyric to wrap. Keep longer translations in their own language track if the two languages need different wrapping or placement. A viewer can then change tracks from the video controls without reloading the video or losing their place.</p>
+          <h3>Check the track when the video plays and the text does not</h3>
+          <ul>
+            <li><strong>The caption menu is empty or selecting the track shows nothing.</strong> Check the VTT request in the browser's Network panel. Open the response and look for the header. A missing file or a route returning an HTML fallback can look like a broken track. Serve the video page and VTT from the same origin for the first test.</li>
+            <li><strong>A cue disappeared after editing the export.</strong> Make sure its end is later than its start. Check for a comma copied from an SRT timestamp or an extra blank line between the timing and the first lyric. Remove either before retesting.</li>
+            <li><strong>A line stays on screen during an instrumental break.</strong> A blank timed LRC row produces no VTT cue, so it also provides no cutoff for the preceding lyric. Shorten that cue's end in the VTT to the start of the break, leaving a gap before the next entrance.</li>
+          </ul>
+          <p>Keep VTT for a native browser text track. Use <a href="/lrc-to-srt/">LRC to SRT</a> when the editor or publishing platform expects a numbered subtitle file that uses a comma before the milliseconds. Use <a href="/lrc-to-ass/">LRC to ASS</a> when your rendering workflow needs dedicated subtitle styles such as fonts and outlines. Check that the destination supports ASS styling before relying on it.</p>
         </section>
 
         <section class="guide-section faq" id="faq">
@@ -269,15 +329,27 @@
           </details>
           <details>
             <summary>How are multiple timestamps on one LRC line converted?</summary>
-            <p>Each timestamp on an LRC line is expanded into its own WebVTT cue with the same lyric text. The cue ends at the next timestamp in chronological order.</p>
+            <p>Each timestamp on a lyric line creates a cue with the same text. The next lyric timestamp sets its end unless the minimum cue duration extends it.</p>
           </details>
           <details>
             <summary>How is the duration of the final WebVTT cue set?</summary>
-            <p>The final cue has no following LRC timestamp, so the converter adds the configured last-cue duration. The default is 4 seconds and the value must be at least the configured minimum duration.</p>
+            <p>The converter adds the last-cue duration to the final lyric start time. The default is 4 seconds. The minimum duration setting is used for cues before the final one.</p>
           </details>
           <details>
             <summary>Is my LRC file uploaded to a server?</summary>
             <p>No. The LRC file is read and converted locally in your browser. Your lyrics and generated WebVTT output do not need to leave your device.</p>
+          </details>
+          <details>
+            <summary>Does the converter apply an LRC offset tag?</summary>
+            <p>It uses the written timestamps and skips the offset metadata. If your recording needs that adjustment, first apply it to the timestamps in an LRC editor and convert the resulting copy.</p>
+          </details>
+          <details>
+            <summary>Can I use the same file for a video excerpt?</summary>
+            <p>Use a separate VTT with cue times relative to the beginning of the excerpt. For an excerpt that starts at 01:05:00.000 of the full recording, a cue at 01:05:02.340 starts at 00:00:02.340 in the clip.</p>
+          </details>
+          <details>
+            <summary>Do Enhanced LRC word times turn into WebVTT word highlights?</summary>
+            <p>The converter removes recognized inline word timestamps and exports line-level cues. If you need word-level timing in a browser player, author that timing separately and check what the player renders.</p>
           </details>
         </section>
       </article>

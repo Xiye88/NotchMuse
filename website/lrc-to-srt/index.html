@@ -105,6 +105,30 @@
         "@type": "Answer",
         "text": "Your browser reads the LRC text and generates the SRT file locally. Pasted lyrics, imported files, and generated subtitles stay in your browser during conversion."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I keep a subtitle off screen during a long instrumental passage?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Set that cue's explicit end time in a subtitle editor after conversion. Leave the next sung cue at its original start so the intervening section stays clear."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does an LRC tag written with one fractional digit change the timing?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. A tag ending in .4 means four tenths of a second, and the corresponding SRT timestamp ends in ,400."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will the final cue stop automatically at the end of my video?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The converter has no video duration to check. Compare the final end timestamp with the video running time, then change the final cue duration or trim the cue in your subtitle editor."
+      }
     }
   ]
 }
@@ -228,12 +252,54 @@
           </ul>
         </section>
 
+        <section class="guide-section" id="cue-conversion-example">
+          <h2>Turn a repeated refrain into three subtitle cues</h2>
+          <p>Suppose you are cutting a rehearsal video from a timed lyric sheet. In this original example the refrain appears twice in performance, but the sheet stores its text only once. The intervening line appears below the refrain in the source file. Leave the minimum cue duration at 200 milliseconds and set the final cue duration to 2.5 seconds. The converter reads all three start times before assigning any ends.</p>
+          <h3>LRC input</h3>
+          <pre><code>[ti:Lantern Workshop]
+[00:04.25][00:12.50]Leave a lantern by the gate
+[00:08.70]Let the rain count out the wait</code></pre>
+          <h3>SRT output</h3>
+          <pre><code>1
+00:00:04,250 --&gt; 00:00:08,700
+Leave a lantern by the gate
+
+2
+00:00:08,700 --&gt; 00:00:12,500
+Let the rain count out the wait
+
+3
+00:00:12,500 --&gt; 00:00:15,000
+Leave a lantern by the gate</code></pre>
+          <p>The second cue starts at 8.70 seconds even though the second tag on the first source line is later. The output numbers describe playback order, while the blank lines separate SRT blocks. In a two-digit LRC fraction, .25 means 25 hundredths of a second. The matching SRT field is ,250 because SRT writes three millisecond digits after a comma. The title remains in the lyric source. Add a separate title caption in the video editor if it needs screen time.</p>
+        </section>
+
+        <section class="guide-section" id="cue-timing-boundaries">
+          <h2>Review the caption intervals before editing video</h2>
+          <p>For an ordinary cue, the converter takes the later of the next start time and the current start plus the minimum duration. Two starts at 10.000 and 10.080 seconds therefore produce an overlap of 120 milliseconds with a 200-millisecond minimum. Some video players stack overlapping cues, while others replace one with the next. Check the actual render at close transitions before sending the file to someone who may be using a different player.</p>
+          <p>A bare timestamp with no lyric text is skipped. That matters when a lyric sheet uses an empty marker to clear the display before an instrumental break. The preceding subtitle can extend all the way to the next sung line. Add the desired ending time to that individual cue in a subtitle editor and leave the following start where the vocalist actually enters. Listen through the gap once to verify silence on screen.</p>
+          <p>Recognized angle-bracket word timings are removed from the caption text. A line start anchors one cue even when the source contains several word timings inside that line. For a karaoke treatment that highlights syllables, keep the timed source and author the effects in a subtitle editor that supports them. The plain SRT export serves an editor or player that needs readable line captions.</p>
+        </section>
+
+        <section class="guide-section" id="caption-review-and-routing">
+          <h2>Fix conversion surprises and choose the delivery format</h2>
+          <ul>
+            <li><strong>Two voices appear at the same instant.</strong> Check the LRC for identical start tags on different rows. Combine the lines into one subtitle block if both are meant to be read together. When the lines belong to different languages, make separate exports if your delivery platform accepts selectable subtitle tracks.</li>
+            <li><strong>Captions are consistently early or late.</strong> A standalone LRC offset tag does not shift the generated cue times. Confirm the direction against the audio and bake the intended shift into the timestamps in the <a href="/lrc-editor/">LRC Editor</a> before exporting again.</li>
+            <li><strong>A cue number appears as caption text.</strong> When copying output by hand, preserve the blank line separating one block from the next. Re-download the generated file if a word processor has reformatted the numbered blocks or converted the timeline arrow into a typographic symbol.</li>
+          </ul>
+          <p>Choose <a href="/lrc-to-vtt/">LRC to VTT</a> when the deliverable is a WebVTT track for an HTML video player. Choose <a href="/lrc-to-ass/">LRC to ASS</a> when the next step is styling or positioning captions in an ASS-capable editor. Use <a href="/srt-to-lrc/">SRT to LRC</a> when the destination is a music player that needs lyric start times. Keep the finished SRT alongside the lyric source if you have already tuned cue ends to awkward pauses or cuts.</p>
+        </section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details><summary>Can I convert lyrics without timestamps?</summary><p>The converter needs at least one lyric line with a valid LRC timestamp such as [00:12.34]. Add timestamps to your lyrics or find a synced LRC version first.</p></details>
           <details><summary>How does the converter set subtitle end times?</summary><p>Each cue uses the next timestamp as its end time, extended if needed to meet the minimum cue duration. The final cue uses its own duration setting, which defaults to 4 seconds.</p></details>
           <details><summary>What happens when a lyric line has multiple timestamps?</summary><p>The converter creates a separate SRT cue for each timestamp on the line, then sorts all cues by start time.</p></details>
           <details><summary>Are my lyrics uploaded during conversion?</summary><p>Your browser reads the LRC text and generates the SRT file locally. Pasted lyrics, imported files, and generated subtitles stay in your browser during conversion.</p></details>
+          <details><summary>Can I keep a subtitle off screen during a long instrumental passage?</summary><p>Set that cue's explicit end time in a subtitle editor after conversion. Leave the next sung cue at its original start so the intervening section stays clear.</p></details>
+          <details><summary>Does an LRC tag written with one fractional digit change the timing?</summary><p>Yes. A tag ending in .4 means four tenths of a second, and the corresponding SRT timestamp ends in ,400.</p></details>
+          <details><summary>Will the final cue stop automatically at the end of my video?</summary><p>The converter has no video duration to check. Compare the final end timestamp with the video running time, then change the final cue duration or trim the cue in your subtitle editor.</p></details>
         </section>
       </article>
 

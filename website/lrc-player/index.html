@@ -108,6 +108,30 @@
         "@type": "Answer",
         "text": "The player is designed for playback and timing checks. Open the file in LRC Editor when you need to change lyric text or individual timestamps."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Will loading a different mix clear my lyric file or timing adjustment?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Loading another audio file keeps the current lyrics and adjustment. Reset the adjustment before comparing a mix with a different intro, and then check the first and last entrances again."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I jump to a lyric timestamp without an audio file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "You can read the parsed rows without audio. To jump with a lyric row, first load an audio file and wait until the browser has read its metadata."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does a repeated phrase with two time tags look like in the player?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It appears as two separate rows. Each row represents its own entrance and can be clicked to check that occurrence against the loaded audio."
+      }
     }
   ]
 }
@@ -320,6 +344,34 @@
           </ul>
         </section>
 
+        <section class="guide-section" id="local-pair-playback">
+          <h2>Audition a bilingual lyric file against one local recording</h2>
+          <p>For a listening check, choose a local mix and then load its LRC separately. The two filenames can differ. In this example, open <code>window-mix.wav</code> and paste the following draft of an original song. The second text line at each entrance is the translation, and the empty timestamp was intended to clear the display for an instrumental break.</p>
+          <pre><code>[00:09.40]I count the windows by their light
+[00:09.40]我数着亮灯的窗
+[00:14.20]
+[00:29.10]A blue room turns to gold
+[00:29.10]蓝色的房间泛起金光</code></pre>
+          <p>At 9.40 seconds, both text rows are in the list, but the later row at that timestamp gets the active highlight. At 14.20 seconds, the active lyric stays where it was because the parser skips timestamped rows with empty text. To keep both languages in one highlight and mark the break, change the input as follows. The instrumental label is a visible row.</p>
+          <pre><code>[00:09.40]I count the windows by their light / 我数着亮灯的窗
+[00:14.20]♪ Instrumental
+[00:29.10]A blue room turns to gold / 蓝色的房间泛起金光</code></pre>
+          <p>With the timing adjustment at zero, the first combined line is active from 9.40 seconds until the break marker takes over at 14.20. At 29.10 the next sung line takes over. Click the break marker to jump to its start. Then seek to just before 29.10 and play through the vocal entrance to hear whether the marker gives way at the right point. Copy or export the LRC if you want to keep this display layout.</p>
+          <p>If you keep vocal and backing mixes in separate files, load them one at a time. Choosing a new file replaces the audio source while leaving the loaded lyrics available. Keep the section where the first vocal would enter as your reference when you test the backing mix. A version with a longer count-in needs its own timing check, even if both mixes share the same song title.</p>
+        </section>
+
+        <section class="guide-section" id="seek-and-display-checks">
+          <h2>Diagnose differences between playback and seeking</h2>
+          <p>The browser decodes the audio and supplies the playback clock that drives the lyric highlight. Audio uses a temporary local object URL, and neither the recording nor the lyric file is sent to an upload service. The file extension describes what you selected, while the actual encoding inside the file determines what the browser can decode. If a test depends on a specific time, check the clock after playback has resumed as well as at the moment you click.</p>
+          <ul>
+            <li><strong>A lyric lines up in continuous playback but misses after a jump.</strong> Some variable-bit-rate MP3 files seek imprecisely, especially when the decoder has little information about where frames fall in time. Replay from a few seconds before the phrase. If only the seek test disagrees, try a PCM WAV export of the same mix before changing lyric times.</li>
+            <li><strong>The end of the lyric file seems to vanish when clicked.</strong> Compare the last lyric timestamp with the duration in the audio control. A click is limited to the playable range. If you loaded a shortened clip, use the full recording or trim and retime a copy for that clip.</li>
+            <li><strong>The highlight changes while the active line is offscreen.</strong> Turn on autoscroll and move through two different timed lines while playing. This brings the next active row back into view so you can inspect the timing without manually chasing it down the list.</li>
+            <li><strong>The source lists an offset value but a fresh preview starts at the written times.</strong> This player uses its adjustment controls for the preview. Enter the adjustment by ear against the current recording, then export a copy. The resulting times already include the player adjustment.</li>
+          </ul>
+          <p>Use this page when you want to reproduce an issue with one specific audio and LRC pair. Use the NotchMuse desktop app when the lyrics should follow what you already play in another app. Desktop support depends on the operating system and music player. Check the <a href="/compatible-players/">compatible player list</a> for your setup.</p>
+        </section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details>
@@ -337,6 +389,18 @@
           <details>
             <summary>Can I edit the lyrics in the LRC Player?</summary>
             <p>The player is designed for playback and timing checks. Open the file in LRC Editor when you need to change lyric text or individual timestamps.</p>
+          </details>
+          <details>
+            <summary>Will loading a different mix clear my lyric file or timing adjustment?</summary>
+            <p>Loading another audio file keeps the current lyrics and adjustment. Reset the adjustment before comparing a mix with a different intro, and then check the first and last entrances again.</p>
+          </details>
+          <details>
+            <summary>Can I jump to a lyric timestamp without an audio file?</summary>
+            <p>You can read the parsed rows without audio. To jump with a lyric row, first load an audio file and wait until the browser has read its metadata.</p>
+          </details>
+          <details>
+            <summary>What does a repeated phrase with two time tags look like in the player?</summary>
+            <p>It appears as two separate rows. Each row represents its own entrance and can be clicked to check that occurrence against the loaded audio.</p>
           </details>
         </section>
       </article>

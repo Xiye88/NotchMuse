@@ -108,6 +108,30 @@
           "@type": "Answer",
           "text": "The browser reads pasted lyrics or an imported text file and generates the LRC draft locally. Lyric and file contents stay in your browser during conversion."
         }
+      },
+      {
+        "@type": "Question",
+        "name": "Will a heading pasted above the first verse become song metadata?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Enter the song title in the title field to create a metadata tag. A heading pasted into the lyrics box is treated as lyric text and uses a timing slot."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can a regular grid cross a minute boundary?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. A start of 58.75 seconds followed by an interval of 2.5 seconds produces [00:58.75] followed by [01:01.25]."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does repeating a chorus collapse it into one timestamp?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Each pasted occurrence gets its own slot. Paste the full chorus at every position where you want its lines to appear in the draft."
+        }
       }
     ]
   }
@@ -291,6 +315,39 @@
           </ul>
         </section>
 
+        <section class="guide-section" id="draft-timestamp-example">
+          <h2>Make an editable timing worksheet from a verse</h2>
+          <p>Paste the following original verse as three lyric lines with an empty row between the second and third. Enter Paper Compass in the title field. Set the start time to 1.25 seconds, the line interval to 2.5 seconds, and select the option that counts blank lines as pauses. This is a useful first pass when you want the stanza break visible in the draft timing before you listen to the recording.</p>
+          <h3>Plain text input</h3>
+          <pre><code>I draw a compass in the dust
+The afternoon points west
+
+A ribbon marks the way back home</code></pre>
+          <h3>LRC draft with the blank row counted</h3>
+          <pre><code>[ti:Paper Compass]
+[00:01.25]I draw a compass in the dust
+[00:03.75]The afternoon points west
+[00:08.75]A ribbon marks the way back home</code></pre>
+          <p>The empty row takes the slot at 6.25 seconds without producing a lyric event. With blank lines skipped, the final line starts at 6.25. When preparing a rehearsal sheet, count from the first input row even if the first visible line seems to begin later. The generated title tag is outside that calculation because it comes from a separate field. To compare both drafts, keep the input and settings the same and change only the blank-line handling.</p>
+        </section>
+
+        <section class="guide-section" id="estimated-grid-boundaries">
+          <h2>Prepare text for a fixed timing grid</h2>
+          <p>Each real newline starts a potential lyric slot. A line that wraps naturally inside the input box still occupies a single slot, while pasted text from a narrow column may include embedded returns. Join any broken line intended to be sung as one phrase. Remove verse labels, chord charts, and stage directions from the lyric box if you want the player to move directly through sung lines. Anything that survives cleanup as a nonempty row gets a timestamp.</p>
+          <p>The draft uses your start time plus the index of the slot multiplied by the interval. The result is rounded to hundredths of a second. On a sufficiently fine grid, different offsets can display as the same two-digit time. If your recording has a held note followed by several quick syllables, use the grid to identify the lines first, then replace their estimates with measured starts.</p>
+          <p>A pause implemented with empty input rows affects the numbering of later slots. It produces no dedicated clear-screen event. A music player can therefore continue showing the previous lyric through that space. For a long instrumental section, check how the target player handles a break before deciding whether to add a player-specific marker to your edited file.</p>
+        </section>
+
+        <section class="guide-section" id="draft-cleanup-and-timing-tools">
+          <h2>Fix the source text before refining the recording sync</h2>
+          <ul>
+            <li><strong>A verse title appears as a sung line.</strong> Move the actual song title into its metadata field and delete headings such as Verse 2 from the lyric box. Check the line count after editing to catch any leftover labels.</li>
+            <li><strong>The first lyric starts one slot late in pause mode.</strong> Look for a leading empty row from copying text out of a document. Remove it, then check the first printed timestamp against the start setting. A row containing spaces alone can have the same effect.</li>
+            <li><strong>One phrase is split over two timestamps.</strong> Paste into a plain-text editor and inspect the hard returns around that phrase. Join wrapped fragments before importing again, because fixing the output alone leaves every following estimated start one slot later.</li>
+          </ul>
+          <p>Choose the <a href="/lrc-generator/">LRC Generator</a> when you have audio and want to press a timing control at each lyric entrance. Choose the <a href="/lrc-editor/">LRC Editor</a> when your current draft already has useful starts and you need to move a few by hand. Use the <a href="/lrc-validator/">LRC Validator</a> after edits to check for structural issues. Listen separately to confirm that the timestamps match your take, especially after a long intro or a tempo change.</p>
+        </section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
 
@@ -312,6 +369,18 @@
           <details>
             <summary>Are my lyrics uploaded?</summary>
             <p>The browser reads pasted lyrics or an imported text file and generates the LRC draft locally. Lyric and file contents stay in your browser during conversion.</p>
+          </details>
+          <details>
+            <summary>Will a heading pasted above the first verse become song metadata?</summary>
+            <p>Enter the song title in the title field to create a metadata tag. A heading pasted into the lyrics box is treated as lyric text and uses a timing slot.</p>
+          </details>
+          <details>
+            <summary>Can a regular grid cross a minute boundary?</summary>
+            <p>Yes. A start of 58.75 seconds followed by an interval of 2.5 seconds produces [00:58.75] followed by [01:01.25].</p>
+          </details>
+          <details>
+            <summary>Does repeating a chorus collapse it into one timestamp?</summary>
+            <p>Each pasted occurrence gets its own slot. Paste the full chorus at every position where you want its lines to appear in the draft.</p>
           </details>
         </section>
       </article>

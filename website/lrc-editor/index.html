@@ -105,6 +105,30 @@
         "@type": "Answer",
         "text": "The editor reads files, applies edits, and generates the exported LRC in your browser. Your lyric text and file contents stay on your device."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I keep repeated lines but move just one occurrence?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Import expands a line with several time tags into separate rows. Change the timestamp of the occurrence you want to move, then check the surrounding rows in the output."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does sorting combine lyrics that share a timestamp?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sorting only changes row order. Both lines remain in the exported file, so check how the destination player displays them before merging or deleting either one."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does a newly inserted row read three seconds later?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The editor proposes a starting time three seconds after the preceding row. Replace it with the measured start of the phrase, then sort if the new time crosses another row."
+      }
     }
   ]
 }
@@ -278,12 +302,49 @@
           </ul>
         </section>
 
+        <section class="guide-section" id="anchor-and-repair">
+          <h2>Align the first vocal, then fix a later edit</h2>
+          <p>Suppose you made an LRC for a rehearsal mix. The release starts the first vocal half a second later, then adds a one-second pause before the last two lines. Keep a copy of the rehearsal LRC and listen to the release. Mark where each phrase starts rather than where the preceding instrument drops out. This is the rehearsal file, including two scratch notes and a credit in the timed text.</p>
+          <pre><code>[ti:Folding Lanterns]
+[00:00.20]Producer: Ada Reed
+[00:06.20]I fold the lantern flat
+[00:10.80]The rain forgets our street
+[00:13.00]draft take A
+[00:13.10]check the mic
+[00:18.40]Paper holds the heat
+[00:22.30]I carry home a spark</code></pre>
+          <p>Use Strip credit lines to remove the producer row. For the two draft notes, check the first and Shift-click the second unchecked box to select the range, then choose Delete selected. With the scope set to all rows, the first lyric reads <code>00:06.20</code>. Enter <code>00:06.70</code> in the first-line alignment field and choose Align whole song. That adds 500 milliseconds to each remaining row.</p>
+          <p>The third lyric now reads <code>00:18.90</code>. If the release puts it at <code>00:19.90</code>, click From here on that row and apply <code>1000</code> milliseconds. The selected row and every later row move together. If only a few lines in the middle need work and the ending is already right, edit those timestamps directly. The scope control has a starting row and runs to the end.</p>
+          <pre><code>[ti:Folding Lanterns]
+[00:06.70]I fold the lantern flat
+[00:11.30]The rain forgets our street
+[00:19.90]Paper holds the heat
+[00:23.80]I carry home a spark</code></pre>
+          <p>Play the exported file across the point where the extra pause begins. Check the line immediately before it, the first one after it, and the close of the track. Those three checks can catch a shift applied from the wrong row even when the opening sounds right. Keep attribution with the recording if you need it elsewhere.</p>
+        </section>
+
+        <section class="guide-section" id="timestamp-editing-limits">
+          <h2>Know what the editor rewrites</h2>
+          <p>A shift that would put a line before zero gives it <code>00:00.00</code>. For example, moving lines at 200 and 350 milliseconds earlier by 500 puts both at zero and loses the gap between them. Reset offset can restore the times saved before the shift in the current editing session. Once you export and reload the clamped timestamps, that gap has to come from the original file.</p>
+          <p>Loading sorts rows by time and normalizes imported line times to hundredths of a second. A time such as <code>[00:06.207]</code> becomes <code>[00:06.20]</code>. Enhanced LRC tokens such as <code>&lt;00:06.21&gt;</code> inside the lyric remain in the text when the outer timestamp moves. If you need karaoke highlighting, keep a copy for a word timing editor and retime the inner tokens there. For a line-only copy, remove those tokens before exporting.</p>
+          <h3>When a valid-looking edit plays incorrectly</h3>
+          <ul>
+            <li><strong>A later lyric jumps ahead in the file.</strong> Changing a row's time can leave it above an earlier timestamp. Use Sort by time before export. Sorting clears the selected rows and restores the scope to all rows, so set From here again before another local shift.</li>
+            <li><strong>A real lyric vanished during credit cleanup.</strong> A line beginning with a recognized role followed by a colon, such as <code>Guitar:</code>, can look like a credit. Compare the row count and output with your source, then reinsert any sung line that was removed.</li>
+            <li><strong>The previous lyric lingers after cleanup.</strong> A timed row with no text may mark the start of an instrumental break in players that honor it. If Remove blank lines dropped that cue, add it back and test the result in the intended player.</li>
+          </ul>
+          <p>Use <a href="/lrc-validator/">LRC Validator</a> for a second pass on the exported file when you suspect a formatting or metadata issue. Keep working here when you already know which rows need changes. When you have the recording and a page of untimed lyrics, <a href="/lrc-generator/">LRC Generator</a> lets you mark each entrance against the audio.</p>
+        </section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details><summary>Do I need an existing LRC file?</summary><p>Start with a .lrc file or paste synced lyrics that contain at least one valid timestamp, such as [00:12.34].</p></details>
           <details><summary>How do I fix lyrics that appear too early or too late?</summary><p>Edit the timestamp or use the nudge buttons when one line is out of sync. Use Shift all timestamps when the whole track is off. Enter a positive value to move lyrics later or a negative value to move them earlier.</p></details>
           <details><summary>What is the difference between shifting timestamps and editing the offset tag?</summary><p>A global shift rewrites every lyric timestamp. The offset field sets the [offset:...] metadata tag, which a compatible player can apply during playback.</p></details>
           <details><summary>Does the editor upload my lyrics?</summary><p>The editor reads files, applies edits, and generates the exported LRC in your browser. Your lyric text and file contents stay on your device.</p></details>
+          <details><summary>Can I keep repeated lines but move just one occurrence?</summary><p>Yes. Import expands a line with several time tags into separate rows. Change the timestamp of the occurrence you want to move, then check the surrounding rows in the output.</p></details>
+          <details><summary>Does sorting combine lyrics that share a timestamp?</summary><p>Sorting only changes row order. Both lines remain in the exported file, so check how the destination player displays them before merging or deleting either one.</p></details>
+          <details><summary>Why does a newly inserted row read three seconds later?</summary><p>The editor proposes a starting time three seconds after the preceding row. Replace it with the measured start of the phrase, then sort if the new time crosses another row.</p></details>
         </section>
       </article>
 

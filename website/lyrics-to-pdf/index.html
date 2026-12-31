@@ -105,6 +105,30 @@
         "@type": "Answer",
         "text": "If the preview is empty, paste or open a file with lyric lines. If removing timestamps leaves the preview empty, uncheck Strip LRC timestamps to inspect the source. If Print does not open, download the PDF and print it from your PDF viewer."
       }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I force a page break by typing a marker in the lyrics?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Pagination is automatic. A marker you type is treated as lyric text. Adjust the layout or prepare each sheet separately if you need to choose exactly where the break falls."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why can't I select words in the downloaded PDF?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The download stores an image of each rendered page. Keep the input as a separate text file if you need to copy the lyrics or use text search."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will the title appear on every printed page?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The title and artist fields are drawn on the first page. Enable page numbers if you need to keep a multi-page stack in order."
+      }
     }
   ]
 }
@@ -244,6 +268,50 @@
           </ul>
         </section>
 
+        <section class="guide-section" id="bilingual-print-example">
+          <h2>Build a bilingual handout from timed lyrics</h2>
+          <p>For a workshop handout, put each translated line directly below its source line. The lyric excerpt below is original. Paste it into the lyrics box, leave Strip LRC timestamps on, and enter the title in Song title. Choose A4, Large, one column, and turn on page numbers. The output sketch shows the visible content near the page boundary, with the middle of the input abbreviated.</p>
+          <h3>Lyrics input</h3>
+          <pre><code>[ti:Paper Harbor]
+[00:02.00]I fold a harbor from a page
+[00:02.00]我用一页纸折出港湾
+… 22 further short, nonblank lines …
+[01:02.00]The little boats come home
+[01:02.00]小船一艘艘归来
+[01:05.00]Ink settles in the bay
+[01:05.00]墨色在湾里慢慢沉静</code></pre>
+          <h3>What the printed pages contain</h3>
+          <pre><code>Page 1 / 2
+Paper Harbor
+I fold a harbor from a page
+我用一页纸折出港湾
+…
+The little boats come home
+小船一艘艘归来
+
+Page 2 / 2
+Ink settles in the bay
+墨色在湾里慢慢沉静</code></pre>
+          <p>When the placeholder is replaced with 22 short lines that do not wrap, this A4 14pt setup budgets up to 26 lines on the titled first page—fitting the first 13 pairs on page one and starting page two with the final pair. Actual page breaks vary with your browser's font metrics, wrapped translations, and title length, so always verify the live preview. Page numbers appear at the bottom of the actual sheets, and the LRC title tag is removed during cleanup so the heading comes only from the dedicated title field.</p>
+        </section>
+
+        <section class="guide-section" id="pagination-and-fonts">
+          <h2>Work with paper dimensions and line wrapping</h2>
+          <p>A4 is slightly narrower and taller than US Letter. The layout uses fixed margins of 52 points and also reserves space at the bottom when page numbers are enabled. Changing paper sizes can move a word onto its own line or shift an entire verse across a page break. Set the destination paper size before reviewing the page thumbnails, especially when a copy shop will print the PDF at actual size.</p>
+          <p>Two columns flow down the left and then down the right wherever there is enough content to fill them. Both languages follow that same reading order. For parallel text, alternate source and translation in a single column. As you review the pages, check each column or page boundary for a translation separated from the line above it. Pagination works with wrapped rows, so a bilingual pair or stanza can straddle a break. Shorten a long line or fine-tune visible paragraph spacing, then check all pages again.</p>
+          <p>The browser draws the preview into canvas using local fonts, including fallbacks for Chinese, Japanese, and Korean. The download packages those rendered pages as images inside the PDF. Check uncommon characters and accents during preview, since the exported images contain the glyphs the browser drew. Keep a separate text file for copying, searching, or supplying a reading order to assistive software.</p>
+        </section>
+
+        <section class="guide-section" id="print-review-and-tool-choice">
+          <h2>Check the PDF before printing a full run</h2>
+          <ul>
+            <li><strong>The printout has an extra border or smaller type.</strong> The browser print dialog or PDF viewer may scale the whole page. Match its paper size to the export, disable browser headers and footers if present, and check the actual-size preview. Use Fit if your printer's printable area clips the artwork.</li>
+            <li><strong>The refrain crosses a page turn.</strong> Try a smaller type size or remove unnecessary verse separators. Count visible rows in the preview because a wrapped translation consumes more space than the single input line suggests.</li>
+            <li><strong>The heading crowds the first sheet.</strong> Shorten the title field and move any rehearsal note into the body, where it can wrap according to the available width. Review the first two pages after the change.</li>
+          </ul>
+          <p>Use the <a href="/lyrics-card-generator/">Lyrics Card Generator</a> for a verse designed to be shared as an image. Use <a href="/lyrics-to-lrc/">Lyrics to LRC</a> if the editable deliverable is a timed lyric draft, or <a href="/lrc-to-srt/">LRC to SRT</a> if those timings need to become video captions. Export the PDF when the deliverable is a fixed page that everyone at rehearsal can print and follow.</p>
+        </section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details>
@@ -261,6 +329,18 @@
           <details>
             <summary>What should I do if the preview is empty or Print does not open?</summary>
             <p>If the preview is empty, paste or open a file with lyric lines. If removing timestamps leaves the preview empty, uncheck Strip LRC timestamps to inspect the source. If Print does not open, download the PDF and print it from your PDF viewer.</p>
+          </details>
+          <details>
+            <summary>Can I force a page break by typing a marker in the lyrics?</summary>
+            <p>Pagination is automatic. A marker you type is treated as lyric text. Adjust the layout or prepare each sheet separately if you need to choose exactly where the break falls.</p>
+          </details>
+          <details>
+            <summary>Why can't I select words in the downloaded PDF?</summary>
+            <p>The download stores an image of each rendered page. Keep the input as a separate text file if you need to copy the lyrics or use text search.</p>
+          </details>
+          <details>
+            <summary>Will the title appear on every printed page?</summary>
+            <p>The title and artist fields are drawn on the first page. Enable page numbers if you need to keep a multi-page stack in order.</p>
           </details>
         </section>
       </article>

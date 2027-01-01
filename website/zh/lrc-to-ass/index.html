@@ -34,7 +34,7 @@
 <style>#ass-style-options[hidden],#ass-to-lrc-options[hidden]{display:none}#ass-input,#ass-output{width:100%;box-sizing:border-box}.ass-preview-stage{display:grid;place-items:center;min-height:12rem;overflow:hidden;background:#0A0A0B;border-radius:12px;overflow-wrap:anywhere}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"LRC 歌词与 ASS 字幕双向转换器","url":"https://notchmuse.com/zh/lrc-to-ass/","inLanguage":"zh-Hans","applicationCategory":"MultimediaApplication","operatingSystem":"任何现代浏览器","browserRequirements":"使用转换功能需要启用 JavaScript","description":"在浏览器本地将 LRC 歌词转换为 ASS 字幕，或从 ASS 字幕中提取带时间戳的 LRC 歌词。可选择字幕预设样式、调整字体和时间偏移，实时预览效果，还能在 LRC 播放器中检查歌词是否同步。","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","inLanguage":"zh-Hans","itemListElement":[{"@type":"ListItem","position":1,"name":"NotchMuse","item":"https://notchmuse.com/zh/"},{"@type":"ListItem","position":2,"name":"LRC 歌词与 ASS 字幕双向转换器","item":"https://notchmuse.com/zh/lrc-to-ass/"}]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh-Hans","mainEntity":[{"@type":"Question","name":"需要上传歌词吗？","acceptedAnswer":{"@type":"Answer","text":"不需要。浏览器会直接在你的设备上完成转换。"}},{"@type":"Question","name":"怎么设置最后一句字幕的结束时间？","acceptedAnswer":{"@type":"Answer","text":"在“末句显示时长”中填写秒数。例如，最后一句从 02:10 开始，显示 4 秒，就会在 02:14 结束。"}},{"@type":"Question","name":"转成 LRC 后能保留哪些字幕信息？","acceptedAnswer":{"@type":"Answer","text":"标准 LRC 可以保存每行的开始时间和文字，没有专门的字段来记录 ASS 字幕样式、画面位置或结束时间。"}},{"@type":"Question","name":"歌词总是提前出现，怎么调整？","acceptedAnswer":{"@type":"Answer","text":"将时间偏移量设为正数，整首歌词就会延后显示。例如，歌词提前了半秒，可以输入 0.5，再用 LRC 播放器检查是否同步。"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh-Hans","mainEntity":[{"@type":"Question","name":"需要上传歌词吗？","acceptedAnswer":{"@type":"Answer","text":"不需要。浏览器会直接在你的设备上完成转换。"}},{"@type":"Question","name":"怎么设置最后一句字幕的结束时间？","acceptedAnswer":{"@type":"Answer","text":"在“末句显示时长”中填写秒数。例如，最后一句从 02:10 开始，显示 4 秒，就会在 02:14 结束。"}},{"@type":"Question","name":"转成 LRC 后能保留哪些字幕信息？","acceptedAnswer":{"@type":"Answer","text":"标准 LRC 可以保存每行的开始时间和文字，没有专门的字段来记录 ASS 字幕样式、画面位置或结束时间。"}},{"@type":"Question","name":"歌词总是提前出现，怎么调整？","acceptedAnswer":{"@type":"Answer","text":"将时间偏移量设为正数，整首歌词就会延后显示。例如，歌词提前了半秒，可以输入 0.5，再用 LRC 播放器检查是否同步。"}},{"@type":"Question","name":"LRC 时间里的 .5 是五毫秒吗？","acceptedAnswer":{"@type":"Answer","text":"是半秒。读取时会在小数末尾补零，所以 .5、.50 和 .500 都代表五百毫秒。"}},{"@type":"Question","name":"时间标签可以只写到整秒吗？","acceptedAnswer":{"@type":"Answer","text":"可以。例如 [02:07] 会按两分七秒整处理。"}},{"@type":"Question","name":"LRC 的分钟数可以超过五十九吗？","acceptedAnswer":{"@type":"Answer","text":"可以。分钟按累计值读取，比如 [60:05.00] 对应一小时零五秒，写进 ASS 是 1:00:05.00。"}}]}</script>
 <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
 <script src="/posthog-init.js" defer></script>
 <meta name="google-adsense-account" content="ca-pub-6664956398636868">
@@ -74,12 +74,48 @@
 </div>
 <div class="guide-layout"><article class="guide-content">
 <section class="guide-section" id="how-to-use"><h2>如何在 LRC 歌词和 ASS 字幕之间转换</h2><ol><li>根据原文件格式选择转换方向，再拖入文件或粘贴内容。</li><li>将 LRC 转为 ASS 时，选择与视频一致的分辨率，挑选字幕样式，并设置最后一句的显示时长。</li><li>将 ASS 转为 LRC 时，选择时间戳的小数位数。如果只需要歌词文字和时间戳，请勾选“去除 ASS 样式标签”。</li><li>查看预览和转换结果，确认后复制或下载文件。也可以用 LRC 播放器检查歌词是否与音乐同步。</li></ol></section>
+<section class="guide-section" id="subtitle-time-field-demo">
+<h2>拿两句原创短词核对时间字段</h2>
+<p>下面的短词写的是有人在黑暗里擦亮一根火柴。把两行连同方括号一起粘贴到 LRC 转 ASS 的输入框，时间调整设为零。输出会生成字幕事件。为了让两种时间写法容易对照，第二个代码块只摘出了两条事件的开始时间字段，顺序和原来的两句一样。检查自己的文件时，也可以先抄出这两个位置的时间，再回到原文件逐条对照。</p>
+<h3>输入的 LRC</h3>
+<pre><code>[00:03.447]我划亮一根火柴
+[00:06.782]窗沿浮起一小圈光</code></pre>
+<h3>ASS 输出中摘录的开始时间</h3>
+<pre><code>0:00:03.45
+0:00:06.78</code></pre>
+<p>LRC 可以写到毫秒，ASS 的时间字段保留到百分之一秒。第一句的三秒四百四十七毫秒舍入到三秒四百五十毫秒，第二句的六秒七百八十二毫秒舍入到六秒七百八十毫秒。两处变化一前一后，检查时可以先用这两行辨认舍入造成的差值，再查看自己的对轴设置。即使把生成的字幕换回带三位小数的歌词，已经舍入的数字也回不到最初的毫秒值。</p>
+<p>如果还要反复对着录音修词，最好留一份原始 LRC 当底稿，改完后再导出字幕。这样校对人员可以直接看手调过的时间，也方便你为不同的交付版本使用同一份歌词。打开 ASS 时要分清事件里的开始和结束字段，做上述比较时用的是前者。</p>
+</section>
+
+<section class="guide-section" id="inspect-lrc-syntax-and-ass-style">
+<h2>先排查读入，再检查画面</h2>
+<p>转换器从每行去掉首尾空白后的位置开始找 LRC 时间标签。分钟可以写多位，秒要写成两位，范围是零到五十九。秒后可以没有小数，也可以用点号或冒号引出一到三位数字。行首如果连着写了多个时间标签，读取时会逐个取出。检查重唱的句子时，沿着一行开头把每一组时间读完，再去找后面的词，就能知道哪些时间写在同一行上。</p>
+<h3>可按这四个位置找问题</h3>
+<ul>
+<li>粘贴整份文件后完全没有时间轴，先看当前选中的是哪个转换方向。正反两个入口都在本页，直接看输入开头是方括号还是字幕脚本，比较容易确认选项。</li>
+<li>只有个别句子进不了转换结果，检查第一组时间前有没有角色名、序号或其他可见文字。把它移到工作副本的别处，再试一次。</li>
+<li>从其他字幕稿里抄时间时，容易顺手留下逗号，或者只写一位秒数。可以先把出问题的一行改成 <code>[00:03.447]</code> 这样的写法，确认能正常读入后再处理同类行。</li>
+<li>导出的时间看起来正常，文字在成片里却换了行或显得松散，先确认播放或剪辑软件实际用了什么字体。如果它找不到指定字体，替代字体的字宽可能不同。</li>
+</ul>
+<p>预设适合用来快速试摆放。比如片尾已有署名，可以试试顶部字幕，再截取一帧看看会不会挡住上方的画面内容。画面明暗变化很大时，取一帧亮的和一帧暗的，分别看字边是否清楚。实际交付时，以接收方会使用的播放器或剪辑软件为准。</p>
+</section>
+
+<section class="guide-section" id="choose-subtitle-export-path">
+<h2>根据接收方切换输出工具</h2>
+<p>要在视频中使用带样式的字幕，并且对方接收 ASS，就在本页确认样式和时间。如果剪辑同事明确要 SubRip 文件，可以从同一份歌词用<a href="/zh/lrc-to-srt/">LRC 转 SRT</a>出稿。给网页视频准备字幕轨时，若播放器要求 WebVTT，就走<a href="/zh/lrc-to-vtt/">LRC 转 VTT</a>。先确认文件要求，再决定要不要花时间看描边或摆放位置。</p>
+<p>有时需要修的是歌词底稿里一句的进场，而前后句都已对好。这种情况下，可以先在<a href="/zh/lrc-editor/">LRC 编辑器</a>里改那一处，再把修过的版本送来转换。等不同格式都要重出时，大家只需认同一份定稿，也容易判断时间差是在底稿里就有，还是在转换后才出现。</p>
+</section>
+
 <section class="guide-section" id="related"><h2>相关工具</h2><p>需要其他字幕格式时，可以使用 <a href="/zh/lrc-to-srt/">LRC 转 SRT</a> 或 <a href="/zh/lrc-to-vtt/">LRC 转 VTT</a>。你还可以用 <a href="/zh/lrc-validator/">LRC 校验工具</a>检查时间戳，用 <a href="/zh/lrc-player/">LRC 播放器</a>试听，或浏览<a href="/zh/lrc-tools/">全部 LRC 工具</a>。</p></section>
 <section class="guide-section faq" id="faq"><h2>常见问题</h2>
 <details><summary>需要上传歌词吗？</summary><p>不需要。浏览器会直接在你的设备上完成转换。</p></details>
 <details><summary>怎么设置最后一句字幕的结束时间？</summary><p>在“末句显示时长”中填写秒数。例如，最后一句从 02:10 开始，显示 4 秒，就会在 02:14 结束。</p></details>
 <details><summary>转成 LRC 后能保留哪些字幕信息？</summary><p>标准 LRC 可以保存每行的开始时间和文字，没有专门的字段来记录 ASS 字幕样式、画面位置或结束时间。</p></details>
 <details><summary>歌词总是提前出现，怎么调整？</summary><p>将时间偏移量设为正数，整首歌词就会延后显示。例如，歌词提前了半秒，可以输入 0.5，再用 LRC 播放器检查是否同步。</p></details>
+
+          <details><summary>LRC 时间里的 .5 是五毫秒吗？</summary><p>是半秒。读取时会在小数末尾补零，所以 .5、.50 和 .500 都代表五百毫秒。</p></details>
+          <details><summary>时间标签可以只写到整秒吗？</summary><p>可以。例如 [02:07] 会按两分七秒整处理。</p></details>
+          <details><summary>LRC 的分钟数可以超过五十九吗？</summary><p>可以。分钟按累计值读取，比如 [60:05.00] 对应一小时零五秒，写进 ASS 是 1:00:05.00。</p></details>
 </section></article><aside class="guide-toc" aria-label="本页内容"><a href="#tool-workspace">工作区</a><a href="#how-to-use">使用方法</a><a href="#related">相关工具</a><a href="#faq">常见问题</a></aside></div>
 </main>
 <footer class="site-footer wrap"><a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a><nav aria-label="页脚导航"><a href="/zh/compatible-players/">播放器</a><a href="/zh/lrc-tools/">LRC 工具</a><a href="/about/">关于</a><a href="/privacy/">隐私</a><a href="/terms/">条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>分析设置</button></nav><p>© NotchMuse</p><p class="footer-disclaimer">NotchMuse 是独立的软件项目，与 Apple、Spotify、YouTube Music、QQ 音乐或网易云音乐没有关联，也未得到这些品牌的认可或赞助。所有商标均归其各自所有者所有。</p></footer>

@@ -36,7 +36,7 @@
   </style>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"专辑封面拼图工具","url":"https://notchmuse.com/zh/album-collage-maker/","inLanguage":"zh-Hans","applicationCategory":"MultimediaApplication","operatingSystem":"支持现代浏览器的操作系统","browserRequirements":"制作拼图需要启用 JavaScript","description":"搜索专辑封面或一次拖入多张图片，拖动调整顺序，选择是否显示专辑名、艺人名和水印，导出高清 PNG 拼图。","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","inLanguage":"zh-Hans","itemListElement":[{"@type":"ListItem","position":1,"name":"NotchMuse","item":"https://notchmuse.com/zh/"},{"@type":"ListItem","position":2,"name":"专辑封面拼图工具","item":"https://notchmuse.com/zh/album-collage-maker/"}]}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh-Hans","mainEntity":[{"@type":"Question","name":"每种布局能放多少张封面？","acceptedAnswer":{"@type":"Answer","text":"3×3 可以放 9 张，4×4 可以放 16 张，5×5 可以放 25 张。"}},{"@type":"Question","name":"可以一次添加多张图片吗？","acceptedAnswer":{"@type":"Answer","text":"可以。在文件选择窗口中选中多张图片，或将它们一起拖到上传区。"}},{"@type":"Question","name":"怎样让封面之间不留空隙？","acceptedAnswer":{"@type":"Answer","text":"将间距设为 0 像素，相邻的封面就会紧贴在一起。如果只想保留封面图案，还可以取消勾选专辑名和艺人名以及水印选项。"}},{"@type":"Question","name":"怎样把拼图发到聊天窗口？","acceptedAnswer":{"@type":"Answer","text":"点击“复制 PNG 图片”，再到支持粘贴图片的聊天窗口中粘贴。如果浏览器限制了剪贴板访问，可以先下载拼图，再作为图片发送。"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"zh-Hans","mainEntity":[{"@type":"Question","name":"每种布局能放多少张封面？","acceptedAnswer":{"@type":"Answer","text":"3×3 可以放 9 张，4×4 可以放 16 张，5×5 可以放 25 张。"}},{"@type":"Question","name":"可以一次添加多张图片吗？","acceptedAnswer":{"@type":"Answer","text":"可以。在文件选择窗口中选中多张图片，或将它们一起拖到上传区。"}},{"@type":"Question","name":"怎样让封面之间不留空隙？","acceptedAnswer":{"@type":"Answer","text":"将间距设为 0 像素，相邻的封面就会紧贴在一起。如果只想保留封面图案，还可以取消勾选专辑名和艺人名以及水印选项。"}},{"@type":"Question","name":"怎样把拼图发到聊天窗口？","acceptedAnswer":{"@type":"Answer","text":"点击“复制 PNG 图片”，再到支持粘贴图片的聊天窗口中粘贴。如果浏览器限制了剪贴板访问，可以先下载拼图，再作为图片发送。"}},{"@type":"Question","name":"换成更密的网格，会改变每张封面取原图的哪一块吗？","acceptedAnswer":{"@type":"Answer","text":"每张图仍取原图中央的正方形，再缩放到新的格子尺寸。变化的是格子的大小。"}},{"@type":"Question","name":"打开标题选项以后，每一格下方都会变暗吗？","acceptedAnswer":{"@type":"Answer","text":"只有带标题的封面才会在启用该选项时绘制渐变和标题。"}},{"@type":"Question","name":"内置示例封面本身有多少像素？","acceptedAnswer":{"@type":"Answer","text":"示例封面先绘制在 600 × 600 像素的画布上，再按格子的大小绘制进拼图。"}}]}</script>
   <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
   <script src="/posthog-init.js" defer></script>
   <meta name="google-adsense-account" content="ca-pub-6664956398636868">
@@ -66,8 +66,44 @@
     <div class="guide-layout">
       <article class="guide-content">
         <section class="guide-section" id="how-to-use"><h2>如何制作专辑封面拼图</h2><ol><li>选择网格大小。想做九宫格，可以先挑出九张专辑，再选一张最喜欢的放在正中间。</li><li>输入专辑名或艺人名，从搜索结果中选择封面。也可以把本地保存的多张图片一起拖到上传区。</li><li>拖动封面调整顺序。对照预览设置间距和背景颜色，选择是否显示专辑名、艺人名和水印。</li><li>点击“下载高清 PNG 图片”保存拼图，或点击“复制 PNG 图片”后粘贴到其他应用中。</li></ol></section>
+<section class="guide-section" id="cover-crop-coordinate-example">
+<h2>用两张自制封面看清裁剪范围</h2>
+<p>画两张简单的色块图，就能看出画布取了原图的哪一部分。第一张做成横图，把一扇红窗摆在中央，两边贴几颗小圆点。第二张做成竖图，中央画一把黄伞，上下各留一排短线。按下面的尺寸把两张图存到本地，再加入拼图。为了看清边缘是否还在，可以让圆点和短线使用很亮的颜色，背景只填一种深色。</p>
+<h3>输入的本地图像</h3>
+<pre><code>red-window.png       1000 × 600 像素
+yellow-umbrella.png   600 × 1000 像素</code></pre>
+<h3>画进格子的原图区域</h3>
+<pre><code>red-window.png       x=200, y=0,   宽=600, 高=600
+yellow-umbrella.png  x=0,   y=200, 宽=600, 高=600</code></pre>
+<p>坐标以原图左上角为起点。绘制时先取原图短边作为正方形的边长，再从正中央截取这个正方形，最后缩放到格子里。横图两侧各有两百像素在取景范围之外，画在这些区域的圆点会消失。竖图上下各有两百像素在范围之外，靠边的短线也会消失。只要红窗和黄伞落在中央区域，就能一起出现在拼图里。</p>
+<p>如果你想连同封面的原始边框一起展示，可以先在图像编辑器中做一张正方形副本，把完整封面放进去，剩下的空间填上自己选的颜色。对主体靠近边缘的照片，也可以在制作正方形副本时先摆好位置。用同一张图分别试一次原件和副本，就容易判断哪种构图更适合这一组封面。</p>
+</section>
+
+<section class="guide-section" id="inspect-collage-png-detail">
+<h2>按实际观看尺寸检查文字和细节</h2>
+<p>检查导出图时，可以先放到将来展示的尺寸看一眼，再放大看画质。用于填格的是原图中央的像素，小尺寸封面一放大，细线和细字可能就显得发虚。标题选项打开、封面本身又有标题时，绘制代码会在格子下部铺一层由浅到深的暗色渐变。文字排版会考虑格内可用宽度，长标题需要在成图上核对能显示到哪里。</p>
+<h3>预览和导出时的四项检查</h3>
+<ul>
+<li>封面人脸少了一半，先回看原图的人脸是不是偏左或偏右。把完整人脸移进正方形副本的取景范围后，再用副本替换这一格的图。</li>
+<li>预览里一个封面明显比周围的模糊，先查这张本地图像的像素尺寸。文件列表里的缩略图看着清楚，也可能经不起格内放大。</li>
+<li>封面下沿忽然暗了一层，可以关闭标题选项再看一遍。带标题的封面在开启该选项时会有文字背景，暗部可能刚好盖在原画的细节上。</li>
+<li>加入多张大图后导出迟迟没有结果，可以先用像素尺寸较小的副本试做同一版。浏览器要解码输入图片并绘制画布，设备可用内存会影响这一步能否顺利完成。</li>
+</ul>
+<p>拼图里有些信息只有放大才看得到。比如一系列自绘封面都用了很细的手写字，成图缩小后，观众可能先认出色彩，却读不出字。可以从最重要的一格开始检查，看看是否值得用更醒目的原图，或者让这一组作品使用较疏的网格。</p>
+</section>
+
+<section class="guide-section" id="choose-image-or-synced-lyrics">
+<h2>封面合集、歌词图和同步歌词怎么选</h2>
+<p>想把一组封面放在一起比较构图、配色或设计变化，拼图会保留多张图并排观看的关系。分享的重点如果变成一句歌词，可以打开<a href="/zh/lyrics-card-generator/">歌词卡片生成器</a>，为这句文字单独做图。比如整理个人创作记录时，可以先用拼图交代有哪些作品，再单独给最想读给别人听的那一句留一张卡片。</p>
+<p>如果交付给别人的是随录音逐句出现的词，可以到<a href="/zh/lrc-tools/">LRC 工具</a>里找编辑、转换或试听的入口。封面拼图导出的是一张静态 PNG，适合用来展示这一组作品的视觉内容。需要词句在某个时刻出现时，应该在同步歌词文件里检查该句的时间。</p>
+</section>
+
         <section class="guide-section" id="related"><h2>相关工具</h2><p>从拼图里挑一张专辑，用<a href="/zh/lyrics-downloader/">歌词下载器</a>查找喜欢的歌，再用<a href="/zh/lyrics-card-generator/">歌词卡片生成器</a>把其中一句做成卡片。你还可以用 <a href="/zh/lrc-tools/">LRC 工具</a>编辑同步歌词，用 <a href="/zh/lrc-to-ass/">LRC 转 ASS 工具</a>制作字幕，或用<a href="/zh/romanized-lyrics/">歌词罗马音转换器</a>查看读音。</p></section>
-        <section class="guide-section faq" id="faq"><h2>常见问题</h2><details><summary>每种布局能放多少张封面？</summary><p>3×3 可以放 9 张，4×4 可以放 16 张，5×5 可以放 25 张。</p></details><details><summary>可以一次添加多张图片吗？</summary><p>可以。在文件选择窗口中选中多张图片，或将它们一起拖到上传区。</p></details><details><summary>怎样让封面之间不留空隙？</summary><p>将间距设为 0 像素，相邻的封面就会紧贴在一起。如果只想保留封面图案，还可以取消勾选专辑名和艺人名以及水印选项。</p></details><details><summary>怎样把拼图发到聊天窗口？</summary><p>点击“复制 PNG 图片”，再到支持粘贴图片的聊天窗口中粘贴。如果浏览器限制了剪贴板访问，可以先下载拼图，再作为图片发送。</p></details></section>
+        <section class="guide-section faq" id="faq"><h2>常见问题</h2><details><summary>每种布局能放多少张封面？</summary><p>3×3 可以放 9 张，4×4 可以放 16 张，5×5 可以放 25 张。</p></details><details><summary>可以一次添加多张图片吗？</summary><p>可以。在文件选择窗口中选中多张图片，或将它们一起拖到上传区。</p></details><details><summary>怎样让封面之间不留空隙？</summary><p>将间距设为 0 像素，相邻的封面就会紧贴在一起。如果只想保留封面图案，还可以取消勾选专辑名和艺人名以及水印选项。</p></details><details><summary>怎样把拼图发到聊天窗口？</summary><p>点击“复制 PNG 图片”，再到支持粘贴图片的聊天窗口中粘贴。如果浏览器限制了剪贴板访问，可以先下载拼图，再作为图片发送。</p></details>
+          <details><summary>换成更密的网格，会改变每张封面取原图的哪一块吗？</summary><p>每张图仍取原图中央的正方形，再缩放到新的格子尺寸。变化的是格子的大小。</p></details>
+          <details><summary>打开标题选项以后，每一格下方都会变暗吗？</summary><p>只有带标题的封面才会在启用该选项时绘制渐变和标题。</p></details>
+          <details><summary>内置示例封面本身有多少像素？</summary><p>示例封面先绘制在 600 × 600 像素的画布上，再按格子的大小绘制进拼图。</p></details>
+</section>
       </article>
       <aside class="guide-toc" aria-label="本页内容"><a href="#tool-workspace">工作区</a><a href="#how-to-use">使用方法</a><a href="#related">相关工具</a><a href="#faq">常见问题</a></aside>
     </div>

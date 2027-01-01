@@ -38,7 +38,76 @@
   {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"NotchMuse","item":"https://notchmuse.com/"},{"@type":"ListItem","position":2,"name":"Romanized Lyrics Converter","item":"https://notchmuse.com/romanized-lyrics/"}]}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does the converter upload my lyrics?","acceptedAnswer":{"@type":"Answer","text":"No. Conversion runs locally in your browser. Your lyrics, source file, and generated output do not need to leave your device."}},{"@type":"Question","name":"What Japanese text can be converted to romaji?","acceptedAnswer":{"@type":"Answer","text":"The converter handles Japanese Kana and a built-in set of common lyric Kanji. Kana is converted to romaji while unsupported or ambiguous Kanji are retained so the result stays readable."}},{"@type":"Question","name":"How does Korean romanization work?","acceptedAnswer":{"@type":"Answer","text":"Korean syllable blocks are converted with browser-local Revised Romanization rules, including common phonological changes used in lyrics."}},{"@type":"Question","name":"Does Chinese pinyin include tone marks?","acceptedAnswer":{"@type":"Answer","text":"Yes. Chinese characters are converted with a built-in dictionary covering more than 6,700 characters. You can turn tone marks off in the workspace controls."}},{"@type":"Question","name":"Are LRC timestamps preserved?","acceptedAnswer":{"@type":"Answer","text":"Yes. With timestamp preservation enabled, LRC time tags remain attached to the original and romanized lines in the downloaded LRC output."}}]}
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does the converter upload my lyrics?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Conversion runs locally in your browser. Your lyrics, source file, and generated output do not need to leave your device."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What Japanese text can be converted to romaji?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The converter handles Japanese Kana and a built-in set of common lyric Kanji. Kana is converted to romaji while unsupported or ambiguous Kanji are retained so the result stays readable."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does Korean romanization work?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Korean syllable blocks are converted with browser-local Revised Romanization rules, including common phonological changes used in lyrics."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Chinese pinyin include tone marks?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Chinese characters are converted with a built-in dictionary covering more than 6,700 characters. You can turn tone marks off in the workspace controls."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are LRC timestamps preserved?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. With timestamp preservation enabled, LRC time tags remain attached to the original and romanized lines in the downloaded LRC output."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I romanize a short phrase that has no time tags?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Paste the phrase as plain text and choose its language. The result can be copied as text. LRC download is enabled only when the converter identifies the result as LRC."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which export should I use for a simple reading handout?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use TXT for a plain reading copy. Choose LRC when you have a timed result and the recipient needs a file for a lyric workflow."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will conversion tell me what a line means?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The result represents how the source text is read in Latin letters. Use Lyrics Translator if you need the meaning in another language."
+      }
+    }
+  ]
+}
   </script>
   <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
   <script src="/posthog-init.js" defer></script>
@@ -101,8 +170,40 @@
       <article class="guide-content">
         <section class="guide-section" id="how-to-use"><h2>How to use the romanized lyrics converter</h2><ol><li>Drop an <code>.lrc</code> or text file into the workspace, or paste lyrics into the input box.</li><li>Choose Japanese, Korean, Chinese, or automatic language detection.</li><li>Select bilingual output or romanized-only output, then adjust Chinese tone marks and timestamp preservation.</li><li>Copy the result or download an LRC or TXT file.</li></ol></section>
         <section class="guide-section" id="local-conversion"><h2>Browser-local lyrics conversion</h2><p>Conversion happens locally in your browser, so your lyrics and generated files do not need to be uploaded. Japanese support covers Kana and a built-in set of common lyric Kanji. Korean support applies full phonological Revised Romanization for syllable blocks and common connected sounds. Chinese support uses a built-in dictionary covering more than 6,700 characters for Pinyin output.</p><p>Romanization can have multiple valid readings, especially for names and unusual Kanji. The converter keeps uncertain or unsupported characters visible so you can review the result before downloading it.</p></section>
+<section class="guide-section" id="romanized-rehearsal-calls">
+<h2>Make a reading sheet for a short vocal exercise</h2>
+<p>A rehearsal leader might put brief vocal cues into a timed file so a singer can practice the same entrances over several takes. This original Korean call uses four uncomplicated Hangul syllables, separated by spaces to mark the beats. Select Korean and use the mode that shows only the romanized text, with timestamp retention enabled for this exercise. Each lyric line gives the singer three sounds and leaves a rest before the next entrance.</p>
+<h3>Timed practice input</h3>
+<pre><code>[00:02.00]가 나 다
+[00:06.00]나 다 라</code></pre>
+<h3>Romanized practice output</h3>
+<pre><code>[00:02.00]ga na da
+[00:06.00]na da ra</code></pre>
+<p>Read the Latin letters against the same recording, starting the first call at two seconds and the second at six. The brackets locate the entrances for entire lines. Place the three syllables within each entrance by ear, using the spaces as a visual aid. For an untimed printout of the exercise, use the plain romanized text. If you are preparing for a session with someone who reads Hangul, keep the source beside that printout so you can point to a syllable in either form when discussing a take.</p>
+</section>
+
+<section class="guide-section" id="romanized-reading-limits">
+<h2>Review the reading before relying on it</h2>
+<p>Romanization gives you a Latin-letter reading of the source script. Its practical value depends on the language, the material you paste, and how you intend to use the result. A line with a syllable on each beat, like the exercise above, makes a good control sample. A real phrase may have words whose sounds affect their neighbors, or a singer may hold a vowel across several notes. The spelling provides a reading cue. Listen to the recorded phrasing to decide when the sound begins, how long it lasts, and where the breath belongs.</p>
+<p>Check names and uncommon readings in context before preparing a full sheet for someone else. In Japanese, a name in kanji can have several plausible readings, and the result depends on the reading data available to the converter. If you know the intended reading, try entering it in kana on a working copy. In Chinese, identify the word around an ambiguous character before treating its pinyin as settled. If you use marked pinyin in a separate editor or a PDF, the accent marks depend on the receiving application and its font. Inspect a few syllables in the actual destination when the sheet will be printed or shared.</p>
+</section>
+
+<section class="guide-section" id="romanized-review-and-tool-choice">
+<h2>Isolate a problem first, then choose the next tool</h2>
+<ol>
+<li><strong>Try one line in the language you expect.</strong> If a short fragment with a name or a mixture of scripts produces a surprising reading, select the intended language explicitly and test just the relevant phrase. With a smaller sample, you can compare the result with the source and see which span needs a manual reading check.</li>
+<li><strong>Inspect the result before and after pasting.</strong> When a pinyin accent or non-Latin character looks odd in the destination, compare that same syllable with the browser’s output. If the browser displays it correctly, try a font that covers the characters in the receiving application before editing the spelling.</li>
+<li><strong>Recover the source characters before retrying.</strong> If a file import shows squares or replacement characters, open the original in an editor and verify the affected line. Squares can come from the display font. Replacement characters in the actual text call for a clean copy or a fresh export with the correct encoding.</li>
+</ol>
+<p>Use <a href="/korean-lyrics-romanization/">Korean Lyrics Romanization</a> when the session is entirely in Hangul and you want the page dedicated to that language. Open <a href="/lyrics-translator/">Lyrics Translator</a> when a reader needs to understand what the words say. For rehearsal, the translation can establish the meaning while the romanized sheet provides a reading cue. If the spelling reads as expected but the performer keeps entering halfway through the previous line, inspect the LRC timeline in the <a href="/lrc-editor/">LRC editor</a>. Change the time of the relevant phrase there and compare the revised entrance with the track before circulating the sheet.</p>
+</section>
+
         <section class="guide-section" id="related"><h2>More lyrics tools</h2><p>Explore <a href="/korean-lyrics-romanization/">Korean lyrics romanization</a>, <a href="/lyrics-translator/">Lyrics Translator</a>, <a href="/lyrics-card-generator/">Lyrics Card Generator</a>, <a href="/lrc-tools/">LRC Tools</a>, and <a href="/lrc-player/">LRC Player</a>.</p></section>
-        <section class="guide-section faq" id="faq"><h2>Frequently asked questions</h2><details><summary>Does the converter upload my lyrics?</summary><p>No. Conversion runs locally in your browser. Your lyrics, source file, and generated output do not need to leave your device.</p></details><details><summary>What Japanese text can be converted to romaji?</summary><p>The converter handles Japanese Kana and a built-in set of common lyric Kanji. Kana is converted to romaji while unsupported or ambiguous Kanji are retained so the result stays readable.</p></details><details><summary>How does Korean romanization work?</summary><p>Korean syllable blocks are converted with browser-local Revised Romanization rules, including common phonological changes used in lyrics.</p></details><details><summary>Does Chinese pinyin include tone marks?</summary><p>Yes. Chinese characters are converted with a built-in dictionary covering more than 6,700 characters. You can turn tone marks off in the workspace controls.</p></details><details><summary>Are LRC timestamps preserved?</summary><p>Yes. With timestamp preservation enabled, LRC time tags remain attached to the original and romanized lines in the downloaded LRC output.</p></details></section>
+        <section class="guide-section faq" id="faq"><h2>Frequently asked questions</h2><details><summary>Does the converter upload my lyrics?</summary><p>No. Conversion runs locally in your browser. Your lyrics, source file, and generated output do not need to leave your device.</p></details><details><summary>What Japanese text can be converted to romaji?</summary><p>The converter handles Japanese Kana and a built-in set of common lyric Kanji. Kana is converted to romaji while unsupported or ambiguous Kanji are retained so the result stays readable.</p></details><details><summary>How does Korean romanization work?</summary><p>Korean syllable blocks are converted with browser-local Revised Romanization rules, including common phonological changes used in lyrics.</p></details><details><summary>Does Chinese pinyin include tone marks?</summary><p>Yes. Chinese characters are converted with a built-in dictionary covering more than 6,700 characters. You can turn tone marks off in the workspace controls.</p></details><details><summary>Are LRC timestamps preserved?</summary><p>Yes. With timestamp preservation enabled, LRC time tags remain attached to the original and romanized lines in the downloaded LRC output.</p></details>
+          <details><summary>Can I romanize a short phrase that has no time tags?</summary><p>Yes. Paste the phrase as plain text and choose its language. The result can be copied as text. LRC download is enabled only when the converter identifies the result as LRC.</p></details>
+          <details><summary>Which export should I use for a simple reading handout?</summary><p>Use TXT for a plain reading copy. Choose LRC when you have a timed result and the recipient needs a file for a lyric workflow.</p></details>
+          <details><summary>Will conversion tell me what a line means?</summary><p>The result represents how the source text is read in Latin letters. Use Lyrics Translator if you need the meaning in another language.</p></details>
+</section>
       </article>
       <aside class="guide-toc" aria-label="On this page"><a href="#tool-workspace">Workspace</a><a href="#how-to-use">How to use</a><a href="#local-conversion">Local conversion</a><a href="#related">Related tools</a><a href="#faq">FAQ</a></aside>
     </div>

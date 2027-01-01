@@ -71,44 +71,68 @@
   }
   </script>
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "校验工具可以检测哪些常见的 LRC 错误？",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "它会检测五种导致歌词无法显示的常见问题，包括无效时间戳、时间戳顺序颠倒、多余空行、缺少右方括号，以及 UTF-8 BOM 或编码问题。"
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "一键自动修复 LRC 是如何工作的？",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "自动修复会在浏览器中应用安全的格式修正，包括移除 UTF-8 BOM、统一换行符、清理多余空行、在时间戳明确时补齐缺少的右方括号，并按时间顺序排列带时间戳的歌词行。修复后的 LRC 会先显示出来，供你复制或下载前检查。"
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "为什么 UTF-8 BOM 会导致 LRC 歌词乱码？",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "UTF-8 BOM 是某些文本文件开头的不可见标记。不支持正确处理它的播放器可能会把前几个字符当作歌词，或者无法解析第一个时间戳。校验工具会检测并移除该标记，同时保留歌词内容。"
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "我的 LRC 文件会被上传到其他地方吗？",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "不会。校验工具会在浏览器本地读取和处理 LRC 文本。你的歌词、校验结果和修复后的内容无需离开设备。"
-        }
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "校验工具可以检测哪些常见的 LRC 错误？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "它会检测五种导致歌词无法显示的常见问题，包括无效时间戳、时间戳顺序颠倒、多余空行、缺少右方括号，以及 UTF-8 BOM 或编码问题。"
       }
-    ]
-  }
+    },
+    {
+      "@type": "Question",
+      "name": "一键自动修复 LRC 是如何工作的？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "自动修复会在浏览器中应用安全的格式修正，包括移除 UTF-8 BOM、统一换行符、清理多余空行、在时间戳明确时补齐缺少的右方括号，并按时间顺序排列带时间戳的歌词行。修复后的 LRC 会先显示出来，供你复制或下载前检查。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么 UTF-8 BOM 会导致 LRC 歌词乱码？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "UTF-8 BOM 是某些文本文件开头的不可见标记。不支持正确处理它的播放器可能会把前几个字符当作歌词，或者无法解析第一个时间戳。校验工具会检测并移除该标记，同时保留歌词内容。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "我的 LRC 文件会被上传到其他地方吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不会。校验工具会在浏览器本地读取和处理 LRC 文本。你的歌词、校验结果和修复后的内容无需离开设备。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "超过一小时的录音，可以用三位数写分钟吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。严格格式允许两位或三位分钟，例如 [106:12.50]。秒和小数部分仍各写两位，中间使用小数点。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "两句时间完全相同，会被判成时间轴倒序吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "倒序检查只在当前时间早于上一条有效时间时触发。两个相同的时间不会触发这项检查。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "校验没有发现问题，能确认每句都卡在起唱点吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "校验结果反映的是文本和时间轴是否通过页面的检查。实际起唱位置需要将歌词与对应录音一起播放核对。"
+      }
+    }
+  ]
+}
   </script>
   <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
   <script src="/posthog-init.js?v=2" defer></script>
@@ -225,6 +249,41 @@
           <p>使用 <a href="/zh/lrc-tools/">LRC 工具</a>处理时间轴，使用 <a href="/zh/lrc-editor/">LRC 编辑器</a>编辑歌词和时间戳，使用 <a href="/zh/lrc-player/">LRC 播放器</a>测试同步播放，使用 <a href="/zh/lrc-to-vtt/">LRC 转 VTT</a>创建 WebVTT 字幕，使用 <a href="/zh/vtt-to-lrc/">VTT 转 LRC</a>将字幕提示转换回歌词，或使用 <a href="/zh/lrc-generator/">LRC 生成器</a>创建新的同步歌词文件。</p>
         </section>
 
+<section class="guide-section" id="zh-validator-proofreading-example">
+<h2>用几行试录歌词看懂问题列表</h2>
+<p>下面是一段原创的试录歌词。假设你从排练笔记里复制了三句，想在发给合作者前确认时间有没有抄错。标题放在第一行，所以第一句歌词在校验器里对应第二行。第二句歌词的开始时间比前一句早，第三句则把小数点写成了逗号。可以整段照原样粘贴，先看问题对应哪一行，再检查纸上的计时记录或试听录音。</p>
+<h3>待校验的输入</h3>
+<pre><code>[ti:窗台上的早晨]
+[00:11.40]玻璃接住半扇晨光
+[00:08.20]花盆旁边落下一粒土
+[00:15,60]我把湿手擦在围裙上</code></pre>
+<h3>问题列表中对应的行与提示</h3>
+<pre><code>第 3 行｜时间轴倒序，当前时间早于上一条有效时间。
+第 4 行｜时间戳格式非法，要求为 [mm:ss.xx]。</code></pre>
+<h3>根据录音手动整理后的文本</h3>
+<pre><code>[ti:窗台上的早晨]
+[00:08.20]花盆旁边落下一粒土
+[00:11.40]玻璃接住半扇晨光
+[00:15.60]我把湿手擦在围裙上</code></pre>
+<p>这个改法假设录音里先唱花盆，再唱玻璃，原来的时间数字是对的。调换时把时间和整句文字一起移动，再把末行的小数点改正。如果录音确实是先唱玻璃，就应回到那两句的起唱处重新核对数字。问题列表能帮你定位相邻时间之间的倒退，具体哪一句该先出现要以录音为准。修好之后把整段校验一次，还可以顺手检查它和上一段、下一段的接缝。</p>
+</section>
+
+<section class="guide-section" id="zh-validator-rules-in-practice">
+<h2>把文件里的标签、时间和字分开核对</h2>
+<p>严格的时间标签要求分钟占两位或三位，秒占两位，小数点后也占两位。遇到一段超过一小时的录音，可以继续按总分钟数记时间。秒数则有自己的范围，即使前面补了零、括号也齐全，把七十五直接填在秒的位置仍会被判为非法。若这类数值来自人工记录，先搞清楚它原本表示的是从头算起的七十五秒，还是抄录时写错了一位，再决定要改成什么。</p>
+<p>校验器会识别单独成行的标题、歌手、专辑、制作者和偏移标签，对应的键名为 <code>ti</code>、<code>ar</code>、<code>al</code>、<code>by</code> 和 <code>offset</code>。核对标签外形之后，还可以顺便人工核对封面上使用的标题和署名。若问题落在文字编码上，直接导入原文件能让脚本检查文件字节提供的线索。粘贴文本时，工具接触到的是另一个程序已经解码过的字符。两种入口拿到的信息有差别，尤其适合用来解释为什么同一份歌词在两处看起来不一样。</p>
+</section>
+
+<section class="guide-section" id="zh-validator-source-checks">
+<h2>拿着问题行号回查原文件</h2>
+<ol>
+<li><strong>从输入框第一行重新定位。</strong> 复制到聊天窗口或文档以后，标题、段间空白可能已经被去掉。如果提示行号和手上的副本错开了，回校验器当前输入从头数，确认问题标的是哪条记录。多人核对时可以同时记下行号和歌词开头几个字。</li>
+<li><strong>倒序时向上一句一起查。</strong> 提示落在较早的那一行，导致倒序的数字也可能来自前面那条有效时间。例如把原本九秒的一句误写成九十秒，下一句就会显得突然倒退。把两句都放回试听片段，能缩小要修改的范围。</li>
+<li><strong>遇到替换符，先找还读得清的原件。</strong> 如果输入里已经出现 <code>�</code>，就从原导出文件或备份着手，按源文件的编码重新打开再保存。把已经含有替换符的版本另存为 UTF-8，会把这个符号本身也保存下来。手头有正确的歌词底稿时，可以先对照受影响的句子。</li>
+</ol>
+<p>查到具体某句需要改起唱点，可以把歌词带到 <a href="/zh/lrc-editor/">LRC 编辑器</a>。准备交付时，再用 <a href="/zh/lrc-player/">LRC 播放器</a>配合录音试听，优先听段落开头、速度变化处和两次文字相同的副歌。格式完全合规的时间也可能配到了另一遍副歌。有些稿件还停在纯文本阶段，可以先用 <a href="/zh/lrc-generator/">LRC 生成器</a>制作时间轴，再把生成的文本放回这里检查行格式和顺序。</p>
+</section>
+
         <section class="guide-section faq" id="faq">
           <h2>常见问题</h2>
           <details>
@@ -243,7 +302,11 @@
             <summary>我的 LRC 文件会被上传到其他地方吗？</summary>
             <p>不会。校验工具会在浏览器本地读取和处理 LRC 文本。你的歌词、校验结果和修复后的内容无需离开设备。</p>
           </details>
-        </section>
+        
+          <details><summary>超过一小时的录音，可以用三位数写分钟吗？</summary><p>可以。严格格式允许两位或三位分钟，例如 [106:12.50]。秒和小数部分仍各写两位，中间使用小数点。</p></details>
+          <details><summary>两句时间完全相同，会被判成时间轴倒序吗？</summary><p>倒序检查只在当前时间早于上一条有效时间时触发。两个相同的时间不会触发这项检查。</p></details>
+          <details><summary>校验没有发现问题，能确认每句都卡在起唱点吗？</summary><p>校验结果反映的是文本和时间轴是否通过页面的检查。实际起唱位置需要将歌词与对应录音一起播放核对。</p></details>
+</section>
       </article>
 
       <aside class="guide-toc" aria-label="本页内容">

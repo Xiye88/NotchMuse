@@ -71,44 +71,68 @@
   }
   </script>
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "What does the VTT to LRC converter remove automatically?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "The converter removes the WEBVTT header, cue sequence numbers, NOTE blocks, and WebVTT HTML-style tags such as i, c, and v while preserving the lyric text and cue start times."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Can I correct the timing of the whole LRC file?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. Enter a positive or negative value in the overall offset field. The converter applies that offset to every cue start time and prevents resulting timestamps from going below zero."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How can I listen to the converted lyrics?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "After conversion, select Play in LRC Player to open the LRC Player and audition the synchronized lyrics with audio."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Is my VTT file uploaded to a server?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "No. The file is read and converted locally in your browser. Your VTT content and generated LRC output do not need to leave your device."
-        }
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What does the VTT to LRC converter remove automatically?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The converter removes the WEBVTT header, cue sequence numbers, NOTE blocks, and WebVTT HTML-style tags such as i, c, and v while preserving the lyric text and cue start times."
       }
-    ]
-  }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I correct the timing of the whole LRC file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Enter a positive or negative value in the overall offset field. The converter applies that offset to every cue start time and prevents resulting timestamps from going below zero."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How can I listen to the converted lyrics?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "After conversion, select Play in LRC Player to open the LRC Player and audition the synchronized lyrics with audio."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is my VTT file uploaded to a server?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The file is read and converted locally in your browser. Your VTT content and generated LRC output do not need to leave your device."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a cue need a numeric identifier before its timeline?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. You can use a cue identifier such as porch or omit the identifier and start the cue with its timeline."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the WEBVTT header by itself produce any output?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The converter needs a valid cue timeline with start and end times. A header alone produces no converted cue."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How does an hour-long timestamp appear in the LRC result?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The hour is folded into the minute count. With two decimal places and zero offset, a start time of 01:02:03.400 becomes [62:03.40]."
+      }
+    }
+  ]
+}
   </script>
   <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
   <script src="/posthog-init.js?v=2" defer></script>
@@ -292,6 +316,41 @@
           <p>For further timing checks, use <a href="/lrc-validator/">LRC Validator</a> or adjust individual lines with <a href="/lrc-editor/">LRC Editor</a>.</p>
         </section>
 
+<section class="guide-section" id="cue-sheet-example">
+<h2>From a caption cue to a lyric entry</h2>
+<p>Suppose you have a WebVTT caption export for a short rehearsal recording. The caption editor used a cue identifier to label each phrase and placed the words at the start of the caption area. For the lyric sheet, you need the moment each phrase begins and the words that belong to it. This original example uses two cues with different display durations and includes an italic span and an escaped ampersand.</p>
+<h3>WebVTT input</h3>
+<pre><code>WEBVTT
+
+porch
+00:00:02.340 --&gt; 00:00:05.000 align:start
+&lt;i&gt;Rain&lt;/i&gt; taps the empty rail
+
+steps
+00:00:07.800 --&gt; 00:00:10.200
+Boots &amp;amp; echoes climb the stairs</code></pre>
+<h3>LRC output with two decimal places and zero offset</h3>
+<pre><code>[00:02.34]Rain taps the empty rail
+[00:07.80]Boots &amp; echoes climb the stairs</code></pre>
+<p>Read the output from left to right. The bracket contains the cue’s start time in minutes, seconds, and hundredths. The text immediately after it contains the cleaned caption. The first phrase starts at 2.34 seconds. Nothing in the resulting line records that the caption ended at five seconds, so a gap you arranged in the subtitle editor needs a separate check in the lyric display. A cue identifier such as <code>porch</code> also has no corresponding field in the resulting timed line.</p>
+</section>
+
+<section class="guide-section" id="cue-timing-boundaries">
+<h2>Which details survive the move to LRC?</h2>
+<p>The timeline parser accepts a minutes-and-seconds form and an hours, minutes, and seconds form, each with exactly three fractional digits. In the shorter form, the minutes field can extend past two digits. The seconds field is limited to 00 through 59, and the longer form applies the same limit to its minutes field. The arrow must connect two timestamps, even though the LRC entry only needs the start. Settings following the end timestamp, such as the alignment setting in the example, can appear on the timeline without becoming part of the lyric text.</p>
+<p>Caption text passes through a small entity decoder followed by a markup cleanup step. The decoder handles ampersands, less-than and greater-than signs, and nonbreaking spaces written with their supported named entities. The cleanup then strips angle-bracket spans and compresses runs of spaces and tabs. That order matters for notes or lyrics that use angle brackets as visible punctuation. A span written with escaped brackets can become literal bracketed text during decoding and disappear during cleanup. If the wording inside those marks belongs in the lyric, use parentheses in the caption copy before converting.</p>
+</section>
+
+<section class="guide-section" id="caption-export-checks">
+<h2>Check the caption export before changing the lyrics</h2>
+<ol>
+<li><strong>Check the number of fractional digits.</strong> If the timeline uses <code>00:07.80</code>, write <code>00:07.800</code> on the VTT side. An LRC timestamp copied into a subtitle timeline often carries only hundredths, while the VTT parser requires milliseconds on both sides of the arrow.</li>
+<li><strong>Inspect the first cue after a comment or style block.</strong> Keep a blank line between the block and the next cue. When the parser encounters a block beginning with <code>NOTE</code>, <code>STYLE</code>, or <code>REGION</code>, it skips through the following nonblank lines. A missing separator can put a cue inside that skipped portion.</li>
+<li><strong>Compare the actual line breaks with the lyric phrasing.</strong> If a caption contains a blank line between two pieces of text you intend to keep in one cue, inspect that source block before tuning the output. A blank line is a structural boundary in a VTT export. A line break inside the cue can be handled with the converter’s multiline setting.</li>
+</ol>
+<p>Keep the original VTT if the project still needs subtitle end times or positioning. Use <a href="/srt-to-lrc/">SRT to LRC</a> when the source timeline came from an SRT export, which commonly uses a comma before the milliseconds. Use <a href="/lrc-to-vtt/">LRC to VTT</a> when the source already consists of timed lyric lines and the next deliverable is a WebVTT file. That direction can give you a new caption file, while the original export is where the original cue end times and positioning are recorded. If the conversion is sound and only one phrase needs to start on a different beat, take the resulting LRC to the <a href="/lrc-editor/">LRC editor</a> for a line-level adjustment.</p>
+</section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details>
@@ -310,7 +369,11 @@
             <summary>Is my VTT file uploaded to a server?</summary>
             <p>No. The file is read and converted locally in your browser. Your VTT content and generated LRC output do not need to leave your device.</p>
           </details>
-        </section>
+        
+          <details><summary>Does a cue need a numeric identifier before its timeline?</summary><p>No. You can use a cue identifier such as porch or omit the identifier and start the cue with its timeline.</p></details>
+          <details><summary>Does the WEBVTT header by itself produce any output?</summary><p>No. The converter needs a valid cue timeline with start and end times. A header alone produces no converted cue.</p></details>
+          <details><summary>How does an hour-long timestamp appear in the LRC result?</summary><p>The hour is folded into the minute count. With two decimal places and zero offset, a start time of 01:02:03.400 becomes [62:03.40].</p></details>
+</section>
       </article>
 
       <aside class="guide-toc" aria-label="On this page">

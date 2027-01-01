@@ -71,44 +71,68 @@
   }
   </script>
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "What common LRC errors does the validator detect?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "It checks five common causes of lyrics not appearing in players: invalid timestamps, timestamps in reverse order, extra blank lines, missing closing brackets, and UTF-8 BOM or encoding problems."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "How does one-click LRC auto-fix work?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Auto-Fix applies safe formatting corrections in your browser. It removes a UTF-8 BOM, normalizes line endings and unnecessary blank lines, restores missing closing timestamp brackets when the intended timestamp is clear, and sorts timestamped lines into chronological order. The corrected LRC is shown for review before you copy or download it."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Why does a UTF-8 BOM cause garbled LRC text?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "A UTF-8 BOM is an invisible marker at the beginning of some text files. Players that do not handle it correctly may interpret the first characters as lyric text or fail to parse the first timestamp. The validator detects and removes the marker while preserving the lyric content."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Is my LRC file uploaded anywhere?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "No. The validator reads and processes your LRC text locally in your browser. Your lyrics, validation results, and fixed output do not need to leave your device."
-        }
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What common LRC errors does the validator detect?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It checks five common causes of lyrics not appearing in players: invalid timestamps, timestamps in reverse order, extra blank lines, missing closing brackets, and UTF-8 BOM or encoding problems."
       }
-    ]
-  }
+    },
+    {
+      "@type": "Question",
+      "name": "How does one-click LRC auto-fix work?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Auto-Fix applies safe formatting corrections in your browser. It removes a UTF-8 BOM, normalizes line endings and unnecessary blank lines, restores missing closing timestamp brackets when the intended timestamp is clear, and sorts timestamped lines into chronological order. The corrected LRC is shown for review before you copy or download it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does a UTF-8 BOM cause garbled LRC text?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A UTF-8 BOM is an invisible marker at the beginning of some text files. Players that do not handle it correctly may interpret the first characters as lyric text or fail to parse the first timestamp. The validator detects and removes the marker while preserving the lyric content."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is my LRC file uploaded anywhere?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. The validator reads and processes your LRC text locally in your browser. Your lyrics, validation results, and fixed output do not need to leave your device."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is a three-digit minute field allowed?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The validator accepts two or three minute digits in its strict timestamp pattern. For example, [125:09.20] uses a valid minute field."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does using the same time twice count as a backward step?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The out-of-order check looks for a time strictly earlier than the preceding valid time. Equal times do not meet that condition."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does a clean validation result confirm that the lyrics match the audio?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A clean result means the validator found no issue in its text and timeline checks. Play the file with the recording to verify the actual entrances."
+      }
+    }
+  ]
+}
   </script>
   <script defer src="https://www.pvuv.ai/f.js" data-site="f9FFRntt" data-api="https://in.pvuv.ai"></script>
   <script src="/posthog-init.js?v=2" defer></script>
@@ -225,6 +249,41 @@
           <p>Use <a href="/lrc-tools/">LRC Tools</a> to work with timing utilities, <a href="/lrc-editor/">LRC Editor</a> to edit lyrics and timestamps, <a href="/lrc-player/">LRC Player</a> to test synchronized playback, <a href="/lrc-to-vtt/">LRC to VTT</a> to create WebVTT subtitles, <a href="/vtt-to-lrc/">VTT to LRC</a> to convert subtitle cues back into lyrics, and <a href="/lrc-generator/">LRC Generator</a> to create a new synchronized lyrics file.</p>
         </section>
 
+<section class="guide-section" id="validator-line-review-example">
+<h2>Read a validation result against the original lines</h2>
+<p>Start with a short passage when you are trying to explain an issue in a long lyric file. In this original example, the first timed line occurs at six seconds, the second at four and a half seconds, and the third uses a comma before the fractional part. The title line supplies context for the file and does not create a timed lyric entry. Paste the excerpt as shown so the line numbers in the issue list can be matched directly to the source.</p>
+<h3>Input excerpt</h3>
+<pre><code>[ti:Spare Key]
+[00:06.00]A loose thread catches on the gate
+[00:04.50]I leave the spare key on the ledge
+[00:09,20]The porch light warms the stone</code></pre>
+<h3>What the validator reports for the affected lines</h3>
+<pre><code>Line 3 — The timeline is out of order. This timestamp is earlier than the previous valid timestamp.
+Line 4 — Invalid timestamp. Expected [mm:ss.xx].</code></pre>
+<h3>One manually corrected version</h3>
+<pre><code>[ti:Spare Key]
+[00:04.50]I leave the spare key on the ledge
+[00:06.00]A loose thread catches on the gate
+[00:09.20]The porch light warms the stone</code></pre>
+<p>The corrected version assumes the recording really puts the key on the ledge before the thread catches. Move each whole line when the timestamps are right and the rows were shuffled. If the order of the words on the page matches the performance, review the timestamps against the recording and edit the mistaken number instead. The validator can identify a backward step from the preceding valid time. Deciding which lyric belongs at that moment requires the audio or another reliable timing reference.</p>
+</section>
+
+<section class="guide-section" id="validator-format-and-encoding">
+<h2>Apply the validator’s rules to the file you have</h2>
+<p>The strict timestamp pattern uses two or three minute digits, two second digits, a period, and two fractional digits. The second field still has to fall within the clock range. An entry such as <code>[125:09.20]</code> can express a point deep into a long recording, while <code>[00:75.00]</code> has the expected punctuation but puts 75 in the seconds field. A tag printed in an editor gutter or rendered by a player can look tidy even if the underlying file uses a different fraction width. Check the actual text when a file looks fine in one application and gets flagged here.</p>
+<p>The script recognizes standalone title, artist, album, author, and offset tags through the keys <code>ti</code>, <code>ar</code>, <code>al</code>, <code>by</code>, and <code>offset</code>. The tag check recognizes the shape of those lines. A spelling mistake in a title is still a matter for the person reviewing the text. For encoding questions, opening the file gives the tool access to information from its bytes. Text pasted from another application contains whatever characters that application already decoded, so the two inputs can present different evidence about the same source file.</p>
+</section>
+
+<section class="guide-section" id="validator-troubleshooting-decisions">
+<h2>What to check when the result is unexpected</h2>
+<ol>
+<li><strong>Keep the source line numbers visible.</strong> If a reported line seems to point at the wrong lyric, compare against the text currently in the input, including titles and blank lines. A version copied into an editor after removing the heading can have different line numbers from the version that produced the report.</li>
+<li><strong>Check the adjacent timestamps before changing the flagged line.</strong> When a line follows a bad paste or a rearranged verse, the earlier valid timestamp can be the one that needs attention. Compare both phrases with the recording before assigning either phrase a new time.</li>
+<li><strong>Find a clean copy when the words already contain <code>�</code>.</strong> If the character appears in the text you pasted, return to the original file or export and reopen it using its source encoding. Once a character has been replaced during decoding, saving the resulting text as UTF-8 will preserve the replacement symbol.</li>
+</ol>
+<p>Use the <a href="/lrc-editor/">LRC editor</a> when a flagged row needs a manual timing or wording decision. Use the <a href="/lrc-player/">LRC player</a> when the syntax checks pass and you want to hear whether the words enter on the intended beat. A file can retain valid formatting while a whole verse starts late or a single phrase belongs earlier in the performance. When the starting material is plain lyrics and there are no capture times to check, begin with the <a href="/lrc-generator/">LRC generator</a> and bring the timed result back for validation.</p>
+</section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details>
@@ -243,7 +302,11 @@
             <summary>Is my LRC file uploaded anywhere?</summary>
             <p>No. The validator reads and processes your LRC text locally in your browser. Your lyrics, validation results, and fixed output do not need to leave your device.</p>
           </details>
-        </section>
+        
+          <details><summary>Is a three-digit minute field allowed?</summary><p>Yes. The validator accepts two or three minute digits in its strict timestamp pattern. For example, [125:09.20] uses a valid minute field.</p></details>
+          <details><summary>Does using the same time twice count as a backward step?</summary><p>The out-of-order check looks for a time strictly earlier than the preceding valid time. Equal times do not meet that condition.</p></details>
+          <details><summary>Does a clean validation result confirm that the lyrics match the audio?</summary><p>A clean result means the validator found no issue in its text and timeline checks. Play the file with the recording to verify the actual entrances.</p></details>
+</section>
       </article>
 
       <aside class="guide-toc" aria-label="On this page">

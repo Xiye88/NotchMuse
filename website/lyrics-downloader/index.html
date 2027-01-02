@@ -35,13 +35,13 @@
 {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  "name": "Lyrics Downloader",
+  "name": "Lyrics Lookup & LRC Formatter",
   "url": "https://notchmuse.com/lyrics-downloader/",
   "inLanguage": "en",
   "applicationCategory": "MultimediaApplication",
   "operatingSystem": "Any modern browser",
   "browserRequirements": "Requires JavaScript for interactive features",
-  "description": "Find song lyrics in LRCLIB, compare versions, and download synced LRC, plain TXT, or SRT subtitles. Select lines for a lyrics card or adjust timing in LRC Tools.",
+  "description": "Look up synced LRC or plain lyrics in LRCLIB, compare timing versions, and format LRC, TXT, or SRT files in your browser.",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -63,7 +63,7 @@
     {
       "@type": "ListItem",
       "position": 2,
-      "name": "Lyrics Downloader",
+      "name": "Lyrics Lookup & LRC Formatter",
       "item": "https://notchmuse.com/lyrics-downloader/"
     }
   ]
@@ -79,7 +79,7 @@
       "name": "Where do the lyrics come from?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The downloader searches LRCLIB by song title and artist. When Apple Music matches the track, the result can also show album and release information."
+        "text": "The lookup tool searches LRCLIB by song title and artist. When Apple Music matches the track, the result can also show album and release information."
       }
     },
     {
@@ -87,7 +87,7 @@
       "name": "Can I download lyrics directly from a Spotify link?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The downloader does not extract lyrics directly from Spotify links or DRM-protected streams. Search LRCLIB using the song title and artist. If Spotify’s own lyrics are the issue, see why Spotify lyrics can be wrong or what to check when Spotify lyrics are missing. You can also browse all guides."
+        "text": "The lookup tool does not extract lyrics directly from Spotify links or DRM-protected streams. Search LRCLIB using the song title and artist. If Spotify’s own lyrics are the issue, see why Spotify lyrics can be wrong or what to check when Spotify lyrics are missing. You can also browse all guides."
       }
     },
     {
@@ -305,8 +305,8 @@ Morning ferries cross the silver bay</pre>
         </section>
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
-          <details><summary>Where do the lyrics come from?</summary><p>The downloader searches LRCLIB by song title and artist. When Apple Music matches the track, the result can also show album and release information.</p></details>
-          <details><summary>Can I download lyrics directly from a Spotify link?</summary><p>The downloader does not extract lyrics directly from Spotify links or DRM-protected streams. Search LRCLIB using the song title and artist. If Spotify’s own lyrics are the issue, see <a href="/guides/why-spotify-lyrics-are-wrong/">why Spotify lyrics can be wrong</a> or <a href="/guides/spotify-lyrics-not-showing/">what to check when Spotify lyrics are missing</a>. You can also <a href="/guides/">browse all guides</a>.</p></details>
+          <details><summary>Where do the lyrics come from?</summary><p>The lookup tool searches LRCLIB by song title and artist. When Apple Music matches the track, the result can also show album and release information.</p></details>
+          <details><summary>Can I download lyrics directly from a Spotify link?</summary><p>The lookup tool does not extract lyrics directly from Spotify links or DRM-protected streams. Search LRCLIB using the song title and artist. If Spotify’s own lyrics are the issue, see <a href="/guides/why-spotify-lyrics-are-wrong/">why Spotify lyrics can be wrong</a> or <a href="/guides/spotify-lyrics-not-showing/">what to check when Spotify lyrics are missing</a>. You can also <a href="/guides/">browse all guides</a>.</p></details>
           <details><summary>Why is the .lrc or .srt download disabled?</summary><p>Both .lrc and .srt need timestamps. If only plain lyrics are available, download .txt or try another version.</p></details>
           <details><summary>Can I fix lyrics that start too early or too late?</summary><p>Follow the <a href="/guides/how-to-fix-lrc-timing/">LRC timing guide</a> to apply a positive or negative offset in LRC Tools.</p></details>
           <details><summary>Why does the same song have several timing versions?</summary><p>Public lyric records can represent different albums, remasters, radio edits, or live recordings. Compare the duration and release details, then use <strong>Try more versions</strong> until the selected record matches your local audio.</p></details>
@@ -316,7 +316,7 @@ Morning ferries cross the silver bay</pre>
       </article>
       <aside class="guide-toc" aria-label="On this page">
         <a href="#tool-workspace">Workspace</a>
-        <a href="#how-to">How to download synced lyrics</a>
+        <a href="#how-to">How to look up &amp; format synced lyrics</a>
         <a href="#formats">LRC, TXT, and SRT compared</a>
         <a href="#faq">FAQ</a>
       </aside>
@@ -340,7 +340,7 @@ Morning ferries cross the silver bay</pre>
       <a href="/guides/">Guides</a>
       <a href="/lyrics-translator/">Lyrics Translator</a>
       <a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a>
-      <a href="/lyrics-downloader/">Lyrics Downloader</a>
+      <a href="/lyrics-downloader/">Lyrics Lookup</a>
       <a href="/lyrics-card-generator/">Lyrics Card Generator</a>
       <a href="/lrc-tools/">LRC Tools</a>
       <a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>

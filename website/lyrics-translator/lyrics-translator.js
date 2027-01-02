@@ -343,4 +343,153 @@
     showSource();
   }
   countInput();
+
+  // Issue #50: quick song-title lookup inside translator
+const lookupForm = $('translator-lookup-form');
+  if (lookupForm) {
+    const lookupQuery = $('translator-lookup-q');
+    const lookupArtist = $('translator-lookup-artist');
+    const lookupStatus = $('translator-lookup-status');
+    const lookupResults = $('translator-lookup-results');
+    const lookupMessages = zh ? {
+      enterTitle: '请输入歌名。',
+      searching: '正在查找歌词…',
+      noMatches: '没有找到匹配的歌曲。请核对歌名，或加上歌手名再试。',
+      searchFailed: '查找暂时失败，请稍后重试。',
+      choose: count => `找到 ${count} 首候选歌曲，请点选要载入的版本。`,
+      loading: '正在载入歌词…',
+      noLyrics: '这个版本暂无可用歌词，请试试其他候选歌曲。',
+      loadFailed: '歌词载入失败，请重试或选择其他候选歌曲。',
+      loaded: '歌词已载入，可点击下方的翻译按钮。',
+      unknownTitle: '未知歌名',
+      unknownArtist: '未知歌手',
+      unknownDuration: '时长未知',
+      synced: 'Synced（带时间轴）',
+      plain: 'Plain（纯文本）',
+      unknownFormat: 'Synced / Plain（载入后确认）'
+    } : {
+      enterTitle: 'Enter a song title.',
+      searching: 'Searching for lyrics…',
+      noMatches: 'No matching tracks found. Check the title or add an artist and try again.',
+      searchFailed: 'Lyrics search failed. Please try again in a moment.',
+      choose: count => `Found ${count} ${count === 1 ? 'match' : 'matches'}. Select the version you want to load.`,
+      loading: 'Loading lyrics…',
+      noLyrics: 'This version has no available lyrics. Try another match.',
+      loadFailed: 'Could not load lyrics. Try again or select another match.',
+      loaded: 'Lyrics loaded. Click the Translate button below when you’re ready.',
+      unknownTitle: 'Unknown title',
+      unknownArtist: 'Unknown artist',
+      unknownDuration: 'Unknown duration',
+      synced: 'Synced',
+      plain: 'Plain',
+      unknownFormat: 'Synced / Plain (check on load)'
+    };
+    let lookupController;
+
+    function startLookup() {
+      lookupController?.abort();
+      lookupController = new AbortController();
+      return lookupController;
+    }
+
+    function lookupDuration(duration) {
+      if (duration == null || duration === '') return lookupMessages.unknownDuration;
+      const seconds = Math.round(Number(duration));
+      if (!Number.isFinite(seconds) || seconds <= 0) return lookupMessages.unknownDuration;
+      return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    }
+
+    async function loadLookupTrack(track) {
+      const current = startLookup();
+      lookupStatus.textContent = lookupMessages.loading;
+      try {
+        let details = track;
+        let lyrics = track.syncedLyrics || track.plainLyrics;
+        if (!lyrics && track.id != null) {
+          const response = await tools.request('lyrics-get', { id: track.id }, { signal: current.signal });
+          details = response?.track ?? response;
+          lyrics = details?.syncedLyrics || details?.plainLyrics;
+        }
+        if (lookupController !== current) return;
+        if (typeof lyrics !== 'string' || !lyrics.trim()) {
+          lookupStatus.textContent = lookupMessages.noLyrics;
+          return;
+        }
+
+        input.value = lyrics;
+        title.value = track.trackName || details?.trackName || '';
+        artist.value = track.artistName || details?.artistName || '';
+        source = {
+          artworkUrl: track.artworkUrl || details?.artworkUrl,
+          album: track.albumName || details?.albumName,
+          duration: track.duration ?? details?.duration
+        };
+        showSource();
+        invalidate(); // Clears the previous translation and calls countInput().
+        lookupStatus.textContent = lookupMessages.loaded;
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch {
+        if (lookupController === current) lookupStatus.textContent = lookupMessages.loadFailed;
+      } finally {
+        if (lookupController === current) lookupController = undefined;
+      }
+    }
+
+    lookupForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const current = startLookup();
+      lookupResults.replaceChildren();
+      lookupResults.hidden = true;
+      const songTitle = lookupQuery.value.trim();
+      const songArtist = lookupArtist.value.trim();
+      if (!songTitle) {
+        lookupController = undefined;
+        lookupStatus.textContent = lookupMessages.enterTitle;
+        lookupQuery.focus();
+        return;
+      }
+
+      lookupStatus.textContent = lookupMessages.searching;
+      const params = songArtist ? { q: songTitle, artist: songArtist } : { q: songTitle };
+      try {
+        const response = await tools.request('lyrics-search', params, { signal: current.signal });
+        if (lookupController !== current) return;
+        const tracks = Array.isArray(response) ? response : response?.tracks ?? response?.results;
+        if (!Array.isArray(tracks)) {
+          lookupStatus.textContent = lookupMessages.searchFailed;
+          return;
+        }
+        const matches = tracks.slice(0, 5);
+        if (!matches.length) {
+          lookupStatus.textContent = lookupMessages.noMatches;
+          return;
+        }
+
+        const candidates = document.createDocumentFragment();
+        for (const track of matches) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'lyric-line';
+          let format = lookupMessages.unknownFormat;
+          if (track.syncedLyrics || track.hasSyncedLyrics === true) format = lookupMessages.synced;
+          else if (track.plainLyrics || track.hasPlainLyrics === true) format = lookupMessages.plain;
+          button.textContent = [
+            track.trackName || lookupMessages.unknownTitle,
+            track.artistName || lookupMessages.unknownArtist,
+            lookupDuration(track.duration),
+            format
+          ].join(' · ');
+          button.addEventListener('click', () => loadLookupTrack(track));
+          candidates.append(button);
+        }
+        lookupResults.append(candidates);
+        lookupResults.hidden = false;
+        lookupStatus.textContent = lookupMessages.choose(matches.length);
+      } catch {
+        if (lookupController === current) lookupStatus.textContent = lookupMessages.searchFailed;
+      } finally {
+        if (lookupController === current) lookupController = undefined;
+      }
+    });
+  }
 })();

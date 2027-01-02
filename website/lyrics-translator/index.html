@@ -138,6 +138,19 @@
   <script src="/posthog-init.js?v=2" defer></script>
   <meta name="google-adsense-account" content="ca-pub-6664956398636868">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+  <style>
+.tool-quick-lookup{margin-bottom:1.25rem;padding:1.1rem 1.25rem}
+.tool-quick-lookup h2{margin:0 0 .35rem;font-size:1.05rem}
+.tool-quick-lookup .tool-lookup-lead{margin:0 0 .75rem;font-size:.92rem;color:var(--muted,#a1a1aa)}
+.tool-lookup-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.tool-lookup-row input{flex:1 1 180px;min-width:0}
+.tool-lookup-row .tool-lookup-alt{margin-left:auto;font-size:.88rem;white-space:nowrap}
+.tool-lookup-results{display:grid;gap:.5rem;margin-top:.75rem}
+.tool-lookup-item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;width:100%;text-align:left;padding:.65rem .85rem;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit;cursor:pointer}
+.tool-lookup-item:hover,.tool-lookup-item:focus-visible{border-color:rgba(249,115,22,.6);background:rgba(249,115,22,.08)}
+.tool-lookup-badge{font-size:.75rem;padding:.15rem .45rem;border-radius:999px;background:rgba(249,115,22,.16);color:#fdba74}
+@media (max-width:600px){.tool-lookup-row .tool-lookup-alt{margin-left:0;width:100%}}
+</style>
 </head>
 <body class="guide-page tool-page tool-translator" data-private-tool data-download-version="0.9.4" data-tool-pillar="lyrics_lab" data-tool-name="lyrics_translator">
   <a class="skip-link" href="#tool-workspace">Skip to tool</a>
@@ -158,6 +171,20 @@
     </header>
     <div id="tool-workspace">
       <noscript><p class="tool-nojs">Enable JavaScript to use the tool. The guide and FAQs below are available now.</p></noscript>
+      <section class="tool-panel tool-quick-lookup" aria-labelledby="translator-lookup-title">
+  <h2 id="translator-lookup-title">Find Lyrics by Song Title</h2>
+  <p>Know the song title but don’t have the lyrics? Search publicly available lyrics by song title and artist, then select a match to fill the translation box below in one click.</p>
+  <p class="tool-meta" id="translator-lookup-example">Song title + Artist (e.g. Wooden Pier — Harbor Trio)</p>
+  <p class="tool-meta">Runs directly in your browser — no app download required.</p>
+  <form id="translator-lookup-form" class="tool-lookup-row" aria-describedby="translator-lookup-example" role="search" aria-labelledby="translator-lookup-title">
+    <input id="translator-lookup-q" name="track_name" type="search" aria-label="Song title" placeholder="Song title" required>
+    <input id="translator-lookup-artist" name="artist_name" type="search" aria-label="Artist" placeholder="Artist (optional)">
+    <button id="translator-lookup-submit" type="submit">Find lyrics</button>
+  </form>
+  <p class="tool-meta" id="translator-lookup-status" role="status"></p>
+  <div id="translator-lookup-results" class="tool-lookup-results" hidden></div>
+  <a href="/lyrics-downloader/">Open Lyrics Lookup →</a>
+</section>
       <div class="tool-grid">
         <section class="tool-panel" aria-labelledby="translator-input-title">
           <form class="tool-studio-form" id="translator-form" autocomplete="off">
@@ -290,6 +317,39 @@ After
           <p>Use <a href="/lyrics-translator/">Lyrics Translator</a> when you understand the source lyrics and want a meaning translation with a bilingual view or bilingual <code>.lrc</code>. Use <a href="/romanized-lyrics/">Romanized Lyrics</a> when your goal is pronunciation practice with pinyin or romaji. Use <a href="/korean-lyrics-romanization/">Korean Lyrics Romanization</a> for Hangul pronunciation based on Revised Romanization.</p>
           <p>Start with <a href="/lyrics-downloader/">Lyrics Downloader</a> when you first need to find or fetch the original synced <code>.lrc</code>. After translation, use <a href="/lyrics-card-generator/">Lyrics Card Generator</a> when you want to turn selected translated quotes into shareable PNG cards. Each step handles a different part of the workflow, so choosing the tool by outcome avoids mixing translation, pronunciation, timing, and visual design tasks.</p>
         </section>
+<section class="guide-section" id="translate-song-lyrics-to-english">
+  <h2>Translate Song Lyrics to English</h2>
+  <p>In Japanese and Korean lyrics, a string of lines can leave the speaker or listener unstated. English usually needs a subject for each complete sentence, so even a small choice can shift the scene. A verse that sounds like a private memory with “I” can become a direct address with “you.” Read the lines around the phrase and look for a named person, a quoted reply, or a change in who seems to be speaking. Treat a change of verse as a reason to check the speaker again.</p>
+  <p><strong>Original example, written for this guide.</strong> Japanese <span lang="ja">「雨の匂いが残る階段で、もう少し待っていました。」</span> → English “I waited a little longer on the stairs, where the smell of rain lingered.” The Japanese leaves the subject open. This English version assumes the singer is remembering their own wait. The polite ending <span lang="ja">「ました」</span> gives the memory a gentle formality, which the English conveys through its measured phrasing.</p>
+  <ul>
+    <li>Read through the verse before filling in an implied subject. A line near the end can reveal whose actions the opening lines describe.</li>
+    <li>Check changes in politeness where the singer addresses someone. In English, a shift toward more restrained phrasing can carry the distance suggested by an honorific or polite ending.</li>
+    <li>Keep the image that anchors the scene. Here, the stairs and the lingering smell of rain tell the listener where the memory takes place and what makes it vivid.</li>
+  </ul>
+</section>
+<section class="guide-section" id="spanish-to-english-lyrics-translation">
+  <h2>Spanish to English Lyrics Translation</h2>
+  <p>Spanish lyrics can bring a place, object, or time phrase to the front of a line for emphasis. A phrase like <span lang="es">«del patio»</span> may land first because the courtyard is already on the singer’s mind. Bringing that phrase forward in English can suit a deliberate pause. When the line moves quickly, ordinary English word order often carries the same image more naturally. Listen for which word the singer leans on before deciding where that image belongs in the translation.</p>
+  <p><strong>Original example, written for this guide.</strong> Spanish <span lang="es">«Del patio me traje un poco de sol pa’ los días grises.»</span> → English “I brought a little sunshine back from the courtyard for the gray days.” <span lang="es">«Pa’»</span> is a colloquial shortening of <span lang="es">«para»</span>. “A little sunshine” keeps the voice conversational and preserves the idea of taking some warmth from an ordinary place into harder days.</p>
+  <ul>
+    <li>Read a shortened form in full to identify what it does in the sentence. Then choose an English phrase that fits the singer’s tone and the weight of the line.</li>
+    <li>Check regional slang against the surrounding lyric and the speaker’s voice. A familiar word may carry affection, teasing, or frustration depending on who says it and when.</li>
+    <li>Try reading the English aloud once. If a fronted phrase sounds theatrical beside a casual refrain, move it closer to the verb and see whether the image still lands clearly.</li>
+  </ul>
+</section>
+<section class="guide-section" id="lyrics-to-english">
+  <h2>Lyrics to English: Bilingual LRC &amp; Synced Playback</h2>
+  <p>In bilingual LRC playback, the source line and the English line share a reading window. In a fast verse, that window may be only a second or two. A compact source phrase can expand into a clause once English supplies articles and a verb, and a narrow player can wrap that clause across several rows. Check the time between each cue and the next one during playback, especially where a pickup syllable brings the following line in early.</p>
+  <p><strong>Original example, written for this guide.</strong> Chinese <span lang="zh-Hans">「风把夜吹薄」</span> → English “The wind thins the night.” The next cue gives this image 1.30 seconds on screen. The compact English keeps the motion and the image readable within that interval.</p>
+  <pre><code>[00:12.40] 风把夜吹薄 / The wind thins the night.
+[00:13.70] 灯沿河醒来 / Lights wake along the river.</code></pre>
+  <ul>
+    <li>Keep the source timestamp on its sung phrase. If a whole English thought spans two source cues, break the translation at a natural phrase boundary and read the two lines together.</li>
+    <li>Trim words the surrounding lines already supply when a cue feels crowded. Preserve the action or image a listener needs to follow the verse, especially at a change of scene.</li>
+    <li>Preview the export in the player you plan to use. Some players display a slash-separated pair as one wrapping line, and some merge or replace duplicate timestamps when the languages are exported on separate lines.</li>
+  </ul>
+</section>
+
         <section class="guide-section faq" id="faq">
           <h2>Frequently asked questions</h2>
           <details><summary>What can I translate in the browser?</summary><p>Paste lyrics or open a local .lrc or .txt file and choose one of 12 target languages. You can copy both languages or export a bilingual file.</p></details>
@@ -318,7 +378,7 @@ After
     <a class="brand" href="/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="Footer navigation">
       <a href="/guides/">Guides</a>
-      <a href="/lyrics-downloader/">Lyrics Downloader</a><a href="/lyrics-translator/">Lyrics Translator</a><a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a><a href="/lyrics-card-generator/">Lyrics Card Generator</a><a href="/lrc-tools/">LRC Tools</a>
+      <a href="/lyrics-downloader/">Lyrics Lookup</a><a href="/lyrics-translator/">Lyrics Translator</a><a href="/song-finder-by-lyrics/">Song Finder by Lyrics</a><a href="/lyrics-card-generator/">Lyrics Card Generator</a><a href="/lrc-tools/">LRC Tools</a>
       <a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>Analytics settings</button>
     </nav>
     <p>© NotchMuse</p>
@@ -331,6 +391,6 @@ After
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/tools/tools-common.js?v=6" defer></script>
   <script src="/tools/feedback-widget.js?v=3" defer></script>
-  <script src="/lyrics-translator/lyrics-translator.js?v=5" defer></script>
+  <script src="/lyrics-translator/lyrics-translator.js?v=6" defer></script>
 </body>
 </html>

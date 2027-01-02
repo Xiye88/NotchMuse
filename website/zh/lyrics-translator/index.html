@@ -130,6 +130,19 @@
   <script src="/posthog-init.js?v=2" defer></script>
   <meta name="google-adsense-account" content="ca-pub-6664956398636868">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6664956398636868" crossorigin="anonymous"></script>
+  <style>
+.tool-quick-lookup{margin-bottom:1.25rem;padding:1.1rem 1.25rem}
+.tool-quick-lookup h2{margin:0 0 .35rem;font-size:1.05rem}
+.tool-quick-lookup .tool-lookup-lead{margin:0 0 .75rem;font-size:.92rem;color:var(--muted,#a1a1aa)}
+.tool-lookup-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.tool-lookup-row input{flex:1 1 180px;min-width:0}
+.tool-lookup-row .tool-lookup-alt{margin-left:auto;font-size:.88rem;white-space:nowrap}
+.tool-lookup-results{display:grid;gap:.5rem;margin-top:.75rem}
+.tool-lookup-item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;width:100%;text-align:left;padding:.65rem .85rem;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:inherit;cursor:pointer}
+.tool-lookup-item:hover,.tool-lookup-item:focus-visible{border-color:rgba(249,115,22,.6);background:rgba(249,115,22,.08)}
+.tool-lookup-badge{font-size:.75rem;padding:.15rem .45rem;border-radius:999px;background:rgba(249,115,22,.16);color:#fdba74}
+@media (max-width:600px){.tool-lookup-row .tool-lookup-alt{margin-left:0;width:100%}}
+</style>
 </head>
 <body class="guide-page tool-page tool-translator" data-private-tool data-download-version="0.9.4" data-tool-pillar="lyrics_lab" data-tool-name="lyrics_translator">
   <a class="skip-link" href="#tool-workspace">跳到工具</a>
@@ -149,6 +162,20 @@
     </header>
     <div id="tool-workspace">
       <noscript><p class="tool-nojs">请启用 JavaScript 使用此工具。下方指南和常见问题可以直接阅读。</p></noscript>
+      <section class="tool-panel tool-quick-lookup" aria-labelledby="translator-lookup-title">
+  <h2 id="translator-lookup-title">按歌名查找歌词</h2>
+  <p>知道歌名，手上没有歌词？输入歌名和歌手即可查找公开歌词，点选匹配的歌曲，就能一键填入下方的翻译框。</p>
+  <p class="tool-meta" id="translator-lookup-example">例如：输入歌名 + 歌手（如《木栈桥》＋港湾三重奏）</p>
+  <p class="tool-meta">在浏览器里直接用，无需安装 App。</p>
+  <form id="translator-lookup-form" class="tool-lookup-row" aria-describedby="translator-lookup-example" role="search" aria-labelledby="translator-lookup-title">
+    <input id="translator-lookup-q" name="track_name" type="search" aria-label="歌名" placeholder="歌名" required>
+    <input id="translator-lookup-artist" name="artist_name" type="search" aria-label="歌手" placeholder="歌手（选填）">
+    <button id="translator-lookup-submit" type="submit">查找歌词</button>
+  </form>
+  <p class="tool-meta" id="translator-lookup-status" role="status"></p>
+  <div id="translator-lookup-results" class="tool-lookup-results" hidden></div>
+  <a href="/zh/lyrics-downloader/">前往歌词查找 →</a>
+</section>
       <div class="tool-grid">
         <section class="tool-panel" aria-labelledby="translator-input-title">
           <form class="tool-studio-form" id="translator-form" autocomplete="off">
@@ -276,6 +303,39 @@
           <p>想把歌词意思翻成中文或其他语言，并保留双语 LRC 时间轴时，使用<a href="/zh/lyrics-translator/">歌词翻译器</a>。只想生成拼音、罗马音来辅助学唱或发音时，使用<a href="/zh/romanized-lyrics/">歌词罗马音与拼音转换</a>。需要根据韩文发音规则生成韩语罗马音或空耳提示时，使用<a href="/zh/korean-lyrics-romanization/">韩语歌词罗马音转换</a>。</p>
           <p>还没有原始同步歌词时，先用<a href="/zh/lyrics-downloader/">歌词下载器</a>查找并获取原版 LRC，再把内容交给翻译器。完成双语翻译后，如果想把喜欢的双语金句做成海报图，可使用<a href="/zh/lyrics-card-generator/">歌词卡片生成器</a>导出 PNG。这样可以分别处理找歌词、翻译、发音和视觉分享这几类需求。</p>
         </section>
+<section class="guide-section" id="translate-song-lyrics-to-english">
+  <h2>把歌曲歌词翻译成英文</h2>
+  <p>翻译日语或韩语歌词时，先判断这一段是谁在说话、在对谁说。原文连着几句省略主语很自然，英文却常常需要把人称补出来。前两行可能像在自言自语，到了副歌才听出歌手正在跟某个人道别。如果一开始就把每个动作都归到同一个人身上，后面的请求、回忆和回答就容易串在一起。可以先读完整段，找一找称呼、引语和视角变化，再回头定人称。</p>
+  <p><strong>原创示例，专为本节撰写。</strong> 日文 <span lang="ja">「雨の匂いが残る階段で、もう少し待っていました。」</span> → 英文 “I waited a little longer on the stairs, where the smell of rain lingered.” 原句没有交代等候的人是谁。这版假设歌手回忆的是自己，于是补上了 “I”。句尾的敬体让回忆听起来克制而温和，英文用舒缓的句子节奏来延续这个口吻。</p>
+  <ul>
+    <li>结合上一句的称呼和下一句的回应判断人称。遇到换段或对白，重新确认动作是谁做的。有时一个被呼唤的名字要到段末才出现。</li>
+    <li>留意同一首歌里的语体变化。说话突然变得客气，可能是在拉开距离。英文可以用更克制的措辞来表现这层关系，读起来也更贴合人物当时的情绪。</li>
+    <li>保留能让人看见场景的细节。这一例里的楼梯和雨后气味一起交代了等待发生在哪里，也让听众顺着画面读懂那一点迟疑。</li>
+  </ul>
+</section>
+<section class="guide-section" id="spanish-to-english-lyrics-translation">
+  <h2>西班牙语歌词翻译成英文</h2>
+  <p>西语歌词常把地点、时间或宾语提到句首，给旋律留出重音，也让某个画面先出现。翻成英文时，可以听听歌手是不是在这个词上停了一下。若地点只是交代背景，放在动词后面读起来会更顺。碰到地方俚语或说唱里常见的省音，还要结合人物和语境判断口气。同一个说法放在朋友之间可能是打趣，放在争执里却可能带着不耐烦。</p>
+  <p><strong>原创示例，专为本节撰写。</strong> 西文 <span lang="es">«Del patio me traje un poco de sol pa’ los días grises.»</span> → 英文 “I brought a little sunshine back from the courtyard for the gray days.” 原文先说院子，再说带回了一点阳光。<span lang="es">«Pa’»</span> 是 <span lang="es">«para»</span> 的口语缩略，在这里引出「留给阴沉的日子」这层意思。英文里的 “a little sunshine” 保留了闲聊的语气，也接住了把阳光带回去的想象。</p>
+  <ul>
+    <li>先把省音还原来读，弄清它在句子里连接哪些词。定稿时再选贴近日常说话的英文表达，尤其留意它在副歌里反复唱起来是否自然。</li>
+    <li>判断俚语含义时，多看一句前文和一句后文。若能从歌曲语境确定地区用法，再据此决定英文里该保留亲昵、调侃还是恼火的语气。</li>
+    <li>把英文跟着这一句的停顿读一遍。如果句首地点让整行显得太郑重，就试着把它移到动作后面，再听画面出现的时机是否还合适。</li>
+  </ul>
+</section>
+<section class="guide-section" id="lyrics-to-english">
+  <h2>歌词译成英文后的双语 LRC 与同步播放</h2>
+  <p>播放双语 LRC 时，一条时间戳通常要留出读原文和译文的时间。中文几个字就能交代的动作，译成英文后，补上冠词、介词或主语，很容易在手机播放器里折成两行。遇到前后两句咬得很紧的段落，先看相邻时间戳差了多少，再一起读两种语言。慢歌也值得检查，尤其是长音后突然接进来的短句，留给眼睛读完的时间往往比听感更短。</p>
+  <p><strong>原创示例，专为本节撰写。</strong> 中文「风把夜吹薄」→ 英文 “The wind thins the night.” 下一句在 1.30 秒后出现。译文用一个动词保留了夜色被风吹薄的画面，扫一眼就能读完。下面两行演示如何把每组原文和英文放在同一时间戳下。</p>
+  <pre><code>[00:12.40] 风把夜吹薄 / The wind thins the night.
+[00:13.70] 灯沿河醒来 / Lights wake along the river.</code></pre>
+  <ul>
+    <li>让原文的时间戳保持在唱到这句的位置。一个完整意思如果跨过两条时间轴，就在英文里找自然的短语边界，连起来读一遍，确认上一行留下的意思能在下一行接住。</li>
+    <li>短时间内读不完时，先删去前后句已经交代过的词，保留推动场景的动作和意象。用手机常见的窄屏宽度看一遍，确认最后几个字没有挤到单独一行。</li>
+    <li>用实际播放的应用试播导出文件。同一时间戳分成两行时，有些播放器会合并或覆盖其中一行。也可以试试斜杠并排格式，观察快速段落里是否会频繁折行。</li>
+  </ul>
+</section>
+
         <section class="guide-section faq" id="faq">
           <h2>常见问题</h2>
           <details><summary>可以翻译 TXT 歌词吗？</summary><p>可以。粘贴歌词或打开 TXT 文件，就能复制双语文本或下载双语 TXT。</p></details>
@@ -302,7 +362,7 @@
   <footer class="site-footer wrap">
     <a class="brand" href="/zh/"><img class="brand-icon" src="/assets/notchmuse-icon.png" width="128" height="128" alt=""> NotchMuse</a>
     <nav aria-label="页脚导航">
-      <a href="/zh/lyrics-downloader/">歌词下载器</a><a href="/zh/lyrics-translator/">歌词翻译器</a><a href="/zh/song-finder-by-lyrics/">歌词找歌</a><a href="/zh/lyrics-card-generator/">歌词卡片生成器</a><a href="/zh/lrc-tools/">LRC 工具</a>
+      <a href="/zh/lyrics-downloader/">歌词查找</a><a href="/zh/lyrics-translator/">歌词翻译器</a><a href="/zh/song-finder-by-lyrics/">歌词找歌</a><a href="/zh/lyrics-card-generator/">歌词卡片生成器</a><a href="/zh/lrc-tools/">LRC 工具</a>
       <a href="/about/">关于</a><a href="/privacy/">隐私政策</a><a href="/terms/">使用条款</a><button class="footer-link-btn" type="button" data-analytics-settings hidden>统计设置</button>
     </nav>
     <p>© NotchMuse</p>
@@ -315,6 +375,6 @@
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/tools/tools-common.js?v=6" defer></script>
   <script src="/tools/feedback-widget.js?v=3" defer></script>
-  <script src="/lyrics-translator/lyrics-translator.js?v=5" defer></script>
+  <script src="/lyrics-translator/lyrics-translator.js?v=6" defer></script>
 </body>
 </html>

@@ -44,6 +44,7 @@ public partial class FloatingLyricsWindow : Window
     private LyricsDisplayMode mode = LyricsDisplayMode.FreeFloat;
     private AppSettings? activeSettings;
     private bool locked;
+    private bool EffectiveClickThrough => locked || mode == LyricsDisplayMode.TopIsland;
     private bool clickThroughDodged;
     private bool hovered;
     private bool dragging;
@@ -122,7 +123,7 @@ public partial class FloatingLyricsWindow : Window
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         // 1. Click-through guard alongside WS_EX_TRANSPARENT (covers FreeFloat & TopIsland)
-        var clickThrough = WindowClickThroughHelper.HandleClickThroughMessage(msg, locked, ref handled);
+        var clickThrough = WindowClickThroughHelper.HandleClickThroughMessage(msg, EffectiveClickThrough, ref handled);
         if (handled) return clickThrough;
 
         // 2. Keep overlay non-activating while clicking/hovering/dragging so games & browsers never lose focus
@@ -235,7 +236,7 @@ public partial class FloatingLyricsWindow : Window
         mode = nextMode;
         activeSettings = settings;
         locked = settings.OverlayLocked;
-        LyricCapsule.IsHitTestVisible = !locked;
+        LyricCapsule.IsHitTestVisible = !EffectiveClickThrough;
         HoverToolbarHost.IsHitTestVisible = false;
         HoverToolbarHost.Opacity = 0;
         HoverToolbarHost.Visibility = mode == LyricsDisplayMode.FreeFloat ? Visibility.Visible : Visibility.Collapsed;
@@ -259,7 +260,7 @@ public partial class FloatingLyricsWindow : Window
             QuickColorPopover.Visibility = Visibility.Collapsed;
             SetHoverToolbarVisible(false);
         }
-        LyricCapsule.IsHitTestVisible = !locked;
+        LyricCapsule.IsHitTestVisible = !EffectiveClickThrough;
         if (locked) HoverToolbarHost.IsHitTestVisible = false;
         ApplyClickThroughStyle();
         UpdateLockedHoverMonitor();
@@ -297,7 +298,7 @@ public partial class FloatingLyricsWindow : Window
     private void UpdateLockedHoverMonitor()
     {
         // Active for BOTH FreeFloat AND TopIsland whenever click-through lock is ON so hovering auto-hides the lyric capsule!
-        if (locked && IsVisible)
+        if (EffectiveClickThrough && IsVisible)
         {
             if (!lockedHoverTimer.IsEnabled) lockedHoverTimer.Start();
         }
@@ -336,7 +337,7 @@ public partial class FloatingLyricsWindow : Window
 
     private void OnLockedHoverTick(object? sender, EventArgs e)
     {
-        if (!locked || !IsVisible)
+        if (!EffectiveClickThrough || !IsVisible)
         {
             lockedHoverTimer.Stop();
             HideUnlockPill();
@@ -781,7 +782,7 @@ public partial class FloatingLyricsWindow : Window
         var currentHandle = handle != IntPtr.Zero ? handle : new WindowInteropHelper(this).Handle;
         if (currentHandle == IntPtr.Zero) return;
         handle = currentHandle;
-        WindowClickThroughHelper.ApplyClickThrough(handle, locked);
+        WindowClickThroughHelper.ApplyClickThrough(handle, EffectiveClickThrough);
     }
 
     private void UpdateHoverChrome()

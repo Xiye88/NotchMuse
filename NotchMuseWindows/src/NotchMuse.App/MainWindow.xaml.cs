@@ -1205,7 +1205,7 @@ public partial class MainWindow : Window
         {
             if (taskbarOverlay.IsVisible) taskbarOverlay.Hide();
             floatingOverlay.ConfigureMode(settings.DisplayMode, settings);
-            WindowClickThroughHelper.ShowTopmostNoActivate(floatingOverlay, settings.OverlayLocked);
+            WindowClickThroughHelper.ShowTopmostNoActivate(floatingOverlay, settings.OverlayLocked || settings.DisplayMode == LyricsDisplayMode.TopIsland);
         }
 
         if (keepMainFront)

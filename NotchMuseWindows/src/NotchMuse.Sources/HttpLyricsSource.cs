@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using NotchMuse.Core;
 
@@ -47,8 +48,40 @@ public abstract class HttpLyricsSource(HttpClient client) : ILyricsSource
             if (open < 0 || close <= open) throw new InvalidDataException("Invalid response envelope");
             text = text[(open + 1)..close];
         }
-        return JsonNode.Parse(text) ?? throw new InvalidDataException("Empty response");
+        return ParseTolerantJson(text) ?? throw new InvalidDataException("Empty response");
     }
+
+    internal static JsonNode? ParseTolerantJson(string text)
+    {
+        using var document = JsonDocument.Parse(text);
+        // Scalar nodes can retain elements after the document is disposed.
+        return BuildNode(document.RootElement.Clone());
+
+        static JsonNode? BuildNode(JsonElement element)
+        {
+            switch (element.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    var obj = new JsonObject();
+                    foreach (var property in element.EnumerateObject())
+                        obj[property.Name] = BuildNode(property.Value);
+                    return obj;
+
+                case JsonValueKind.Array:
+                    var array = new JsonArray();
+                    foreach (var item in element.EnumerateArray())
+                        array.Add(BuildNode(item));
+                    return array;
+
+                case JsonValueKind.Null:
+                    return null;
+
+                default:
+                    return JsonValue.Create(element);
+            }
+        }
+    }
+
     protected static string Url(string baseUrl, params (string Key, string Value)[] query) =>
         baseUrl + "?" + string.Join('&', query.Select(p =>
             Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value)));

@@ -9,7 +9,7 @@ public static class PlayerCatalog
     [
         new("spotify", "Spotify", "主流播放器", ["spotify"]),
         new("apple", "Apple Music", "主流播放器", ["applemusic", "appleinc.applemusic"]),
-        new("youtube", "YouTube Music", "主流播放器", ["youtube", "th-ch", "ytmdesktop"]),
+        new("youtube", "YouTube Music", "主流播放器", ["youtube", "th-ch", "ytmdesktop", "pear-desktop"]),
         new("netease", "网易云音乐", "主流播放器", ["cloudmusic", "netease"]),
         new("qq", "QQ 音乐", "主流播放器", ["qqmusic"]),
         new("soda", "汽水音乐", "主流播放器", ["sodamusic", "qishui", "luna", "汽水"]),
@@ -49,13 +49,20 @@ public static class PlayerCatalog
     [
         ("msedge", "Edge"), ("firefox", "Firefox"), ("brave", "Brave"),
         ("arc.exe", "Arc"), ("arc_", "Arc"), ("thebrowsercompany.arc", "Arc"),
+        ("zen", "Zen"),
         ("opera", "Opera"), ("vivaldi", "Vivaldi"), ("chromium", "Chromium"),
         ("qqbrowser", "QQ Browser"), ("360chrome", "360 Browser"), ("360se", "360 Browser"),
         ("chrome", "Chrome")
     ];
 
+    private static readonly Regex ZenBrowserId = new(
+        @"(?<![\p{L}\p{N}])zen(?:\.exe(?![\p{L}\p{N}])|_|-browser(?![\p{L}\p{N}]))",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     public static string? BrowserLabel(string id) =>
-        Browsers.FirstOrDefault(b => id.Contains(b.Token, StringComparison.OrdinalIgnoreCase)).Label;
+        Browsers.FirstOrDefault(b => b.Token == "zen"
+            ? ZenBrowserId.IsMatch(id)
+            : id.Contains(b.Token, StringComparison.OrdinalIgnoreCase)).Label;
     public static bool IsBrowser(string id) => BrowserLabel(id) is not null;
     public static PlayerProfile? Identify(string id) => Players.FirstOrDefault(p => p.Tokens.Any(t => id.Contains(t, StringComparison.OrdinalIgnoreCase)));
     public static bool IsBlacklisted(string id) => Blacklist.Any(b => id.Contains(b, StringComparison.OrdinalIgnoreCase));

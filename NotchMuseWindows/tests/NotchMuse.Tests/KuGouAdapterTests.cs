@@ -141,10 +141,31 @@ public sealed class KuGouAdapterTests
 
             var hit = Assert.IsType<LyricsCandidate>(cache.Find(track));
 
-            Assert.Equal("681810a732dfcd3c11363b1cd8235a73", hit.Id);
-            Assert.Equal(264.123d, hit.Duration);
+        Assert.Equal("681810a732dfcd3c11363b1cd8235a73", hit.Id);
+        Assert.Equal(264.123d, hit.Duration);
         }
         finally { temp.Delete(true); }
+    }
+
+    [Fact]
+    public void ParseTolerantJsonHandlesDuplicateKeys()
+    {
+        var root = Assert.IsType<System.Text.Json.Nodes.JsonObject>(
+            HttpLyricsSource.ParseTolerantJson("""{"name":"a","name":"b","nested":{"k":1,"k":2}}"""));
+
+        Assert.Equal("b", root["name"]?.GetValue<string>());
+        var nested = Assert.IsType<System.Text.Json.Nodes.JsonObject>(root["nested"]);
+        Assert.Equal(2, nested["k"]?.GetValue<int>());
+    }
+
+    [Fact]
+    public void PlayerCatalogAllowsPearDesktopAndZenYouTubeMusic()
+    {
+        const string title = "Example Song - YouTube Music";
+
+        Assert.True(PlayerCatalog.Allows("pear-desktop", title, "auto"));
+        Assert.True(PlayerCatalog.Allows("zen.exe", title, "auto"));
+        Assert.False(PlayerCatalog.IsBrowser("citizen.exe"));
     }
 
     private sealed class NoNetwork : HttpMessageHandler

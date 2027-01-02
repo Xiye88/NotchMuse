@@ -140,7 +140,7 @@ internal static class KuGouAudio
         void Activate(ref Guid iid, int context, nint parameters, [MarshalAs(UnmanagedType.IUnknown)] out object manager);
     }
 
-    [ComImport, Guid("77AA99A0-1BD6-484F-8B70-2C239C295283"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IManager
     {
         void GetAudioSessionControl();

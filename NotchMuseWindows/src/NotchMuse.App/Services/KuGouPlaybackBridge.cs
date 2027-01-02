@@ -11,6 +11,12 @@ internal enum MediaCommand { Toggle = 14, Next = 11, Previous = 12 }
 
 internal sealed class KuGouPlaybackBridge : IDisposable
 {
+    private const uint INPUT_KEYBOARD = 1;
+    private const uint KEYEVENTF_KEYUP = 0x0002;
+    private const ushort VK_MEDIA_NEXT_TRACK = 0xB0;
+    private const ushort VK_MEDIA_PREV_TRACK = 0xB1;
+    private const ushort VK_MEDIA_PLAY_PAUSE = 0xB3;
+
     private readonly SemaphoreSlim gate = new(1);
     private readonly System.Threading.Timer timer;
     private volatile bool enabled;
@@ -145,7 +151,8 @@ internal sealed class KuGouPlaybackBridge : IDisposable
             ? MediaMetadataSanitizer.Clean(new(item.Title, item.Artist, "", 0, Platform: "kugou"))
             : previous!.Track;
         if (string.IsNullOrWhiteSpace(track.Title) || string.IsNullOrWhiteSpace(track.Artist)) return null;
-        var sameTrack = previous?.Track.Title == track.Title && previous.Track.Artist == track.Artist;
+        var sameTrack = previous is not null &&
+            previous.Track.Title == track.Title && previous.Track.Artist == track.Artist;
         if (!sameTrack)
         {
             lastMotion = 0;
@@ -180,7 +187,10 @@ internal sealed class KuGouPlaybackBridge : IDisposable
         var position = time?.PositionSeconds ?? 0;
         var duration = time?.DurationSeconds ?? (sameTrack ? previous!.Track.Duration : 0);
         if (time == null && sameTrack)
-            position = previous!.Position + (previous.Playing ? (now - previous.CapturedAt).TotalSeconds : 0);
+        {
+            var last = previous!;
+            position = last.Position + (last.Playing ? (now - last.CapturedAt).TotalSeconds : 0);
+        }
         if (duration > 0) position = Math.Min(duration, position);
         return new("kugou.exe", track with { Duration = duration }, playing, position, now, 1,
             RawEndTimeSeconds: duration, RawPositionSeconds: position,
@@ -205,16 +215,13 @@ internal sealed class KuGouPlaybackBridge : IDisposable
     {
         try
         {
-            if ((clock == null || range == null) && tick >= nextSearch)
+            if (clock == null && tick >= nextSearch)
             {
                 nextSearch = tick + 5000;
-                var handles = clock == null
-                    ? candidates.Take(3).Select(candidate => candidate.Handle)
-                    : window == 0 ? [] : [window];
-                foreach (var handle in handles)
+                foreach (var candidate in candidates.Take(3))
                 {
-                    if (!TryReadElements(handle, out var candidateClock, out var candidateRange)) continue;
-                    window = handle;
+                    if (!TryReadElements(candidate.Handle, out var candidateClock, out var candidateRange)) continue;
+                    window = candidate.Handle;
                     clock = candidateClock;
                     range = candidateRange;
                     break;
@@ -292,7 +299,35 @@ internal sealed class KuGouPlaybackBridge : IDisposable
         var handle = window;
         if (!enabled || disposed || handle == 0) return false;
         GetWindowThreadProcessId(handle, out var pid);
-        return pid != 0 && pid == owner && PostMessage(handle, 0x0319, handle, (int)command << 16);
+        if (pid == 0 || pid != owner) return false;
+
+        ushort virtualKey = command switch
+        {
+            MediaCommand.Toggle => VK_MEDIA_PLAY_PAUSE,
+            MediaCommand.Next => VK_MEDIA_NEXT_TRACK,
+            MediaCommand.Previous => VK_MEDIA_PREV_TRACK,
+            _ => 0
+        };
+        if (virtualKey == 0) return false;
+
+        var keyDown = new INPUT
+        {
+            Type = INPUT_KEYBOARD,
+            Data = new InputUnion(new KEYBDINPUT
+            {
+                VirtualKey = virtualKey,
+                ScanCode = 0,
+                Flags = 0,
+                Time = 0,
+                ExtraInfo = 0
+            })
+        };
+        var keyUp = keyDown;
+        keyUp.Data.Keyboard.Flags = KEYEVENTF_KEYUP;
+
+        INPUT[] inputs = [keyDown, keyUp];
+        var count = (uint)inputs.Length;
+        return SendInput(count, inputs, Marshal.SizeOf<INPUT>()) == count;
     }
 
     public void Dispose()
@@ -318,6 +353,48 @@ internal sealed class KuGouPlaybackBridge : IDisposable
         public int Bottom;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct INPUT
+    {
+        public uint Type;
+        public InputUnion Data;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    private struct InputUnion
+    {
+        // MOUSEINPUT gives the union its native size and alignment.
+        [FieldOffset(0)] public MOUSEINPUT Mouse;
+        [FieldOffset(0)] public KEYBDINPUT Keyboard;
+
+        public InputUnion(KEYBDINPUT keyboard)
+        {
+            Mouse = default;
+            Keyboard = keyboard;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MOUSEINPUT()
+    {
+        public int X = 0;
+        public int Y = 0;
+        public uint MouseData = 0;
+        public uint Flags = 0;
+        public uint Time = 0;
+        public nuint ExtraInfo = 0;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KEYBDINPUT
+    {
+        public ushort VirtualKey;
+        public ushort ScanCode;
+        public uint Flags;
+        public uint Time;
+        public nuint ExtraInfo;
+    }
+
     [DllImport("user32.dll")] private static extern bool EnumWindows(Callback callback, nint data);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint handle);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(nint handle, out RECT rect);
@@ -326,5 +403,6 @@ internal sealed class KuGouPlaybackBridge : IDisposable
     private static extern int GetClassName(nint handle, StringBuilder buffer, int size);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetWindowText(nint handle, StringBuilder buffer, int size);
-    [DllImport("user32.dll")] private static extern bool PostMessage(nint handle, uint message, nint wParam, nint lParam);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, [In] INPUT[] inputs, int size);
 }

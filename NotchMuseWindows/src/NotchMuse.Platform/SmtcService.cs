@@ -1,5 +1,6 @@
 using NotchMuse.Core;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 
@@ -35,6 +36,9 @@ public sealed class SmtcService : IDisposable
     private readonly Dictionary<string, byte[]?> artworkCache = new(StringComparer.Ordinal);
     private readonly object artworkLock = new();
     private readonly Queue<string> artworkOrder = new();
+    private readonly Dictionary<string, (string Hash, string TrackKey)> lastBrowserArtwork =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> ignoredBrowserArtworkHashes = new(StringComparer.Ordinal);
     private long generation;
     private bool disposed;
 
@@ -128,7 +132,7 @@ public sealed class SmtcService : IDisposable
     private async void MediaChanged(
         GlobalSystemMediaTransportControlsSession sender,
         MediaPropertiesChangedEventArgs args) =>
-        await SafeRefresh();
+        await SafeRefresh(sender);
 
     private async void PlaybackChanged(
         GlobalSystemMediaTransportControlsSession sender,
@@ -140,11 +144,12 @@ public sealed class SmtcService : IDisposable
         TimelinePropertiesChangedEventArgs args) =>
         await SafeRefresh();
 
-    private async Task SafeRefresh()
+    private async Task SafeRefresh(
+        GlobalSystemMediaTransportControlsSession? mediaChangedSession = null)
     {
         try
         {
-            await RefreshAsync();
+            await RefreshAsync(mediaChangedSession);
         }
         catch (Exception e) when (e is COMException or InvalidOperationException)
         {
@@ -165,7 +170,8 @@ public sealed class SmtcService : IDisposable
         }
     }
 
-    private async Task RefreshAsync()
+    private async Task RefreshAsync(
+        GlobalSystemMediaTransportControlsSession? mediaChangedSession = null)
     {
         var currentManager = manager;
         if (currentManager is null || disposed)
@@ -193,6 +199,7 @@ public sealed class SmtcService : IDisposable
             .ThenByDescending(s => s == preferred)
             .ToArray();
 
+        var skippedPlayingBrowser = false;
         foreach (var session in ordered)
         {
             string appId;
@@ -266,6 +273,13 @@ public sealed class SmtcService : IDisposable
                 continue;
 
             var duration = rawEnd - rawStart;
+            var isBrowser = PlayerCatalog.IsBrowser(appId);
+            var playing = playbackStatus ==
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+
+            if (skippedPlayingBrowser && !playing)
+                continue;
+
             if (!PlayerCatalog.Allows(
                     appId,
                     rawTitle,
@@ -274,11 +288,12 @@ public sealed class SmtcService : IDisposable
                     rawAlbum,
                     duration))
             {
+                if (isBrowser && playing)
+                    skippedPlayingBrowser = true;
+
                 continue;
             }
 
-            var playing = playbackStatus ==
-                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
             var profile = PlayerCatalog.Identify(appId);
             var track = MediaMetadataSanitizer.Clean(
                 new(
@@ -286,7 +301,7 @@ public sealed class SmtcService : IDisposable
                     rawArtist,
                     rawAlbum,
                     duration,
-                    Platform: profile?.Id ?? (PlayerCatalog.IsBrowser(appId)
+                    Platform: profile?.Id ?? (isBrowser
                         ? MediaMetadataSanitizer.WebPlatform(rawTitle)
                         : null) ?? "unknown"),
                 Selection == "all");
@@ -304,8 +319,7 @@ public sealed class SmtcService : IDisposable
             if (request != Interlocked.Read(ref generation) || disposed)
                 return;
 
-            active = session;
-            Current = new(
+            var initial = new PlaybackSnapshot(
                 appId,
                 track,
                 playing,
@@ -324,14 +338,20 @@ public sealed class SmtcService : IDisposable
                 RawAlbum: rawAlbum,
                 CanSeek: canSeek);
 
-            var initial = Current;
-            Changed?.Invoke(Current);
+            active = session;
+            Current = initial;
+            Changed?.Invoke(initial);
 
-            if (!cached && thumbnail is not null)
+            var retryBrowserArtwork =
+                isBrowser && artwork is null && session == mediaChangedSession;
+            if (thumbnail is not null && (!cached || retryBrowserArtwork))
                 _ = LoadArtworkAsync(cacheKey, thumbnail, initial);
 
             return;
         }
+
+        if (request != Interlocked.Read(ref generation) || disposed)
+            return;
 
         active = null;
         Current = null;
@@ -367,6 +387,28 @@ public sealed class SmtcService : IDisposable
         {
             if (disposed)
                 return;
+
+            if (bytes is { Length: > 0 } && PlayerCatalog.IsBrowser(initial.AppId))
+            {
+                var hash = Convert.ToHexString(SHA256.HashData(bytes));
+                if (ignoredBrowserArtworkHashes.Contains(hash))
+                {
+                    bytes = null;
+                }
+                else if (lastBrowserArtwork.TryGetValue(initial.AppId, out var prev) &&
+                    prev.Hash == hash && prev.TrackKey != key)
+                {
+                    ignoredBrowserArtworkHashes.Add(hash);
+                    if (artworkCache.ContainsKey(prev.TrackKey))
+                        artworkCache[prev.TrackKey] = null;
+
+                    bytes = null;
+                }
+                else
+                {
+                    lastBrowserArtwork[initial.AppId] = (hash, key);
+                }
+            }
 
             if (!artworkCache.ContainsKey(key))
             {
@@ -601,6 +643,8 @@ public sealed class SmtcService : IDisposable
         {
             artworkCache.Clear();
             artworkOrder.Clear();
+            lastBrowserArtwork.Clear();
+            ignoredBrowserArtworkHashes.Clear();
         }
 
         active = null;

@@ -1332,6 +1332,12 @@ public partial class MainWindow : Window
         {
             netEaseRawTrack = null;
         }
+        var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(lookupKey, value?.Track);
+        if (usingKuGou && !trackChanged && value is { ArtworkBytes: null } &&
+            snapshot is { ArtworkBytes: { } artwork })
+        {
+            value = value with { ArtworkBytes = artwork };
+        }
         snapshot = value;
         var wasShowingNetEaseGuide = netEaseRunningWithoutSmtc;
         if (value is not null)
@@ -1340,7 +1346,6 @@ public partial class MainWindow : Window
             netEaseProcessCheckGeneration++;
             ApplyNetEaseSmtcGuideState(false);
         }
-        var (trackChanged, shouldLookup) = trackLookupGate.Evaluate(lookupKey, value?.Track);
         UpdateTrackCorrection(value, trackChanged);
         if (trackChanged || value is null || value.RawPlaybackStatus == "Stopped")
             ResetNetEaseTimeline();
@@ -1505,6 +1510,11 @@ public partial class MainWindow : Window
         lastEngineResult = result;
         activeDecision = result.Decision;
         activeCandidate = activeDecision.Winner;
+        if (usingKuGou && snapshot is { ArtworkBytes: null } target &&
+            activeCandidate is { Provider: "Kugou", Id: { Length: 32 } hash })
+        {
+            _ = LoadKuGouArtworkAsync(target, hash);
+        }
         if (activeCandidate?.Evidence == LyricsEvidence.TimedLyrics)
             liveFallbackLine = null;
         var outcome = activeDecision.Reason == "instrumental_recording" ? "instrumental"
@@ -1528,6 +1538,23 @@ public partial class MainWindow : Window
         else
             PushCurrentLyricToOverlays();
         RefreshPreviewCards();
+    }
+
+    private async Task LoadKuGouArtworkAsync(PlaybackSnapshot target, string hash)
+    {
+        var generation = liveLyricTrackGeneration;
+        var bytes = await KuGouArtwork.FetchAsync(client, hash, windowCts.Token);
+        if (bytes is null || closed || !usingKuGou || generation != liveLyricTrackGeneration ||
+            snapshot is not { ArtworkBytes: null } current || TrackKey(current) != TrackKey(target) ||
+            activeCandidate is not { Provider: "Kugou" } candidate ||
+            !string.Equals(candidate.Id, hash, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        snapshot = current with { ArtworkBytes = bytes };
+        UpdateTrackChrome(snapshot);
+        UpdateStageArtwork(bytes);
     }
 
     private void CancelPendingLookup()

@@ -29,10 +29,10 @@ internal sealed class KuGouPlaybackBridge : IDisposable
     private long seekCooldown;
     private long lastTitle;
     private long lastMotion;
-    private long lastScroll;
-    private string? lastRawTitle;
+    private long lastAudioPeak;
     private double? lastReported;
     private long lastChange;
+    private DateTimeOffset lastClockChangedUtc;
     private bool writable;
     private PlaybackSnapshot? previous;
     public event Action<PlaybackSnapshot?>? Changed;
@@ -94,6 +94,19 @@ internal sealed class KuGouPlaybackBridge : IDisposable
             ResetElements();
             if (previous == null) return;
         }
+        else if (previous is { } last &&
+                 value.Track.Title == last.Track.Title &&
+                 value.Track.Artist == last.Track.Artist &&
+                 value.Track.Duration == last.Track.Duration &&
+                 value.Playing == last.Playing &&
+                 value.CanSeek == last.CanSeek &&
+                 (value.LastUpdatedTimeUtc == default ||
+                  (value.LastUpdatedTimeUtc == last.LastUpdatedTimeUtc &&
+                   value.RawPositionSeconds == last.RawPositionSeconds)))
+        {
+            return;
+        }
+
         previous = value;
         if (!disposed) Changed?.Invoke(value);
     }
@@ -116,7 +129,7 @@ internal sealed class KuGouPlaybackBridge : IDisposable
                 width = Math.Max(0, rect.Right - rect.Left);
                 height = Math.Max(0, rect.Bottom - rect.Top);
             }
-            windows.Add(new(handle, name, visible, width, height, KuGouTitleParser.TryParse(name)));
+            windows.Add(new(handle, visible, width, height, KuGouTitleParser.TryParse(name)));
             return true;
         }, 0);
 
@@ -124,7 +137,6 @@ internal sealed class KuGouPlaybackBridge : IDisposable
         var titleWindow = windows.FirstOrDefault(candidate => candidate.Song is not null && candidate.Visible);
         titleWindow ??= windows.FirstOrDefault(candidate => candidate.Song is not null);
         var song = titleWindow?.Song;
-        var rawTitle = titleWindow?.RawTitle;
         var candidates = windows
             .OrderByDescending(candidate => candidate.Visible && candidate.Width >= 300 && candidate.Height >= 200)
             .ThenByDescending(candidate => candidate.Area)
@@ -156,34 +168,31 @@ internal sealed class KuGouPlaybackBridge : IDisposable
         if (!sameTrack)
         {
             lastMotion = 0;
+            lastAudioPeak = 0;
             lastReported = null;
-            lastScroll = 0;
-            lastRawTitle = null;
+            lastChange = 0;
+            lastClockChangedUtc = default;
         }
-        if (song is not null && rawTitle is not null)
-        {
-            if (sameTrack && lastRawTitle is not null && !string.Equals(lastRawTitle, rawTitle, StringComparison.Ordinal))
-                lastScroll = tick;
-            var marquee = rawTitle.Trim();
-            if (lastScroll == 0 && marquee.Contains("酷狗音乐", StringComparison.Ordinal) &&
-                !marquee.StartsWith("酷狗音乐", StringComparison.Ordinal) &&
-                !marquee.EndsWith("酷狗音乐", StringComparison.Ordinal))
-                lastScroll = tick;
-            lastRawTitle = rawTitle;
-        }
+
         track = track with { Platform = "kugou" };
         var time = ReadTime(tick, candidates);
+        var now = DateTimeOffset.UtcNow;
         if (time is { } sample && lastReported != sample.PositionSeconds)
         {
             if (lastReported is double old && sample.PositionSeconds > old) lastMotion = tick;
             lastReported = sample.PositionSeconds;
             lastChange = tick;
+            lastClockChangedUtc = now;
         }
-        var playing = (lastMotion != 0 && tick - lastMotion < 2000) ||
-            KuGouAudio.IsActive(processes) || (lastScroll != 0 && tick - lastScroll < 2500);
+
+        if (KuGouAudio.IsActive(processes)) lastAudioPeak = tick;
+        var audioPlaying = lastAudioPeak != 0 && tick - lastAudioPeak < 1500;
+        var playing = (lastMotion != 0 && tick - lastMotion < 2000) || audioPlaying;
+
         // Hidden windows can leave a valid but frozen UIA label.
         if (playing && tick - lastChange >= 1800) time = null;
-        var now = DateTimeOffset.UtcNow;
+        if (time is null) lastClockChangedUtc = default;
+
         var position = time?.PositionSeconds ?? 0;
         var duration = time?.DurationSeconds ?? (sameTrack ? previous!.Track.Duration : 0);
         if (time == null && sameTrack)
@@ -194,7 +203,8 @@ internal sealed class KuGouPlaybackBridge : IDisposable
         if (duration > 0) position = Math.Min(duration, position);
         return new("kugou.exe", track with { Duration = duration }, playing, position, now, 1,
             RawEndTimeSeconds: duration, RawPositionSeconds: position,
-            LastUpdatedTimeUtc: time != null ? now : default, RawPlaybackStatus: playing ? "Playing" : "Paused",
+            LastUpdatedTimeUtc: time != null ? lastClockChangedUtc : default,
+            RawPlaybackStatus: playing ? "Playing" : "Paused",
             RawPlaybackRate: 1, RawTitle: track.Title, RawArtist: track.Artist,
             CanSeek: writable && tick >= seekCooldown && duration > 0);
     }
@@ -338,7 +348,7 @@ internal sealed class KuGouPlaybackBridge : IDisposable
 
     private delegate bool Callback(nint handle, nint data);
 
-    private sealed record KuGouWindow(nint Handle, string RawTitle, bool Visible, int Width, int Height,
+    private sealed record KuGouWindow(nint Handle, bool Visible, int Width, int Height,
         (string Title, string Artist)? Song)
     {
         public long Area => (long)Width * Height;

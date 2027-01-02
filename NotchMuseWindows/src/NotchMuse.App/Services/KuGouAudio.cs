@@ -91,7 +91,17 @@ internal static class KuGouAudio
                     session.GetState(out var state);
                     if (state != 1) continue;
                     session.GetProcessId(out var pid);
-                    if (processes.Contains(pid)) return true;
+                    if (!processes.Contains(pid)) continue;
+
+                    if (control is IAudioMeterInformation meter)
+                    {
+                        meter.GetPeakValue(out var peak);
+                        if (peak > 0.0001f) return true;
+                    }
+                    else
+                    {
+                        return true;
+                    }
                 }
                 catch (Exception e) when (IsAudioQueryFailure(e)) { }
                 finally
@@ -157,6 +167,12 @@ internal static class KuGouAudio
 
     [ComImport, Guid("F4B1A599-7266-4319-A8CA-E70ACB11E8CD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface ISessionControl { }
+
+    [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IAudioMeterInformation
+    {
+        void GetPeakValue(out float peak);
+    }
 
     // QueryInterface for IAudioSessionControl2 before accessing its extended slots.
     [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

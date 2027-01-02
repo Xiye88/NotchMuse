@@ -2583,13 +2583,18 @@ public partial class MainWindow : Window
     {
         var canSeek = CanControlPlayerPosition;
         LyricsLinesHost.IsHitTestVisible = canSeek;
+        var platform = snapshot?.Track.Platform;
         var visible = !netEaseSyncNoticeDismissed && !netEaseRunningWithoutSmtc &&
-            snapshot is { Track.Platform: "netease" } && !canSeek;
+            platform is "netease" or "kugou" && !canSeek;
         NetEaseSyncNoticeBar.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         if (!visible) return;
-        NetEaseSyncNoticeText.Text = settings.EnglishLanguage
-            ? "NetEase Cloud Music does not expose timeline sync on Windows. Soda Music, Spotify, QQ Music, and other players support full progress sync."
-            : "因网易云客户端限制，暂不支持两端进度同步；汽水音乐、Spotify、QQ 音乐等其他播放器均支持进度同步。";
+        NetEaseSyncNoticeText.Text = platform == "kugou"
+            ? (settings.EnglishLanguage
+                ? "KuGou does not support clicking the NotchMuse progress bar on Windows. Seeking in KuGou syncs automatically; Spotify, Soda Music, and QQ Music support full two-way sync."
+                : "因酷狗客户端限制，暂不支持在 NotchMuse 点击进度条跳转，在酷狗端拖动进度可同步；汽水音乐、Spotify、QQ 音乐等支持双向同步。")
+            : (settings.EnglishLanguage
+                ? "NetEase Cloud Music does not expose timeline sync on Windows. Soda Music, Spotify, QQ Music, and other players support full progress sync."
+                : "因网易云客户端限制，暂不支持两端进度同步；汽水音乐、Spotify、QQ 音乐等其他播放器均支持进度同步。");
     }
 
     private void OnDismissNetEaseSyncNotice(object sender, RoutedEventArgs e)

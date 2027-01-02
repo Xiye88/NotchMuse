@@ -150,7 +150,7 @@ public static class MediaMetadataSanitizer
         Regex.IsMatch(title, @"(?:\s*[-–—|•·]\s*|^|\s+on\s+)" + Regex.Escape(s.Suffix) + @"\s*$", RegexOptions.IgnoreCase)).Platform;
 
     private static readonly Regex NonMusicPage = new(
-        @"(?:\b(?:zoom meeting|google meet|microsoft teams|netflix|twitch|prime video|disney\+|hulu|tiktok)(?!\w)|抖音)",
+        @"(?:^\s*|\s+[-–—|:]\s*)(?:zoom meeting|google meet|microsoft teams|netflix|twitch|prime video|disney\+|hulu|tiktok|抖音)\s*$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex NonMusicVideo = new(
@@ -158,7 +158,7 @@ public static class MediaMetadataSanitizer
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static bool IsLikelyNonMusicBrowserEvent(string title, double duration = 0, string artist = "") =>
-        (duration > 0 && duration < 45) || duration > 720
+        (duration > 0 && duration < 45) || duration > 900
             || NonMusicPage.IsMatch(title) || NonMusicPage.IsMatch(artist)
             || NonMusicVideo.IsMatch(title) || NonMusicVideo.IsMatch(artist);
 

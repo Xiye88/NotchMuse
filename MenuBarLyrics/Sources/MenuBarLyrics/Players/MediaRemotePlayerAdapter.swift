@@ -129,7 +129,7 @@ enum MediaRemoteMetadataSanitizer {
     ]
 
     private static let nonMusicPage =
-        #"(?i)(?:\b(?:zoom meeting|google meet|microsoft teams|netflix|twitch|prime video|disney\+|hulu|tiktok)(?!\w)|抖音)"#
+        #"(?i)(?:^\s*|\s+[-–—|:]\s*)(?:zoom meeting|google meet|microsoft teams|netflix|twitch|prime video|disney\+|hulu|tiktok|抖音)\s*$"#
     private static let nonMusicVideo =
         #"(?i)(?:#shorts\b|\bpodcast\b|\bepisode\s*\d+|\bep\.?\s*\d+|\bvlog\b|\btutorial\b|\bunboxing\b|\blivestream\b|\blive\s+stream\b|\bgameplay\b|\bwalkthrough\b|\binterview\b|\bfull\s+movie\b|\btrailer\b|\basmr\b|\baudiobook\b|播客|教程|开箱|评测|解说|有声书)"#
     private static let audioExtension = #"(?i)[.．](?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$"#
@@ -231,7 +231,7 @@ enum MediaRemoteMetadataSanitizer {
 
     static func isLikelyNonMusicBrowserEvent(_ event: MediaRemoteEvent) -> Bool {
         if let duration = event.duration, duration > 0 && duration < 45 { return true }
-        if let duration = event.duration, duration > 720 { return true }
+        if let duration = event.duration, duration > 900 { return true }
 
         let artist = event.artist ?? ""
         return event.title.range(of: nonMusicPage, options: .regularExpression) != nil

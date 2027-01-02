@@ -61,6 +61,7 @@ public sealed class AppAnalytics(
                 Copy<string>("outcome");
                 Copy<string>("provider");
                 Copy<int>("latency_ms");
+                Copy<string>("player_name");
                 break;
             case "display_mode_changed":
                 Copy<string>("mode");

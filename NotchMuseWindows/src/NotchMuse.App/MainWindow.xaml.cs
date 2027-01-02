@@ -1526,7 +1526,8 @@ public partial class MainWindow : Window
         {
             ["outcome"] = outcome,
             ["provider"] = activeCandidate?.Provider ?? "none",
-            ["latency_ms"] = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds
+            ["latency_ms"] = (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds,
+            ["player_name"] = PlayerCatalog.Identify((snapshot ?? value).AppId)?.Id ?? "system_media"
         });
         normalizedLines = activeCandidate?.Document.Normalized ?? [];
         activeLineIndex = -1;

@@ -442,7 +442,8 @@ final class MenuBarController: NSObject {
             @MainActor func reportMatch(_ outcome: String, provider: String? = nil) {
                 AppAnalytics.shared.capture("lyrics_match_result", properties: [
                     "outcome": outcome, "provider": provider ?? "none",
-                    "latency_ms": Int((ProcessInfo.processInfo.systemUptime - started) * 1_000)
+                    "latency_ms": Int((ProcessInfo.processInfo.systemUptime - started) * 1_000),
+                    "player_name": sourceName ?? "unknown"
                 ])
             }
             do {

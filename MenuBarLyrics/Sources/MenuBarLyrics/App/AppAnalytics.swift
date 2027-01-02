@@ -55,6 +55,7 @@ final class AppAnalytics {
             fields["outcome"] = properties["outcome"] as? String
             fields["provider"] = properties["provider"] as? String
             fields["latency_ms"] = properties["latency_ms"] as? Int
+            fields["player_name"] = properties["player_name"] as? String
         case "display_mode_changed":
             fields["mode"] = properties["mode"] as? String
         case "feature_used":

@@ -128,7 +128,10 @@ enum MediaRemoteMetadataSanitizer {
         "華納音樂", "华纳音乐", "福茂唱片", "海蝶音乐", "海蝶音樂"
     ]
 
-    private static let nonMusicPage = #"(?i)(?:^|\s+[-–—|:]\s*)(?:zoom meeting|google meet|microsoft teams|netflix|twitch)\s*$"#
+    private static let nonMusicPage =
+        #"(?i)(?:\b(?:zoom meeting|google meet|microsoft teams|netflix|twitch|prime video|disney\+|hulu|tiktok)(?!\w)|抖音)"#
+    private static let nonMusicVideo =
+        #"(?i)(?:#shorts\b|\bpodcast\b|\bepisode\s*\d+|\bep\.?\s*\d+|\bvlog\b|\btutorial\b|\bunboxing\b|\blivestream\b|\blive\s+stream\b|\bgameplay\b|\bwalkthrough\b|\binterview\b|\bfull\s+movie\b|\btrailer\b|\basmr\b|\baudiobook\b|播客|教程|开箱|评测|解说|有声书)"#
     private static let audioExtension = #"(?i)[.．](?:mp3|flac|m4a|wav|aac|ogg|alac|opus|wma|ape|dsf)$"#
     private static let localFeature = try! NSRegularExpression(
         pattern: #"(?i)\s+(?:feat|ft)[.．]([^\s()（）\[\]][^()（）\[\]]*)\s*$"#)
@@ -227,11 +230,14 @@ enum MediaRemoteMetadataSanitizer {
     }
 
     static func isLikelyNonMusicBrowserEvent(_ event: MediaRemoteEvent) -> Bool {
-        if let duration = event.duration, duration > 900 {
-            return true
-        }
+        if let duration = event.duration, duration > 0 && duration < 45 { return true }
+        if let duration = event.duration, duration > 720 { return true }
+
+        let artist = event.artist ?? ""
         return event.title.range(of: nonMusicPage, options: .regularExpression) != nil
-            || (event.artist ?? "").range(of: nonMusicPage, options: .regularExpression) != nil
+            || artist.range(of: nonMusicPage, options: .regularExpression) != nil
+            || event.title.range(of: nonMusicVideo, options: .regularExpression) != nil
+            || artist.range(of: nonMusicVideo, options: .regularExpression) != nil
     }
 
     private static func splitArtistTitle(_ value: String, matchingArtist: String? = nil) -> (artist: String, title: String)? {
@@ -426,14 +432,17 @@ final class MediaRemotePlayerAdapter: @unchecked Sendable, MusicPlayerAdapter {
     static func matches(event: MediaRemoteEvent, source: PlayerSource) -> Bool {
         let bundle = event.bundleIdentifier
         let parent = event.parentApplicationBundleIdentifier
+        let isBrowser = PlayerSource.browserBundleIdentifiers.contains(bundle)
+            || (parent.map { PlayerSource.browserBundleIdentifiers.contains($0) } ?? false)
+
+        if isBrowser, (source == .allNowPlaying || source == .youtubeMusic),
+           !allowsBrowserEvent(event) {
+            return false
+        }
 
         if source == .allNowPlaying {
             if PlayerSource.nonMusicDenylist.contains(bundle) { return false }
             if let parent, PlayerSource.nonMusicDenylist.contains(parent) { return false }
-            if PlayerSource.browserBundleIdentifiers.contains(bundle),
-               MediaRemoteMetadataSanitizer.isLikelyNonMusicBrowserEvent(event) {
-                return false
-            }
             return true
         }
 
@@ -444,22 +453,32 @@ final class MediaRemotePlayerAdapter: @unchecked Sendable, MusicPlayerAdapter {
             return true
         }
 
-        if source == .youtubeMusic {
-            let isBrowser = PlayerSource.browserBundleIdentifiers.contains(bundle)
-                || (parent.map { PlayerSource.browserBundleIdentifiers.contains($0) } ?? false)
-            guard isBrowser else { return false }
-            if MediaRemoteMetadataSanitizer.isLikelyNonMusicBrowserEvent(event) {
-                return false
-            }
-            // Accept browser media if it looks like YouTube Music / music playback (non-empty artist or "Artist - Title" or YouTube hint)
+        if source == .youtubeMusic, isBrowser {
             let artist = (event.artist ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let title = event.title.trimmingCharacters(in: .whitespacesAndNewlines)
             let lower = "\(title) \(artist) \(event.album ?? "")".lowercased()
-            if lower.contains("youtube") || !artist.isEmpty || title.contains(" - ") {
-                return true
-            }
+            return lower.contains("youtube") || !artist.isEmpty || title.contains(" - ")
         }
         return false
+    }
+
+    private static let youTubeMusicVideoMarker =
+        #"(?i)(?:(?<![a-z0-9_])(?:m/?v|(?:official\s+)?music\s+video|official\s+audio|lyrics?)(?![a-z0-9_])|歌词|歌詞)"#
+
+    private static func allowsBrowserEvent(_ event: MediaRemoteEvent) -> Bool {
+        guard !MediaRemoteMetadataSanitizer.isLikelyNonMusicBrowserEvent(event) else {
+            return false
+        }
+
+        let title = event.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard title.lowercased().hasSuffix(" - youtube") else { return true }
+
+        let artist = (event.artist ?? "").lowercased()
+        let album = (event.album ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return artist.contains("- topic")
+            || artist.contains("vevo")
+            || !album.isEmpty
+            || title.range(of: youTubeMusicVideoMarker, options: .regularExpression) != nil
     }
 
     static func snapshot(

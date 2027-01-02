@@ -59,6 +59,10 @@ public static class PlayerCatalog
         @"(?<![\p{L}\p{N}])zen(?:\.exe(?![\p{L}\p{N}])|_|-browser(?![\p{L}\p{N}]))",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    private static readonly Regex YouTubeMusicVideoMarker = new(
+        @"(?:(?<![a-z0-9_])(?:m/?v|(?:official\s+)?music\s+video|official\s+audio|lyrics?)(?![a-z0-9_])|歌词|歌詞)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     public static string? BrowserLabel(string id) =>
         Browsers.FirstOrDefault(b => b.Token == "zen"
             ? ZenBrowserId.IsMatch(id)
@@ -69,8 +73,22 @@ public static class PlayerCatalog
     public static bool Allows(string id, string title, string selection, string artist = "", string album = "", double duration = 0)
     {
         if (IsBlacklisted(id)) return false;
+
         var browser = IsBrowser(id);
-        if (browser && MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(title, duration, artist)) return false;
+        if (browser && MediaMetadataSanitizer.IsLikelyNonMusicBrowserEvent(title, duration, artist))
+            return false;
+
+        var hasYouTubeSuffix = browser
+            && title.TrimEnd().EndsWith(" - YouTube", StringComparison.OrdinalIgnoreCase);
+        if (hasYouTubeSuffix
+            && !artist.Contains("- Topic", StringComparison.OrdinalIgnoreCase)
+            && !artist.Contains("VEVO", StringComparison.OrdinalIgnoreCase)
+            && string.IsNullOrWhiteSpace(album)
+            && !YouTubeMusicVideoMarker.IsMatch(title))
+        {
+            return false;
+        }
+
         if (selection == "all") return true;
 
         var profile = Identify(id);
@@ -80,7 +98,6 @@ public static class PlayerCatalog
         {
             if (profile?.Id == selection || browser && web == selection) return true;
             if (!browser || selection != "youtube" || web == "bilibili") return false;
-            if (!hasArtist && title.TrimEnd().EndsWith(" - YouTube", StringComparison.OrdinalIgnoreCase)) return false;
             return hasArtist || title.Contains(" - ", StringComparison.Ordinal)
                 || title.Contains("youtube", StringComparison.OrdinalIgnoreCase)
                 || album.Contains("youtube", StringComparison.OrdinalIgnoreCase);
@@ -88,14 +105,7 @@ public static class PlayerCatalog
 
         if (profile is { ManualOnly: false }) return true;
         if (!browser || web == "bilibili") return false;
-        if (web is not null) return true;
-        if (!hasArtist) return false;
-
-        // Ordinary YouTube videos also expose the channel as the artist.
-        return !title.TrimEnd().EndsWith(" - YouTube", StringComparison.OrdinalIgnoreCase)
-            || artist.Contains("- Topic", StringComparison.OrdinalIgnoreCase)
-            || artist.Contains("VEVO", StringComparison.OrdinalIgnoreCase)
-            || !string.IsNullOrWhiteSpace(album);
+        return web is not null || hasArtist || hasYouTubeSuffix;
     }
 }
 
@@ -139,12 +149,18 @@ public static class MediaMetadataSanitizer
         Regex.IsMatch(title, s.Pattern, RegexOptions.IgnoreCase)).Platform ?? Sites.FirstOrDefault(s =>
         Regex.IsMatch(title, @"(?:\s*[-–—|•·]\s*|^|\s+on\s+)" + Regex.Escape(s.Suffix) + @"\s*$", RegexOptions.IgnoreCase)).Platform;
 
-    private const string NonMusicPage =
-        @"(?:^\s*|\s+[-–—|:]\s*)(?:zoom meeting|google meet|microsoft teams|netflix|twitch|prime video|disney\+|hulu|tiktok|抖音)\s*$";
+    private static readonly Regex NonMusicPage = new(
+        @"(?:\b(?:zoom meeting|google meet|microsoft teams|netflix|twitch|prime video|disney\+|hulu|tiktok)(?!\w)|抖音)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly Regex NonMusicVideo = new(
+        @"(?:#shorts\b|\bpodcast\b|\bepisode\s*\d+|\bep\.?\s*\d+|\bvlog\b|\btutorial\b|\bunboxing\b|\blivestream\b|\blive\s+stream\b|\bgameplay\b|\bwalkthrough\b|\binterview\b|\bfull\s+movie\b|\btrailer\b|\basmr\b|\baudiobook\b|播客|教程|开箱|评测|解说|有声书)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static bool IsLikelyNonMusicBrowserEvent(string title, double duration = 0, string artist = "") =>
-        duration > 900 || Regex.IsMatch(title, NonMusicPage, RegexOptions.IgnoreCase)
-            || Regex.IsMatch(artist, NonMusicPage, RegexOptions.IgnoreCase);
+        (duration > 0 && duration < 45) || duration > 720
+            || NonMusicPage.IsMatch(title) || NonMusicPage.IsMatch(artist)
+            || NonMusicVideo.IsMatch(title) || NonMusicVideo.IsMatch(artist);
 
     public static Track Clean(Track track, bool splitGeneric = false)
     {

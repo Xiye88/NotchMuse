@@ -150,6 +150,19 @@
 .tool-lookup-item:hover,.tool-lookup-item:focus-visible{border-color:rgba(249,115,22,.6);background:rgba(249,115,22,.08)}
 .tool-lookup-badge{font-size:.75rem;padding:.15rem .45rem;border-radius:999px;background:rgba(249,115,22,.16);color:#fdba74}
 @media (max-width:600px){.tool-lookup-row .tool-lookup-alt{margin-left:0;width:100%}}
+
+.tool-output-mode {
+  margin-block: 0.75rem;
+}
+
+.tool-output-mode .tool-chip[aria-pressed="true"] {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+label[hidden]:has(#translation-alternate) {
+  display: none !important;
+}
 </style>
 </head>
 <body class="guide-page tool-page tool-translator" data-private-tool data-download-version="0.9.4" data-tool-pillar="lyrics_lab" data-tool-name="lyrics_translator">
@@ -214,6 +227,11 @@
           <h2 id="translation-title">Translation preview</h2>
           <div id="translator-track" class="track-header" hidden></div>
           <div class="tool-tabs lrc-tabs" role="tablist" data-tool-tabs aria-label="Translation output"><button type="button" role="tab" id="translation-tab-pairs" aria-controls="translation-pairs" aria-selected="true" tabindex="0" data-translation-tab="pairs">Bilingual View</button><button type="button" role="tab" id="translation-tab-lrc" aria-controls="translation-lrc" aria-selected="false" tabindex="-1" data-translation-tab="lrc">Bilingual .lrc</button><button type="button" role="tab" id="translation-tab-txt" aria-controls="translation-txt" aria-selected="false" tabindex="-1" data-translation-tab="txt">Plain Bilingual .txt</button><button type="button" role="tab" id="translation-tab-meaning" aria-controls="translation-meaning" aria-selected="false" tabindex="-1" data-translation-tab="meaning">Meaning &amp; Culture</button></div>
+          <div class="tool-chips tool-output-mode" role="group" aria-label="Output mode">
+  <button class="tool-chip" type="button" data-output-mode="both" aria-pressed="true">Bilingual</button>
+  <button class="tool-chip" type="button" data-output-mode="orig" aria-pressed="false">Original only</button>
+  <button class="tool-chip" type="button" data-output-mode="trans" aria-pressed="false">Translation only</button>
+</div>
           <p class="tool-status" id="translation-status" role="status"></p>
           <div class="tool-skeleton" id="translation-loading" hidden aria-hidden="true"><span></span><span></span><span></span></div>
           <div id="translation-empty" class="tool-empty">
@@ -391,6 +409,6 @@ After
   <script src="/bencho-ux.js?v=1" defer></script>
   <script src="/tools/tools-common.js?v=6" defer></script>
   <script src="/tools/feedback-widget.js?v=3" defer></script>
-  <script src="/lyrics-translator/lyrics-translator.js?v=6" defer></script>
+  <script src="/lyrics-translator/lyrics-translator.js?v=7" defer></script>
 </body>
 </html>

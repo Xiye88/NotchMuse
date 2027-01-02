@@ -1,6 +1,39 @@
 (() => {
   'use strict';
 
+  function stripWordTags(text) {
+    const raw = String(text || '');
+    if (!/<\d{1,3}:\d{2}[.:]\d{1,3}>/.test(raw)) return raw;
+    return raw.replace(/<\d{1,3}:\d{2}[.:]\d{1,3}>/g, '')
+      .replace(/[ \t]{2,}/g, ' ').trim();
+  }
+
+  function formatExports(lines, { timed = false, alternate = false, mode = 'both' } = {}) {
+    const txt = lines.map(({ original, translation }) => {
+      const cleanOriginal = stripWordTags(original);
+      const cleanTranslation = stripWordTags(translation);
+      if (mode === 'orig') return cleanOriginal;
+      if (mode === 'trans') return cleanTranslation;
+      return [cleanOriginal, cleanTranslation].filter(Boolean).join('\n');
+    }).filter(Boolean).join(mode === 'both' ? '\n\n' : '\n');
+
+    const lrc = timed ? lines.map(({ timestamp, original, translation }) => {
+      const prefix = timestamp ? timestamp + ' ' : '';
+      if (mode === 'orig') return `${prefix}${stripWordTags(original)}`;
+      if (mode === 'trans') return `${prefix}${stripWordTags(translation)}`;
+      const cleanOriginal = stripWordTags(original);
+      const cleanTranslation = stripWordTags(translation);
+      return alternate ? `${prefix}${cleanOriginal}\n${prefix}${cleanTranslation}`
+        : `${prefix}${cleanOriginal} / ${cleanTranslation}`;
+    }).join('\n') : '';
+
+    return { txt, lrc };
+  }
+
+  const runtime = typeof window === 'undefined' ? globalThis : window;
+  runtime.NotchMuseTranslatorExport = { stripWordTags, formatExports };
+  if (typeof document === 'undefined') return;
+
   const tools = window.NotchMuseTools;
   const $ = id => document.getElementById(id);
   const zh = document.documentElement.lang === 'zh-Hans';
@@ -11,8 +44,8 @@
     file: '请选择 .lrc 或 .txt 文件，歌词最多 4500 字符。',
     imported: '已导入歌曲信息和可用歌词。', working: '正在逐行翻译…', done: '翻译完成。',
     cached: '已载入缓存中的译文。', none: '当前译文没有文化注释。勾选对应选项后可重新翻译。',
-    noTiming: '没有可用时间戳，可导出双语 TXT。', failed: '翻译暂时失败，请稍后重试。',
-    copied: '已复制双语歌词。', clipboard: '无法访问剪贴板，可在 TXT 预览中手动复制。',
+    noTiming: '没有可用时间戳，可导出 TXT。', failed: '翻译暂时失败，请稍后重试。',
+    copyLabel: '复制 TXT', copied: '已复制歌词。', clipboard: '无法访问剪贴板，可在 TXT 预览中手动复制。',
     storage: '当前浏览器无法将歌词传给其他工具。', limit: '一张卡片最多放 6 组歌词。'
   } : {
     count: (lines, chars) => `${lines} / 120 lines · ${chars} / 4500 characters`,
@@ -21,8 +54,8 @@
     file: 'Choose a .lrc or .txt file with up to 4,500 characters.',
     imported: 'Track details and available lyrics imported.', working: 'Translating line by line…', done: 'Translation ready.',
     cached: 'Loaded a saved translation.', none: 'No cultural notes for this translation. Select the option to include them and translate again.',
-    noTiming: 'No timestamps available. Export bilingual TXT instead.', failed: 'Translation failed. Please try again later.',
-    copied: 'Bilingual lyrics copied.', clipboard: 'Clipboard access failed. You can copy from the TXT preview.',
+    noTiming: 'No timestamps available. You can export TXT.', failed: 'Translation failed. Please try again later.',
+    copyLabel: 'Copy TXT', copied: 'Lyrics copied.', clipboard: 'Clipboard access failed. You can copy from the TXT preview.',
     storage: 'This browser could not pass lyrics to the other tool.', limit: 'A card can hold up to 6 lyric pairs.'
   };
   const samples = {
@@ -44,6 +77,7 @@
   const empty = $('translation-empty');
   const submit = form.querySelector('[type=submit]');
   const tabs = [...document.querySelectorAll('[data-translation-tab]')];
+  const modeButtons = [...document.querySelectorAll('[data-output-mode]')];
   const list = $('translation-lines');
   const edit = $('translation-edit');
   const card = $('translation-card');
@@ -51,6 +85,7 @@
   const saveLrc = $('translation-save-lrc');
   const saveTxt = $('translation-save-txt');
   const selected = new Set();
+  let outputMode = 'both';
   let source = {};
   let controller;
   let result;
@@ -94,16 +129,11 @@
   }
 
   function exports() {
-    const lines = result?.lines || [];
-    const timed = keep.checked && result?.hasTimestamps;
-    return {
-      txt: lines.map(line => `${line.original}\n${line.translation}`).join('\n\n'),
-      lrc: timed ? lines.map(({ timestamp, original, translation }) => {
-        const prefix = timestamp ? timestamp + ' ' : '';
-        return alternate.checked ? `${prefix}${original}\n${prefix}${translation}`
-          : `${prefix}${original} / ${translation}`;
-      }).join('\n') : ''
-    };
+    return formatExports(result?.lines || [], {
+      timed: keep.checked && result?.hasTimestamps,
+      alternate: alternate.checked,
+      mode: outputMode
+    });
   }
 
   function showTab(tab) {
@@ -118,6 +148,7 @@
 
   function draw() {
     const files = exports();
+    alternate.closest('label').hidden = outputMode !== 'both';
     empty.hidden = !!result;
     copy.disabled = saveTxt.disabled = !files.txt;
     saveLrc.disabled = edit.hidden = !files.lrc;
@@ -137,7 +168,8 @@
       pair.setAttribute('aria-pressed', String(selected.has(line.index)));
       if (keep.checked && line.timestamp) pair.append(element('time', line.timestamp));
       const text = element('span', '', 'translation-text');
-      text.append(element('span', line.original), element('strong', line.translation));
+      if (outputMode !== 'trans') text.append(element('span', line.original));
+      if (outputMode !== 'orig') text.append(element('strong', line.translation));
       pair.append(text);
       row.append(pair);
       pair.addEventListener('click', event => {
@@ -253,6 +285,14 @@
   });
   keep.addEventListener('change', draw);
   alternate.addEventListener('change', draw);
+  for (const button of modeButtons) button.addEventListener('click', event => {
+    outputMode = button.dataset.outputMode;
+    for (const item of modeButtons) {
+      item.setAttribute('aria-pressed', String(item.dataset.outputMode === outputMode));
+    }
+    tools.playSound('tick', event);
+    draw();
+  });
   for (const tab of tabs) tab.addEventListener('click', event => {
     showTab(tab);
     tools.playSound('tick', event);
@@ -288,7 +328,9 @@
     }
   });
 
+  copy.textContent = messages.copyLabel;
   copy.addEventListener('click', async () => {
+    const bilingual = outputMode === 'both';
     try {
       await navigator.clipboard.writeText(exports().txt);
     } catch {
@@ -301,13 +343,15 @@
     } else {
       tools.toast(messages.copied);
     }
-    tools.track('tool_copy', { format: 'txt', bilingual: true });
+    tools.track('tool_copy', { format: 'txt', bilingual });
   });
+  const exportSuffix = { both: 'bilingual', orig: 'original', trans: 'translation' };
   for (const [format, button] of [['lrc', saveLrc], ['txt', saveTxt]]) {
     button.addEventListener('click', event => {
-      tools.downloadTextFile(tools.fileStem(title.value || 'notchmuse') + '-bilingual.' + format, exports()[format] + '\n');
+      const stem = tools.fileStem(title.value || 'notchmuse');
+      tools.downloadTextFile(`${stem}-${exportSuffix[outputMode]}.${format}`, exports()[format] + '\n');
       tools.playSound('landed', event);
-      tools.track('tool_export', { format, bilingual: true });
+      tools.track('tool_export', { format, bilingual: outputMode === 'both' });
     });
   }
 
@@ -385,6 +429,16 @@ const lookupForm = $('translator-lookup-form');
       unknownFormat: 'Synced / Plain (check on load)'
     };
     let lookupController;
+    let lookupLoadController;
+
+    for (const field of [input, title, artist]) field.addEventListener('input', () => {
+      if (!lookupController || lookupController !== lookupLoadController) return;
+      const current = lookupController;
+      lookupController = undefined;
+      lookupLoadController = undefined;
+      current.abort();
+      lookupStatus.textContent = '';
+    });
 
     function startLookup() {
       lookupController?.abort();
@@ -406,6 +460,7 @@ const lookupForm = $('translator-lookup-form');
         let details = track;
         let lyrics = track.syncedLyrics || track.plainLyrics;
         if (!lyrics && track.id != null) {
+          lookupLoadController = current;
           const response = await tools.request('lyrics-get', { id: track.id }, { signal: current.signal });
           details = response?.track ?? response;
           lyrics = details?.syncedLyrics || details?.plainLyrics;
@@ -432,6 +487,7 @@ const lookupForm = $('translator-lookup-form');
         if (lookupController === current) lookupStatus.textContent = lookupMessages.loadFailed;
       } finally {
         if (lookupController === current) lookupController = undefined;
+        if (lookupLoadController === current) lookupLoadController = undefined;
       }
     }
 

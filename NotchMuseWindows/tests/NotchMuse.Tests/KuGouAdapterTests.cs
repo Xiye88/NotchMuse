@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
@@ -7,6 +8,20 @@ using NotchMuse.Sources;
 using Xunit;
 
 namespace NotchMuse.Tests;
+
+public sealed class AppLanguageDefaultsTests
+{
+    [Theory]
+    [InlineData("zh-CN", false)]
+    [InlineData("zh-TW", false)]
+    [InlineData("en-US", true)]
+    [InlineData("ja-JP", true)]
+    public void DefaultEnglishLanguageUsesUiCulture(string cultureName, bool expected)
+    {
+        var uiCulture = CultureInfo.GetCultureInfo(cultureName);
+        Assert.Equal(expected, AppLanguageDefaults.DefaultEnglishLanguage(uiCulture));
+    }
+}
 
 public sealed class KuGouAdapterTests
 {

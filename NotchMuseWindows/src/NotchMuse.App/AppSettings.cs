@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using NotchMuse.Core;
@@ -81,7 +82,7 @@ public sealed class AppSettings
     public string DefaultLaunchPlayer { get; set; } = "none";
     public PlayerStopBehavior StopBehavior { get; set; } = PlayerStopBehavior.Hide;
     public MissingLyricsAnimationStyle MissingLyricsStyle { get; set; } = MissingLyricsAnimationStyle.VinylSeek;
-    public bool EnglishLanguage { get; set; }
+    public bool EnglishLanguage { get; set; } = DefaultEnglishLanguage();
     public bool BilingualEnabled { get; set; } = true;
     public double TimeOffsetSeconds { get; set; }
     public string DisplayScreen { get; set; } = "Primary";
@@ -98,6 +99,9 @@ public sealed class AppSettings
     public double? FloatingTop { get; set; }
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    public static bool DefaultEnglishLanguage(CultureInfo? uiCulture = null) =>
+        AppLanguageDefaults.DefaultEnglishLanguage(uiCulture);
 
     public static bool IsTestBuild =>
         BuildProfile.IsTestVersion(

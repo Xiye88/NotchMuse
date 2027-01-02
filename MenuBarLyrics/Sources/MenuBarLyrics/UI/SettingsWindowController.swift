@@ -82,8 +82,18 @@ enum AppPreferences {
         defaults.object(forKey: showMenuBarIconKey) as? Bool ?? true
     }
 
-    static var language: AppLanguage {
-        AppLanguage(rawValue: UserDefaults.standard.string(forKey: languageKey) ?? "") ?? .english
+    static var language: AppLanguage { language(in: .standard) }
+
+    static func defaultLanguage(preferredLanguages: [String] = Locale.preferredLanguages) -> AppLanguage {
+        preferredLanguages.first?.lowercased().hasPrefix("zh") == true ? .simplifiedChinese : .english
+    }
+
+    static func language(in defaults: UserDefaults, preferredLanguages: [String] = Locale.preferredLanguages) -> AppLanguage {
+        if let stored = defaults.string(forKey: languageKey),
+           let language = AppLanguage(rawValue: stored) {
+            return language
+        }
+        return defaultLanguage(preferredLanguages: preferredLanguages)
     }
 
     static var playerSource: PlayerSource {
